@@ -55,6 +55,8 @@ export interface CreatureHost {
   spendItems(itemId: ItemId, quantity: number): boolean;
   celebrate(model: DiscoveryModel): void;
   passOpen(): boolean;
+  /** The first meeting waits for the story (camp found). */
+  firstSightingReady(): boolean;
   isNight(): boolean;
 }
 
@@ -239,7 +241,7 @@ export class CreatureSystem {
     moveSphereCollider(this.playerCollider, p.x, p.y + 0.6, p.z);
     const fromCenter = Math.hypot(p.x, p.z);
     const wild = this.creatures.filter((c) => c.mode === 'wild' || c.mode === 'stunned').length;
-    const order = tickEncounters(this.encounters, dt, fromCenter, wild, this.host.isNight(), this.host.passOpen(), this.random);
+    const order = tickEncounters(this.encounters, dt, fromCenter, wild, this.host.isNight(), this.host.passOpen(), this.random, this.host.firstSightingReady());
     if (order) this.spawnWild(order.count, order.first, forwardX, forwardZ);
 
     const base = worldData.base;

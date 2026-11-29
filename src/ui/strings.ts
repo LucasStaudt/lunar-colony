@@ -12,6 +12,7 @@ const strings = {
     introAlarm: 'ALERTA · ONDA DE CHOQUE · PERDA DE PROPULSÃO',
     introTagline: 'A Terra se foi. Nós ainda não.',
     introSkip: 'Espaço — pular',
+    chapterNotice: 'Modo capítulo (atalho de teste): nada aqui é salvo e o seu jogo salvo não é tocado.',
     // M11: Chawla station, Yuri and Valentina
     objReachChawlaTitle: 'Chegue à estação Chawla',
     objReachChawlaDetail: 'O bilhete de Yuri fala do sinal da estação Chawla, ao norte. Siga as pegadas e a luz piscando.',
@@ -316,6 +317,7 @@ const strings = {
     introAlarm: 'ALERT · SHOCKWAVE · PROPULSION LOST',
     introTagline: 'Earth is gone. We are not.',
     introSkip: 'Space — skip',
+    chapterNotice: 'Chapter mode (test shortcut): nothing here is saved and your own save is untouched.',
     // M11: Chawla station, Yuri and Valentina
     objReachChawlaTitle: 'Reach Chawla station',
     objReachChawlaDetail: "Yuri's note mentions the signal from Chawla station, to the north. Follow the footprints and the blinking light.",

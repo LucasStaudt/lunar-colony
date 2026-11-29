@@ -132,7 +132,24 @@ Um jogo novo começa pelo **registro de tripulação**: você digita o nome do s
 - **F** tira vida e arremessa. Com pouca vida ele fica **atordoado**: **E** captura com 2 sucata de isca, ou **F** de novo derrota (deixa gel alienígena).
 - O capturado ganha nome, segue você e passa a morar na Base Collins. Fica salvo.
 
-Para desenvolver sem ver a abertura toda vez: `http://localhost:5173/?skipintro`. Se já existir um save, ele é carregado; para começar do zero sem a abertura, clique em **Novo jogo** com essa URL aberta.
+Para desenvolver sem ver a abertura toda vez: `http://localhost:5173/?skipintro`. Ele só pula a abertura de um **jogo novo**: se já existir um save, o save é carregado. Para começar do zero sem a abertura, clique em **Novo jogo** com essa URL aberta.
+
+Para testar partes mais adiantadas da história sem jogar tudo de novo, use um **atalho de capítulo**. Ele não salva nada e não mexe no seu save:
+
+- `http://localhost:5173/?capitulo=oficina`: base com torre e oficina, Sally em casa, Pulsador com 3 cargas (pulo duplo). Próximo passo: abrir o Passo Komarov.
+- `http://localhost:5173/?capitulo=planicies`: passo aberto, você logo depois dele. Próximo passo: o acampamento.
+- `http://localhost:5173/?capitulo=chawla`: acampamento encontrado, você nele. Próximo passo: a estação Chawla.
+
+Nesse modo, "Novo jogo" só recomeça o capítulo.
+
+## Publicar no GitHub Pages
+
+O jogo é publicado em `https://lucasstaudt.github.io/lunar-colony/`.
+
+- `vite.config.ts` usa `/lunar-colony/` como caminho base no build (no `npm run dev` continua `/`).
+- `.github/workflows/deploy.yml` roda os testes, faz o build e publica a cada push na `main`.
+- Configuração única no GitHub: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+- Para ver o build localmente como no Pages: `npm run build` e depois `npm run preview`, que abre em `http://localhost:4173/lunar-colony/`.
 
 - Depois do acampamento, o objetivo leva à **estação Chawla**, ao norte. Siga as pegadas de duas pessoas, uma delas mancando.
 - Ao chegar, Yuri fala pelo interfone: a energia caiu e a porta travou. Ache as **três células de energia** (brilho amarelo; uma está no teto, então pule e use o Pulsador no ar) e aperte **E** no painel da porta.

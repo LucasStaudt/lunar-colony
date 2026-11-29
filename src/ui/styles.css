@@ -63,6 +63,8 @@ body {
 .hud {
   position: absolute;
   inset: 0;
+  /* Above the world-space creature tags. */
+  z-index: 5;
   pointer-events: none;
   font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   font-weight: 500;
@@ -1316,7 +1318,7 @@ body {
   position: absolute;
   left: 0;
   top: 0;
-  z-index: 4;
+  z-index: 2;
   display: grid;
   justify-items: center;
   gap: 3px;

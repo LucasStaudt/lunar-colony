@@ -55,6 +55,7 @@ import { applySave, createSave, type SaveData, type WorldSnapshot } from '../per
 import { BrokenEarth, EARTH_DIRECTION } from '../rendering/BrokenEarth.ts';
 import { CrashSiteView } from '../world/CrashSiteView.ts';
 import { Anticipation } from './Anticipation.ts';
+import { chapterSave, isChapter } from './chapters.ts';
 import { Expedition } from './Expedition.ts';
 import { Frontier } from './Frontier.ts';
 import { Intro } from './Intro.ts';
@@ -292,6 +293,7 @@ export class Game {
       },
       celebrate: (model) => this.celebrate(model),
       passOpen: () => this.frontier.open,
+      firstSightingReady: () => this.state.hasFlag(flags.campFound),
       isNight: () => sampleDay(this.clock.time).phase === 'night',
     });
     this.interactables.push(...this.creatures.interactables());
@@ -367,6 +369,20 @@ export class Game {
 
   /** Returns true if a save was loaded. */
   private loadSave(): boolean {
+    // Developer shortcut: ?capitulo=oficina|planicies|chawla (never saved).
+    const chapter = new URLSearchParams(window.location.search).get('capitulo');
+    if (isChapter(chapter)) {
+      this.savingDisabled = true;
+      // Keep the crew name from the real save, if there is one (read only).
+      const real = this.saves.load();
+      this.restore(chapterSave(chapter, real.status === 'loaded' ? (real.data.playerName ?? '') : ''));
+      this.updateProgress();
+      this.lastProgressSignature = this.progressSignature();
+      // "Novo jogo" here restarts the chapter; it must never wipe the real save.
+      this.hud.setContinueMode(t(currentObjective(this.state).titleKey), () => window.location.reload());
+      this.hud.setStartNotice(t('chapterNotice'));
+      return true;
+    }
     const result = this.saves.load();
     if (result.status === 'rejected') {
       this.hud.setStartNotice(t(result.reason === 'newer-version' ? 'saveNewer' : 'saveRejected'));

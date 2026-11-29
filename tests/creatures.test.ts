@@ -73,9 +73,10 @@ test('nothing spawns in the crater or with the pass closed', () => {
   }
 });
 
-test('first sighting is guaranteed once, far enough out', () => {
+test('first sighting is guaranteed once, far enough out, and only when the story allows', () => {
   const s = newEncounterState();
   const random = createRandom(1);
+  for (let i = 0; i < 100; i++) assert.equal(tickEncounters(s, 1, e.firstSightingAt + 5, 0, false, true, random, false), null);
   assert.equal(tickEncounters(s, 1, e.plainsFrom + 2, 0, false, true, random), null);
   assert.deepEqual(tickEncounters(s, 1, e.firstSightingAt + 1, 0, false, true, random), { count: 2, first: true });
   assert.equal(s.firstDone, true);

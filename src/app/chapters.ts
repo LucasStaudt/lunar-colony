@@ -1,0 +1,76 @@
+import { GameState } from '../core/GameState.ts';
+import { createSave, type SaveData } from '../persistence/SaveSchema.ts';
+import { flags } from '../progression/objectives.ts';
+import { worldData } from '../world/worldData.ts';
+
+/**
+ * Developer shortcut: `?capitulo=<nome>` starts the game at a later point of
+ * the story, so new content can be tested without replaying everything.
+ * The progress is built as an ordinary save (same restore path as a real
+ * one) and is never written to storage, so the player's own save is safe.
+ */
+export const chapterNames = ['oficina', 'planicies', 'chawla'] as const;
+export type ChapterName = (typeof chapterNames)[number];
+
+/** Everything up to and including the workshop and the upgraded Pulsador. */
+const workshopFlags = [
+  flags.reachedBase,
+  flags.reachedWreck,
+  flags.signalReceived,
+  flags.cargoOpened,
+  flags.hasPulsador,
+  flags.heardLog,
+  flags.podReached,
+  flags.hatchFreed,
+  flags.rescued,
+  flags.survivorHome,
+  flags.workshopUnlocked,
+  flags.pulsadorUpgraded,
+];
+
+export function isChapter(name: string | null): name is ChapterName {
+  return name !== null && (chapterNames as readonly string[]).includes(name);
+}
+
+export function chapterSave(name: ChapterName, playerName = ''): SaveData {
+  const state = new GameState();
+  state.playerName = playerName;
+  for (const f of workshopFlags) state.setFlag(f);
+  state.colony.add({ id: 'chapter-relay', definitionId: 'building-relay-tower', padId: 'pad-relay-01', rotation: 0 });
+  state.colony.add({ id: 'chapter-workshop', definitionId: 'building-workshop', padId: 'pad-relay-02', rotation: 0 });
+  state.inventory.add('item-scrap', 4);
+  state.inventory.add('item-regolith', 2);
+
+  const base = worldData.base;
+  const p = worldData.pass;
+  // In the open just north of the base (clear of the buildings), facing the pass.
+  let player = { x: base.x - 4, z: base.z - 11, facing: Math.atan2(p.dirX, p.dirZ) };
+  if (name === 'planicies' || name === 'chawla') {
+    state.setFlag(flags.passBriefed);
+    state.setFlag(flags.passOpened);
+    // Just through the pass, looking out over the plains.
+    player = { x: p.dirX * 80, z: p.dirZ * 80, facing: Math.atan2(p.dirX, p.dirZ) };
+  }
+  if (name === 'chawla') {
+    state.setFlag(flags.campFound);
+    const camp = worldData.finds.find((f) => f.id === 'find-camp');
+    const st = worldData.chawla;
+    const cx = camp?.x ?? -16;
+    const cz = camp?.z ?? -100;
+    player = { x: cx, z: cz - 3, facing: Math.atan2(st.x - cx, st.z - cz) };
+  }
+  return createSave(
+    state,
+    {
+      player: { x: player.x, y: 0, z: player.z, facing: player.facing },
+      pulsador: { charges: 3, maxCharges: 3 },
+      survivor: { mode: 'idle', x: base.x, z: base.z },
+      props: [],
+    },
+    new Date(),
+    // Mid-morning, so there is daylight to test in.
+    { time: 240, nights: 0 },
+    // The first creature meeting stays a surprise (not pre-seen).
+    { firstDone: false, companions: [] },
+  );
+}

@@ -308,3 +308,16 @@ Respostas do autor: Terra **horas depois** do impacto; ciclo de **20 min**; dorm
 - **Yuri e Valentina** reutilizam o `Survivor` da Sally, agora com `speedScale`: Valentina anda a 62% por causa do tornozelo, então o jogador precisa esperar por ela (aviso com intervalo de 10 s). Em caminhada longa, quem ficar a mais de 45 m reaparece atrás do jogador, fora de vista, para ninguém ficar preso atrás de uma rocha. Quando os dois chegam a 14 m da base, viram moradores: Yuri perto da torre de rádio e Valentina perto da porta do habitat. Cores de destaque: mostarda (Yuri) e tinta (Valentina). O save guarda a posição dos dois no meio da escolta (campo opcional `expedition`).
 - **Trilha:** duas linhas de pegadas (520 marcas) do passo ao acampamento e à estação; a da Valentina tem passo curto e o pé virado para dentro.
 - **Objetivos:** … → Siga a trilha → Chegue à estação Chawla → Ache as células → Religue a estação → Leve Yuri e Valentina para a base → "Ainda há gente lá fora" (agora sobre a tripulação do LUNA-3).
+
+## Atalhos de capítulo e primeiro encontro depois do acampamento (2026-11-29, tarde)
+
+- **O que o autor viu:** com `?skipintro&preview=saltador` o jogo começava do zero (base não construída, sem pulo duplo). Isso é o `?skipintro` funcionando: ele só pula a abertura de um jogo novo. O pulo duplo vem do Pulsador, que ainda não existe no começo, e a prévia já tinha sido removida. Faltava um jeito de **testar o conteúdo novo sem rejogar tudo**.
+- **`?capitulo=oficina|planicies|chawla`** (`app/chapters.ts`): monta o progresso daquele ponto como um save normal (flags, torre e oficina construídas, Pulsador 3/3, um pouco de sucata, manhã) e carrega pelo mesmo caminho de um save real. O modo desliga o salvamento, avisa no cartão de início e usa o nome do save real, se houver (só leitura). "Novo jogo" nesse modo só recomeça o capítulo e nunca apaga o save real. Testado: o save no `localStorage` fica idêntico depois de usar os atalhos. Há testes de que cada capítulo é um save válido e cai no objetivo certo.
+- **Primeiro encontro com os Saltadores só depois do acampamento** e a ≥110 m do centro, a caminho da Chawla. O bilhete ("a sucata sumiu de noite") é a preparação e o encontro é a resposta. Antes disso nenhuma criatura aparece, então a surpresa fica intacta mesmo para quem explora as planícies antes de seguir a trilha.
+- **Etiquetas das criaturas abaixo do HUD:** o HUD passou a ter `z-index` próprio, então as etiquetas não cobrem mais cartões e diálogos.
+
+## Publicação no GitHub Pages (2026-11-29)
+
+- O repositório é `LucasStaudt/lunar-colony`. O Pages serve o site em `/lunar-colony/`, então o `vite.config.ts` usa esse `base` no build e no preview; no dev continua `/`. Nenhum asset usa caminho absoluto (fontes e o JS são resolvidos pelo Vite; o favicon é data URI).
+- O deploy é feito por GitHub Actions (`.github/workflows/deploy.yml`), não pela branch `gh-pages`: em cada push na `main` ele roda `npm ci`, `npm test` e `npm run build` e publica o `dist`. Usa Node 24 porque os testes rodam TypeScript direto no Node (`--experimental-strip-types`).
+- Testado localmente: o build sob `/lunar-colony/` carrega o jogo e os assets sem erro.

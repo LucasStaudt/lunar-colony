@@ -24,8 +24,12 @@ export const encounterConfig = {
   spawnMax: 38,
   /** Wild creatures farther than this from the player quietly leave. */
   despawnDistance: 70,
-  /** First sighting: guaranteed this far out (m from the crater centre). */
-  firstSightingAt: 84,
+  /**
+   * First sighting: guaranteed this far out (m from the crater centre), once
+   * the camp has been found — Yuri's note about the vanished scrap is the
+   * set-up, the Saltadores are the punchline. Nothing appears before that.
+   */
+  firstSightingAt: 110,
 } as const;
 
 export interface EncounterState {
@@ -46,13 +50,14 @@ export interface SpawnOrder {
 /**
  * Advances the director. Returns a spawn order or null.
  * `fromCenter`: player's distance from the crater centre; `wild`: wild
- * creatures alive now; `open`: the pass is open (else nothing ever spawns).
+ * creatures alive now; `open`: the pass is open (else nothing ever spawns);
+ * `firstAllowed`: the story is ready for the first meeting (camp found).
  */
-export function tickEncounters(state: EncounterState, dt: number, fromCenter: number, wild: number, night: boolean, open: boolean, random: () => number): SpawnOrder | null {
+export function tickEncounters(state: EncounterState, dt: number, fromCenter: number, wild: number, night: boolean, open: boolean, random: () => number, firstAllowed = true): SpawnOrder | null {
   const c = encounterConfig;
   if (!open || fromCenter < c.plainsFrom) return null;
   if (!state.firstDone) {
-    if (fromCenter >= c.firstSightingAt && wild === 0) {
+    if (firstAllowed && fromCenter >= c.firstSightingAt && wild === 0) {
       state.firstDone = true;
       state.timer = c.rollEvery * 3; // a calm stretch after the first meeting
       return { count: 2, first: true };
