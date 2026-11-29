@@ -1,0 +1,359 @@
+import { type Camera, type Scene, Vector3 } from 'three';
+import type { GameState } from '../core/GameState.ts';
+import type { DustSystem } from '../effects/DustSystem.ts';
+import type { ShockRings } from '../effects/ShockRings.ts';
+import type { Interactable } from '../interaction/InteractionSystem.ts';
+import type { ItemId } from '../inventory/itemDefinitions.ts';
+import type { PlayerController } from '../player/PlayerController.ts';
+import { palette } from '../rendering/palette.ts';
+import type { DiscoveryModel, HUD } from '../ui/HUD.ts';
+import { t } from '../ui/strings.ts';
+import { createRandom } from '../utils/math.ts';
+import type { CapsuleCollider, ColumnCollider } from '../world/collision.ts';
+import { moveSphereCollider, movingSphereCollider } from '../world/collision.ts';
+import { terrainHeight } from '../world/terrainHeight.ts';
+import { worldData } from '../world/worldData.ts';
+import { Creature } from './Creature.ts';
+import { encounterConfig, type EncounterState, newEncounterState, tickEncounters } from './encounters.ts';
+import { applyHit, dropAmount, maxHpFor, rollCreature, type SpeciesId, species } from './species.ts';
+
+/** Story flag: the player has met the species (journal page). */
+export const speciesFlags: Readonly<Record<SpeciesId, string>> = { saltador: 'flag-species-saltador' };
+
+export const CAPTURE_ID = 'creature-capture';
+
+/** A captured creature in the save. */
+export interface CompanionSave {
+  speciesId: SpeciesId;
+  level: number;
+  rare: boolean;
+  name: string;
+  mode: 'follow' | 'resident';
+  x: number;
+  z: number;
+}
+
+export interface CreaturesSave {
+  firstDone: boolean;
+  companions: CompanionSave[];
+}
+
+export interface CreatureHost {
+  readonly scene: Scene;
+  readonly state: GameState;
+  readonly hud: HUD;
+  readonly dust: DustSystem;
+  readonly rings: ShockRings;
+  readonly camera: Camera;
+  readonly labelParent: HTMLElement;
+  readonly player: PlayerController;
+  readonly staticColliders: readonly CapsuleCollider[];
+  readonly columns: readonly ColumnCollider[];
+  /** The player's live obstacle list (creatures are solid to the player). */
+  readonly playerColliders: CapsuleCollider[];
+  giveItems(itemId: ItemId, quantity: number): number;
+  spendItems(itemId: ItemId, quantity: number): boolean;
+  celebrate(model: DiscoveryModel): void;
+  passOpen(): boolean;
+  isNight(): boolean;
+}
+
+interface Tag {
+  root: HTMLDivElement;
+  name: HTMLSpanElement;
+  bar: HTMLSpanElement;
+  status: HTMLSpanElement;
+}
+
+/**
+ * Wild creatures beyond the crater and the ones you brought home (M10).
+ * Spawning (rare), Pulsador hits (damage → stun → defeat), capture with bait,
+ * companions following you home, name/HP tags, save/restore.
+ */
+export class CreatureSystem {
+  readonly creatures: Creature[] = [];
+  private readonly host: CreatureHost;
+  private readonly random = createRandom(Date.now() % 100000);
+  private encounters: EncounterState = newEncounterState();
+  private readonly tags = new Map<Creature, Tag>();
+  private readonly playerCollider = movingSphereCollider('player-body', 0.42);
+  private readonly obstacles: CapsuleCollider[];
+  /** The E target: moved onto the nearest stunned creature each step. */
+  readonly captureTarget = { id: CAPTURE_ID, x: 0, y: -1000, z: 0, range: 2.6, promptKey: 'promptCapture' as const };
+  private captureCreature: Creature | null = null;
+  private readonly tmp = new Vector3();
+
+  constructor(host: CreatureHost) {
+    this.host = host;
+    // Creatures bump into the world and into the player (not into each other: cheap and fine).
+    this.obstacles = [...host.staticColliders, this.playerCollider];
+  }
+
+  interactables(): Interactable[] {
+    return [this.captureTarget];
+  }
+
+  get captureAvailable(): boolean {
+    return this.captureCreature !== null;
+  }
+
+  private world(): { heightAt: (x: number, z: number) => number; obstacles: CapsuleCollider[]; columns: readonly ColumnCollider[]; boundsRadius: number } {
+    return { heightAt: terrainHeight, obstacles: this.obstacles, columns: this.host.columns, boundsRadius: worldData.outerBoundsRadius };
+  }
+
+  /** New static colliders (buildings) after construction: keep creatures out of them too. */
+  addObstacles(list: readonly CapsuleCollider[]): void {
+    this.obstacles.push(...list);
+  }
+
+  private add(c: Creature): Creature {
+    this.creatures.push(c);
+    this.host.scene.add(c.model.root);
+    this.host.playerColliders.push(c.collider);
+    const root = document.createElement('div');
+    root.className = 'creature-tag';
+    const name = document.createElement('span');
+    name.className = 'creature-tag-name';
+    const barBox = document.createElement('span');
+    barBox.className = 'creature-tag-hp';
+    const bar = document.createElement('span');
+    barBox.append(bar);
+    const status = document.createElement('span');
+    status.className = 'creature-tag-status';
+    root.append(name, barBox, status);
+    this.host.labelParent.append(root);
+    this.tags.set(c, { root, name, bar, status });
+    return c;
+  }
+
+  private drop(c: Creature): void {
+    c.remove();
+    this.host.scene.remove(c.model.root);
+    const i = this.host.playerColliders.indexOf(c.collider);
+    if (i >= 0) this.host.playerColliders.splice(i, 1);
+    this.tags.get(c)?.root.remove();
+    this.tags.delete(c);
+    this.creatures.splice(this.creatures.indexOf(c), 1);
+  }
+
+  private spawnWild(count: number, first: boolean, fx: number, fz: number): void {
+    const p = this.host.player.position;
+    const c = encounterConfig;
+    const center = { x: 0, z: 0 };
+    for (let tries = 0; tries < 12; tries++) {
+      // In front of the player (they should get to see them), on the plains.
+      const a = Math.atan2(fx, fz) + (this.random() - 0.5) * (first ? 0.5 : 1.6);
+      const d = first ? 24 : c.spawnMin + this.random() * (c.spawnMax - c.spawnMin);
+      const x = p.x + Math.sin(a) * d;
+      const z = p.z + Math.cos(a) * d;
+      const r = Math.hypot(x - center.x, z - center.z);
+      if (r < c.plainsFrom - 4 || r > worldData.outerBoundsRadius - 4) continue;
+      const farness = (r - c.plainsFrom) / (worldData.outerBoundsRadius - c.plainsFrom);
+      for (let i = 0; i < count; i++) {
+        const ox = x + (this.random() - 0.5) * 4;
+        const oz = z + (this.random() - 0.5) * 4;
+        this.add(new Creature(rollCreature('saltador', this.random, farness), ox, oz, this.world(), this.random));
+      }
+      if (first) this.firstSighting();
+      return;
+    }
+  }
+
+  private firstSighting(): void {
+    const { state, hud } = this.host;
+    state.setFlag(speciesFlags.saltador);
+    this.host.celebrate({ stamp: t('newSpeciesStamp'), name: t('speciesSaltador'), description: t('speciesSaltadorDescription'), hints: [t('firstSightingHint')] });
+    if (state.hasFlag('flag-ines-rescued')) window.setTimeout(() => hud.showTransmission(`${t('sallyName')} · ${t('sallyRole')}`, t('sallyFirstSighting')), 4500);
+  }
+
+  /**
+   * Pulsador cone from `origin` along (ax, az). Returns how many were hit.
+   */
+  onPush(origin: { x: number; y: number; z: number }, ax: number, az: number, range: number, coneCos: number): number {
+    let hits = 0;
+    const { hud, dust, rings, state } = this.host;
+    for (const c of [...this.creatures]) {
+      if (c.mode === 'gone' || c.mode === 'follow' || c.mode === 'resident') continue;
+      const p = c.position;
+      const dx = p.x - origin.x;
+      const dz = p.z - origin.z;
+      const d = Math.hypot(dx, dz);
+      if (d > range + 0.4 || (d > 0.01 && (dx * ax + dz * az) / d < coneCos)) continue;
+      hits++;
+      const result = applyHit(c.stats);
+      dust.burst(p.x, p.y + 0.3, p.z, 12, 1.2, 0.5);
+      rings.spawn(p.x, p.y + 0.4, p.z, ax, 0, az, 1.2, 0.3, { color: palette.mustard });
+      if (result === 'defeated') {
+        const amount = dropAmount(c.stats, this.random);
+        const given = this.host.giveItems(species[c.stats.speciesId].drop.itemId, amount);
+        for (let i = 0; i < 3; i++) dust.burst(p.x, p.y + 0.4, p.z, 16, 1.6, 0.9);
+        rings.spawn(p.x, p.y + 0.4, p.z, 0, 1, 0, 1.6, 0.4, { color: palette.cream });
+        hud.showToast(t('toastDefeated', { species: t(species[c.stats.speciesId].nameKey), amount: given }));
+        this.drop(c);
+        continue;
+      }
+      c.knock(ax, az, result === 'stunned' ? 2.5 : 5);
+      if (result === 'stunned') {
+        c.stun();
+        if (!state.hasFlag('flag-hint-stun')) {
+          state.setFlag('flag-hint-stun');
+          hud.showToast(t('toastStunHint'));
+        }
+      } else c.scare(4);
+    }
+    return hits;
+  }
+
+  /** E on a stunned creature: spend the bait, it becomes a companion. */
+  capture(): void {
+    const c = this.captureCreature;
+    if (!c) return;
+    const { hud } = this.host;
+    const bait = species[c.stats.speciesId].bait;
+    if (!this.host.spendItems(bait.itemId, bait.quantity)) {
+      hud.showToast(t('toastNeedBait'), 'warning');
+      return;
+    }
+    c.mode = 'follow';
+    c.stats.stunned = false;
+    c.stats.hp = c.stats.maxHp;
+    c.name = this.pickName();
+    const p = c.position;
+    this.host.dust.burst(p.x, p.y + 0.3, p.z, 20, 1.4, 0.6);
+    this.host.rings.spawn(p.x, p.y + 0.2, p.z, 0, 1, 0, 1.8, 0.45, { color: palette.mustard });
+    hud.showToast(t('toastCaptured', { name: c.name }));
+    this.captureCreature = null;
+  }
+
+  private pickName(): string {
+    const names = t('companionNames').split(',');
+    const taken = new Set(this.creatures.map((c) => c.name));
+    const free = names.filter((n) => !taken.has(n));
+    const pool = free.length > 0 ? free : names;
+    return pool[Math.floor(this.random() * pool.length)] ?? names[0] ?? '?';
+  }
+
+  fixedUpdate(dt: number, running: boolean, forwardX: number, forwardZ: number): void {
+    const player = this.host.player;
+    const p = player.position;
+    moveSphereCollider(this.playerCollider, p.x, p.y + 0.6, p.z);
+    const fromCenter = Math.hypot(p.x, p.z);
+    const wild = this.creatures.filter((c) => c.mode === 'wild' || c.mode === 'stunned').length;
+    const order = tickEncounters(this.encounters, dt, fromCenter, wild, this.host.isNight(), this.host.passOpen(), this.random);
+    if (order) this.spawnWild(order.count, order.first, forwardX, forwardZ);
+
+    const base = worldData.base;
+    let best: Creature | null = null;
+    let bestD = Infinity;
+    for (const c of [...this.creatures]) {
+      c.fixedUpdate(dt, p.x, p.z, running);
+      const cp = c.position;
+      const d = Math.hypot(cp.x - p.x, cp.z - p.z);
+      if ((c.mode === 'wild' || c.mode === 'stunned') && d > encounterConfig.despawnDistance) {
+        this.drop(c);
+        continue;
+      }
+      if (c.mode === 'follow') {
+        // Never lose a companion: catch up if it fell far behind.
+        if (d > 40) {
+          c.controller.teleport(p.x - forwardX * 3, p.z - forwardZ * 3);
+        }
+        if (Math.hypot(cp.x - base.x, cp.z - base.z) < 12) {
+          c.mode = 'resident';
+          c.home = { x: base.x + (this.random() - 0.5) * 6, z: base.z + (this.random() - 0.5) * 6 };
+          this.host.hud.showToast(t('toastCompanionHome', { name: c.name }));
+        }
+      }
+      if (c.mode === 'stunned' && d < bestD) {
+        bestD = d;
+        best = c;
+      }
+    }
+    this.captureCreature = best && bestD < 3 ? best : null;
+    const target = this.captureTarget;
+    if (this.captureCreature) {
+      const cp = this.captureCreature.position;
+      target.x = cp.x;
+      target.y = cp.y;
+      target.z = cp.z;
+    } else target.y = -1000;
+  }
+
+  /** Per frame: poses and the floating name/HP tags. */
+  render(alpha: number, dt: number, elapsed: number, viewWidth: number, viewHeight: number): void {
+    const camera = this.host.camera;
+    const p = this.host.player.position;
+    for (const c of this.creatures) {
+      c.render(alpha, dt, elapsed);
+      const tag = this.tags.get(c);
+      if (!tag) continue;
+      const cp = c.model.root.position;
+      const d = Math.hypot(cp.x - p.x, cp.z - p.z);
+      const companion = c.mode === 'follow' || c.mode === 'resident';
+      const show = d < (companion ? 10 : 22);
+      this.tmp.set(cp.x, cp.y + 1.25, cp.z).project(camera);
+      const onScreen = this.tmp.z < 1 && Math.abs(this.tmp.x) < 1.1 && Math.abs(this.tmp.y) < 1.1;
+      if (!show || !onScreen) {
+        tag.root.style.display = 'none';
+        continue;
+      }
+      tag.root.style.display = '';
+      // Smaller with distance so a far group does not turn into a wall of tags.
+      const scale = Math.min(1, Math.max(0.55, 1.15 - d / 28));
+      tag.root.style.transform = `translate(${((this.tmp.x + 1) / 2) * viewWidth}px, ${((1 - this.tmp.y) / 2) * viewHeight}px) translate(-50%, -100%) scale(${scale.toFixed(2)})`;
+      const s = c.stats;
+      const title = companion
+        ? c.name
+        : `${t(species[s.speciesId].nameKey)} · ${t('creatureLevel', { level: s.level })}${s.rare ? ` · ${t('creatureRare')}` : ''}`;
+      if (tag.name.textContent !== title) tag.name.textContent = title;
+      tag.root.classList.toggle('is-companion', companion);
+      tag.root.classList.toggle('is-rare', s.rare);
+      tag.bar.style.width = `${Math.round((s.hp / s.maxHp) * 100)}%`;
+      const status = c.mode === 'stunned' ? t('creatureStunned') : '';
+      if (tag.status.textContent !== status) tag.status.textContent = status;
+    }
+  }
+
+  // ------------------------------------------------------------------ save
+
+  snapshot(): CreaturesSave {
+    return {
+      firstDone: this.encounters.firstDone,
+      companions: this.creatures
+        .filter((c) => c.mode === 'follow' || c.mode === 'resident')
+        .map((c) => ({ speciesId: c.stats.speciesId, level: c.stats.level, rare: c.stats.rare, name: c.name, mode: c.mode as 'follow' | 'resident', x: c.position.x, z: c.position.z })),
+    };
+  }
+
+  restore(raw: unknown): void {
+    for (const c of [...this.creatures]) this.drop(c);
+    this.encounters = newEncounterState();
+    if (typeof raw !== 'object' || raw === null) return;
+    const r = raw as { firstDone?: unknown; companions?: unknown };
+    this.encounters.firstDone = r.firstDone === true;
+    if (!Array.isArray(r.companions)) return;
+    const base = worldData.base;
+    const p = this.host.player.position;
+    for (const item of r.companions.slice(0, 20)) {
+      if (typeof item !== 'object' || item === null) continue;
+      const s = item as Partial<CompanionSave>;
+      if (s.speciesId !== 'saltador') continue;
+      const level = typeof s.level === 'number' && Number.isFinite(s.level) ? Math.min(5, Math.max(1, Math.round(s.level))) : 1;
+      const rare = s.rare === true;
+      const maxHp = maxHpFor(species.saltador, level, rare);
+      const resident = s.mode !== 'follow';
+      // Residents back at the base; followers next to the player.
+      const x = resident ? base.x + (this.random() - 0.5) * 6 : p.x + (this.random() - 0.5) * 3;
+      const z = resident ? base.z + (this.random() - 0.5) * 6 : p.z + (this.random() - 0.5) * 3;
+      const c = this.add(new Creature({ speciesId: 'saltador', level, rare, maxHp, hp: maxHp, stunned: false }, x, z, this.world(), this.random));
+      c.mode = resident ? 'resident' : 'follow';
+      c.home = { x, z };
+      c.name = typeof s.name === 'string' && s.name.length > 0 ? s.name.slice(0, 16) : this.pickName();
+    }
+  }
+
+  /** New game: everything goes. */
+  reset(): void {
+    this.restore(null);
+  }
+}

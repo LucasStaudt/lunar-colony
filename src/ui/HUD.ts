@@ -1,0 +1,462 @@
+import type { InventorySlot } from '../inventory/Inventory.ts';
+import { type ItemId, itemDefinitions, itemIds } from '../inventory/itemDefinitions.ts';
+import { type StringKey, t } from './strings.ts';
+
+const TOAST_DURATION_MS = 1800;
+const TRANSMISSION_DURATION_MS = 11000;
+const DISCOVERY_DURATION_MS = 7500;
+
+export interface ObjectiveCardModel {
+  readonly id: string;
+  readonly title: string;
+  readonly detail: string;
+  readonly checklist: readonly { readonly label: string; readonly have: number; readonly need: number }[];
+}
+
+export interface ReportModel {
+  readonly title: string;
+  readonly rows: readonly { readonly label: string; readonly value: string }[];
+  readonly clueLabel: string;
+  readonly clue: string;
+}
+
+export interface DiscoveryModel {
+  readonly stamp: string;
+  readonly name: string;
+  readonly description: string;
+  readonly hints: readonly string[];
+}
+
+export interface BuildCardModel {
+  readonly title: string;
+  readonly functionText: string;
+  readonly costs: readonly { readonly name: string; readonly color: string; readonly have: number; readonly need: number }[];
+  readonly statusText: string;
+  readonly ready: boolean;
+}
+
+/**
+ * DOM overlay. Every method is called only when something changed
+ * (never per frame) and none of them contains gameplay rules.
+ */
+export class HUD {
+  private readonly root: HTMLDivElement;
+  private readonly interact: HTMLDivElement;
+  private readonly interactLabel: HTMLSpanElement;
+  private readonly counters = new Map<ItemId, { root: HTMLDivElement; value: HTMLSpanElement }>();
+  private readonly toasts: HTMLDivElement;
+  private readonly panel: HTMLDivElement;
+  private readonly panelSlots: HTMLDivElement;
+  private currentPromptKey: StringKey | null = null;
+  private readonly objective: HTMLDivElement;
+  private readonly objectiveText: HTMLParagraphElement;
+  private readonly missionTitle: HTMLHeadingElement;
+  private readonly missionBody: HTMLParagraphElement;
+  private readonly startStamp: HTMLDivElement;
+  private readonly newGameButton: HTMLButtonElement;
+  private readonly clock: HTMLDivElement;
+  private readonly clockText: HTMLSpanElement;
+  private readonly sleepVeil: HTMLDivElement;
+  private readonly savedTag: HTMLDivElement;
+  private readonly startNotice: HTMLParagraphElement;
+  private readonly objectiveTitle: HTMLHeadingElement;
+  private readonly objectiveStamp: HTMLSpanElement;
+  private readonly objectiveList: HTMLUListElement;
+  private readonly objectiveDir: HTMLDivElement;
+  private readonly objectiveArrow: HTMLSpanElement;
+  private readonly objectiveDist: HTMLSpanElement;
+  private objectiveId = '';
+  private objectiveKey = '';
+  private shownDirection = '';
+  private readonly buildCard: HTMLDivElement;
+  private readonly transmission: HTMLDivElement;
+  private transmissionTimer = 0;
+  private readonly controlsList: HTMLUListElement;
+  private readonly discovery: HTMLDivElement;
+  private discoveryTimer = 0;
+  private readonly tool: HTMLDivElement;
+  private readonly journalNote: HTMLDivElement;
+  private readonly report: HTMLDivElement;
+  private reportTimer = 0;
+  private readonly toolPips: HTMLSpanElement[] = [];
+  private toastCount = 0;
+
+  constructor(container: HTMLElement, onStart: () => void) {
+    this.root = this.el('div', 'hud', container);
+
+    // Start card: a page from the field log.
+    const start = this.el('div', 'hud-prompt', this.root);
+    this.el('div', 'hud-card-header', start).textContent = t('missionHeader');
+    this.missionTitle = this.el('h1', 'hud-mission-title', start);
+    this.missionTitle.textContent = t('missionTitle');
+    this.missionBody = this.el('p', 'hud-mission-body', start);
+    this.missionBody.textContent = t('missionBody');
+    this.startNotice = this.el('p', 'hud-start-notice', start);
+    const actions = this.el('div', 'hud-start-actions', start);
+    this.startStamp = this.el('div', 'hud-stamp', actions);
+    this.startStamp.textContent = t('clickToPlay');
+    this.newGameButton = this.el('button', 'hud-new-game', actions);
+    this.newGameButton.type = 'button';
+    this.newGameButton.textContent = t('newGame');
+    this.newGameButton.style.display = 'none';
+    start.addEventListener('click', onStart);
+
+    // "Saved" tag (bottom-right corner, fades).
+    this.savedTag = this.el('div', 'hud-saved', this.root);
+    this.savedTag.textContent = `✓ ${t('savedTag')}`;
+
+    const controls = this.el('div', 'hud-controls', this.root);
+    this.el('div', 'hud-card-header', controls).textContent = t('controlsTitle');
+    const list = this.el('ul', '', controls);
+    this.controlsList = list;
+    const keys = ['controlsMove', 'controlsJump', 'controlsRun', 'controlsSlide', 'controlsInteract', 'controlsScan', 'controlsJournal', 'controlsInventory', 'controlsRotate', 'controlsCamera', 'controlsRelease'] as const;
+    for (const key of keys) this.el('li', '', list).textContent = t(key);
+
+    // Interaction prompt: "[E] Coletar sucata"
+    this.interact = this.el('div', 'hud-interact', this.root);
+    this.el('span', 'hud-key', this.interact).textContent = 'E';
+    this.interactLabel = this.el('span', '', this.interact);
+
+    // Resource counters: a cargo tag (top-left).
+    const resources = this.el('div', 'hud-resources', this.root);
+    this.el('div', 'hud-card-header', resources).textContent = t('cargoTitle');
+    for (const id of itemIds) {
+      const def = itemDefinitions[id];
+      const row = this.el('div', def.category === 'material' ? 'hud-resource is-empty' : 'hud-resource is-empty is-unseen', resources);
+      const icon = this.el('span', 'hud-icon', row);
+      icon.style.background = def.iconColor;
+      this.el('span', 'hud-resource-name', row).textContent = t(def.nameKey);
+      this.el('span', 'hud-leader', row);
+      const value = this.el('span', 'hud-resource-value', row);
+      value.textContent = '00';
+      this.counters.set(id, { root: row, value });
+    }
+    // Day clock at the foot of the cargo tag: "Dia 1 · noite em 9 min".
+    this.clock = this.el('div', 'hud-clock', resources);
+    this.el('span', 'hud-clock-icon', this.clock);
+    this.clockText = this.el('span', 'hud-clock-text', this.clock);
+    this.toasts = this.el('div', 'hud-toasts', this.root);
+    // Full-screen black for sleeping through the night.
+    this.sleepVeil = this.el('div', 'hud-sleep', container);
+
+    // Current objective (top-right), like a note clipped to the log.
+    this.objective = this.el('div', 'hud-objective', this.root);
+    const objHeader = this.el('div', 'hud-card-header', this.objective);
+    this.el('span', '', objHeader).textContent = t('objectiveTitle');
+    this.objectiveStamp = this.el('span', 'hud-objective-stamp', objHeader);
+    this.objectiveStamp.textContent = t('objNew');
+    this.objectiveTitle = this.el('h3', 'hud-objective-title', this.objective);
+    this.objectiveText = this.el('p', 'hud-objective-detail', this.objective);
+    this.objectiveList = this.el('ul', 'hud-objective-list', this.objective);
+    this.objectiveDir = this.el('div', 'hud-objective-dir', this.objective);
+    this.objectiveArrow = this.el('span', 'hud-objective-arrow', this.objectiveDir);
+    this.objectiveArrow.textContent = '➤';
+    this.objectiveDist = this.el('span', 'hud-objective-dist', this.objectiveDir);
+    this.journalNote = this.el('div', 'hud-objective-note', this.objective);
+
+    // Expedition report (on return to base).
+    this.report = this.el('div', 'hud-report', this.root);
+
+    // Blueprint card shown while standing at a build pad.
+    this.buildCard = this.el('div', 'hud-build', this.root);
+
+    // Radio transmission (teletype strip).
+    this.transmission = this.el('div', 'hud-transmission', this.root);
+
+    // Discovery ceremony: a catalogue card stamped "DESCOBERTO".
+    this.discovery = this.el('div', 'hud-discovery', this.root);
+
+    // Equipped tool tag (bottom-left while playing): name + charge pips.
+    this.tool = this.el('div', 'hud-tool', this.root);
+    this.el('span', 'hud-tool-name', this.tool).textContent = t('pulsadorCharges');
+    for (let i = 0; i < 3; i++) this.toolPips.push(this.el('span', 'hud-tool-pip', this.tool));
+
+    // Inventory panel
+    this.panel = this.el('div', 'hud-panel', this.root);
+    const header = this.el('div', 'hud-card-header', this.panel);
+    header.textContent = t('inventoryTitle');
+    this.el('span', 'hud-serial', header).textContent = 'LC-01 / F-3';
+    this.panelSlots = this.el('div', 'hud-slots', this.panel);
+    this.el('p', 'hud-panel-hint', this.panel).textContent = t('inventoryClose');
+  }
+
+  setPointerLocked(locked: boolean): void {
+    this.root.classList.toggle('is-playing', locked);
+  }
+
+  /** Shows/hides the interaction prompt. Cheap to call repeatedly. */
+  setInteractPrompt(key: StringKey | null): void {
+    if (key === this.currentPromptKey) return;
+    this.currentPromptKey = key;
+    if (key) this.interactLabel.textContent = t(key);
+    this.interact.classList.toggle('is-visible', key !== null);
+  }
+
+  /** Refreshes counters and the panel from an inventory snapshot. */
+  setInventory(slots: readonly (InventorySlot | null)[], highlight?: ItemId): void {
+    for (const [id, counter] of this.counters) {
+      const total = slots.reduce((sum, s) => (s?.itemId === id ? sum + s.quantity : sum), 0);
+      counter.value.textContent = String(total).padStart(2, '0');
+      counter.root.classList.toggle('is-empty', total === 0);
+      // Samples (alien gel…) only show up once you have some.
+      counter.root.classList.toggle('is-unseen', total === 0 && itemDefinitions[id].category !== 'material');
+      if (id === highlight) this.restartAnimation(counter.root, 'is-bumped');
+    }
+
+    this.panelSlots.replaceChildren();
+    for (const slot of slots) {
+      const cell = this.el('div', slot ? 'hud-slot' : 'hud-slot is-empty', this.panelSlots);
+      if (!slot) continue;
+      const def = itemDefinitions[slot.itemId];
+      cell.title = t(def.descriptionKey);
+      const icon = this.el('span', 'hud-icon hud-icon-large', cell);
+      icon.style.background = def.iconColor;
+      this.el('span', 'hud-slot-name', cell).textContent = t(def.nameKey);
+      this.el('span', 'hud-slot-qty', cell).textContent = String(slot.quantity).padStart(2, '0');
+    }
+  }
+
+  /**
+   * Objective card: short title (what), one line of detail (why/how/where)
+   * and, for material steps, a checklist. A new step gets a "NOVO" stamp.
+   */
+  setObjective(model: ObjectiveCardModel): void {
+    const key = `${model.id}|${model.title}|${model.detail}|${model.checklist.map((c) => `${c.have}/${c.need}`).join(',')}`;
+    if (key === this.objectiveKey) return;
+    this.objectiveKey = key;
+    this.objectiveTitle.textContent = model.title;
+    this.objectiveText.textContent = model.detail;
+    this.objectiveList.replaceChildren();
+    for (const row of model.checklist) {
+      const li = this.el('li', row.have >= row.need ? 'is-done' : '', this.objectiveList);
+      this.el('span', 'hud-objective-box', li).textContent = row.have >= row.need ? '✓' : '';
+      this.el('span', 'hud-objective-item', li).textContent = row.label;
+      this.el('span', 'hud-objective-count', li).textContent = `${row.have}/${row.need}`;
+    }
+    if (model.id !== this.objectiveId) {
+      this.objectiveId = model.id;
+      this.restartAnimation(this.objective, 'is-updated');
+      this.restartAnimation(this.objectiveStamp, 'is-visible');
+    }
+  }
+
+  /**
+   * Arrow + distance towards the objective, relative to where the camera
+   * looks (0 = straight ahead). `null` hides it (no place, or already there).
+   */
+  setObjectiveDirection(relativeBearing: number | null, distance: number): void {
+    if (relativeBearing === null) {
+      if (this.shownDirection !== '') {
+        this.shownDirection = '';
+        this.objectiveDir.classList.remove('is-visible');
+      }
+      return;
+    }
+    const deg = Math.round((relativeBearing * 180) / Math.PI / 3) * 3;
+    const meters = distance >= 100 ? Math.round(distance / 10) * 10 : Math.round(distance);
+    const state = `${deg}|${meters}`;
+    if (state === this.shownDirection) return;
+    this.shownDirection = state;
+    this.objectiveDir.classList.add('is-visible');
+    // The glyph points right (east); -90° makes 0 point up (= ahead).
+    this.objectiveArrow.style.transform = `rotate(${deg - 90}deg)`;
+    this.objectiveDist.textContent = `${meters} m`;
+  }
+
+  /** Shows the blueprint card, or hides it with `null`. Call only when the model changes. */
+  setBuildCard(model: BuildCardModel | null): void {
+    this.buildCard.classList.toggle('is-visible', model !== null);
+    if (!model) return;
+    this.buildCard.replaceChildren();
+    const header = this.el('div', 'hud-card-header', this.buildCard);
+    header.textContent = `${t('buildProjectTitle')} · ${model.title}`;
+    this.el('p', 'hud-build-function', this.buildCard).textContent = model.functionText;
+    this.el('div', 'hud-build-sub', this.buildCard).textContent = t('buildCostHeader');
+    for (const cost of model.costs) {
+      const row = this.el('div', cost.have >= cost.need ? 'hud-resource' : 'hud-resource is-short', this.buildCard);
+      const icon = this.el('span', 'hud-icon', row);
+      icon.style.background = cost.color;
+      this.el('span', 'hud-resource-name', row).textContent = cost.name;
+      this.el('span', 'hud-leader', row);
+      // Progress toward the cost, capped at the need ("15/06" read like a date).
+      this.el('span', 'hud-resource-value', row).textContent = `${String(Math.min(cost.have, cost.need)).padStart(2, '0')}/${String(cost.need).padStart(2, '0')}`;
+    }
+    this.el('div', model.ready ? 'hud-build-status is-ready' : 'hud-build-status', this.buildCard).textContent = model.statusText;
+    const keys = this.el('div', 'hud-build-keys', this.buildCard);
+    for (const [key, label] of [['E', t('buildConfirm')], ['R', t('buildRotate')]] as const) {
+      const k = this.el('span', 'hud-key', keys);
+      k.textContent = key;
+      if (key === 'E' && !model.ready) k.classList.add('is-disabled');
+      this.el('span', 'hud-build-key-label', keys).textContent = label;
+    }
+    this.el('div', 'hud-panel-hint', this.buildCard).textContent = t('buildCancelHint');
+  }
+
+  /** Radio message that types in and fades after a while. */
+  showTransmission(header: string, body: string, durationMs = Math.max(TRANSMISSION_DURATION_MS, body.length * 55)): void {
+    this.transmission.replaceChildren();
+    this.el('div', 'hud-card-header', this.transmission).textContent = header;
+    const p = this.el('p', 'hud-transmission-body', this.transmission);
+    p.textContent = body;
+    p.style.setProperty('--chars', String(body.length));
+    this.transmission.classList.remove('is-visible');
+    void this.transmission.offsetWidth;
+    this.transmission.classList.add('is-visible');
+    window.clearTimeout(this.transmissionTimer);
+    this.transmissionTimer = window.setTimeout(() => this.transmission.classList.remove('is-visible'), durationMs);
+  }
+
+  hideTransmission(): void {
+    window.clearTimeout(this.transmissionTimer);
+    this.transmission.classList.remove('is-visible');
+  }
+
+  /** Short ceremony when a new tool/thing is found (GAME_DESIGN: cerimônia). */
+  showDiscovery(model: DiscoveryModel): void {
+    this.hideTransmission();
+    this.discovery.replaceChildren();
+    this.el('div', 'hud-discovery-stamp', this.discovery).textContent = model.stamp;
+    this.el('h2', 'hud-discovery-name', this.discovery).textContent = model.name;
+    this.el('p', 'hud-discovery-body', this.discovery).textContent = model.description;
+    const hints = this.el('ul', 'hud-discovery-hints', this.discovery);
+    for (const hint of model.hints) this.el('li', '', hints).textContent = hint;
+    this.restartAnimation(this.discovery, 'is-visible');
+    window.clearTimeout(this.discoveryTimer);
+    this.discoveryTimer = window.setTimeout(() => this.discovery.classList.remove('is-visible'), DISCOVERY_DURATION_MS);
+  }
+
+  /**
+   * A save was loaded: the start/pause card becomes "welcome back" and offers
+   * a new game (two clicks, so progress is never lost by accident).
+   */
+  setContinueMode(objectiveTitle: string, onNewGame: () => void): void {
+    this.missionTitle.textContent = t('continueTitle');
+    this.missionBody.textContent = t('continueBody', { objective: objectiveTitle });
+    this.startStamp.textContent = t('clickToContinue');
+    this.newGameButton.style.display = '';
+    let armed = false;
+    this.newGameButton.addEventListener('click', (e) => {
+      e.stopPropagation(); // don't start playing
+      if (!armed) {
+        armed = true;
+        this.newGameButton.textContent = t('newGameConfirm');
+        this.newGameButton.classList.add('is-armed');
+        return;
+      }
+      onNewGame();
+    });
+  }
+
+  /** Day clock line. `night` swaps the sun disc for a moon-less dark disc with an ember rim. */
+  setClock(text: string, night: boolean, warning: boolean): void {
+    if (this.clockText.textContent !== text) this.clockText.textContent = text;
+    this.clock.classList.toggle('is-night', night);
+    this.clock.classList.toggle('is-warning', warning);
+  }
+
+  /**
+   * Fades to black, calls `atDark` while the screen is black, fades back.
+   * Returns the total duration (ms).
+   */
+  sleep(atDark: () => void, line: string): number {
+    this.sleepVeil.textContent = line;
+    this.sleepVeil.classList.add('is-on');
+    window.setTimeout(atDark, 1300);
+    window.setTimeout(() => this.sleepVeil.classList.remove('is-on'), 2600);
+    return 3800;
+  }
+
+  /** Hides every HUD element while the opening plays. */
+  setIntro(active: boolean): void {
+    this.root.classList.toggle('is-intro', active);
+  }
+
+  /** A note on the start card (e.g. the old save could not be read). */
+  setStartNotice(text: string): void {
+    this.startNotice.textContent = text;
+  }
+
+  /** Small "Saved" confirmation after progress is written. */
+  flashSaved(): void {
+    this.restartAnimation(this.savedTag, 'is-visible');
+  }
+
+  /** "N new pages" line under the objective; empty string hides it. */
+  setJournalNote(text: string): void {
+    if (this.journalNote.textContent === text) return;
+    this.journalNote.textContent = text;
+    this.journalNote.classList.toggle('is-visible', text !== '');
+  }
+
+  showReport(model: ReportModel): void {
+    this.report.replaceChildren();
+    this.el('div', 'hud-card-header', this.report).textContent = model.title;
+    const table = this.el('dl', 'hud-report-rows', this.report);
+    for (const row of model.rows) {
+      this.el('dt', '', table).textContent = row.label;
+      this.el('dd', '', table).textContent = row.value;
+    }
+    const clue = this.el('div', 'hud-report-clue', this.report);
+    this.el('span', 'hud-report-clue-label', clue).textContent = model.clueLabel;
+    this.el('p', '', clue).textContent = model.clue;
+    this.restartAnimation(this.report, 'is-visible');
+    window.clearTimeout(this.reportTimer);
+    this.reportTimer = window.setTimeout(() => this.report.classList.remove('is-visible'), 12000);
+  }
+
+  /** Adds a line to the controls checklist (new verbs appear as they unlock). */
+  addControl(key: StringKey): void {
+    this.el('li', 'is-new', this.controlsList).textContent = t(key);
+  }
+
+  /** Shows the tool tag with `charges` lit pips, or hides it with `null`. */
+  setToolCharges(charges: number | null, max = 2): void {
+    this.tool.classList.toggle('is-visible', charges !== null);
+    this.toolPips.forEach((pip, i) => {
+      pip.style.display = i < max ? '' : 'none';
+      pip.classList.toggle('is-lit', charges !== null && i < charges);
+    });
+  }
+
+  showToast(text: string, variant: 'success' | 'warning' = 'success'): void {
+    const toast = this.el('div', `hud-toast is-${variant}`, this.toasts);
+    toast.textContent = text;
+    // Each strip of tape lands at a slightly different angle.
+    toast.style.setProperty('--tilt', `${((this.toastCount++ % 5) - 2) * 0.6}deg`);
+    window.setTimeout(() => toast.remove(), TOAST_DURATION_MS);
+  }
+
+  setInventoryOpen(open: boolean): void {
+    this.panel.classList.toggle('is-open', open);
+  }
+
+  get inventoryOpen(): boolean {
+    return this.panel.classList.contains('is-open');
+  }
+
+  dispose(): void {
+    window.clearTimeout(this.transmissionTimer);
+    window.clearTimeout(this.discoveryTimer);
+    window.clearTimeout(this.reportTimer);
+    this.sleepVeil.remove();
+    this.root.remove();
+  }
+
+  private restartAnimation(element: HTMLElement, className: string): void {
+    element.classList.remove(className);
+    void element.offsetWidth; // reflow so the CSS animation restarts
+    element.classList.add(className);
+  }
+
+  /** Root element, for overlays that live alongside the HUD (journal, compass). */
+  get container(): HTMLElement {
+    return this.root;
+  }
+
+  private el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, parent: HTMLElement): HTMLElementTagNameMap[K] {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    parent.appendChild(element);
+    return element;
+  }
+}

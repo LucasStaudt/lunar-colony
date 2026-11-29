@@ -1,0 +1,249 @@
+/**
+ * Handcrafted layout of the starting region. Pure data: no Three.js here.
+ * The whole playable area sits inside a large "home" crater. The starter
+ * base is on the south side; the crashed transport lies to the north-west.
+ */
+
+export interface CraterDef {
+  id: string;
+  x: number;
+  z: number;
+  radius: number;
+  /** Depth of the bowl below the surrounding surface. */
+  depth: number;
+  /** Height of the raised rim. */
+  rim: number;
+  /**
+   * Proper name, as real lunar craters are named: homages to astronauts
+   * (proper nouns, not translated).
+   */
+  name?: string;
+}
+
+export interface RockDef {
+  id: string;
+  x: number;
+  z: number;
+  radius: number;
+}
+
+/** Circular area kept free of scattered rocks. */
+export interface ClearZone {
+  x: number;
+  z: number;
+  radius: number;
+}
+
+export type PointOfInterestKind = 'base' | 'wreck';
+
+export interface PointOfInterestDef {
+  id: string;
+  kind: PointOfInterestKind;
+  x: number;
+  z: number;
+}
+
+export const worldData = {
+  /** Player cannot leave this horizontal radius (just inside the home crater rim)… */
+  boundsRadius: 62,
+  /** …until the Komarov Pass is open (M10): then the outer plains up to here. */
+  outerBoundsRadius: 165,
+  /** Terrain mesh side length; the area beyond the outer bounds is scenery (hills). */
+  terrainSize: 440,
+  terrainSegments: 340,
+  /** Horizon hills start rising here (outside every playable area). */
+  hillsStart: 172,
+
+  /**
+   * Komarov Pass (M10): a notch in the north rim of the home crater, the way
+   * Yuri and Valentina left. A rockslide plugs it until the upgraded Pulsador
+   * knocks it loose. `dirX/dirZ` point from the crater centre outwards.
+   */
+  pass: { dirX: -0.15, dirZ: -0.989, inner: 44, outer: 86, width: 7, slideAt: 57 },
+
+  /**
+   * Chawla station (M11): a small survey outpost north of the pass, where
+   * Yuri and Valentina are shut in. Its three power cells were thrown out
+   * when the antenna fell; `onRoof` sits on the module's flat roof.
+   */
+  chawla: {
+    x: -30,
+    z: -132,
+    radius: 3.2,
+    height: 3.3,
+    cells: [
+      { id: 'cell-chawla-1', x: -14, z: -121, flag: 'flag-chawla-cell-1' },
+      { id: 'cell-chawla-2', x: -12, z: -146, flag: 'flag-chawla-cell-2' },
+      { id: 'cell-chawla-3', onRoof: true, x: -30.8, z: -132.6, flag: 'flag-chawla-cell-3' },
+    ],
+  },
+
+  craters: [
+    { id: 'crater-home', x: 0, z: 0, radius: 58, depth: 3, rim: 6, name: 'Gagarin' },
+    { id: 'crater-a', x: -16, z: -6, radius: 6, depth: 1.4, rim: 0.7, name: 'Tereshkova' },
+    { id: 'crater-b', x: 24, z: -20, radius: 10, depth: 2.2, rim: 1.1, name: 'Armstrong' },
+    { id: 'crater-c', x: 22, z: 24, radius: 5, depth: 1.0, rim: 0.5, name: 'Ride' },
+    { id: 'crater-d', x: -30, z: 20, radius: 8, depth: 1.8, rim: 0.9, name: 'Aldrin' },
+    { id: 'crater-f', x: 36, z: 4, radius: 3.5, depth: 0.7, rim: 0.35, name: 'Jemison' },
+    { id: 'crater-g', x: -2, z: 40, radius: 6, depth: 1.3, rim: 0.6, name: 'Leonov' },
+    // Outer plains (beyond the Komarov Pass).
+    { id: 'crater-o1', x: 40, z: -112, radius: 16, depth: 3, rim: 1.6, name: 'Lovell' },
+    { id: 'crater-o2', x: -62, z: -104, radius: 11, depth: 2.2, rim: 1.1, name: 'Mukai' },
+    { id: 'crater-o3', x: 96, z: -40, radius: 13, depth: 2.6, rim: 1.3, name: 'Glenn' },
+    { id: 'crater-o4', x: -104, z: 30, radius: 14, depth: 2.6, rim: 1.4, name: 'Shepard' },
+    { id: 'crater-o5', x: 70, z: 96, radius: 12, depth: 2.4, rim: 1.2, name: 'Yaping' },
+    { id: 'crater-o6', x: -12, z: -146, radius: 8, depth: 1.6, rim: 0.8, name: 'Chawla' },
+  ] satisfies CraterDef[],
+
+  /** Starter base: a flattened pad with a damaged habitat. */
+  base: {
+    id: 'base-starter',
+    x: 6,
+    z: 13,
+    /** Radius of the perfectly flat pad. */
+    padRadius: 7,
+    /** Extra distance over which terrain blends back to natural height. */
+    blendRadius: 5,
+    /** Yaw (radians) of the base layout; the door faces the wreck. */
+    yaw: -2.6,
+  },
+
+  /** Crashed evacuation transport and the trench it dug on impact. */
+  wreck: {
+    id: 'wreck-transport-01',
+    x: -26,
+    z: -38,
+    /** Direction of travel when it crashed (yaw, radians). */
+    heading: -2.25,
+    trenchLength: 34,
+    trenchWidth: 4.5,
+    trenchDepth: 1.3,
+  },
+
+  pointsOfInterest: [
+    { id: 'poi-base-starter', kind: 'base', x: 6, z: 13 },
+    { id: 'poi-wreck-transport-01', kind: 'wreck', x: -26, z: -38 },
+  ] satisfies PointOfInterestDef[],
+
+  /**
+   * Collectible scrap around the crash site, in wreck-local coordinates:
+   * `along` the crash heading (negative = back along the trench), `side` to the right.
+   */
+  scrapNodes: [
+    { id: 'node-scrap-01', along: -16, side: 3.2, quantity: 2 },
+    { id: 'node-scrap-02', along: -21, side: -3.6, quantity: 3 },
+    { id: 'node-scrap-03', along: -26.5, side: 2.4, quantity: 2 },
+    { id: 'node-scrap-04', along: -4, side: 6.5, quantity: 3 },
+    { id: 'node-scrap-05', along: 5, side: -5.5, quantity: 2 },
+    { id: 'node-scrap-06', along: -31, side: -2.2, quantity: 3 },
+  ],
+
+  /** Regolith deposits. The first one is close to the base to teach collecting. */
+  regolithNodes: [
+    { id: 'node-regolith-01', x: 13.5, z: 6, quantity: 3 },
+    { id: 'node-regolith-02', x: -13, z: 9, quantity: 3 },
+    { id: 'node-regolith-03', x: 19, z: -9, quantity: 3 },
+    { id: 'node-regolith-04', x: -31, z: -2, quantity: 3 },
+    { id: 'node-regolith-05', x: 9, z: -29, quantity: 3 },
+  ],
+
+  /**
+   * The player's own lander, LUNA-3, crashed south-east of the abandoned
+   * Collins base. New games start here (opening sequence).
+   */
+  crashSite: { x: 16, z: 34, yaw: 2.4, wakeX: 13.6, wakeZ: 31.4 },
+
+  /** M7: escape pod next to the red beacon on the east plateau. */
+  pod: { id: 'escape-pod', x: 47.2, z: -3.6 },
+
+  /**
+   * Optional finds (M6): small handmade discoveries the scanner points at.
+   * Each sets `flag` when examined and adds journal pages.
+   */
+  finds: [
+    { id: 'find-probe', kind: 'probe', x: 24, z: -20, yaw: 0.7, flag: 'flag-find-probe' },
+    { id: 'find-supply', kind: 'supply', x: -29, z: 21, yaw: -0.4, flag: 'flag-find-supply', reward: { itemId: 'item-scrap', quantity: 3 } },
+    { id: 'find-marker', kind: 'marker', x: -44, z: 32, yaw: 2.2, flag: 'flag-find-marker' },
+    // Beyond the Komarov Pass: Yuri and Valentina's trail (M10).
+    { id: 'find-camp', kind: 'marker', text: 'camp', x: -16, z: -100, yaw: 0.4, flag: 'flag-find-camp' },
+    { id: 'find-cache', kind: 'supply', text: 'cache', x: 22, z: -128, yaw: -0.8, flag: 'flag-find-cache', reward: { itemId: 'item-scrap', quantity: 4 } },
+  ],
+
+  /**
+   * Build pads (anchors) around the base. `yaw` is the default facing of a
+   * building placed there; players can rotate in 90° steps.
+   */
+  buildPads: [
+    { id: 'pad-relay-01', x: 14.5, z: 15, radius: 1.6, yaw: 0 },
+    { id: 'pad-relay-02', x: -1.5, z: 20.5, radius: 1.6, yaw: 0 },
+  ],
+
+  /**
+   * ARCA-7 story beats (M5), in wreck-local coordinates (`along` the crash
+   * heading, `side` to the right):
+   *  - the cargo container thrown clear of the hull (holds the Pulsador);
+   *  - a steep rock mesa only reachable with a pulse-jump (holds the recorder);
+   *  - the escape-pod beacon on the east plateau (M7 hook), in world coords.
+   */
+  arca7: {
+    cargo: { id: 'arca7-cargo', along: -9, side: -5.5, length: 3.2, width: 2.2, height: 2.3 },
+    mesa: { id: 'arca7-mesa', along: 2, side: -10.5, radius: 3, heightAboveGround: 4.5 },
+    podBeacon: { id: 'pod-beacon-east', x: 50, z: -6 },
+  },
+
+  /** Loose cargo that the Pulsador can push (dynamic props, stable ids). */
+  looseProps: [
+    { id: 'prop-crate-01', along: -11.5, side: -3.2, radius: 0.5 },
+    { id: 'prop-crate-02', along: -12.3, side: -7.4, radius: 0.42 },
+    { id: 'prop-crate-03', along: -6.2, side: -7.8, radius: 0.55 },
+    { id: 'prop-drum-04', along: -13.5, side: -5.2, radius: 0.38 },
+    { id: 'prop-crate-05', worldX: 11, worldZ: 9.5, radius: 0.45 },
+  ],
+
+  /** Landmark boulders placed by hand. */
+  landmarkRocks: [
+    { id: 'rock-landmark-01', x: -9, z: -2, radius: 2.4 },
+    { id: 'rock-landmark-02', x: 17, z: 4, radius: 1.8 },
+    { id: 'rock-landmark-03', x: 30, z: -6, radius: 3.2 },
+    { id: 'rock-landmark-04', x: -38, z: -14, radius: 2.8 },
+    { id: 'rock-landmark-05', x: 4, z: -18, radius: 1.4 },
+  ] satisfies RockDef[],
+
+  /** Small scattered rocks: deterministic, generated from a fixed seed. */
+  scatter: {
+    seed: 4242,
+    count: 45,
+    minRadius: 0.25,
+    maxRadius: 0.9,
+    clearZones: [
+      { x: 6, z: 13, radius: 13 },
+      { x: 14.5, z: 15, radius: 4 },
+      { x: -1.5, z: 20.5, radius: 4 },
+      { x: 2, z: 5, radius: 5 },
+      { x: -26, z: -38, radius: 14 },
+      { x: -12, z: -27, radius: 9 },
+      { x: 13.5, z: 6, radius: 3 },
+      { x: -13, z: 9, radius: 3 },
+      { x: 19, z: -9, radius: 3 },
+      { x: -31, z: -2, radius: 3 },
+      { x: 9, z: -29, radius: 3 },
+    ] satisfies ClearZone[],
+  },
+
+  /** Rocks on the outer plains (separate seed: the crater's rocks stay put). */
+  outerScatter: {
+    seed: 9191,
+    count: 90,
+    minRadius: 0.3,
+    maxRadius: 1.4,
+    /** Distance band from the crater centre. */
+    from: 74,
+    to: 160,
+    clearZones: [
+      { x: -16, z: -100, radius: 6 },
+      { x: 22, z: -128, radius: 5 },
+      { x: -30, z: -132, radius: 11 },
+      { x: -14, z: -121, radius: 3 },
+    ] satisfies ClearZone[],
+  },
+} as const;

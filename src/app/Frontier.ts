@@ -1,0 +1,124 @@
+import type { Scene } from 'three';
+import type { GameState } from '../core/GameState.ts';
+import type { DustSystem } from '../effects/DustSystem.ts';
+import type { ShockRings } from '../effects/ShockRings.ts';
+import { flags } from '../progression/objectives.ts';
+import { palette } from '../rendering/palette.ts';
+import type { DiscoveryModel, HUD } from '../ui/HUD.ts';
+import { t } from '../ui/strings.ts';
+import type { CapsuleCollider } from '../world/collision.ts';
+import { Rockslide } from '../world/Rockslide.ts';
+import { worldData } from '../world/worldData.ts';
+
+/** Hits from the upgraded Pulsador it takes to knock the rockslide loose. */
+export const SLIDE_HITS_NEEDED = 3;
+
+export interface FrontierHost {
+  readonly state: GameState;
+  readonly hud: HUD;
+  readonly scene: Scene;
+  readonly dust: DustSystem;
+  readonly rings: ShockRings;
+  /** Live collider lists (the boulders join them). */
+  addColliders(list: readonly CapsuleCollider[]): void;
+  /** Widen the walkable world (player, props, Sally). */
+  setBounds(radius: number): void;
+  addTrauma(amount: number): void;
+  celebrate(model: DiscoveryModel): void;
+}
+
+/**
+ * M10, leaving the crater: the Komarov Pass rockslide, the briefing from
+ * Sally, opening the outer plains. Small and self-contained; Game forwards
+ * Pulsador pushes and the per-frame tick.
+ */
+export class Frontier {
+  readonly slide = new Rockslide();
+  private readonly host: FrontierHost;
+  private hits = 0;
+  private briefTimer = -1;
+  private heavyToastAt = -99;
+
+  constructor(host: FrontierHost) {
+    this.host = host;
+    host.scene.add(this.slide.root);
+    host.addColliders(this.slide.colliders);
+  }
+
+  get open(): boolean {
+    return this.host.state.hasFlag(flags.passOpened);
+  }
+
+  /** Loading a save: an open pass is simply open (boulders at rest, wide bounds). */
+  restore(): void {
+    if (!this.open) return;
+    this.slide.clear(true);
+    this.host.setBounds(worldData.outerBoundsRadius);
+  }
+
+  /**
+   * A Pulsador push from `origin` along (ax, az). Returns true if it hit the
+   * slide (Game uses that for hit-stop).
+   */
+  onPush(origin: { x: number; z: number }, ax: number, az: number, range: number, coneCos: number, upgraded: boolean, now: number): boolean {
+    if (this.open || this.slide.rolling) return false;
+    const c = this.slide.center;
+    const dx = c.x - origin.x;
+    const dz = c.z - origin.z;
+    // Measured to the plug's surface (it is big).
+    const d = Math.hypot(dx, dz);
+    if (d - 2.5 > range) return false;
+    if (d > 0.01 && (dx * ax + dz * az) / d < coneCos) return false;
+    const { hud, dust, rings } = this.host;
+    dust.burst(c.x, c.y - 1, c.z, 18, 2.2, 0.6);
+    rings.spawn(c.x, c.y, c.z, ax, 0, az, 4, 0.35, { color: palette.mustard });
+    if (!upgraded) {
+      this.slide.shake(0.4);
+      if (now - this.heavyToastAt > 6) {
+        hud.showToast(t('toastSlideHeavy'), 'warning');
+        this.heavyToastAt = now;
+      }
+      return true;
+    }
+    this.hits += 1;
+    this.host.addTrauma(0.25);
+    if (this.hits < SLIDE_HITS_NEEDED) {
+      this.slide.shake(1);
+      hud.showToast(t('toastSlideBudge', { hits: this.hits, need: SLIDE_HITS_NEEDED }));
+      return true;
+    }
+    this.openPass();
+    return true;
+  }
+
+  private openPass(): void {
+    const { state, hud, dust } = this.host;
+    state.setFlag(flags.passOpened);
+    this.slide.clear();
+    this.host.setBounds(worldData.outerBoundsRadius);
+    this.host.addTrauma(0.6);
+    const c = this.slide.center;
+    for (let i = 0; i < 4; i++) dust.burst(c.x + (i - 1.5) * 2, c.y - 1.2, c.z, 26, 3.2, 0.8);
+    this.host.celebrate({ stamp: t('discoveredStamp'), name: t('passName'), description: t('passDescription'), hints: [t('discoveryJournalHint')] });
+    window.setTimeout(() => hud.showTransmission(`${t('sallyName')} · ${t('sallyRole')}`, t('sallyPassOpen')), 3500);
+  }
+
+  update(dt: number, elapsed: number): void {
+    this.slide.update(dt, elapsed);
+    const { state, hud } = this.host;
+    // Sally's briefing a few seconds after the upgrade (once).
+    if (state.hasFlag(flags.pulsadorUpgraded) && !state.hasFlag(flags.passBriefed)) {
+      if (this.briefTimer < 0) this.briefTimer = 6;
+      this.briefTimer -= dt;
+      if (this.briefTimer <= 0) {
+        state.setFlag(flags.passBriefed);
+        hud.showTransmission(`${t('sallyName')} · ${t('sallyRole')}`, t('sallyPassBrief'));
+      }
+    }
+  }
+
+  /** Objective marker: the plug while closed. */
+  get passPoint(): { x: number; z: number } {
+    return { x: this.slide.center.x, z: this.slide.center.z };
+  }
+}

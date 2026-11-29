@@ -1,0 +1,272 @@
+import { type CollisionWorld, type MoveIntent, PlayerController } from '../player/PlayerController.ts';
+import { type PlayerConfig, playerConfig } from '../player/PlayerConfig.ts';
+import { palette } from '../rendering/palette.ts';
+import { type MovingSphereCollider, moveSphereCollider, movingSphereCollider } from '../world/collision.ts';
+import { SaltadorModel } from './SaltadorModel.ts';
+import { combatConfig, type CreatureStats, recover, species } from './species.ts';
+
+/**
+ * One creature in the world (M10). Moves only by hopping, with the same
+ * kinematic controller as the player — so it collides with rocks, the base,
+ * the player and the ground like everything else (the art preview did not,
+ * which is why it walked through people).
+ *
+ * Modes:
+ *  wild:     wander; curious ones come to look at you; flee when hurt
+ *  stunned:  dizzy for a while (capture or defeat window), then recovers
+ *  follow:   captured, hops after the player
+ *  resident: lives at the base, pottering around its home spot
+ *  gone:     defeated or left; Game removes it
+ */
+export type CreatureMode = 'wild' | 'stunned' | 'follow' | 'resident' | 'gone';
+
+const CROUCH = 0.14;
+const LAND = 0.18;
+
+export class Creature {
+  readonly stats: CreatureStats;
+  readonly model: SaltadorModel;
+  readonly controller: PlayerController;
+  readonly collider: MovingSphereCollider;
+  mode: CreatureMode = 'wild';
+  /** Companion name once captured. */
+  name = '';
+  home = { x: 0, z: 0 };
+  /** Seconds left of the stun. */
+  stunTimer = 0;
+  /** Seconds left of running away. */
+  private fleeTimer = 0;
+  private phase: 'rest' | 'crouch' | 'air' | 'land' = 'rest';
+  private phaseTimer = 0.5;
+  private airTime = 0;
+  private readonly expectedAir: number;
+  private hopDirX = 0;
+  private hopDirZ = 0;
+  private hopRun = false;
+  private leftGround = false;
+  private readonly intent: MoveIntent = { moveX: 0, moveZ: 0, run: false, jumpPressed: false, jumpHeld: false };
+  private readonly random: () => number;
+  /** 0–1 squash pop after a hit. */
+  private hitPop = 0;
+
+  constructor(stats: CreatureStats, x: number, z: number, world: CollisionWorld, random: () => number) {
+    const def = species[stats.speciesId];
+    this.stats = stats;
+    this.random = random;
+    this.home = { x, z };
+    const config: PlayerConfig = {
+      ...playerConfig,
+      radius: 0.36,
+      height: 0.8,
+      walkSpeed: def.hopSpeed,
+      runSpeed: def.hopSpeed * 1.7,
+      jumpSpeed: def.hopLift,
+      airAcceleration: 2,
+      groundDeceleration: 40,
+      spawn: { x, z, facing: random() * Math.PI * 2 },
+    };
+    this.controller = new PlayerController(config, world);
+    // Rough airtime of a hop under lunar gravity (up at g, down at 1.8 g).
+    const g = playerConfig.gravity;
+    const up = def.hopLift / g;
+    this.expectedAir = up + Math.sqrt((def.hopLift * def.hopLift) / (g * g * playerConfig.fallGravityMultiplier));
+    this.model = new SaltadorModel(stats.rare ? palette.mustard : palette.petrol);
+    this.collider = movingSphereCollider(`creature-${Math.floor(random() * 1e9)}`, 0.42);
+    this.syncCollider();
+  }
+
+  get position(): Readonly<{ x: number; y: number; z: number }> {
+    return this.controller.position;
+  }
+
+  /** Knocked by the Pulsador. */
+  knock(ax: number, az: number, strength: number): void {
+    this.controller.addVelocity(ax * strength, 1.6, az * strength);
+    this.hitPop = 1;
+    this.phase = 'air';
+    this.leftGround = false;
+    this.airTime = 0;
+    this.hopDirX = 0;
+    this.hopDirZ = 0;
+  }
+
+  stun(): void {
+    this.mode = 'stunned';
+    this.stunTimer = combatConfig.stunSeconds;
+  }
+
+  scare(seconds = 4): void {
+    this.fleeTimer = Math.max(this.fleeTimer, seconds);
+  }
+
+  fixedUpdate(dt: number, playerX: number, playerZ: number, playerRunning: boolean): void {
+    if (this.mode === 'gone') return;
+    const p = this.controller.position;
+    const toPlayerX = playerX - p.x;
+    const toPlayerZ = playerZ - p.z;
+    const toPlayer = Math.hypot(toPlayerX, toPlayerZ);
+
+    if (this.mode === 'stunned') {
+      this.stunTimer -= dt;
+      if (this.stunTimer <= 0) {
+        recover(this.stats);
+        this.mode = 'wild';
+        this.scare(5);
+      }
+      this.step(dt, 0, 0, false, false);
+      return;
+    }
+
+    // Brain only decides at the start of a hop.
+    if (this.phase === 'rest') {
+      this.phaseTimer -= dt;
+      if (this.mode === 'wild' && playerRunning && toPlayer < 3.5) this.scare(2.5);
+      if (this.phaseTimer <= 0) this.chooseHop(toPlayerX, toPlayerZ, toPlayer);
+    }
+    this.fleeTimer = Math.max(0, this.fleeTimer - dt);
+
+    let jump = false;
+    let moveX = 0;
+    let moveZ = 0;
+    switch (this.phase) {
+      case 'crouch':
+        this.phaseTimer -= dt;
+        if (this.phaseTimer <= 0) {
+          this.phase = 'air';
+          this.airTime = 0;
+          this.leftGround = false;
+          jump = true;
+          moveX = this.hopDirX;
+          moveZ = this.hopDirZ;
+        }
+        break;
+      case 'air':
+        this.airTime += dt;
+        moveX = this.hopDirX;
+        moveZ = this.hopDirZ;
+        if (!this.controller.grounded) this.leftGround = true;
+        if ((this.leftGround && this.controller.grounded) || this.airTime > this.expectedAir * 2.5) {
+          this.phase = 'land';
+          this.phaseTimer = LAND;
+          moveX = 0;
+          moveZ = 0;
+        }
+        break;
+      case 'land':
+        this.phaseTimer -= dt;
+        if (this.phaseTimer <= 0) {
+          this.phase = 'rest';
+          this.phaseTimer = this.restTime(toPlayer);
+        }
+        break;
+      default:
+        break;
+    }
+    this.step(dt, moveX, moveZ, jump, this.hopRun);
+
+    // Resting near the player: look at them.
+    if (this.phase === 'rest' && toPlayer < 10 && this.fleeTimer <= 0) this.controller.facing = Math.atan2(toPlayerX, toPlayerZ);
+  }
+
+  private restTime(toPlayer: number): number {
+    if (this.fleeTimer > 0) return 0.05;
+    if (this.mode === 'follow') return toPlayer > 5 ? 0.05 : 0.6;
+    if (this.mode === 'resident') return 1.5 + this.random() * 3.5;
+    return 0.5 + this.random() * 1.8;
+  }
+
+  private chooseHop(tx: number, tz: number, toPlayer: number): void {
+    const def = species[this.stats.speciesId];
+    const p = this.controller.position;
+    let dirX = 0;
+    let dirZ = 0;
+    this.hopRun = false;
+    if (this.fleeTimer > 0 && toPlayer > 0.01) {
+      // Away from the player, a little zig-zag.
+      const a = Math.atan2(-tx, -tz) + (this.random() - 0.5) * 0.9;
+      dirX = Math.sin(a);
+      dirZ = Math.cos(a);
+      this.hopRun = true;
+    } else if (this.mode === 'follow') {
+      if (toPlayer < 3.5) return this.restAgain();
+      dirX = tx / toPlayer;
+      dirZ = tz / toPlayer;
+      this.hopRun = toPlayer > 9;
+    } else if (this.mode === 'wild' && def.temperament === 'curious' && toPlayer < def.sight) {
+      // Curious: come within ~4 m, then hop around you.
+      if (toPlayer > 4.5) {
+        dirX = tx / toPlayer;
+        dirZ = tz / toPlayer;
+      } else {
+        const a = Math.atan2(tx, tz) + Math.PI / 2 * (this.random() < 0.5 ? 1 : -1);
+        dirX = Math.sin(a) * 0.6;
+        dirZ = Math.cos(a) * 0.6;
+      }
+    } else {
+      // Wander around home (wild) or the base (resident).
+      const range = this.mode === 'resident' ? 6 : 10;
+      const hx = this.home.x - p.x;
+      const hz = this.home.z - p.z;
+      const far = Math.hypot(hx, hz) > range;
+      const a = far ? Math.atan2(hx, hz) + (this.random() - 0.5) * 0.6 : this.random() * Math.PI * 2;
+      const len = this.mode === 'resident' ? 0.5 : 0.8;
+      dirX = Math.sin(a) * len;
+      dirZ = Math.cos(a) * len;
+    }
+    this.hopDirX = dirX;
+    this.hopDirZ = dirZ;
+    this.controller.facing = Math.atan2(dirX, dirZ);
+    this.phase = 'crouch';
+    this.phaseTimer = CROUCH;
+  }
+
+  private restAgain(): void {
+    this.phaseTimer = 0.4;
+  }
+
+  private step(dt: number, moveX: number, moveZ: number, jump: boolean, run: boolean): void {
+    const i = this.intent;
+    i.moveX = moveX;
+    i.moveZ = moveZ;
+    i.run = run;
+    i.jumpPressed = jump;
+    i.jumpHeld = this.phase === 'air';
+    const keep = this.controller.facing;
+    this.controller.fixedUpdate(dt, i);
+    // The controller turns towards movement; keep our own facing otherwise.
+    if (moveX === 0 && moveZ === 0) this.controller.facing = keep;
+    this.syncCollider();
+  }
+
+  private syncCollider(): void {
+    const p = this.controller.position;
+    if (this.mode === 'gone') moveSphereCollider(this.collider, p.x, -1000, p.z);
+    else moveSphereCollider(this.collider, p.x, p.y + 0.4, p.z);
+  }
+
+  /** Visual pose for this frame. */
+  render(alpha: number, dt: number, elapsed: number): void {
+    const c = this.controller;
+    const k = alpha;
+    const x = c.previousPosition.x + (c.position.x - c.previousPosition.x) * k;
+    const y = c.previousPosition.y + (c.position.y - c.previousPosition.y) * k;
+    const z = c.previousPosition.z + (c.position.z - c.previousPosition.z) * k;
+    this.model.root.position.set(x, y, z);
+    this.model.root.rotation.y = c.facing;
+    this.model.root.visible = this.mode !== 'gone';
+    let hop = 0;
+    if (this.phase === 'crouch') hop = (1 - this.phaseTimer / CROUCH) * 0.2;
+    else if (this.phase === 'air') hop = 0.2 + 0.6 * Math.min(1, this.airTime / this.expectedAir);
+    else if (this.phase === 'land') hop = 0.8 + (1 - this.phaseTimer / LAND) * 0.2;
+    this.model.pose(hop, elapsed, dt);
+    this.model.setStunned(this.mode === 'stunned', elapsed);
+    this.hitPop = Math.max(0, this.hitPop - dt * 4);
+    const pop = 1 + Math.sin(this.hitPop * Math.PI) * 0.18;
+    this.model.root.scale.set(pop, 1 / pop, pop);
+  }
+
+  remove(): void {
+    this.mode = 'gone';
+    this.syncCollider();
+  }
+}

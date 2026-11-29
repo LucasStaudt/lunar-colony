@@ -1,0 +1,1370 @@
+/*
+ * UI as printed field material (ART_BIBLE §7): cream paper, ink borders,
+ * square corners, condensed type. No pills, no glass blur, no glow.
+ */
+
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-weight: 500;
+  font-display: swap;
+  src: url('./fonts/barlow-condensed-latin-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-weight: 600;
+  font-display: swap;
+  src: url('./fonts/barlow-condensed-latin-600-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/barlow-condensed-latin-700-normal.woff2') format('woff2');
+}
+
+:root {
+  --cream: #efe6d2;
+  --cream-shade: #d8ccb2;
+  --orange: #d4622a;
+  --petrol: #2f5d62;
+  --mustard: #e0a83a;
+  --ink: #2a2622;
+  --signal-red: #c8382b; /* danger only (ART_BIBLE): used for "erase progress" */
+  --sky: #0e1424;
+  --paper-shadow: 3px 3px 0 rgba(42, 38, 34, 0.55);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--sky);
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+}
+
+#app > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  font-weight: 500;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Shared paper card */
+.hud-prompt,
+.hud-controls,
+.hud-resources,
+.hud-panel,
+.hud-interact {
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  box-shadow: var(--paper-shadow);
+}
+
+.hud-card-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -2px -2px 10px;
+  padding: 4px 10px;
+  background: var(--ink);
+  color: var(--cream);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.hud-serial {
+  color: var(--mustard);
+  letter-spacing: 0.08em;
+}
+
+/* ---- Start card (field log page) ---- */
+.hud-prompt {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(440px, 86vw);
+  padding: 0 0 18px;
+  transform: translate(-50%, -50%) rotate(-0.8deg);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: opacity 0.2s, transform 0.2s;
+}
+.hud-mission-title {
+  margin: 6px 20px 6px;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.hud-mission-body {
+  margin: 0 20px 16px;
+  font-size: 17px;
+  line-height: 1.3;
+}
+.hud-stamp {
+  display: inline-block;
+  margin-left: 20px;
+  padding: 6px 12px;
+  border: 3px solid var(--orange);
+  color: var(--orange);
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: rotate(-2deg);
+}
+.hud-prompt:hover .hud-stamp {
+  background: var(--orange);
+  color: var(--cream);
+}
+
+/* ---- Controls checklist ---- */
+.hud-controls {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  padding: 0 0 8px;
+  font-size: 14px;
+  line-height: 1.55;
+  transform: rotate(0.4deg);
+  transition: opacity 0.4s;
+}
+.hud-controls ul {
+  margin: 0;
+  padding: 0 14px 0 30px;
+  list-style: none;
+}
+.hud-controls li {
+  position: relative;
+}
+.hud-controls li::before {
+  content: '';
+  position: absolute;
+  left: -18px;
+  top: 0.45em;
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--ink);
+}
+
+.hud.is-playing .hud-prompt {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -46%) rotate(-0.8deg);
+}
+.hud.is-playing .hud-controls {
+  opacity: 0;
+}
+
+/* ---- Interaction prompt: a label with a stamped key ---- */
+.hud-interact {
+  position: absolute;
+  left: 50%;
+  bottom: 20%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 14px 5px 5px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transform: translate(-50%, 10px);
+  opacity: 0;
+  transition: opacity 0.12s, transform 0.12s;
+}
+.hud-interact.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.hud-key {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  background: var(--mustard);
+  border: 2px solid var(--ink);
+  font-size: 18px;
+}
+
+/* ---- Cargo tag (resources) ---- */
+.hud-resources {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  min-width: 190px;
+  padding: 0 0 6px;
+  transform: rotate(-0.5deg);
+}
+.hud-resource {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 2px 12px;
+  font-size: 17px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  transition: opacity 0.3s;
+}
+.hud-resource.is-empty {
+  opacity: 0.45;
+}
+.hud-leader {
+  flex: 1;
+  border-bottom: 2px dotted rgba(42, 38, 34, 0.5);
+  transform: translateY(-4px);
+}
+.hud-resource-value {
+  font-weight: 700;
+  font-size: 20px;
+}
+.hud-resource.is-bumped .hud-resource-value {
+  animation: hud-stamp-in 0.35s ease-out;
+}
+@keyframes hud-stamp-in {
+  0% { transform: scale(1.6); color: var(--orange); }
+  60% { transform: scale(0.95); }
+  100% { transform: scale(1); }
+}
+
+/* Pictogram: an ink-outlined chip of the material colour */
+.hud-icon {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--ink);
+  transform: translateY(1px) rotate(45deg);
+}
+.hud-icon-large {
+  width: 26px;
+  height: 26px;
+  border-width: 2.5px;
+}
+
+/* ---- Toasts: strips of masking tape ---- */
+.hud-toasts {
+  position: absolute;
+  top: 120px;
+  left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+.hud-toast {
+  padding: 4px 14px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: rgba(239, 230, 210, 0.94);
+  border-left: 6px solid var(--mustard);
+  box-shadow: var(--paper-shadow);
+  transform: rotate(var(--tilt, 0deg));
+  animation: hud-tape 1.8s ease-out forwards;
+}
+.hud-toast.is-warning {
+  border-left-color: var(--orange);
+  color: var(--orange);
+}
+@keyframes hud-tape {
+  0% { opacity: 0; translate: -14px 0; }
+  10% { opacity: 1; translate: 0 0; }
+  78% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ---- Cargo manifest (inventory) ---- */
+.hud-panel {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  padding: 0 16px 10px;
+  transform: translate(-50%, -48%) rotate(0.6deg);
+  opacity: 0;
+  transition: opacity 0.12s, transform 0.12s;
+}
+.hud-panel .hud-card-header {
+  margin: -2px -18px 14px;
+}
+.hud-panel.is-open {
+  opacity: 1;
+  transform: translate(-50%, -50%) rotate(0.6deg);
+}
+.hud-slots {
+  display: grid;
+  grid-template-columns: repeat(4, 92px);
+  gap: 8px;
+}
+.hud-slot {
+  position: relative;
+  height: 92px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 2px solid var(--ink);
+  background: var(--cream-shade);
+  font-size: 15px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.hud-slot.is-empty {
+  background: transparent;
+  border: 2px dashed rgba(42, 38, 34, 0.35);
+}
+.hud-slot-qty {
+  position: absolute;
+  right: 5px;
+  top: 3px;
+  font-weight: 700;
+  font-size: 16px;
+}
+.hud-panel-hint {
+  margin: 10px 0 0;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.6;
+  text-align: center;
+}
+
+/* ---- Current objective (note clipped to the log) ---- */
+.hud-objective {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: min(300px, 40vw);
+  padding: 0 0 8px;
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  box-shadow: var(--paper-shadow);
+  transform: rotate(0.7deg);
+}
+.hud-objective .hud-card-header {
+  background: var(--orange);
+}
+.hud-objective .hud-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.hud-objective-stamp {
+  padding: 0 6px;
+  border: 2px solid var(--cream);
+  color: var(--cream);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  transform: rotate(-4deg);
+  opacity: 0;
+}
+.hud-objective-stamp.is-visible {
+  animation: hud-obj-stamp 4s ease-out both;
+}
+@keyframes hud-obj-stamp {
+  0% { opacity: 0; transform: rotate(-4deg) scale(1.8); }
+  8% { opacity: 1; transform: rotate(-4deg) scale(1); }
+  80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.hud-objective-title {
+  margin: 0 12px 2px;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.05;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+.hud-objective-detail {
+  margin: 0 12px;
+  font-size: 15px;
+  line-height: 1.25;
+  opacity: 0.85;
+}
+.hud-objective-list {
+  margin: 6px 12px 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+}
+.hud-objective-list:empty {
+  display: none;
+}
+.hud-objective-list li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.hud-objective-box {
+  width: 15px;
+  height: 15px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--ink);
+  font-size: 12px;
+  line-height: 1;
+  color: var(--cream);
+}
+.hud-objective-list li.is-done .hud-objective-box {
+  background: var(--petrol);
+  border-color: var(--petrol);
+}
+.hud-objective-list li.is-done .hud-objective-item {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+.hud-objective-count {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.hud-objective-dir {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  margin: 7px 12px 0;
+  padding-top: 6px;
+  border-top: 1.5px dashed var(--ink);
+  font-size: 18px;
+  font-weight: 700;
+}
+.hud-objective-dir.is-visible {
+  display: flex;
+}
+.hud-objective-arrow {
+  display: inline-block;
+  color: var(--orange);
+  font-size: 20px;
+  line-height: 1;
+  transition: transform 0.12s linear;
+}
+.hud-objective-dist {
+  font-variant-numeric: tabular-nums;
+}
+.hud-objective.is-updated {
+  animation: hud-note-in 0.45s ease-out;
+}
+@keyframes hud-note-in {
+  0% { transform: translateX(14px) rotate(2deg); opacity: 0.2; }
+  100% { transform: rotate(0.7deg); opacity: 1; }
+}
+
+/* ---- Blueprint card ---- */
+.hud-build {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  width: 280px;
+  padding: 0 0 8px;
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  box-shadow: var(--paper-shadow);
+  transform: translateY(12px) rotate(-0.6deg);
+  opacity: 0;
+  transition: opacity 0.12s, transform 0.12s;
+}
+.hud-build.is-visible {
+  opacity: 1;
+  transform: rotate(-0.6deg);
+}
+.hud-build .hud-card-header {
+  background: var(--petrol);
+}
+.hud-build-function {
+  margin: 0 12px 8px;
+  font-size: 15px;
+  line-height: 1.25;
+}
+.hud-build-sub {
+  margin: 0 12px 2px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+.hud-resource.is-short .hud-resource-value {
+  color: var(--orange);
+}
+.hud-build-status {
+  margin: 8px 12px 6px;
+  padding: 3px 8px;
+  border: 2px dashed var(--orange);
+  color: var(--orange);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: center;
+}
+.hud-build-status.is-ready {
+  border-style: solid;
+  border-color: var(--ink);
+  background: var(--mustard);
+  color: var(--ink);
+}
+.hud-build-keys {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 12px;
+  font-size: 15px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.hud-build-key-label {
+  margin-right: 10px;
+}
+.hud-key.is-disabled {
+  background: var(--cream-shade);
+  opacity: 0.5;
+}
+
+/* ---- Radio transmission (teletype strip) ---- */
+.hud-transmission {
+  /* Dialogue / radio = subtitles: bottom centre, above every card and the
+     journal, so a voice is never hidden behind a page. */
+  position: absolute;
+  left: 50%;
+  bottom: 5%;
+  z-index: 15;
+  width: min(620px, 80vw);
+  padding: 0 0 12px;
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  box-shadow: var(--paper-shadow);
+  transform: translateX(-50%) translateY(10px) rotate(-0.4deg);
+  opacity: 0;
+  transition: opacity 0.4s, transform 0.4s;
+}
+.hud-transmission.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) rotate(-0.4deg);
+}
+.hud-transmission .hud-card-header {
+  background: var(--petrol);
+}
+.hud-transmission-body {
+  margin: 0 16px;
+  font-size: 19px;
+  line-height: 1.35;
+  font-style: italic;
+}
+.hud-transmission.is-visible .hud-transmission-body {
+  /* Typewriter reveal over ~4 s regardless of length. */
+  clip-path: inset(0 0 0 0);
+  animation: hud-type 4s steps(60, end);
+}
+@keyframes hud-type {
+  from { clip-path: inset(0 100% 100% 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+/* ---- Discovery ceremony: catalogue card + rubber stamp ---- */
+.hud-discovery {
+  position: absolute;
+  left: 50%;
+  top: 18%;
+  width: min(440px, 84vw);
+  padding: 18px 22px 14px;
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  box-shadow: var(--paper-shadow);
+  transform: translateX(-50%) translateY(-10px) rotate(0.6deg);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s, transform 0.5s;
+}
+.hud-discovery.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) rotate(0.6deg);
+}
+.hud-discovery-stamp {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  padding: 4px 10px;
+  border: 3px solid var(--orange);
+  color: var(--orange);
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transform: rotate(-7deg);
+}
+.hud-discovery.is-visible .hud-discovery-stamp {
+  animation: hud-stamp-slam 0.45s 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+@keyframes hud-stamp-slam {
+  from { opacity: 0; transform: rotate(-7deg) scale(2.2); }
+  to { opacity: 1; transform: rotate(-7deg) scale(1); }
+}
+.hud-discovery-name {
+  margin: 0 0 4px;
+  padding-right: 175px;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.hud-discovery-body {
+  margin: 0 0 10px;
+  font-size: 17px;
+  font-style: italic;
+}
+.hud-discovery-hints {
+  margin: 0;
+  padding: 8px 0 0;
+  list-style: none;
+  border-top: 1.5px dashed var(--ink);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.hud-discovery-hints li::before {
+  content: '▸ ';
+  color: var(--orange);
+}
+
+/* ---- Equipped tool: name + charge pips (state is also on the arm) ---- */
+.hud-tool {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 12px;
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  box-shadow: var(--paper-shadow);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transform: rotate(-0.6deg);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.hud.is-playing .hud-tool.is-visible {
+  opacity: 1;
+}
+.hud-tool-name {
+  margin-right: 4px;
+}
+.hud-tool-pip {
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--ink);
+  transform: rotate(45deg);
+  background: transparent;
+  transition: background 0.12s;
+}
+.hud-tool-pip.is-lit {
+  background: var(--mustard);
+}
+.hud-controls li.is-new {
+  color: var(--orange);
+}
+
+/* ---- Scanner strip (top centre) ---- */
+.hud-compass {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  width: min(520px, 60vw);
+  height: 46px;
+  transform: translateX(-50%) rotate(-0.4deg);
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  box-shadow: var(--paper-shadow);
+  opacity: 0;
+  transition: opacity 0.35s;
+  pointer-events: none;
+  overflow: hidden;
+}
+.hud-compass.is-visible {
+  opacity: 1;
+}
+.hud-compass-track {
+  position: absolute;
+  inset: 0;
+}
+.hud-compass-tick {
+  position: absolute;
+  bottom: 0;
+  width: 2px;
+  height: 7px;
+  background: var(--ink);
+  opacity: 0.5;
+  transform: translateX(-1px);
+}
+.hud-compass-tick.is-center {
+  height: 12px;
+  background: var(--orange);
+  opacity: 1;
+}
+.hud-compass.is-sweeping::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 26%;
+  background: linear-gradient(90deg, transparent, rgba(47, 93, 98, 0.35), transparent);
+  animation: hud-sweep 0.9s ease-out both;
+}
+@keyframes hud-sweep {
+  from { left: -26%; }
+  to { left: 100%; }
+}
+.hud-compass-status {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 11px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--petrol);
+}
+.hud-compass-mark {
+  position: absolute;
+  top: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateX(-50%) scale(0.4);
+  opacity: 0;
+  transition: opacity 0.25s, transform 0.25s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.hud-compass-mark.is-on {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+}
+.hud-compass-mark.is-fading {
+  opacity: 0.35;
+}
+.hud-compass-diamond {
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  background: var(--petrol);
+  color: var(--cream);
+  font-weight: 700;
+  font-size: 13px;
+  transform: rotate(45deg);
+}
+.hud-compass-diamond b {
+  transform: rotate(-45deg);
+}
+.hud-compass-dist {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.hud-compass-mark.is-left .hud-compass-dist::before {
+  content: '‹ ';
+  color: var(--orange);
+}
+.hud-compass-mark.is-right .hud-compass-dist::after {
+  content: ' ›';
+  color: var(--orange);
+}
+
+/* ---- Journal note under the objective ---- */
+.hud-objective-note {
+  display: none;
+  margin: 6px 12px 0;
+  padding-top: 5px;
+  border-top: 1.5px dashed var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--orange);
+  letter-spacing: 0.03em;
+}
+.hud-objective-note.is-visible {
+  display: block;
+}
+
+/* ---- Field journal overlay ---- */
+.hud-journal {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(760px, 92vw);
+  max-height: 88vh;
+  display: none;
+  flex-direction: column;
+  padding: 16px 20px 12px;
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  box-shadow: 6px 6px 0 rgba(42, 38, 34, 0.55);
+  transform: translate(-50%, -50%) rotate(-0.4deg);
+  pointer-events: auto;
+}
+.hud-journal.is-open {
+  display: flex;
+}
+.hud-journal-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 8px;
+}
+.hud-journal-title {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.hud-journal-tabs {
+  display: flex;
+  gap: 6px;
+}
+.hud-journal-tab {
+  position: relative;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border: 2px solid var(--ink);
+  background: var(--cream-shade);
+  color: var(--ink);
+  cursor: pointer;
+}
+.hud-journal-tab.is-active {
+  background: var(--ink);
+  color: var(--cream);
+}
+.hud-journal-tab.has-new::after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 9px;
+  height: 9px;
+  background: var(--orange);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+.hud-journal-body {
+  overflow-y: auto;
+  padding: 12px 2px 6px;
+  min-height: 200px;
+}
+.hud-journal canvas.hud-journal-map {
+  display: block;
+  width: min(520px, 56vh);
+  height: min(520px, 56vh);
+  margin: 0 auto;
+  border: 1.5px solid var(--ink);
+}
+.hud-journal-note,
+.hud-journal-empty {
+  margin: 8px 0 0;
+  text-align: center;
+  font-style: italic;
+  font-size: 16px;
+}
+.hud-journal-list {
+  display: grid;
+  gap: 10px;
+}
+.hud-journal-entry {
+  position: relative;
+  padding: 10px 14px;
+  border: 1.5px solid var(--ink);
+  background: rgba(255, 250, 235, 0.5);
+}
+.hud-journal-entry.is-new {
+  border-left: 6px solid var(--orange);
+}
+.hud-journal-entry h3 {
+  margin: 0 0 4px;
+  font-size: 19px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.hud-journal-entry.is-finds h3 {
+  padding-right: 110px;
+}
+.hud-journal-entry p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.hud-journal-entry.is-logs p {
+  font-style: italic;
+}
+.hud-journal-stamp {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  padding: 1px 7px;
+  border: 2px solid var(--orange);
+  color: var(--orange);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transform: rotate(-6deg);
+}
+.hud-journal-hint {
+  margin: 8px 0 0;
+  font-size: 14px;
+  text-align: right;
+  opacity: 0.7;
+}
+
+/* ---- Expedition report ---- */
+.hud-report {
+  /* Left side, under the cargo panel: never collides with the centre cards. */
+  position: absolute;
+  left: 16px;
+  top: 140px;
+  width: min(400px, 44vw);
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  box-shadow: var(--paper-shadow);
+  transform: translateX(-12px) rotate(-0.5deg);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s, transform 0.45s;
+}
+.hud-report.is-visible {
+  opacity: 1;
+  transform: rotate(-0.5deg);
+}
+.hud-report-rows {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 12px 16px 6px;
+  font-size: 17px;
+}
+.hud-report-rows dt {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.hud-report-rows dd {
+  margin: 0;
+}
+.hud-report-clue {
+  margin: 6px 16px 14px;
+  padding: 8px 12px;
+  border: 2px dashed var(--orange);
+}
+.hud-report-clue-label {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--orange);
+}
+.hud-report-clue p {
+  margin: 2px 0 0;
+  font-size: 17px;
+  font-style: italic;
+}
+
+/* ---- Start card actions + saved tag ---- */
+.hud-start-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.hud-new-game {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border: 2px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.hud-new-game:hover,
+.hud-new-game.is-armed {
+  background: var(--signal-red);
+  border-color: var(--signal-red);
+  color: var(--cream);
+}
+.hud-saved {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  padding: 3px 10px;
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--petrol);
+  opacity: 0;
+  pointer-events: none;
+}
+.hud-saved.is-visible {
+  animation: hud-saved 1.8s ease-out both;
+}
+@keyframes hud-saved {
+  0% { opacity: 0; transform: translateY(6px); }
+  15% { opacity: 1; transform: none; }
+  75% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.hud-start-notice {
+  margin: -6px 20px 14px;
+  padding: 6px 10px;
+  border-left: 4px solid var(--signal-red);
+  font-size: 15px;
+  line-height: 1.3;
+}
+.hud-start-notice:empty {
+  display: none;
+}
+
+/* ---- Opening sequence ---- */
+.intro {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  font-weight: 500;
+}
+/* The HUD stays out of the opening. */
+.hud {
+  transition: opacity 1.6s ease-in 0.3s;
+}
+.hud.is-intro {
+  opacity: 0;
+  transition: none;
+}
+.intro-skip.is-asking {
+  opacity: 1;
+  color: var(--mustard);
+  font-size: 18px;
+}
+.intro-black {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  display: grid;
+  place-items: center;
+}
+.intro-log {
+  /* Wide enough for the longest line with a 16-letter crew name. */
+  width: min(1040px, 92vw);
+  display: grid;
+  gap: 14px;
+  font-size: clamp(15px, 1.75vw, 22px);
+  letter-spacing: 0.04em;
+  color: var(--cream);
+}
+.intro-black.hide-log .intro-log {
+  display: none;
+}
+.intro-line {
+  opacity: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.intro-line:first-child {
+  color: var(--mustard);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+.intro-line.is-alarm {
+  color: var(--signal-red);
+  font-weight: 700;
+  font-size: 26px;
+  letter-spacing: 0.1em;
+}
+.intro-alarm {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 40%, rgba(200, 56, 43, 0.75));
+  opacity: 0;
+}
+.intro-white {
+  position: absolute;
+  inset: 0;
+  background: #fffaf0;
+  opacity: 0;
+}
+.intro-title {
+  /* Lower third: the broken Earth stays visible above the title. */
+  position: absolute;
+  left: 50%;
+  top: 74%;
+  text-align: center;
+  color: var(--cream);
+  opacity: 0;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6), 0 0 30px rgba(0, 0, 0, 0.7);
+}
+.intro-title h1 {
+  margin: 0;
+  font-size: clamp(48px, 9vw, 112px);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1;
+}
+.intro-title p {
+  margin: 10px 0 0;
+  font-size: clamp(18px, 2.4vw, 28px);
+  font-style: italic;
+  letter-spacing: 0.04em;
+  color: var(--mustard);
+}
+.intro-skip {
+  position: absolute;
+  right: 22px;
+  bottom: 18px;
+  color: var(--cream);
+  font-size: 15px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.intro-skip.is-visible {
+  opacity: 0.55;
+}
+.hud.is-intro,
+.hud.is-intro * {
+  pointer-events: none !important;
+}
+
+/* ---- Crew registry (name before the opening) ---- */
+.name-card {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  display: grid;
+  place-items: center;
+  background: #000;
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  font-weight: 500;
+  transition: opacity 0.5s ease-out;
+}
+.name-card.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+.name-card-panel {
+  width: min(520px, 86vw);
+  padding: 22px 26px 18px;
+  background: var(--cream);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  box-shadow: var(--paper-shadow);
+}
+.name-card-prompt {
+  margin: 8px 0 16px;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.name-card-form {
+  display: flex;
+  gap: 10px;
+}
+.name-card-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--ink);
+  background: #fffaf0;
+  border: 3px solid var(--ink);
+  border-radius: 0;
+  outline: none;
+}
+.name-card-form input:focus {
+  border-color: var(--orange);
+}
+.name-card-confirm {
+  padding: 6px 16px;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--orange);
+  background: transparent;
+  border: 3px solid var(--orange);
+  border-radius: 0;
+  cursor: pointer;
+}
+.name-card-confirm:hover:not(:disabled) {
+  background: var(--orange);
+  color: var(--cream);
+}
+.name-card-confirm:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.name-card-hint {
+  margin: 10px 0 0;
+  font-size: 15px;
+  opacity: 0.7;
+}
+
+/* ---- Day clock (foot of the cargo tag) ---- */
+.hud-clock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 10px 0;
+  padding-top: 6px;
+  border-top: 1px dashed var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+}
+.hud-clock-icon {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--mustard);
+  border: 2px solid var(--ink);
+  flex: none;
+}
+.hud-clock.is-night .hud-clock-icon {
+  background: var(--ink);
+  border-color: var(--orange);
+}
+.hud-clock.is-warning .hud-clock-text {
+  color: var(--orange);
+}
+
+/* ---- Sleeping through the night ---- */
+.hud-sleep {
+  position: absolute;
+  inset: 0;
+  z-index: 18;
+  display: grid;
+  place-items: center;
+  background: #000;
+  color: var(--cream);
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.2s ease-in-out;
+}
+.hud-sleep.is-on {
+  opacity: 1;
+}
+
+.hud-counter.is-unseen,
+.hud-resource.is-unseen {
+  display: none;
+}
+
+/* ---- Creature name / HP tags (M10) ---- */
+.creature-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 3px 8px 4px;
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  color: var(--ink);
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  pointer-events: none;
+  will-change: transform;
+}
+.creature-tag.is-rare {
+  border-color: var(--mustard);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.creature-tag-hp {
+  display: block;
+  width: 64px;
+  height: 6px;
+  background: var(--cream-shade);
+  border: 1px solid var(--ink);
+}
+.creature-tag-hp > span {
+  display: block;
+  height: 100%;
+  background: var(--orange);
+  transition: width 0.25s ease-out;
+}
+.creature-tag-status:empty {
+  display: none;
+}
+.creature-tag-status {
+  color: var(--orange);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+}
+.creature-tag.is-companion {
+  background: var(--petrol);
+  color: var(--cream);
+  font-size: 13px;
+}
+.creature-tag.is-companion .creature-tag-hp {
+  display: none;
+}
+.creature-tag {
+  transform-origin: 50% 100%;
+}

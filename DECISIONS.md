@@ -1,0 +1,310 @@
+# DECISIONS — LUNAR COLONY
+
+Este arquivo registra decisões já tomadas, suas razões e o que ainda deve ser validado. Não tratar hipóteses como fatos definitivos.
+
+## Decisões aprovadas para o protótipo
+
+| Tema | Decisão | Razão |
+|---|---|---|
+| Fantasia | reconstruir uma comunidade humana na Lua | objetivo emocional mais forte que apenas minerar/sobreviver |
+| Tom | acolhedor com mistério e aventura | mistura esperança, curiosidade e narrativa sem tornar o jogo sombrio |
+| Experiência prioritária | descobrir coisas e desbloquear novas atividades | responde ao desejo de “sempre ter algo para descobrir/fazer” |
+| Modo | single-player primeiro e plenamente suportado | reduz risco técnico e permite validar o loop central |
+| Coop futuro | considerar até 4 jogadores | tamanho controlável para uma equipe pequena; não faz parte do protótipo |
+| Movimento | saltos altos e queda lenta; deslizar em encostas; **Pulsador** (pulso-salto) cedo, jetpack como upgrade dele *(revisado 2026-11-28)* | mobilidade é o melhor brinquedo; não deve chegar tarde |
+| Física | objetos podem ter alguma inércia/caos, mas o personagem deve ser controlável | diversão sem sacrificar precisão |
+| Construção | módulos pré-fabricados colocados em pads/anchors; **primeiro módulo = torre de relé** *(2026-11-28)* | reduz escopo; a primeira construção alimenta a exploração |
+| Agricultura | estufas/canteiros com slots; automação gradual | mantém a fantasia de fazenda sem rotina repetitiva |
+| Mundo | regiões conectadas desbloqueadas gradualmente | sensação de expansão sem exigir mapa infinito |
+| NPCs | sobreviventes com profissão, personalidade e função útil | resgates mudam o que a colônia consegue fazer |
+| Destroços | naves/cápsulas liberam pessoas, funções e tecnologias | conecta exploração e progressão de maneira temática |
+| Criaturas | formas de vida descobríveis; algumas ajudam a colônia | acrescenta identidade e curiosidade; sistema completo fica para depois |
+| Sobrevivência | leve, voltada à infraestrutura da colônia; integridade do traje em 3 segmentos diegéticos (P1) | evitar barras pessoais e tarefas constantes, mas ter alguma consequência |
+| Espinha do jogo | **resgate** de sobreviventes de naves caídas *(2026-11-28)* | uma promessa clara vende; os outros sistemas servem a ela |
+| Confronto | sem armas e sem combate letal; Pulsador + leitura de comportamento + perigos avisados *(2026-11-28)* | mantém o tom acolhedor e o escopo; física lunar torna empurrar mais divertido que atirar |
+| Engajamento | antecipação (sinais, pistas), domínio (movimento) e transformação visível; sem dark patterns *(2026-11-28)* | ético e coerente com compra única |
+| Tempo | ciclo lunar comprimido, não literal | preservar tema sem esperar semanas por dia/noite |
+| Câmera | terceira pessoa, levemente elevada/afastada | serve exploração, saltos e visual dos astronautas |
+| Arte | 3D estilizado low-poly, colorido e legível | custo de produção compatível com protótipo indie e identidade acolhedora |
+| Stack de protótipo | Three.js + TypeScript + Vite | iteração rápida no navegador e familiaridade com TS |
+| UI | HTML/CSS sobre canvas, sem React inicialmente | manter renderização 3D e interface desacopladas |
+| Vibe coding | Claude Code como agente direto no repositório, se disponível | permite iterar em tarefas pequenas e testar o código real |
+
+## Decisões técnicas provisórias
+
+- Rapier é candidato para física; confirmar documentação, pacote e compatibilidade antes de instalar.
+- Um metro por unidade Three.js como convenção inicial.
+- Gravidade de referência próxima a 1,62 m/s², sempre ajustável para diversão.
+- Render via `requestAnimationFrame`; física em timestep fixo.
+- Save local JSON versionado; escolher localStorage/IndexedDB conforme tamanho.
+- Área inicial artesanal com escala limitada; sem mundo procedural no começo.
+
+## Tempo lunar: nota de realidade e decisão de jogo
+
+Um ciclo de dia/noite lunar tem aproximadamente 29,5 dias terrestres; em muitas áreas, há períodos próximos de duas semanas de luz seguidos por duas semanas de escuridão. Isso é interessante como referência visual/narrativa, mas seria ruim reproduzir literalmente em tempo de jogo.
+
+**Decisão:** ciclo estilizado comprimido, inicialmente em torno de 30 minutos por ciclo completo, sujeito a playtest. Noite não deve bloquear atividades ou punir o jogador.
+
+Fonte: NASA — https://science.nasa.gov/moon/moonlight/ e https://ntrs.nasa.gov/citations/20170007365
+
+## Mercado: hipóteses, não garantias
+
+- Stardew Valley demonstra apelo de longo prazo para agricultura, comunidade e progressão; sua página oficial de imprensa informou mais de 41 milhões de cópias em dezembro de 2024. Isso não implica que um novo jogo semelhante venderá da mesma forma.
+- Terraria demonstra demanda por sandbox com exploração e progressão, mas seu número de avaliações na Steam não deve ser confundido com unidades vendidas.
+- Lightyear Frontier é um comparável moderno que combina agricultura, exploração, base building e coop em ambiente alienígena.
+- Estudos independentes sobre dados Steam sugerem sinais positivos para tags como cozy, base building e colony sim, mas há forte concorrência e grande concentração de atenção nos maiores lançamentos. Usar isso para orientar posicionamento e divulgação, não como fórmula de vendas.
+
+Fontes de referência:
+- https://www.stardewvalley.net/press/
+- https://store.steampowered.com/app/105600/Terraria/
+- https://store.steampowered.com/app/1677110/Lightyear_Frontier/
+- https://manalens.dev/blog/state-of-indie-steam-launches-2026
+- https://www.steamrankings.com/genres/
+
+## Preço e monetização
+
+- Hipótese preliminar de preço-base: US$ 12,99.
+- Revisar quando o escopo e a qualidade visual estiverem definidos.
+- Modelo preferido: compra única, sem microtransações.
+- Não decidir ainda se será Early Access.
+
+## Decisões ainda abertas (não bloquear o protótipo)
+
+1. Título/branding final e nome dos personagens.
+2. Causa da destruição da Terra.
+3. Quantidade final de regiões e espécies.
+4. Tamanho de conteúdo e duração da campanha principal.
+5. Engine/plataforma definitiva para Steam.
+6. Se coop online entra no lançamento.
+7. Preço final e estratégia de Early Access.
+8. Tamanho e comportamento final do ciclo lunar após testes.
+
+## Regra para novas decisões
+
+Quando uma decisão nova afetar escopo, arquitetura ou promessa comercial:
+
+1. explicar o benefício esperado;
+2. explicar custo e riscos;
+3. identificar quais partes do PRD/GDD/Roadmap mudam;
+4. atualizar este arquivo;
+5. só então implementar.
+
+## Registro — Milestone 0 (2026-11-27)
+
+- **Versões:** Three.js r187 (`three@^0.187.0`), Vite 8.4, TypeScript 7.0 — as mesmas do template oficial `create-vite` (vanilla-ts) nesta data. Sem outras dependências.
+- **TypeScript:** `strict` + `noUncheckedIndexedAccess` + `noImplicitOverride` ligados desde o início.
+- **Loop:** passo fixo de 60 Hz com accumulator; delta máximo de 0,25 s por frame; render recebe `alpha` para interpolação.
+- **Sombras:** `PCFShadowMap` (o `PCFSoftShadowMap` foi removido no Three r187). Só o sol projeta sombra.
+- **Câmera:** fixa na Milestone 0; o `CameraRig` de terceira pessoa entra na Milestone 1.
+- **Física:** Rapier ainda **não** instalado; a avaliação fica para a Milestone 1, quando houver personagem e colisão.
+- **Localização:** não existe texto de UI ainda; o arquivo de strings será criado junto com o primeiro texto de HUD.
+- **Aviso de bundle > 500 kB no build:** esperado (Three.js); não otimizar agora.
+
+## Registro — Milestone 1 + visual lunar (2026-11-28)
+
+- **Física sem Rapier por enquanto.** O personagem usa um controller cinemático próprio: integração explícita de velocidade, colisão analítica com o heightfield do terreno e com rochas aproximadas por esferas (corpo = 2 esferas). Motivo: a Milestone 1 só precisa de chão e obstáculos estáticos; isso é mais simples, determinístico e testável sem navegador. **Reavaliar Rapier** quando entrarem objetos dinâmicos (caixas/sucata empurráveis) ou geometria de colisão complexa (destroço da nave, Milestone 2).
+- **Terreno = função de altura única** (`terrainHeight`) usada pela malha e pela colisão — uma fonte de verdade. Crateras e rochas grandes são feitas à mão em `worldData.ts`; pedras pequenas são espalhadas com seed fixa (determinístico, não é mundo procedural).
+- **Área jogável:** dentro de uma cratera-hub de ~58 m de raio; limite circular de 62 m. Colinas além disso são só cenário.
+- **Pulo (valores iniciais, sujeitos a playtest):** gravidade 1,62 m/s² subindo e ×1,8 caindo; velocidade de pulo 3,0 m/s → ~2,75 m de altura e ~3,2 s no ar; ~15 m andando e ~24 m correndo. Pulo variável (soltar Espaço corta a subida), coyote time 0,12 s e buffer de pulo 0,15 s.
+- **Câmera:** segue suave na horizontal e mais lenta na vertical para pulos não sacudirem a tela; nunca entra no terreno. Ainda não desvia de rochas.
+- **Visual:** Sol baixo com sombras longas, céu preto com estrelas e disco solar, luz de preenchimento fraca e levemente fria. Sombra só do sol, com caixa de sombra que segue o jogador.
+- **Strings de UI** centralizadas em `src/ui/strings.ts` (pt-BR e en).
+
+## Registro — Milestone 2: primeiro trecho explorável (2026-11-28)
+
+- **Layout:** base inicial ao sul da cratera-hub (plataforma achatada no terreno) e destroço de nave de transporte a ~60 m a noroeste, no fim de um sulco de impacto de ~34 m. Porta da base e câmera inicial voltadas para o destroço. Nomes/IDs: `base-starter`, `wreck-transport-01`, `poi-base-starter`, `poi-wreck-transport-01`.
+- **Colisão ainda sem Rapier:** o colisor genérico passou a ser **cápsula** (segmento + raio); esfera é cápsula degenerada. Cobre rochas, habitat (cápsula vertical, topo arredondado = cúpula), postes, caixas e seções do casco. Continua estático e analítico. Reavaliar Rapier quando houver objetos dinâmicos.
+- **Formas compartilhadas:** `structureLayout.ts` define posições/tamanhos usados tanto pelos visuais quanto pela colisão, para não divergirem.
+- **Câmera:** encurta instantaneamente quando uma estrutura/rocha fica entre ela e o jogador e volta suavemente depois.
+- **Luzes:** uma única `PointLight` (lâmpada da porta, sem sombra). Faróis são sprites aditivos com textura gerada em código (sem assets externos).
+- **Paleta inicial:** regolito cinza; estruturas brancas com detalhes âmbar (base) e laranja (nave); teal para janelas/luz de habitat; vermelho só no farol de socorro.
+
+## Registro — Milestone 3: interação, coleta e inventário (2026-11-28)
+
+- **Recursos do primeiro loop:** Sucata (`item-scrap`, perto da nave) e Regolito (`item-regolith`, depósitos na cratera). Só dois, como pede o GDD. Uso previsto: custo do primeiro módulo pré-fabricado na Milestone 4.
+- **Inventário:** 8 espaços, até 20 por espaço, sem peso. Coleta parcial: entra só o que cabe e o resto fica no nó (nada se duplica nem se perde). Remover é tudo-ou-nada.
+- **Nós de recurso:** IDs estáveis feitos à mão; quantidade restante guardada em `GameState` (dados puros, pronto para o save da Milestone 8). Sem respawn por enquanto.
+- **Interação:** um alvo por vez; o mais próximo dentro do alcance (2,4 m), preferindo o que está à frente da câmera e ignorando coisas muito acima/abaixo. Linguagem visual: anel teal no chão = coletável.
+- **HUD:** DOM atualizado só quando algo muda (foco, inventário, aviso), nunca a cada frame.
+- **Testes:** `npm test` usa `node:test` com `--experimental-strip-types` (Node 22.6+). Nenhuma dependência nova; Vitest continua adiado.
+- **Personagem:** novo astronauta de primitivas com visor frontal largo, joelhos/cotovelos articulados, botas, luvas, mochila com tanques e luz de status; animações procedurais de respirar, andar, correr (inclinação), subir/cair e pouso.
+
+## Registro — Direção de arte e skills (2026-11-28)
+
+- **Direção de arte aprovada:** "A — Retrofuturismo de manual técnico". Documento: `ART_BIBLE.md` (9 seções). Motivo: o protótipo parecia "genérico de IA" (UI de pílulas escuras com borda teal, primitivas limpas, sem história no cenário, sem juice).
+- **Implementação:** `MeshToonMaterial` com mapa de 3 faixas compartilhado; pós-processamento próprio (`StylizePass`: contorno por Laplaciano de 1/z, gradação, grão, vinheta) entre `RenderPass` e `OutputPass`, com MSAA 4× e depth texture no composer; tone mapping Neutral (preserva matizes da paleta); texturas pintadas em canvas; teal removido do jogo.
+- **Fonte:** Barlow Condensed (OFL) incluída no projeto em `src/ui/fonts/` — sem dependência npm nova. Registro em `ASSETS.md`.
+- **Juice (skill game-feel):** tremor por trauma (só pousos > 2,5 m/s; força 0,8 configurável), FOV +4° na corrida, poeira balística pooled (400 grãos, 1 draw call), pegadas instanciadas que não somem (300, recicladas).
+- **Storytelling:** trilha antiga de pegadas da nave até a base; trilhas de rover saindo da base, sem rover (gancho para futuro hangar/veículo); bandeira com emblema original da colônia; placa "ARCA-7 →"; números de série e remendos. A nave passa a se chamar **ARCA-7** (nome provisório; título/branding seguem abertos).
+- **Skills instaladas em `.claude/skills/`:** `game-feel` (Apache-2.0), `threejs-fundamentals|materials|shaders|postprocessing` (MIT, CloudAI-X; alvo r186). Próprias: `lunar-art-direction` (estrutura adaptada de `art-bible`, MIT) e `lunar-playtest-check`.
+- **Não instaladas:** `art-bible` original (executa um script `!bash` ao carregar e depende da infraestrutura completa do Claude-Code-Game-Studios) e o pacote `threejs` de secondsky (referências vazias e API de 2024 com `PCFSoftShadowMap`, removido no r187).
+
+
+## Registro — Avaliação de design e nova direção (2026-11-28)
+
+Aprovado pelo usuário em bloco após avaliação de engajamento, venda e combate.
+
+| Mudança | Benefício esperado | Custo/risco | Documentos alterados |
+|---|---|---|---|
+| Espinha de resgate e pitch "Salte pela Lua, abra naves caídas e traga cada sobrevivente para casa." | promessa clara e vendável; foco de escopo | outros sistemas ficam secundários | PRD §1, §2; GDD §1.1 |
+| Pulsador como 1º desbloqueio (empurrar, pulso-salto, desenterrar, atordoar) | mobilidade cedo, física "streamável", ferramenta única para exploração e confronto | precisa de tuning cuidadoso (M5) | PRD §3, §6; GDD §4 |
+| Confronto sem armas | tom acolhedor, escopo controlado | criaturas exigem IA de estados (P1) | PRD §8; GDD §13 |
+| Scanner de sinais, diário de campo, cerimônia de descoberta, relatório de expedição | antecipação constante, fechamento de sessão com gancho | UI extra (M6) | PRD §6; GDD §2 |
+| Torre de relé como primeiro módulo; capta sinal da ARCA-7 | construção alimenta exploração | — | GDD §7; ROADMAP M4 |
+| Integridade do traje + retorno de emergência sem perda de progresso | consequência sem punição | P1, após playtest | GDD §9 |
+| Agricultura e criaturas depois do playtest | foco no gancho do trailer | — | ROADMAP M10–M11 |
+| Engajamento ético (sem login diário, FOMO, loot box) | coerência com compra única e avaliações | — | PRD §8.1 |
+| Marketing: página Steam cedo, demo depois, gancho de 5 s | wishlists antes da Next Fest predizem o resultado | — | PRD §11; ROADMAP M12 |
+
+**Ordem nova:** M4 torre de relé → M5 ARCA-7/Pulsador → M6 antecipação → M7 sobrevivente → M8 save → M9 playtest → M10 tensão leve → M11 agricultura → M12 Steam.
+
+## Registro — Milestone 4: torre de relé (2026-11-28)
+
+- **Pads:** dois (`pad-relay-01`, `pad-relay-02`) perto da base; o terreno é aplainado sob cada um (como na plataforma da base) para o pad não flutuar em encosta.
+- **Custo:** 6 sucata + 6 regolito (o mundo tem 15 de cada). Consumo atômico: valida tudo antes, remove depois.
+- **Validação, nesta ordem:** pad ocupado → bloqueado por desbloqueio → falta material → jogador em cima do pad.
+- **Prévia:** mostarda translúcida = válido; tinta escura = inválido (vermelho reservado a perigo, `ART_BIBLE.md`). Anel tracejado mostra a área.
+- **Rotação:** 90° com R; guardada em `PlacedBuilding.rotation`.
+- **Torre:** colisão por cápsulas definidas nos dados do prédio e transformadas para o mundo; entra na mesma lista que jogador e câmera usam.
+- **Objetivo atual:** cadeia curta e pura (`progression/objectives.ts`) com flags estáveis (`flag-reached-arca7`, `flag-signal-arca7`).
+- **Gancho:** ao terminar de erguer, a torre capta a transmissão da ARCA-7 ("compartimento de carga selado… ainda temos ar…"), que leva à Milestone 5.
+
+## Registro — Milestone 5: ARCA-7, Pulsador e pista (2026-11-28)
+
+- **Entradas do Pulsador (muda o GDD):** pulso-salto = **Espaço no ar** (depois do tempo de coyote); empurrar = **clique esquerdo ou F**. "Mirar para baixo" foi descartado: exige mira vertical que a câmera em 3ª pessoa não tem, e Espaço no ar é o padrão que jogadores já conhecem (salto duplo). O primeiro clique continua só capturando o mouse.
+- **Cargas:** 2 para o pulso-salto, recarregam só no chão (0,5 s cada). Empurrar não gasta carga; intervalo de 0,55 s. Um aperto de Espaço logo antes de pousar continua sendo pulo normal (não queima carga).
+- **Empurrão ajustado no navegador:** força 5,5 e elevação 1,2 → uma caixa voa ~5–8 m. Com os valores iniciais (7 / 2,5) ela voava 18 m e sumia da área.
+- **Física das caixas sem motor:** esferas balísticas em 1/6 g com quique, atrito, colisão com o mundo estático, entre si e com o rochedo; dormem quando param. O visual gira com o movimento e, parado, assenta na face mais próxima (nada equilibrado na quina). Pegar/carregar objetos fica fora do escopo.
+- **Rochedo ("mesa"):** novo colisor `ColumnCollider` de topo plano (cápsulas têm topo redondo e afundariam na borda). Raio 3 m; topo 4,5 m acima do ponto mais alto do chão em volta (6,4 m do lado mais baixo). Simulado no mundo real: salto normal sobe por 0/16 lados (nem saltando do casco da nave); com 1 pulso, por 12/16; com 2 pulsos, por 16/16.
+- **Contêiner de carga** (nova peça ao lado da nave) em vez de abrir uma porta no casco: lê melhor de longe, o interior fica visível com a porta-rampa aberta e não mexe na colisão do casco. A rampa assenta no terreno inclinado.
+- **Cerimônia:** câmera lenta curta (0,3× por ~0,6 s, volta em 0,5 s, medida em tempo real), anel de pressão, cartão "DESCOBERTO" com os comandos e a linha nova destacada na lista de controles.
+- **Sobrevivente:** nome provisório **Inês Valadares** (engenharia, ARCA-7). O registro aponta para a cápsula de fuga no platô leste, marcada por um farol vermelho com feixe vertical que só acende depois de ouvir o registro (gancho da M7). Vermelho continua significando socorro/perigo.
+- **Objetivos:** o sinal captado também conta como "torre construída" na cadeia (protege saves/depuração que definem flags diretamente).
+- **Correção visual:** a mancha escura de borda reta na captura de tela do usuário vinha das faixas duras do toon no terreno. O terreno usa agora um gradiente suave próprio (`gradient: 'soft'`); estruturas continuam com 3 faixas.
+- **Limitações conhecidas:** poeira e pegadas usam a altura do terreno, então em cima do rochedo a poeira cai "através" dele e as pegadas não aparecem; o rádio/registro ainda é só texto (áudio entra com o pacote de som).
+
+## Registro — Milestone 6: antecipação (2026-11-28)
+
+- **Farol da cápsula refeito** (feedback do usuário: "luz vermelha bem estranha"): o feixe era um cilindro largo e uniforme que, de longe, virava um retângulo rosa, com um halo de 11 m. Agora é uma faixa fina (1,3 m) sempre virada para a câmera, com bordas suaves e que some com a altura; halo de 5 m.
+- **Scanner (Q):** mostra só direção e distância (arredondada a 5 m), nunca o que é. Alcance de 120 m (o mapa todo), recarga de 2,5 s, sem custo. O eco volta com atraso proporcional à distância (0,35 s + d/80). Fontes: ARCA-7, o rochedo (até ouvir o registro) e os três achados. A cápsula fica **fora** até a M7, para o eco não levar a um lugar vazio.
+- **Diário (J):** derivado das flags (sem dados de save próprios além de "páginas vistas", "pistas a lápis" e "células visitadas", que ficam em `GameState` para a M8). Páginas trocam com 1/2/3. O jogo não pausa; o jogador só fica parado enquanto lê.
+- **Mapa:** norte = −Z, leste = +X (a ARCA-7 fica a noroeste e o platô leste a leste, como dizem os textos). Mostra o terreno só nas células de 8 m por onde o jogador passou; o **marco geodésico** revela a cratera inteira. Cada eco ouvido vira um "?" a lápis perto (não em cima) da fonte.
+- **Relatório de expedição:** sai da base a 17 m e volta a 10 m (histerese). Compara com o momento da saída: itens a mais (gastar na base não conta), achados novos, registros novos, desbloqueios. Termina com a próxima pista (texto do objetivo atual). Sem novidade, sem ficha.
+- **Achados opcionais:** sonda meteorológica TIC-3 (lore: a queda da Terra contada pela telemetria), caixa de suprimentos da ARCA-7 (3 sucata e o manifesto, que planta o mistério de quem estava na cápsula) e o marco LC-01 (mapa completo). Nomes de tripulação provisórios: R. Okafor (comando), T. Brandão (médico), além de I. Valadares.
+- **Cerimônia unificada:** chegar à ARCA-7 pela primeira vez agora também tem câmera lenta e carimbo "DESCOBERTO", como o Pulsador e os achados.
+- **Deslizar com C, não Ctrl:** Ctrl+W fecha a aba do navegador e a página não consegue impedir. Começa em encostas a partir de ~14° (35% do mapa, sobretudo as paredes das crateras), ganha velocidade com 4,5× a gravidade lunar ao longo da encosta (só a gravidade real era fraca demais), máximo de 13 m/s. No plano, freia mais forte e devolve o controle ao correr. Pular no meio mantém a velocidade no ar (no salto normal, soltar as teclas no ar continua freando).
+- **Correção de layout:** a regra CSS `#app canvas` esticava qualquer canvas da interface; agora vale só para o canvas do jogo (`#app > canvas`).
+
+## Registro — Objetivos mais claros + Milestone 7: primeiro sobrevivente (2026-11-28)
+
+- **Pedido do usuário: objetivos mais claros.** O cartão passou de uma frase longa para: título curto (o quê), uma linha de contexto (por quê/onde), checklist de material quando houver, e **seta + distância** até o lugar do objetivo, relativa à câmera. Carimbo "NOVO" quando o passo muda; o mesmo alvo vira bandeirinha no mapa do diário.
+- **Sem marcador 3D flutuando no mundo.** O GDD pede objetivos "como pistas/registro/mapa"; a seta no cartão resolve "para onde" sem poluir a cena. Se o playtest mostrar que ainda falta clareza, o próximo passo seria um marcador discreto só a mais de 40 m.
+- **Alvos dinâmicos:** "junte material" aponta para o monte mais perto do item que ainda falta; "construa" aponta para o pad livre mais perto; "fale com Inês" segue a própria Inês.
+- **Objetivos separados em título/detalhe** (`titleKey`/`detailKey`) e um campo `target` abstrato que o Game converte em coordenadas. As chaves antigas `objective*` foram removidas.
+- **Pads genéricos:** cada pad livre recebe "o próximo prédio que a colônia precisa" (`pendingBuilding`): torre de relé primeiro, depois a oficina (quando Inês dá a ideia). Sem pad novo, sem menu de escolha.
+- **Inês usa o mesmo `PlayerController` do jogador** (colisão, rampas, pulo), guiado por uma máquina de estados simples: preso → seguindo (para a 3,2 m, corre a mais de 7 m, pula quando trava) → esperando (a mais de 26 m; volta a seguir a 11 m) → andando até um ponto → parada (olha para o jogador). Simulação no mundo real: da cápsula à base em ~8 s com o jogador andando, sem nunca ficar para trás.
+- **A laje é um adereço pesado** (massa 4): andar contra ela não move nada; o empurrão comum quase não a mexe. Quando o Pulsador a atinge, ela **rola de lado ao longo da cápsula** (empurrar de frente só a jogaria contra a cápsula e o resgate dependeria do ângulo). Solta quando sai 1,2 m do lugar.
+- **A base muda com a chegada:** as luzes do pad começam fracas (energia de emergência) e acendem quando Inês levanta o painel solar caído. Isso deixa a base de início um pouco mais escura — intencional, conta a história.
+- **Função concreta da engenheira:** a oficina (6 sucata, 4 regolito — o mapa tem material sobrando depois da torre) e a melhoria do Pulsador para 3 cargas. A terceira lâmpada aparece no braço e a terceira marca no HUD.
+- **Escotilha** abre com E só depois da laje; antes, "Emperrada. Uma laje pesada prende a escotilha." A cápsula entrou no scanner (some ao chegar perto).
+- **Fim do conteúdo atual:** objetivo "Ainda há gente lá fora — Okafor e Brandão saíram a pé… (em breve)". Os nomes continuam provisórios.
+- **Relatório de expedição movido para a esquerda**, abaixo do painel de carga: na chegada com Inês ele aparecia junto do cartão "NOVA MORADORA" e os dois se sobrepunham no centro.
+- **Painéis solares com colisão** (o usuário notou que dava para atravessá-los): antes só havia uma cápsula no poste; agora o painel em si (3 m de largura) tem uma cápsula horizontal na altura dele. O painel caído tem uma versão baixa; quando Inês o levanta, o jogo troca pela versão em pé em todas as listas de colisão.
+
+## Registro — Nomes, empurrão e Milestone 8: salvar/carregar (2026-11-28)
+
+- **Nomes de astronautas famosos como homenagem nos lugares, não nos personagens.** O usuário pediu nomes de astronautas famosos. Usei-os como a Lua real faz (crateras com nomes de astronautas): Gagarin (cratera principal), Armstrong, Tereshkova, Aldrin, Ride, Jemison, Leonov; Base Collins, Torre Lovell, Oficina Pontes. Os **personagens** (Inês, Okafor, Brandão) continuam fictícios: colocar pessoas reais como sobreviventes de uma catástrofe inventada, com falas inventadas, é retratar gente real em ficção (e traz questões de direito de imagem num jogo comercial). Os nomes ficam no código como nomes próprios, sem tradução.
+- **Primeira entrada numa cratera** mostra o nome e o escreve no mapa (flag `flag-visit-<cratera>`); o marco geodésico revela todos.
+- **Empurrão com mais impacto:** 4 anéis em camadas (2,4 → 0,8 m), cada um ~45 ms depois do anterior e mais lento, viajando para a frente; clarão no cano; jato de poeira direcional; soco de FOV (+4°, +6° ao acertar); *hit-stop* de 75 ms (tempo a 6%) quando atinge algo; anel mostarda em cada objeto atingido. O pulso-salto ganhou dois anéis empilhados e um jato para baixo.
+- **Save em localStorage, JSON versionado (v1).** O save tem poucos KB; IndexedDB seria complexidade sem ganho. Guarda: inventário, flags, coletas, construções, pistas do scanner, páginas vistas, células do mapa, jogador, Pulsador, Inês e posição dos adereços soltos.
+- **Validação:** JSON inválido, formato errado ou versão mais nova → o save é guardado à parte (`lunar-colony.save.broken`), aviso no cartão inicial e jogo novo. Dentro de um save válido, itens/prédios/pads que não existem mais são ignorados, nunca há dois prédios no mesmo pad, e pilhas acima do limite são cortadas. Migrações futuras entram em `parseSave` (v1 → v2…).
+- **Carregar não reexecuta cerimônias:** o mundo é reconstruído direto no estado final (porta aberta, rack vazio, escotilha aberta, painel consertado, Inês na base ou na oficina), sem cartões nem toasts.
+- **Autosave:** logo após qualquer progresso (com o selo "✓ SALVO"), em silêncio a cada 20 s para guardar a posição, e ao fechar/esconder a aba. Se o navegador recusar (modo privado), avisa uma vez e o jogo segue.
+- **Novo jogo** no cartão inicial com confirmação em dois cliques; apaga o save e recarrega a página (o jeito mais limpo de zerar o mundo). O vermelho de perigo é usado só nesse botão.
+
+## Registro — Respostas do autor e Milestone 9: abertura + Terra destruída (2026-11-28)
+
+**Respostas do autor (primeira rodada de playtest, n = 1, não substitui testar com outras pessoas):**
+- Mais divertido / quer: **proteger a base de ataque alienígena e capturar um alienígena para ajudar na base**.
+- Tédio: **mundo vazio/pequeno**.
+- Próximo: quer tudo — além da cratera, perigo e criaturas, fazenda, polimento.
+- Momento de trailer imaginado: tripulantes a caminho da Lua → explosão → a nave cai → o protagonista acorda atordoado → olha para cima e vê a Terra destruída por um asteroide → construir uma civilização na Lua, com plantas.
+
+**Decisões:**
+- **O que vende primeiro é a abertura.** Implementada exatamente como o autor descreveu (asteroide, não guerra nuclear: cabe no tom e evita política). O LUNA-3 é a nave do jogador; a Base Collins passa a ser uma base de pesquisa abandonada que ele encontra; a ARCA-7 é outra nave de evacuação. A história anterior continua valendo.
+- **A Terra destruída fica no céu o jogo inteiro**, ao sul, a ~25° de altura: é a imagem do jogo (capa, página da Steam, trailer). Cores novas só para ela (`scorched`, `ember`, `emberCore` no `palette.ts`). Tamanho exagerado (~13° de diâmetro aparente; a Terra real vista da Lua tem ~2°), escolha artística.
+- **Abertura pulável** (Espaço/Enter/Esc/clique) e só em jogo novo; `?skipintro` na URL pula durante o desenvolvimento. O HUD fica escondido durante ela.
+- **Poeira dos passos:** chute para trás a partir da bota (contra o movimento), grãos grossos + finos claros, tons variados por grão, e coroa radial ao pousar. Pool de 400 → 700 partículas.
+- **Próximo marco = ataque à base + captura** (escolha do autor). Desenho em `GAME_DESIGN.md` §13: ataques avisados e não letais, defesa com o Pulsador, **captura sem bola** (atordoar → cercado → alimentar), evitando a mecânica de arremessar um objeto para capturar.
+- **ROADMAP reorganizado:** M9 abertura ✅, M10 ataque e captura, M11 além da cratera (resolve o "mundo pequeno"), M12 agricultura + ajudantes, M13 viabilidade Steam.
+
+### Ajustes pedidos depois da abertura (2026-11-28)
+- **Terra mais "explodida":** a esfera agora tem uma mordida irregular (bacia funda com borda serrilhada) mostrando o **núcleo derretido**, e 9 pedaços de crosta saem da ferida em leque, cada um com rastro de brilho. A ferida fica sempre virada para a Lua.
+- **Sol:** disco nítido (na Lua não há ar para borrar o sol), coroa quente e raios finos e longos em estrela, que giram devagar.
+- **Levantar:** em vez de girar o corpo inteiro como uma tábua, o astronauta passa por poses: deitado de costas → senta apoiado nos braços → ajoelha com a mão no joelho → levanta com as pernas ainda moles, balançando zonzo (~4 s).
+- **Fim da abertura sem corte seco:** a câmera desliza do último plano até a posição normal contornando o astronauta (2,4 s; 1,2 s se pulada) e o HUD aparece aos poucos.
+- **Pular pede confirmação:** a primeira tecla (Espaço/Enter/Esc/clique) pergunta "Tem certeza que quer pular a abertura?"; Espaço ou clique de novo pula, outra tecla continua assistindo; a pergunta some sozinha em 4 s. As teclas usadas na abertura nunca chegam ao jogo (não faz o astronauta pular).
+- **Falas e rádio viraram legendas:** o cartão de transmissão (falas da Inês, rádios) foi para baixo, no centro, e fica por cima do diário e dos cartões. Antes ficava no alto e aparecia atrás do diário de campo.
+
+## Nome do jogador, nomes da tripulação e design de captura (2026-11-29)
+
+- **Nome do personagem:** antes da abertura, um cartão "LUNA-3 · Registro de tripulação" pede o nome (até 16 letras; sem caracteres de controle nem `<>{}`). O nome aparece no registro da abertura ("Tripulante: …", Houston chama você por ele), na primeira fala da Sally, no título do diário e no cartão "De volta à Base Collins, …". Fica no save como campo opcional (`playerName`), então saves antigos continuam carregando sem migração; sem nome, o jogo usa "Tripulante". Os textos usam `{name}`, preenchido automaticamente por `t()`.
+- **Tripulação com nomes de astronautas famosos (revisão da decisão anterior):** o autor reforçou que quer nomes de astronautas conhecidos nos personagens. A tripulação da ARCA-7 agora é **Sally** (engenharia, homenagem a Sally Ride), **Yuri** (comando, Yuri Gagarin) e **Valentina** (medicina, Valentina Tereshkova). Usamos só o primeiro nome: a homenagem fica clara sem apresentar a pessoa real como personagem com falas inventadas (o que traria questão de direito de imagem num jogo comercial). Se o autor quiser nome completo, basta trocar `sallyName` em `strings.ts`. Ids salvos (`flag-ines-*`, `log-ines-*`) ficaram iguais para não quebrar saves; só os textos e as chaves de string mudaram.
+- **Noite como no Minecraft:** ataques acontecem à noite, com aviso antes, e só depois de a base voltar a ter energia. Detalhes em `GAME_DESIGN.md` §12.
+- **Captura em dois caminhos:** confiança de dia (espécies inofensivas) e atordoar + empurrar até o cercado à noite (espécies perigosas). Nenhum objeto arremessado que prende a criatura. Elenco inicial de 5 espécies com funções: Fole (ar), Cavuco (coleta), Lumes (luz), Saltador (carregador/vigia), Couraça (construção). Detalhes em `GAME_DESIGN.md` §13; ordem de entrega em `ROADMAP.md` M10.
+
+## Terra com base científica e ciclo dia/noite (2026-11-29)
+
+Respostas do autor: Terra **horas depois** do impacto; ciclo de **20 min**; dormir para pular a noite **sempre**.
+
+- **A Terra estava cientificamente errada** (apontado pelo autor). Um asteroide não arranca uma "mordida" da Terra: o planeta é grande demais e a gravidade o mantém redondo. Para o estrago ser visível da Lua, o corpo precisa ser do porte de Ceres (~900 km). Nesse caso, a atmosfera é substituída por vapor de rocha incandescente, os oceanos fervem e a superfície derrete. Nova Terra (`BrokenEarth.ts`):
+  - esfera intacta;
+  - cratera transitória branco-amarela com ~1900 km de raio, cercada por um lençol de rocha fundida laranja;
+  - frente de vapor de rocha mosqueada e vermelha avançando ~70° a partir do impacto, com borda irregular;
+  - além da frente, oceanos sob vapor (véus claros) e continentes queimados com incêndios;
+  - atmosfera de vapor brilhando na borda (shader de rim, mais quente do lado do impacto);
+  - pluma de ejeção saindo da cratera e curvando com a rotação (partículas quentes perto, cinza longe);
+  - anel de detritos ainda aberto (um arco que se afina).
+  As zonas são pintadas por ângulo real a partir do ponto de impacto (círculos verdadeiros no globo, sem distorção do mapa). O tamanho continua exagerado (escolha artística, já registrada). Os fragmentos voando e o núcleo exposto foram removidos.
+- **Ciclo dia/noite** (`world/dayCycle.ts`, puro e testado): 13 min de luz (com 30 s de amanhecer e de entardecer) + 7 min de noite. Eventos `warning` (60 s antes), `nightfall` e `dawn`, cada um disparado uma vez mesmo com passos grandes. O relógio não anda durante o cartão de nome, a abertura e o sono. Fica no save como campo opcional `clock` (saves antigos carregam e começam de manhã).
+- **Sol em movimento:** nasce de um lado, sobe até ~32° ao meio-dia (sombras longas continuam sendo a cara da Lua) e se põe do outro; o disco, a coroa e os raios seguem o sol. A direção configurada antes vira a do meio-dia, e um jogo novo começa às 4 min do dia (sol a ~26°, perto do enquadramento da abertura).
+- **Noite iluminada pela Terra:** a mesma luz direcional passa do sol para o brilho da Terra (laranja, fraco, vindo do sul), com preenchimento azulado. As sombras só mudam de direção enquanto a luz está fraca, no crepúsculo. As estrelas ficam mais fortes e o fundo do céu escurece. A noite fica escura e quente, mas dá para jogar.
+- **Luzes da base à noite:** a lâmpada da porta ganha força; com o painel consertado, as lâmpadas do pad e um holofote sobre a base acendem (prepara a regra "Saltadores evitam luz").
+- **Dormir:** porta do habitat, do aviso até o amanhecer, sempre permitido. A tela escurece (~4 s), pula para o amanhecer, conta a noite se ela ainda não tinha começado e salva. Quando houver ataques, a regra planejada é só deixar dormir com a base segura.
+- **Relógio no HUD:** uma linha no pé do cartão Carga, sem elemento novo competindo no topo da tela.
+
+## Terra bonita e criaturas fofas (2026-11-29, mais tarde)
+
+- **Terra refeita de novo.** O autor achou a versão "científica" estranha e feia: a textura de ruído e a frente de vapor cobrindo tudo tiravam a cara de Terra. A nova versão prioriza **reconhecer o nosso planeta** e só depois mostrar a destruição, no estilo de pôster espacial dos anos 60 (formas chapadas e calmas, sem ruído):
+  - oceanos petróleo, continentes oliva com desertos ocre (cores novas só para a Terra: `earthLand`, `earthDry`), calotas e faixas de nuvem creme;
+  - uma cratera de impacto brilhante (branco-quente → mostarda → laranja → anel carbonizado → véu de fumaça), medida no globo, com borda levemente irregular;
+  - sete rachaduras incandescentes saindo da cratera ao longo de grandes círculos, com dobras secas (rachaduras, não tentáculos) e afinando;
+  - pluma de ejeção feita de "baforadas" suaves (sprites), quentes perto da cratera e cinza mais longe;
+  - anel de detritos limpo, com faixas (geometria de anel), ainda aberto, mais quente onde começa;
+  - atmosfera fina: fria do lado intacto, laranja em volta do impacto.
+  Continua plausível no essencial (o planeta segue redondo; impacto gigante racha e derrete a crosta, lança uma pluma e forma um anel), mas a leitura e a beleza vêm primeiro.
+- **Criaturas fofas primeiro.** O autor quer seguir a linha de Pokémon, Palworld e Minecraft: nada intimidador no início. Espécies intimidadoras vêm mais tarde, tentam destruir a base, e aí os aliens capturados viram defensores. Registrado em `GAME_DESIGN.md` §13.
+- **Saltador, primeiro modelo (`creatures/SaltadorModel.ts`).** Corpo de feijão com barriga creme, olhos grandes com brilho, bochechas laranja, sorriso, antena com bulbo mostarda luminoso (é como você os vê à noite e o motivo de virem atrás da luz), bracinhos, pés grandes de pular e um rabinho. Tem cerca de 0,75 m. A pose é procedural: respirar, agachar, esticar no ar, amassar no pouso; a antena balança e o bicho pisca. Variações de cor pela pele (petróleo é o comum; mostarda pode ser variante rara). A prévia `?preview=saltador` foi removida depois (não tinha colisão; o autor viu os bichos atravessando o personagem).
+
+## Além da cratera e criaturas com status (2026-11-29, tarde)
+
+- **Ajustes pedidos:** o tiro (F) não desenha mais o anel no chão sob o jogador; o pulso-salto ficou só com o anel creme (sem o amarelo); o mastro da luz vermelha ao lado da cápsula de fuga tem colisão desde que acende.
+- **Criaturas só fora da cratera, raras, com status, derrotáveis ou capturáveis** (decisão do autor depois de ver a prévia "bugando"). A causa do bug: a prévia não tinha colisão nenhuma. As criaturas de verdade usam o **mesmo controlador cinemático do jogador e da Sally**: colidem com rochas, base, chão e o próprio jogador, e o jogador colide com elas.
+- **Passo Komarov:** um corte na borda norte, a rampa entre o fundo da cratera e as planícies (o terreno só é rebaixado, nunca aterrado). O deslizamento tem 4 rochas; sem a melhoria do Pulsador ele só treme e avisa. Com a melhoria, 3 acertos fazem as rochas rolarem para fora; elas voltam a ser sólidas onde param. O passo é largo o bastante para contorná-las. Ao abrir, os limites do jogador, dos objetos soltos e da Sally passam de 62 m para 165 m. O terreno passa a ter 440 m (340 segmentos) e as colinas do horizonte começam em 172 m. As rochas novas têm semente própria, então as da cratera não mudam de lugar.
+- **Objetivos novos:** Abra o Passo Komarov → Siga a trilha de Yuri e Valentina (acampamento) → "Ainda há gente lá fora" (continua). A Sally dá o briefing 6 s depois da melhoria e comenta quando o passo abre e no primeiro encontro.
+- **Raridade:** um sorteio a cada 20 s nas planícies, com 12% de chance de dia e 18% à noite: dá cerca de um grupo (1–3) a cada ~3 min, com no máximo 4 por perto. Bichos a mais de 70 m somem. O primeiro encontro é garantido a 84 m do centro (2 Saltadores, cartão "Nova espécie", dica de controles). O autor não sabia quanto devia ser raro, então esse é o ponto de partida para ajustar no playtest; tudo está em `encounters.ts`.
+- **Status do Saltador:** vida 40 + 10 por nível; nível 1–5 subindo com a distância (±1 de sorte); 8% raro (mostarda, ×1,5 de vida, +2 gel); temperamento curioso (vem olhar de até 18 m, pula em volta de você, foge se você correr para cima dele ou depois de apanhar).
+- **Combate sem morte surpresa:** empurrão = 22 de dano. Cair abaixo de 30% sempre atordoa (nunca mata direto), então o jogador sempre escolhe. Atordoado + E com isca (2 sucata) = captura; atordoado + F = derrota (1–2 gel). Sem decisão, ele se recupera em 9 s com metade da vida e foge.
+- **Companheiros:** ganham um nome da lista (Pipoca, Bolota, Fubá…), seguem o jogador (se ficarem a mais de 40 m, reaparecem atrás dele), e a 12 m da base viram **moradores** que ficam pulando por ali. O save guarda espécie, nível, raridade, nome e modo (campo opcional `creatures`). Bichos selvagens não são salvos.
+- **Etiquetas:** nome · nível · raro, barra de vida e "ATORDOADO", em DOM projetado; menores com a distância e só até 22 m (10 m para companheiros, que mostram só o nome).
+- **Gel alienígena:** item novo (amostra). A linha dele no cartão Carga só aparece depois que você tem algum.
+
+## A busca por Yuri e Valentina; criaturas como surpresa (2026-11-29, tarde)
+
+- **Prioridade do autor:** a busca vem antes das funções dos ajudantes. **As criaturas devem ser uma surpresa.** Tiramos os spoilers de antes do primeiro encontro: a Sally não fala mais de "coisas se mexendo" quando o passo abre, e o bilhete do acampamento só diz que a sucata sumiu durante a noite (pista sem revelar). A apresentação continua no cartão "Nova espécie" do primeiro encontro.
+- **`?skipintro`:** continua funcionando para um jogo novo. Se já existe um save, o jogo carrega o save (com o cartão "De volta à Base Collins"), e para começar do zero sem abertura basta clicar em "Novo jogo" com `?skipintro` na URL. O `&preview=saltador` não existe mais (prévia removida).
+- **Estação Chawla** (`world/ChawlaStation.ts`): fica a ~136 m do centro, perto da cratera Chawla. O módulo é um *column collider* (teto plano em que dá para ficar de pé, 3,3 m). Um pulo normal chega a ~2,8 m, então o teto pede o pulso-salto: é um uso do Pulsador fora de combate. A porta fica voltada para a base, há uma antena tombada (sólida), portinholas que acendem com a energia e um farol mostarda que pisca devagar na bateria e rápido com energia.
+- **Células de energia:** item de missão (`item-power-cell`, categoria quest, só aparece no Carga quando você tem). O objetivo mostra checklist 0/3 e aponta para a célula mais próxima; com as três, aponta para a porta.
+- **Yuri e Valentina** reutilizam o `Survivor` da Sally, agora com `speedScale`: Valentina anda a 62% por causa do tornozelo, então o jogador precisa esperar por ela (aviso com intervalo de 10 s). Em caminhada longa, quem ficar a mais de 45 m reaparece atrás do jogador, fora de vista, para ninguém ficar preso atrás de uma rocha. Quando os dois chegam a 14 m da base, viram moradores: Yuri perto da torre de rádio e Valentina perto da porta do habitat. Cores de destaque: mostarda (Yuri) e tinta (Valentina). O save guarda a posição dos dois no meio da escolta (campo opcional `expedition`).
+- **Trilha:** duas linhas de pegadas (520 marcas) do passo ao acampamento e à estação; a da Valentina tem passo curto e o pé virado para dentro.
+- **Objetivos:** … → Siga a trilha → Chegue à estação Chawla → Ache as células → Religue a estação → Leve Yuri e Valentina para a base → "Ainda há gente lá fora" (agora sobre a tripulação do LUNA-3).

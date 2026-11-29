@@ -1,0 +1,144 @@
+import { type BuildingDefinition, buildingDefinitions } from '../colony/buildingDefinitions.ts';
+import type { GameState } from '../core/GameState.ts';
+import type { ItemId } from '../inventory/itemDefinitions.ts';
+import type { StringKey } from '../ui/strings.ts';
+
+/** Power cells Chawla station needs (M11). */
+export const CHAWLA_CELLS = 3;
+
+/** Story flags set by gameplay (stable ids, saved later). */
+export const flags = {
+  /** Opening: walked from the LUNA-3 crash to the abandoned base. */
+  reachedBase: 'flag-reached-base',
+  reachedWreck: 'flag-reached-arca7',
+  signalReceived: 'flag-signal-arca7',
+  cargoOpened: 'flag-arca7-cargo-open',
+  hasPulsador: 'unlock-pulsador',
+  heardLog: 'flag-arca7-log',
+  // M7: first survivor
+  podReached: 'flag-pod-reached',
+  hatchFreed: 'flag-pod-hatch-free',
+  rescued: 'flag-ines-rescued',
+  survivorHome: 'flag-ines-home',
+  /** First talk at the base: Sally offers the workshop (blueprint). */
+  workshopUnlocked: 'unlock-workshop',
+  pulsadorUpgraded: 'unlock-pulsador-3',
+  // M10: beyond the crater
+  /** Sally has told the player about the Komarov Pass. */
+  passBriefed: 'flag-pass-briefed',
+  passOpened: 'flag-pass-open',
+  /** Yuri and Valentina's camp on the plains (a find). */
+  campFound: 'flag-find-camp',
+  // M11: Chawla station, Yuri and Valentina
+  reachedChawla: 'flag-chawla-reached',
+  chawlaPowered: 'flag-chawla-power',
+  crewHome: 'flag-crew-home',
+} as const;
+
+/**
+ * Where an objective points. Game turns this into coordinates (some targets,
+ * like "nearest resource I still need", depend on the live world).
+ */
+export type ObjectiveTarget = 'wreck' | 'resources' | 'free-pad' | 'cargo' | 'mesa' | 'pod' | 'base' | 'survivor' | 'pass' | 'camp' | 'chawla' | 'cell' | 'crew';
+
+export interface ChecklistRow {
+  readonly itemId: ItemId;
+  readonly have: number;
+  readonly need: number;
+}
+
+export interface ObjectiveView {
+  readonly id: string;
+  /** Short imperative: what to do. */
+  readonly titleKey: StringKey;
+  /** One line: why / how / where. */
+  readonly detailKey: StringKey;
+  readonly checklist?: readonly ChecklistRow[];
+  readonly target?: ObjectiveTarget;
+  /** Which building a "gather/build" step is about (for the HUD and the pads). */
+  readonly building?: BuildingDefinition['id'];
+}
+
+/** Material checklist for a building; `ready` when everything is in the bag. */
+function materials(state: GameState, def: BuildingDefinition): { rows: ChecklistRow[]; ready: boolean } {
+  const rows = def.cost.map((c) => ({ itemId: c.itemId, have: Math.min(state.inventory.count(c.itemId), c.quantity), need: c.quantity }));
+  return { rows, ready: rows.every((r) => r.have >= r.need) };
+}
+
+/** Gather → build, for any building. */
+function buildStep(state: GameState, def: BuildingDefinition, ids: { gather: string; build: string }, keys: { gatherTitle: StringKey; gatherDetail: StringKey; buildTitle: StringKey; buildDetail: StringKey }): ObjectiveView {
+  const { rows, ready } = materials(state, def);
+  if (!ready) return { id: ids.gather, titleKey: keys.gatherTitle, detailKey: keys.gatherDetail, checklist: rows, target: 'resources', building: def.id };
+  return { id: ids.build, titleKey: keys.buildTitle, detailKey: keys.buildDetail, checklist: rows, target: 'free-pad', building: def.id };
+}
+
+/**
+ * The current objective is the first unfinished step of a short, handcrafted
+ * chain (PRD: "objetivo atual" in the HUD). Pure function of the game state.
+ */
+export function currentObjective(state: GameState): ObjectiveView {
+  const relay = buildingDefinitions['building-relay-tower'];
+  const workshop = buildingDefinitions['building-workshop'];
+  // The signal can only come from a relay, so it also counts as "built"
+  // (keeps the chain right for saves/debug that set flags directly).
+  const relayBuilt = state.colony.has(relay.id) || state.hasFlag(flags.signalReceived);
+  const has = (flag: string): boolean => state.hasFlag(flag);
+
+  // Older saves (before the opening existed) already know the base.
+  if (!has(flags.reachedBase) && !has(flags.reachedWreck) && !relayBuilt) {
+    return { id: 'obj-reach-base', titleKey: 'objReachBaseTitle', detailKey: 'objReachBaseDetail', target: 'base' };
+  }
+  if (!has(flags.reachedWreck) && !relayBuilt) {
+    return { id: 'obj-reach-wreck', titleKey: 'objReachWreckTitle', detailKey: 'objReachWreckDetail', target: 'wreck' };
+  }
+  if (!relayBuilt) {
+    return buildStep(state, relay, { gather: 'obj-gather', build: 'obj-build-relay' }, {
+      gatherTitle: 'objGatherRelayTitle',
+      gatherDetail: 'objGatherRelayDetail',
+      buildTitle: 'objBuildRelayTitle',
+      buildDetail: 'objBuildRelayDetail',
+    });
+  }
+  if (!has(flags.signalReceived)) return { id: 'obj-wait-signal', titleKey: 'objTuningTitle', detailKey: 'objTuningDetail' };
+  if (!has(flags.cargoOpened)) return { id: 'obj-investigate-signal', titleKey: 'objInvestigateTitle', detailKey: 'objInvestigateDetail', target: 'cargo' };
+  if (!has(flags.hasPulsador)) return { id: 'obj-take-pulsador', titleKey: 'objTakePulsadorTitle', detailKey: 'objTakePulsadorDetail', target: 'cargo' };
+  if (!has(flags.heardLog)) return { id: 'obj-reach-mesa', titleKey: 'objReachMesaTitle', detailKey: 'objReachMesaDetail', target: 'mesa' };
+  // ---- M7: the first survivor
+  if (!has(flags.podReached)) return { id: 'obj-find-pod', titleKey: 'objFindPodTitle', detailKey: 'objFindPodDetail', target: 'pod' };
+  if (!has(flags.hatchFreed)) return { id: 'obj-free-hatch', titleKey: 'objFreeHatchTitle', detailKey: 'objFreeHatchDetail', target: 'pod' };
+  if (!has(flags.rescued)) return { id: 'obj-open-pod', titleKey: 'objOpenPodTitle', detailKey: 'objOpenPodDetail', target: 'pod' };
+  if (!has(flags.survivorHome)) return { id: 'obj-escort', titleKey: 'objEscortTitle', detailKey: 'objEscortDetail', target: 'base' };
+  if (!has(flags.workshopUnlocked)) return { id: 'obj-talk-ines', titleKey: 'objTalkSallyTitle', detailKey: 'objTalkSallyDetail', target: 'survivor' };
+  if (!state.colony.has(workshop.id)) {
+    return buildStep(state, workshop, { gather: 'obj-gather-workshop', build: 'obj-build-workshop' }, {
+      gatherTitle: 'objGatherWorkshopTitle',
+      gatherDetail: 'objGatherWorkshopDetail',
+      buildTitle: 'objBuildWorkshopTitle',
+      buildDetail: 'objBuildWorkshopDetail',
+    });
+  }
+  if (!has(flags.pulsadorUpgraded)) return { id: 'obj-upgrade', titleKey: 'objUpgradeTitle', detailKey: 'objUpgradeDetail', target: 'survivor' };
+  if (!has(flags.passOpened)) return { id: 'obj-open-pass', titleKey: 'objOpenPassTitle', detailKey: 'objOpenPassDetail', target: 'pass' };
+  if (!has(flags.campFound)) return { id: 'obj-follow-trail', titleKey: 'objFollowTrailTitle', detailKey: 'objFollowTrailDetail', target: 'camp' };
+  if (!has(flags.reachedChawla)) return { id: 'obj-reach-chawla', titleKey: 'objReachChawlaTitle', detailKey: 'objReachChawlaDetail', target: 'chawla' };
+  if (!has(flags.chawlaPowered)) {
+    const cells = state.inventory.count('item-power-cell');
+    const checklist = [{ itemId: 'item-power-cell' as const, have: cells, need: CHAWLA_CELLS }];
+    if (cells < CHAWLA_CELLS) return { id: 'obj-chawla-cells', titleKey: 'objChawlaCellsTitle', detailKey: 'objChawlaCellsDetail', checklist, target: 'cell' };
+    return { id: 'obj-chawla-door', titleKey: 'objChawlaDoorTitle', detailKey: 'objChawlaDoorDetail', checklist, target: 'chawla' };
+  }
+  if (!has(flags.crewHome)) return { id: 'obj-escort-crew', titleKey: 'objEscortCrewTitle', detailKey: 'objEscortCrewDetail', target: 'base' };
+  return { id: 'obj-beyond', titleKey: 'objBeyondTitle', detailKey: 'objBeyondDetail' };
+}
+
+/**
+ * The building the player can raise right now on a free pad (or null).
+ * Pads are generic: whatever the colony needs next goes there.
+ */
+export function pendingBuilding(state: GameState): BuildingDefinition | null {
+  const relay = buildingDefinitions['building-relay-tower'];
+  if (!state.colony.has(relay.id)) return relay;
+  const workshop = buildingDefinitions['building-workshop'];
+  if (state.hasFlag(flags.workshopUnlocked) && !state.colony.has(workshop.id)) return workshop;
+  return null;
+}

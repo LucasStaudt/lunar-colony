@@ -1,0 +1,104 @@
+import type { JournalEntry, JournalTab } from '../progression/journal.ts';
+import { drawFieldMap, type FieldMapModel } from './fieldMap.ts';
+import { t } from './strings.ts';
+
+export interface JournalModel {
+  readonly map: FieldMapModel;
+  readonly logs: readonly JournalEntry[];
+  readonly finds: readonly JournalEntry[];
+  readonly unseen: ReadonlySet<string>;
+}
+
+const TABS: readonly JournalTab[] = ['map', 'logs', 'finds'];
+
+/**
+ * The field journal overlay (J). Three pages: hand-drawn map, logs, finds.
+ * Pure view: Game builds the model from GameState and decides when it opens.
+ */
+export class JournalView {
+  private readonly root: HTMLDivElement;
+  private readonly tabs = new Map<JournalTab, HTMLButtonElement>();
+  private readonly body: HTMLDivElement;
+  private readonly title: HTMLHeadingElement;
+  private readonly canvas: HTMLCanvasElement;
+  private tab: JournalTab = 'map';
+  private model: JournalModel | null = null;
+
+  constructor(parent: HTMLElement) {
+    this.root = this.el('div', 'hud-journal', parent);
+    const head = this.el('div', 'hud-journal-head', this.root);
+    this.title = this.el('h2', 'hud-journal-title', head);
+    const tabs = this.el('div', 'hud-journal-tabs', head);
+    const labels = { map: t('journalTabMap'), logs: t('journalTabLogs'), finds: t('journalTabFinds') };
+    TABS.forEach((tab, i) => {
+      const button = this.el('button', 'hud-journal-tab', tabs);
+      button.type = 'button';
+      button.textContent = `${i + 1} · ${labels[tab]}`;
+      button.addEventListener('click', () => this.setTab(tab));
+      this.tabs.set(tab, button);
+    });
+    this.body = this.el('div', 'hud-journal-body', this.root);
+    this.canvas = document.createElement('canvas');
+    this.canvas.className = 'hud-journal-map';
+    this.canvas.width = 640;
+    this.canvas.height = 640;
+    this.el('p', 'hud-journal-hint', this.root).textContent = t('journalHint');
+  }
+
+  get open(): boolean {
+    return this.root.classList.contains('is-open');
+  }
+
+  setOpen(open: boolean, model?: JournalModel): void {
+    if (model) this.model = model;
+    this.root.classList.toggle('is-open', open);
+    if (open) this.render();
+  }
+
+  setTab(tab: JournalTab): void {
+    this.tab = tab;
+    if (this.open) this.render();
+  }
+
+  get currentTab(): JournalTab {
+    return this.tab;
+  }
+
+  private render(): void {
+    this.title.textContent = t('journalTitle'); // the crew name can change after construction
+    const m = this.model;
+    if (!m) return;
+    for (const [tab, button] of this.tabs) {
+      button.classList.toggle('is-active', tab === this.tab);
+      const entries = tab === 'logs' ? m.logs : tab === 'finds' ? m.finds : [];
+      button.classList.toggle('has-new', entries.some((e) => m.unseen.has(e.id)));
+    }
+    this.body.replaceChildren();
+    if (this.tab === 'map') {
+      this.body.appendChild(this.canvas);
+      drawFieldMap(this.canvas, m.map);
+      if (!m.map.surveyed) this.el('p', 'hud-journal-note', this.body).textContent = t('mapUnsurveyed');
+      return;
+    }
+    const entries = this.tab === 'logs' ? m.logs : m.finds;
+    if (entries.length === 0) {
+      this.el('p', 'hud-journal-empty', this.body).textContent = t('journalEmpty');
+      return;
+    }
+    const list = this.el('div', 'hud-journal-list', this.body);
+    for (const e of entries) {
+      const card = this.el('article', `hud-journal-entry is-${e.tab}`, list);
+      if (m.unseen.has(e.id)) card.classList.add('is-new');
+      if (e.tab === 'finds') this.el('div', 'hud-journal-stamp', card).textContent = t('discoveredStamp');
+      this.el('h3', '', card).textContent = t(e.titleKey);
+      this.el('p', '', card).textContent = t(e.bodyKey);
+    }
+  }
+
+  private el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, parent: HTMLElement): HTMLElementTagNameMap[K] {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    parent.appendChild(element);
+    return element;
+  }
+}

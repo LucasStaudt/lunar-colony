@@ -1,0 +1,306 @@
+import type { GameState } from '../core/GameState.ts';
+import type { ShockRings } from '../effects/ShockRings.ts';
+import type { InputManager } from '../input/InputManager.ts';
+import type { Interactable } from '../interaction/InteractionSystem.ts';
+import { type ItemId, itemDefinitions, itemIds } from '../inventory/itemDefinitions.ts';
+import { baseZone, buildReport, type ExpeditionSnapshot, type ReportUnlock } from '../progression/expeditionReport.ts';
+import { unlockedEntries, unseenCount } from '../progression/journal.ts';
+import { findFlags, journalEntries } from '../progression/journalEntries.ts';
+import { currentObjective, flags } from '../progression/objectives.ts';
+import { mapHint, scan, scannerConfig, type SignalSource } from '../progression/signals.ts';
+import { Compass } from '../ui/Compass.ts';
+import { cellKey, type FieldMapModel, MAP_CELL, type MapPlace } from '../ui/fieldMap.ts';
+import type { DiscoveryModel, HUD } from '../ui/HUD.ts';
+import { JournalView } from '../ui/JournalView.ts';
+import { type StringKey, t } from '../ui/strings.ts';
+import { mesaLayout } from '../world/arca7Layout.ts';
+import { type FindDef, FindsView } from '../world/FindsView.ts';
+import { createRocks } from '../world/rockObstacles.ts';
+import { terrainHeight } from '../world/terrainHeight.ts';
+import { worldData } from '../world/worldData.ts';
+
+/** Flag set the first time the player walks into a crater. */
+export function craterFlag(craterId: string): string {
+  return `flag-visit-${craterId}`;
+}
+
+type FindTextKey = FindDef['kind'] | 'camp' | 'cache';
+const FIND_TEXT: Record<FindTextKey, { name: StringKey; description: StringKey; map: StringKey }> = {
+  probe: { name: 'probeName', description: 'probeDescription', map: 'mapProbe' },
+  supply: { name: 'supplyName', description: 'supplyDescription', map: 'mapSupply' },
+  marker: { name: 'markerName', description: 'markerDescription', map: 'mapMarker' },
+  camp: { name: 'campName', description: 'campDescription', map: 'mapCamp' },
+  cache: { name: 'cacheName', description: 'cacheDescription', map: 'mapCache' },
+};
+
+/** Text for a find: its own (`text`) when it has one, else its kind's. */
+function findText(f: FindDef): (typeof FIND_TEXT)[FindTextKey] {
+  return FIND_TEXT['text' in f ? f.text : f.kind];
+}
+
+export interface AnticipationHost {
+  readonly state: GameState;
+  readonly hud: HUD;
+  readonly input: InputManager;
+  readonly rings: ShockRings;
+  /** Discovery ceremony (slow motion + card). */
+  celebrate(model: DiscoveryModel): void;
+  /** Gives items; returns how many fit. */
+  giveItems(itemId: ItemId, quantity: number): number;
+  addTrauma(amount: number): void;
+  /** Where the current objective points (drawn as a flag on the map). */
+  objectiveTarget(): { x: number; z: number } | null;
+  /** Sally on the map once rescued (null before). */
+  survivorPosition(): { x: number; z: number } | null;
+}
+
+/**
+ * M6 "antecipação": signal scanner, field journal, expedition report and the
+ * optional finds. Owns its views; reads and writes GameState; Game only
+ * forwards input and per-frame data.
+ */
+export class Anticipation {
+  readonly finds = new FindsView();
+  private readonly compass: Compass;
+  private readonly journal: JournalView;
+  private readonly sources: SignalSource[];
+  private readonly rocks = createRocks().filter((r) => r.radius > 1);
+  private scanCooldownUntil = 0;
+  private pendingNothingAt = 0;
+  private expeditionStart: ExpeditionSnapshot | null = null;
+  private inBase = true;
+  private reports = 0;
+  private visitTimer = 0;
+
+  private readonly host: AnticipationHost;
+
+  constructor(host: AnticipationHost) {
+    this.host = host;
+    this.compass = new Compass(host.hud.container);
+    this.journal = new JournalView(host.hud.container);
+    const w = worldData.wreck;
+    const mesa = mesaLayout();
+    this.sources = [
+      { id: 'sig-arca7', x: w.x, z: w.z, foundFlag: flags.reachedWreck },
+      { id: 'sig-mesa', x: mesa.x, z: mesa.z, foundFlag: flags.heardLog },
+      ...worldData.finds.map((f) => ({ id: `sig-${f.id}`, x: f.x, z: f.z, foundFlag: f.flag })),
+      // M7: the pod is a real place now.
+      { id: 'sig-pod', x: worldData.pod.x, z: worldData.pod.z, foundFlag: flags.podReached },
+    ];
+  }
+
+  /** Loading a save: finds already examined, and whether we start out on an expedition. */
+  restore(px: number, pz: number): void {
+    for (const f of worldData.finds) if (this.host.state.hasFlag(f.flag)) this.finds.markFound(f.id, true);
+    const away = Math.hypot(px - worldData.base.x, pz - worldData.base.z) > baseZone.enterRadius;
+    this.inBase = !away;
+    this.expeditionStart = away ? this.snapshot() : null;
+  }
+
+  /** "E — Examinar" points for the finds. */
+  interactables(): Interactable[] {
+    return worldData.finds.map((f) => ({ id: f.id, ...FindsView.anchor(f), range: 3, promptKey: 'promptExamine' }));
+  }
+
+  isFindAvailable(id: string): boolean | undefined {
+    const f = worldData.finds.find((d) => d.id === id);
+    return f ? !this.host.state.hasFlag(f.flag) : undefined;
+  }
+
+  get journalOpen(): boolean {
+    return this.journal.open;
+  }
+
+  /** Returns true if `id` was one of the finds (handled here). */
+  examine(id: string): boolean {
+    const f = worldData.finds.find((d) => d.id === id);
+    if (!f) return false;
+    const { state, hud } = this.host;
+    if (!state.setFlag(f.flag)) return true;
+    this.finds.markFound(f.id);
+    if ('reward' in f && f.reward) {
+      const given = this.host.giveItems(f.reward.itemId as ItemId, f.reward.quantity);
+      if (given > 0) hud.showToast(t('toastSupply', { amount: given, item: t(itemDefinitions[f.reward.itemId as ItemId].nameKey) }));
+    }
+    const text = findText(f);
+    this.host.celebrate({ stamp: t('discoveredStamp'), name: t(text.name), description: t(text.description), hints: [t('discoveryJournalHint')] });
+    return true;
+  }
+
+  /** Discrete input + per-frame upkeep. `now` is wall-clock ms. */
+  update(dt: number, elapsed: number, now: number, px: number, pz: number, facing: number, forwardX: number, forwardZ: number): void {
+    const { input, state, hud } = this.host;
+    this.finds.update(dt, elapsed);
+
+    if (input.consumePress('journal')) this.toggleJournal(px, pz, facing);
+    if (this.journal.open) {
+      if (input.consumePress('page1')) this.journal.setTab('map');
+      if (input.consumePress('page2')) this.journal.setTab('logs');
+      if (input.consumePress('page3')) this.journal.setTab('finds');
+      this.markTabSeen();
+    } else {
+      input.consumePress('page1');
+      input.consumePress('page2');
+      input.consumePress('page3');
+    }
+
+    if (input.consumePress('scan') && now >= this.scanCooldownUntil) this.scan(now, px, pz);
+    if (this.pendingNothingAt > 0 && now >= this.pendingNothingAt) {
+      this.pendingNothingAt = 0;
+      this.compass.showNothing(now);
+    }
+    this.compass.update(forwardX, forwardZ, now);
+
+    // Found sources leave the map as question marks.
+    for (const s of this.sources) if (state.hasFlag(s.foundFlag)) state.scanHints.delete(s.id);
+
+    // Fog of the field map: reveal cells around the player a few times a second.
+    this.visitTimer -= dt;
+    if (this.visitTimer <= 0) {
+      this.visitTimer = 0.4;
+      for (let dx = -12; dx <= 12; dx += MAP_CELL / 2) for (let dz = -12; dz <= 12; dz += MAP_CELL / 2) if (dx * dx + dz * dz <= 144) state.visitedCells.add(cellKey(px + dx, pz + dz));
+    }
+
+    const unseen = unseenCount(journalEntries, (f) => state.hasFlag(f), state.journalSeen);
+    hud.setJournalNote(unseen > 0 && !this.journal.open ? t('journalNew', { n: unseen }) : '');
+
+    this.updateExpedition(px, pz);
+    this.updateCraterVisits(px, pz);
+  }
+
+  /** First time inside a named crater: say its name (and write it on the map). */
+  private updateCraterVisits(px: number, pz: number): void {
+    const { state, hud } = this.host;
+    for (const c of worldData.craters) {
+      if (!c.name || c.id === 'crater-home') continue;
+      if (Math.hypot(px - c.x, pz - c.z) > c.radius * 0.8) continue;
+      if (state.setFlag(craterFlag(c.id))) hud.showToast(t('enteredCrater', { name: c.name }));
+    }
+  }
+
+  // ------------------------------------------------------------ scanner
+
+  private scan(now: number, px: number, pz: number): void {
+    const { state } = this.host;
+    this.scanCooldownUntil = now + scannerConfig.cooldown * 1000;
+    this.compass.startScan(now);
+    this.host.rings.spawn(px, terrainHeight(px, pz) + 0.15, pz, 0, 1, 0, 9, 1.1);
+    this.host.addTrauma(0.05);
+    const echoes = scan(this.sources, (f) => state.hasFlag(f), px, pz);
+    for (const e of echoes) {
+      this.compass.addEcho(e.id, e.bearing, e.distance, now, e.delay * 1000, scannerConfig.echoLifetime * 1000);
+      const source = this.sources.find((s) => s.id === e.id);
+      if (source && !state.scanHints.has(e.id)) state.scanHints.set(e.id, mapHint(source, px, pz));
+    }
+    if (echoes.length === 0) this.pendingNothingAt = now + 900;
+  }
+
+  // ------------------------------------------------------------ journal
+
+  private toggleJournal(px: number, pz: number, facing: number): void {
+    if (this.journal.open) {
+      this.journal.setOpen(false);
+      return;
+    }
+    const { state } = this.host;
+    const has = (f: string): boolean => state.hasFlag(f);
+    const unseen = new Set(unlockedEntries(journalEntries, has).filter((e) => !state.journalSeen.has(e.id)).map((e) => e.id));
+    this.journal.setOpen(true, {
+      map: this.mapModel(px, pz, facing),
+      logs: unlockedEntries(journalEntries, has, 'logs'),
+      finds: unlockedEntries(journalEntries, has, 'finds'),
+      unseen,
+    });
+    this.markTabSeen();
+  }
+
+  /** Pages on the tab being looked at count as seen (the highlight stays until reopened). */
+  private markTabSeen(): void {
+    const tab = this.journal.currentTab;
+    if (tab === 'map') return;
+    const { state } = this.host;
+    for (const e of unlockedEntries(journalEntries, (f) => state.hasFlag(f), tab)) state.journalSeen.add(e.id);
+  }
+
+  private mapModel(px: number, pz: number, facing: number): FieldMapModel {
+    const { state } = this.host;
+    const has = (f: string): boolean => state.hasFlag(f);
+    const w = worldData.wreck;
+    const places: MapPlace[] = [{ x: worldData.base.x, z: worldData.base.z, label: t('baseName'), kind: 'base' }];
+    if (has(flags.reachedWreck)) places.push({ x: w.x, z: w.z, label: t('mapArca'), kind: 'wreck' });
+    const mesa = mesaLayout();
+    if (has(flags.heardLog) || has(flags.reachedWreck)) places.push({ x: mesa.x, z: mesa.z, label: t('mapMesa'), kind: 'rock' });
+    if (has(flags.heardLog)) {
+      if (has(flags.podReached)) places.push({ x: worldData.pod.x, z: worldData.pod.z, label: t('mapPodFound'), kind: 'find' });
+      else places.push({ x: worldData.arca7.podBeacon.x, z: worldData.arca7.podBeacon.z, label: t('mapPod'), kind: 'beacon' });
+    }
+    // Colony buildings on their pads.
+    for (const pad of worldData.buildPads) {
+      const placed = state.colony.onPad(pad.id);
+      if (placed) places.push({ x: pad.x, z: pad.z, label: t(placed.definitionId === 'building-workshop' ? 'workshopName' : 'relayName'), kind: 'base' });
+    }
+    for (const f of worldData.finds) if (has(f.flag)) places.push({ x: f.x, z: f.z, label: t(findText(f).map), kind: 'find' });
+    const ines = this.host.survivorPosition();
+    if (ines) places.push({ x: ines.x, z: ines.z, label: t('mapSally'), kind: 'person' });
+    return {
+      surveyed: has(findFlags.marker),
+      visited: state.visitedCells,
+      places,
+      hints: [...state.scanHints.values()],
+      player: { x: px, z: pz, facing },
+      trench: { x1: w.x - Math.sin(w.heading) * w.trenchLength, z1: w.z - Math.cos(w.heading) * w.trenchLength, x2: w.x, z2: w.z },
+      rocks: this.rocks,
+      scaleLabel: t('mapScale'),
+      craterLabels: worldData.craters
+        .filter((c) => c.name && (has(findFlags.marker) || c.id === 'crater-home' || has(craterFlag(c.id))))
+        .map((c) => ({ x: c.x, z: c.z, radius: c.radius, label: t('craterName', { name: c.name ?? '' }) })),
+      objective: this.host.objectiveTarget(),
+      objectiveLabel: t('mapObjective'),
+    };
+  }
+
+  // ------------------------------------------------------------ expedition report
+
+  private snapshot(): ExpeditionSnapshot {
+    const { state } = this.host;
+    const items: Record<string, number> = {};
+    for (const id of itemIds) items[id] = state.inventory.count(id);
+    return { items, flags: state.flagSnapshot() };
+  }
+
+  private updateExpedition(px: number, pz: number): void {
+    const d = Math.hypot(px - worldData.base.x, pz - worldData.base.z);
+    if (this.inBase && d > baseZone.leaveRadius) {
+      this.inBase = false;
+      this.expeditionStart = this.snapshot();
+    } else if (!this.inBase && d < baseZone.enterRadius) {
+      this.inBase = true;
+      const start = this.expeditionStart;
+      this.expeditionStart = null;
+      if (start) this.showReport(start, this.snapshot());
+    }
+  }
+
+  private showReport(before: ExpeditionSnapshot, after: ExpeditionSnapshot): void {
+    const finds: ReportUnlock[] = journalEntries.filter((e) => e.tab === 'finds').map((e) => ({ flag: e.flag, label: t(e.titleKey) }));
+    const logs: ReportUnlock[] = journalEntries.filter((e) => e.tab === 'logs').map((e) => ({ flag: e.flag, label: t(e.titleKey) }));
+    const unlocks: ReportUnlock[] = [
+      { flag: flags.hasPulsador, label: t('unlockPulsador') },
+      { flag: flags.signalReceived, label: t('unlockRadio') },
+      { flag: findFlags.marker, label: t('unlockMap') },
+    ];
+    const report = buildReport(before, after, finds, unlocks);
+    const newLogs = buildReport(before, after, logs, [])?.discovered.length ?? 0;
+    if (!report && newLogs === 0) return;
+    this.reports++;
+    const rows: { label: string; value: string }[] = [];
+    const brought = (report?.broughtBack ?? []).map((r) => `+${r.amount} ${t(itemDefinitions[r.itemId as ItemId].nameKey).toLowerCase()}`).join(' · ');
+    rows.push({ label: t('reportBrought'), value: brought || t('reportNothing') });
+    if (report && report.discovered.length > 0) rows.push({ label: t('reportDiscovered'), value: report.discovered.join(', ') });
+    if (newLogs > 0) rows.push({ label: t('reportLogs'), value: t('reportLogsValue', { n: newLogs }) });
+    if (report && report.unlocked.length > 0) rows.push({ label: t('reportUnlocked'), value: report.unlocked.join(', ') });
+    const objective = currentObjective(this.host.state);
+    this.host.hud.showReport({ title: t('reportHeader', { n: this.reports }), rows, clueLabel: t('reportClue'), clue: `${t(objective.titleKey)}. ${t(objective.detailKey)}` });
+  }
+}
+

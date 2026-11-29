@@ -1,0 +1,235 @@
+# LUNAR COLONY — Contexto do projeto
+
+> **Codinome de trabalho:** LUNAR COLONY  
+> **Status:** conceito aprovado para prototipação; identidade, título e escopo comercial ainda não são finais.  
+> **Objetivo imediato:** validar em navegador, com Three.js, se o movimento lunar e o ciclo exploração → descoberta → retorno à colônia → desbloqueio são divertidos.
+
+## Visão em uma frase
+
+Explore uma Lua cheia de destroços e mistérios, resgate os sobreviventes de uma humanidade que perdeu a Terra e transforme uma pequena cratera em um novo lar — sozinho ou, futuramente, com amigos.
+
+## Como usar estes documentos
+
+Leia nesta ordem antes de implementar:
+
+1. `PRD.md` — o que estamos criando, para quem e por quê.
+2. `GAME_DESIGN.md` — como o jogo deve funcionar para o jogador.
+3. `TECHNICAL_ARCHITECTURE.md` — como organizar o protótipo em Three.js.
+4. `ROADMAP.md` — qual é a próxima entrega e como saber que terminou.
+5. `DECISIONS.md` — decisões já tomadas e pontos que ainda precisam de validação.
+6. `CLAUDE.md` — regras permanentes de trabalho do agente de programação.
+6.1. `ART_BIBLE.md` — direção de arte (retrofuturismo de manual técnico); `ASSETS.md` — origem e licença de fontes e skills.
+7. `FIRST_PROMPT_FOR_CLAUDE.md` — primeiro pedido recomendado para iniciar o trabalho.
+
+Os documentos são a fonte de verdade. Se uma conversa posterior sugerir uma funcionalidade que contradiga o escopo, não a implemente automaticamente: avalie o impacto e atualize primeiro os documentos/decisões.
+
+## Prioridade atual
+
+**Não estamos construindo o jogo completo. Estamos construindo um protótipo vertical pequeno para validar diversão.**
+
+O primeiro protótipo deve provar:
+
+- movimentação de astronauta em terceira pessoa que seja gostosa de controlar;
+- saltos longos e flutuantes por causa da baixa gravidade;
+- exploração de um pequeno trecho da Lua;
+- coleta de alguns recursos;
+- retorno a uma base e posicionamento de um módulo pré-fabricado;
+- um pequeno desbloqueio que dê vontade de continuar;
+- salvamento e carregamento local.
+
+Não implementar multiplayer, mundo procedural, dezenas de NPCs, combate, automação complexa ou uma simulação completa de sobrevivência nesta etapa.
+
+## Convenções do projeto
+
+- Conversa e documentação: português do Brasil.
+- Código, nomes de variáveis, tipos, classes, arquivos e comentários técnicos: inglês.
+- Ferramentas iniciais: Three.js + TypeScript + Vite.
+- Renderização: Three.js sem React inicialmente.
+- Física: avaliar Rapier (via pacote oficial/atual) para colisões e corpos físicos; não adicionar dependência antes de justificar seu uso.
+- O protótipo pode ser descartado ou refeito na engine comercial. O objetivo é validar mecânicas, não prometer portabilidade automática.
+
+## Princípio de produto
+
+O jogador deve terminar uma sessão pensando: **“Só mais uma expedição. Quero descobrir o que tem naquela nave / caverna e o que isso vai desbloquear para minha colônia.”**
+
+A diversão vem de descoberta, progressão e transformação visível do mundo — não de tarefas diárias repetitivas.
+
+## Como rodar
+
+Requisitos: Node.js 20.19+ ou 22.12+ (testado com Node 22) e npm.
+
+```bash
+npm install      # instala dependências
+npm run dev      # servidor de desenvolvimento → http://localhost:5173
+npm run build    # checagem de tipos (tsc) + build de produção em dist/
+npm run preview  # serve o build de produção → http://localhost:4173
+npm test         # testes unitários da lógica pura (inventário, coleta, interação, construção, objetivos, Pulsador, scanner, diário, relatório, deslizar, sobrevivente, save)
+```
+
+### Controles
+
+Clique na tela para capturar o mouse.
+
+- **WASD** — andar (relativo à câmera)
+- **Espaço** — pular; segure para ir mais alto, solte cedo para um pulo curto
+- **Shift** — correr
+- **E** — interagir (coletar, construir, abrir, ouvir)
+- **Tab** ou **I** — abrir/fechar inventário
+- **R** — girar a construção (no pad)
+- **Clique** ou **F** — Pulsador: empurrar (depois de recuperá-lo)
+- **Espaço no ar** — Pulsador: pulso-salto (2 cargas, recarregam no chão)
+- **Q** — scanner de sinais · **J** — diário de campo (**1/2/3** trocam a página)
+- **C** (segurando, numa encosta) — deslizar; pule durante o deslize para um salto longo
+- **Mouse** — girar a câmera · **roda** — zoom
+
+Se o navegador bloquear a captura do mouse, arrastar com o botão esquerdo também gira a câmera.
+
+### O que há no mundo (Milestone 2)
+
+Você começa na plataforma da base inicial (um habitat danificado, painéis solares, antena e caixas). A noroeste, a ~60 m, está uma nave de transporte de evacuação partida ao meio, no fim do sulco que ela cavou ao cair, com destroços pelo caminho e um farol de socorro piscando. Dá para subir no casco pulando.
+
+### Coleta e inventário (Milestone 3)
+
+Tudo que pode ser coletado tem um **anel teal pulsando** no chão. Chegue perto, olhe para o objeto e aperte **E**.
+
+- **Sucata** (placas laranja/brancas): 6 pontos em volta da nave caída.
+- **Regolito** (cristais azulados sobre um montinho): 5 depósitos pela cratera; o primeiro fica logo ao lado da base.
+
+O contador no canto superior direito mostra o total de cada recurso. O inventário tem 8 espaços de até 20 unidades. Se faltar espaço, você pega só o que cabe e o resto fica no local. Coletas valem durante a sessão; salvar entre sessões vem na Milestone 8.
+
+### Construção e objetivo (Milestone 4)
+
+O cartão **Objetivo** (canto superior direito) guia a primeira sessão: ir até a ARCA-7 → juntar 6 sucata e 6 regolito → voltar à base e erguer a **torre de relé** num dos dois pads marcados (PAD-R1/PAD-R2).
+
+No pad, **E** abre o projeto: prévia fantasma (mostarda = pode construir; escura = falta algo), custo com o que você tem, **R** gira 90°, **E** confirma. Afastar-se cancela. Construir gasta tudo de uma vez ou nada. A torre sobe do chão e, ao terminar, o rádio capta uma transmissão da ARCA-7 — o gancho da Milestone 5.
+
+### ARCA-7: Pulsador e pista (Milestone 5)
+
+Ao lado da nave há um **contêiner de carga** laranja-petróleo. Antes da torre ele está lacrado ("nenhuma resposta"). Depois do sinal, **E** abre a porta, que cai como rampa: lá dentro, o rádio ainda em loop, a frase riscada na parede ("FUI PRO ALTO — I.") e o **Pulsador** no suporte. Pegar o Pulsador tem uma cerimônia curta: um instante de câmera lenta, anel de pressão e o cartão "DESCOBERTO" com os comandos.
+
+- **Empurrar** (clique/F): caixas e tambores soltos perto da nave voam em arcos lentos e quicam no regolito.
+- **Pulso-salto** (Espaço no ar): as lâmpadas no antebraço e as marcas no canto inferior esquerdo mostram as cargas.
+- O **rochedo** de topo plano ao lado da nave (bandeirola laranja no alto) só é alcançável com o pulso-salto. Lá em cima está o gravador de Sally. Ouvir o registro acende um **farol vermelho com feixe vertical** no platô leste — o gancho da Milestone 7.
+
+### Abertura e a Terra destruída (Milestone 9)
+
+Um jogo novo começa pelo **registro de tripulação**: você digita o nome do seu personagem (até 16 letras). O jogo chama você por ele na abertura, nas falas da Sally e no diário de campo, e o nome fica salvo. Depois vem a abertura (~24 s; **Espaço**, **Enter**, **Esc** ou clique perguntam se você quer mesmo pular, e um segundo Espaço/clique confirma): o registro do módulo **LUNA-3** em órbita, o aviso de Houston sobre o asteroide **2061 QK**, o alarme, o clarão — e você acorda zonzo ao lado do LUNA-3 caído, levanta e vê **a Terra em chamas no céu**. Depois disso, o primeiro objetivo é chegar à **Base Collins**, uma base de pesquisa abandonada cujo rádio ainda repete o pedido de socorro da ARCA-7. A Terra destruída fica no céu, ao sul, o jogo inteiro: ainda reconhecível (oceanos, continentes, nuvens), com uma cratera incandescente, rachaduras de lava, uma pluma de detritos e um anel se formando.
+
+### Dia e noite (Milestone 10, parte 1)
+
+- Um dia completo dura **20 min**: ~13 de dia e ~7 de noite. O sol atravessa o céu e as sombras mudam. À noite, a luz vem do brilho laranja da Terra e as luzes da base acendem.
+- No cartão **Carga**, embaixo, fica o relógio: "Dia 1 · noite em 9 min" ou "Noite 1 · amanhecer em 4 min". Fica laranja no último minuto antes da noite.
+- Um minuto antes de escurecer, vem um aviso (depois do resgate, a Sally avisa pelo rádio). Ao anoitecer aparece "Noite N"; ao amanhecer, "Amanhecer · Dia N".
+- **Dormir:** do aviso até o amanhecer, vá até a porta do habitat da Base Collins e aperte **E** ("Dormir até o amanhecer"). A tela escurece e você acorda no dia seguinte.
+- O relógio e o número de noites ficam no save.
+- Os ataques noturnos ainda não existem; vêm na próxima parte.
+
+### Além da cratera (Milestone 10, partes 2–4)
+
+- Depois da melhoria do Pulsador, a Sally fala do **Passo Komarov**, na borda norte. Um deslizamento o fecha: acerte as rochas com o Pulsador (**F**) três vezes. O passo abre e o mundo cresce para as planícies (165 m de raio).
+- Lá fora: novas crateras, o **acampamento** de Yuri e Valentina (com bilhete) e um **esconderijo** de suprimentos.
+- **Saltadores** vivem só nas planícies e são raros. Cada um mostra espécie, nível e vida numa etiqueta.
+- **F** tira vida e arremessa. Com pouca vida ele fica **atordoado**: **E** captura com 2 sucata de isca, ou **F** de novo derrota (deixa gel alienígena).
+- O capturado ganha nome, segue você e passa a morar na Base Collins. Fica salvo.
+
+Para desenvolver sem ver a abertura toda vez: `http://localhost:5173/?skipintro`. Se já existir um save, ele é carregado; para começar do zero sem a abertura, clique em **Novo jogo** com essa URL aberta.
+
+- Depois do acampamento, o objetivo leva à **estação Chawla**, ao norte. Siga as pegadas de duas pessoas, uma delas mancando.
+- Ao chegar, Yuri fala pelo interfone: a energia caiu e a porta travou. Ache as **três células de energia** (brilho amarelo; uma está no teto, então pule e use o Pulsador no ar) e aperte **E** no painel da porta.
+- Yuri e Valentina saem e seguem você até a Base Collins. Valentina manca, então espere por ela. Na base, converse com os dois (**E**).
+
+Para desenvolver sem ver a abertura toda vez: `http://localhost:5173/?skipintro`.
+
+### Salvar e continuar (Milestone 8)
+
+- O jogo **salva sozinho** no navegador (localStorage): logo depois de cada progresso (aparece "✓ SALVO" no canto inferior direito), a cada 20 s e ao fechar/trocar de aba.
+- Ao reabrir, o cartão inicial vira **"De volta à Base Collins"** com o objetivo atual. Para recomeçar: **Novo jogo** no cartão (pede um segundo clique para confirmar).
+- Save corrompido ou de uma versão mais nova **não trava o jogo**: ele é guardado à parte (`lunar-colony.save.broken`), um aviso aparece no cartão e começa um jogo novo.
+- Para apagar na mão: no console do navegador, `localStorage.removeItem('lunar-colony.save')`.
+
+### Nomes: homenagens a astronautas
+
+Como as crateras reais da Lua, os lugares levam nomes de astronautas: a cratera principal é **Gagarin**; as menores, **Armstrong**, **Tereshkova**, **Aldrin**, **Ride**, **Jemison** e **Leonov**; a base é a **Base Collins**, a torre de relé é a **Torre Lovell** e a oficina é a **Oficina Pontes** (Marcos Pontes, o primeiro astronauta brasileiro). Ao entrar numa cratera pela primeira vez, o nome aparece na tela e passa a ficar escrito no mapa do diário.
+
+### Empurrão do Pulsador
+
+O tiro (clique/**F**) agora é uma onda de pressão em camadas: um anel grande e rápido sai primeiro e anéis menores e mais lentos vêm atrás, alternando creme e mostarda. Tem também clarão no cano, um jato de poeira para a frente, um soco no campo de visão e uma micro-pausa (*hit-stop*) quando acerta alguma coisa, com um anel mostarda em cada objeto atingido.
+
+### Objetivos mais claros
+
+O cartão de objetivo (canto superior direito) agora tem um **título curto** (o que fazer), **uma linha** de contexto (por que/onde), uma **checklist** quando o passo pede material e uma **seta laranja com a distância** até o lugar do objetivo — a seta gira com a câmera. Objetivo novo aparece com o carimbo "NOVO", e o mesmo alvo vira uma bandeirinha no mapa do diário (J).
+
+### Primeiro sobrevivente (Milestone 7)
+
+- A luz vermelha leva à **cápsula de fuga** no platô leste. A escotilha está presa por uma **laje pesada**: só o empurrão do **Pulsador** a tira dali (andando contra ela não adianta).
+- **E** abre a escotilha: **Sally**, engenheira da ARCA-7, sai — cartão "RESGATADA" e as primeiras falas.
+- Sally **segue você** até a base (pula pedras sozinha). Se você correr longe demais, ela para e chama: volte até ela.
+- Na base, ela **conserta o painel solar caído** e as luzes do pad acendem: a base muda de verdade. Cartão "NOVA MORADORA".
+- **Fale com ela (E):** ela propõe uma **oficina** (6 sucata, 4 regolito) num pad livre. Construída, Sally vai trabalhar lá; fale de novo e ela **melhora o Pulsador para 3 cargas**.
+- Por fim ela conta que Yuri e Valentina saíram a pé — o gancho para além da borda da cratera.
+
+### Antecipação: scanner, diário e relatório (Milestone 6)
+
+- **Scanner (Q):** uma faixa de papel aparece no alto da tela. O eco de cada coisa ainda não encontrada volta com direção e distância aproximada ("≈ 35 m"), nunca com o que é. Os ecos de longe chegam depois. Se não houver nada: "Nenhum sinal novo ao alcance".
+- **Diário (J):** *Mapa* desenhado à mão (só mostra onde você já andou, os "?" dos ecos e os lugares conhecidos), *Registros* (tudo que foi ouvido ou lido) e *Achados* (com carimbo). Páginas novas aparecem no cartão de objetivo.
+- **Três achados opcionais** que o scanner aponta: a sonda meteorológica no fundo da cratera leste, uma caixa de suprimentos da ARCA-7 (3 sucata e o manifesto da tripulação) e o **marco geodésico** no oeste, que completa o mapa do diário.
+- **Relatório de expedição:** ao voltar para a base depois de sair, uma ficha mostra o que você trouxe, o que descobriu e desbloqueou, e a **próxima pista**. Viagem sem novidade não gera ficha.
+- **Deslizar (C):** nas encostas das crateras você ganha velocidade; pular no meio mantém o embalo.
+
+### Direção de arte
+
+Visual de **página ilustrada de manual de campo**: sombreamento em 3 faixas (toon), contorno de tinta, gradação de cor, grão de papel e vinheta (`src/rendering/StylizePass.ts`); paleta fechada em `src/rendering/palette.ts`; texturas pintadas geradas em código (`src/rendering/paintedTextures.ts`); fonte Barlow Condensed (OFL). Regras completas em `ART_BIBLE.md`.
+
+Detalhes de "feel": poeira lunar em arco (sem nuvem — não há ar), pegadas que ficam, tremor de câmera só em pousos fortes, leve aumento de FOV na corrida. A força do tremor fica em `gameConfig.feel.shakeStrength` (acessibilidade).
+
+### Ajuste fino
+
+- Movimento e pulo: `src/player/PlayerConfig.ts`
+- Câmera: `cameraRigConfig` em `src/rendering/CameraRig.ts`
+- Luz, céu e render: `src/app/gameConfig.ts`
+- Crateras, rochas, posição da base e do destroço: `src/world/worldData.ts`
+- Formas da base e do destroço (usadas no visual e na colisão): `src/world/structureLayout.ts`
+- Pulsador (cargas, força do empurrão, pulso-salto): `pulsadorConfig` em `src/tools/Pulsador.ts`
+- Deslizar: `slide*` em `src/player/PlayerConfig.ts` · Scanner: `scannerConfig` em `src/progression/signals.ts`
+- Achados opcionais: `finds` em `src/world/worldData.ts` · páginas do diário: `src/progression/journalEntries.ts`
+- Contêiner, rochedo, caixas soltas e farol da cápsula: `arca7` e `looseProps` em `src/world/worldData.ts`
+
+No `npm run dev`, o console do navegador expõe `__lunar` (jogador, câmera, estado, Pulsador, caixas, rochedo) para depuração.
+
+### Estrutura atual
+
+```text
+src/
+  app/        main.ts (bootstrap), Game.ts (composição), Intro.ts (abertura), Anticipation.ts (scanner/diário/relatório/achados),
+              Rescue.ts (cápsula, Sally, oficina), Frontier.ts (Passo Komarov), gameConfig.ts
+  npc/        Survivor.ts (seguir, esperar, andar até um ponto — usa o mesmo controlador do jogador)
+  creatures/  species.ts (status), encounters.ts (raridade), Creature.ts (pulos, modos), CreatureSystem.ts
+              (encontros, dano, captura, etiquetas, save), SaltadorModel.ts (visual)
+  core/       GameLoop.ts (passo fixo de 60 Hz), GameState.ts (estado da sessão)
+  input/      InputManager.ts, keyBindings.ts
+  interaction/ InteractionSystem.ts (escolhe o alvo do E)
+  inventory/  Inventory.ts, itemDefinitions.ts
+  colony/     buildingDefinitions.ts, ColonyState.ts, buildCommands.ts, placement.ts,
+              prefabs.ts (visual dos módulos), BuildSiteView.ts (pads, prévia, erguer)
+  persistence/ SaveSchema.ts (formato versionado, validação), SaveManager.ts (localStorage)
+  progression/ playerName.ts (nome do tripulante), objectives.ts (cadeia de objetivos e flags), signals.ts (scanner), journal.ts +
+              journalEntries.ts (diário), expeditionReport.ts (relatório)
+  resources/  resourceDefinitions.ts, resourceNodes.ts, collectResource.ts, ResourceNodeView.ts
+  player/     PlayerConfig.ts, PlayerController.ts (simulação), PlayerModel.ts (visual)
+  rendering/  Renderer.ts (composer), StylizePass.ts, palette.ts, toon.ts, paintedTextures.ts, BrokenEarth.ts,
+              CameraRig.ts, Lighting.ts, Sky.ts
+  effects/    DustSystem.ts, Footprints.ts, ShockRings.ts (anéis de pressão)
+  tools/      Pulsador.ts (regras e números), PulsadorModel.ts (visual no braço e no suporte)
+  world/      worldData.ts (layout feito à mão), dayCycle.ts (relógio dia/noite), terrainHeight.ts, collision.ts,
+              structureLayout.ts, rockObstacles.ts, Terrain.ts, Rocks.ts,
+              StarterBase.ts (base inicial), Wreck.ts (nave caída), Storytelling.ts (rastros),
+              arca7Layout.ts + Arca7Site.ts (contêiner, rochedo, gravador, farol),
+              LooseProps.ts (física das caixas soltas) + LoosePropsView.ts, FindsView.ts (achados),
+              podLayout.ts + EscapePodView.ts (cápsula de fuga), CrashSiteView.ts (LUNA-3 caído)
+  ui/         HUD.ts (prompt, contadores, avisos, inventário, cartão de descoberta, cargas, relatório),
+              Compass.ts (faixa do scanner), JournalView.ts + fieldMap.ts (diário e mapa), strings.ts (pt-BR/en), styles.css, fonts/
+tests/        testes com node:test (sem dependências extras)
+  utils/      math.ts, dispose.ts, glowTexture.ts
+```
+
+Pastas novas são criadas conforme cada milestone exigir (ver `TECHNICAL_ARCHITECTURE.md`).
