@@ -1,6 +1,6 @@
 import type { StringKey } from '../ui/strings.ts';
 
-export type ItemId = 'item-scrap' | 'item-regolith' | 'item-alien-gel' | 'item-power-cell';
+export type ItemId = 'item-scrap' | 'item-regolith' | 'item-alien-gel' | 'item-power-cell' | 'item-oxygen';
 
 export type ItemCategory = 'material' | 'component' | 'sample' | 'tool' | 'quest';
 
@@ -50,6 +50,15 @@ export const itemDefinitions: Readonly<Record<ItemId, ItemDefinition>> = {
     category: 'quest',
     stackLimit: 3,
     iconColor: '#e0a83a',
+  },
+  /** M12: spare oxygen from the LUNA-3 module (Mae needs two to walk out). */
+  'item-oxygen': {
+    id: 'item-oxygen',
+    nameKey: 'itemOxygenName',
+    descriptionKey: 'itemOxygenDescription',
+    category: 'quest',
+    stackLimit: 2,
+    iconColor: '#4f8f96',
   },
 };
 

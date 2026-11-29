@@ -1,5 +1,7 @@
 # LUNAR COLONY — Contexto do projeto
 
+**▶ Jogar no navegador: https://lucasstaudt.github.io/lunar-colony/**
+
 > **Codinome de trabalho:** LUNAR COLONY  
 > **Status:** conceito aprovado para prototipação; identidade, título e escopo comercial ainda não são finais.  
 > **Objetivo imediato:** validar em navegador, com Three.js, se o movimento lunar e o ciclo exploração → descoberta → retorno à colônia → desbloqueio são divertidos.
@@ -139,6 +141,7 @@ Para testar partes mais adiantadas da história sem jogar tudo de novo, use um *
 - `http://localhost:5173/?capitulo=oficina`: base com torre e oficina, Sally em casa, Pulsador com 3 cargas (pulo duplo). Próximo passo: abrir o Passo Komarov.
 - `http://localhost:5173/?capitulo=planicies`: passo aberto, você logo depois dele. Próximo passo: o acampamento.
 - `http://localhost:5173/?capitulo=chawla`: acampamento encontrado, você nele. Próximo passo: a estação Chawla.
+- `http://localhost:5173/?capitulo=luna3`: Yuri e Valentina na base e o sinal do LUNA-3 recém-captado. Próximo passo: triangular o sinal.
 
 Nesse modo, "Novo jogo" só recomeça o capítulo.
 
@@ -154,6 +157,14 @@ O jogo é publicado em `https://lucasstaudt.github.io/lunar-colony/`.
 - Depois do acampamento, o objetivo leva à **estação Chawla**, ao norte. Siga as pegadas de duas pessoas, uma delas mancando.
 - Ao chegar, Yuri fala pelo interfone: a energia caiu e a porta travou. Ache as **três células de energia** (brilho amarelo; uma está no teto, então pule e use o Pulsador no ar) e aperte **E** no painel da porta.
 - Yuri e Valentina saem e seguem você até a Base Collins. Valentina manca, então espere por ela. Na base, converse com os dois (**E**).
+
+### O sinal do LUNA-3 (Milestone 12)
+
+- Pouco depois de Yuri e Valentina chegarem, Yuri capta um bipe na frequência do **LUNA-3**, a sua nave.
+- **Triangule:** meça o sinal (**E**) nos dois tripés, um no teto da estação Chawla e outro na borda da cratera Glenn. Yuri cruza as linhas e o objetivo aponta para o leste.
+- Lá está o **módulo de habitação do LUNA-3**, arrancado na queda. Dentro dele está a **Mae**, piloto e bióloga, com o traje quase sem ar.
+- Ache os **2 cilindros de oxigênio**: um no chão e outro em cima da pedra grande (pule e use o Pulsador no ar). Entregue na escotilha.
+- Mae segue você até a base e vira moradora. Ela trouxe **sementes** do LUNA-3: o próximo objetivo é a estufa (em breve).
 
 Para desenvolver sem ver a abertura toda vez: `http://localhost:5173/?skipintro`.
 

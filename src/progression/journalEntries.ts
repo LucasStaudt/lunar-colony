@@ -22,6 +22,8 @@ export const journalEntries: readonly JournalEntry[] = [
   { id: 'log-pass', tab: 'logs', flag: flags.passBriefed, titleKey: 'logPassTitle', bodyKey: 'sallyPassBrief' },
   { id: 'log-camp', tab: 'logs', flag: findFlags.camp, titleKey: 'campLogTitle', bodyKey: 'campLogBody' },
   { id: 'log-chawla', tab: 'logs', flag: flags.reachedChawla, titleKey: 'logChawlaTitle', bodyKey: 'yuriIntercom' },
+  { id: 'log-luna3', tab: 'logs', flag: flags.luna3Heard, titleKey: 'logLuna3Title', bodyKey: 'yuriLuna3Signal' },
+  { id: 'log-mae', tab: 'logs', flag: flags.reachedModule, titleKey: 'logMaeTitle', bodyKey: 'maeIntercom' },
   // Finds (places and things)
   { id: 'find-arca7', tab: 'finds', flag: flags.reachedWreck, titleKey: 'arca7Name', bodyKey: 'arca7Description' },
   { id: 'find-pulsador', tab: 'finds', flag: flags.hasPulsador, titleKey: 'pulsadorName', bodyKey: 'pulsadorDescription' },
@@ -33,5 +35,7 @@ export const journalEntries: readonly JournalEntry[] = [
   { id: 'find-cache', tab: 'finds', flag: findFlags.cache, titleKey: 'cacheName', bodyKey: 'cacheDescription' },
   { id: 'find-chawla', tab: 'finds', flag: flags.reachedChawla, titleKey: 'chawlaName', bodyKey: 'chawlaDescription' },
   { id: 'find-crew', tab: 'finds', flag: flags.chawlaPowered, titleKey: 'crewPairName', bodyKey: 'crewRescuedDescription' },
+  { id: 'find-luna3', tab: 'finds', flag: flags.reachedModule, titleKey: 'luna3ModuleName', bodyKey: 'luna3ModuleDescription' },
+  { id: 'find-mae', tab: 'finds', flag: flags.maeFree, titleKey: 'maeName', bodyKey: 'maeRescuedDescription' },
   { id: 'find-saltador', tab: 'finds', flag: 'flag-species-saltador', titleKey: 'speciesSaltador', bodyKey: 'speciesSaltadorDescription' },
 ];

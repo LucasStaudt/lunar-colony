@@ -321,3 +321,12 @@ Respostas do autor: Terra **horas depois** do impacto; ciclo de **20 min**; dorm
 - O repositório é `LucasStaudt/lunar-colony`. O Pages serve o site em `/lunar-colony/`, então o `vite.config.ts` usa esse `base` no build e no preview; no dev continua `/`. Nenhum asset usa caminho absoluto (fontes e o JS são resolvidos pelo Vite; o favicon é data URI).
 - O deploy é feito por GitHub Actions (`.github/workflows/deploy.yml`), não pela branch `gh-pages`: em cada push na `main` ele roda `npm ci`, `npm test` e `npm run build` e publica o `dist`. Usa Node 24 porque os testes rodam TypeScript direto no Node (`--experimental-strip-types`).
 - Testado localmente: o build sob `/lunar-colony/` carrega o jogo e os assets sem erro.
+
+## M12a: o sinal do LUNA-3 e a Mae (2026-11-29)
+
+- **Por que a Mae:** o objetivo final do jogo é uma civilização na Lua **com plantas**, e até aqui não havia caminho para isso. Mae (homenagem a Mae Jemison, que também era médica e cientista) é piloto e bióloga do LUNA-3 e traz sementes do banco genético da nave. Ela fecha o arco "achar gente" e abre o da agricultura (estufa + gel dos Saltadores como adubo). É da tripulação do próprio jogador, então a cor de destaque dela é o laranja-escuro da missão.
+- **Mecânica nova:** triangulação. O scanner (Q) já existia para sinais próximos; aqui são dois tripés físicos em pontos altos que você precisa alcançar. Um deles fica de propósito no teto da Chawla, reaproveitando o lugar que o jogador já conhece e o pulo com Pulsador. O outro fica na borda da Glenn, que leva a uma região que ainda não tinha uso.
+- **Sem repetir o resgate anterior:** a Sally estava presa por uma laje e Yuri e Valentina por falta de energia. A Mae está presa por **falta de ar**: o desafio é buscar e trazer, incluindo subir numa pedra de topo plano (*column collider*, 3,4 m).
+- **Escotilha desliza ao longo do casco** em vez de girar: girando, ela entrava na câmera de quem estava parado na frente.
+- **Save:** a posição da Mae no meio da escolta vai junto do campo opcional `expedition` (`mae`), sem migração.
+- **Atalho:** `?capitulo=luna3`.

@@ -207,6 +207,13 @@ Aceite: encontrar um Saltador é um momento; capturar é uma escolha com custo; 
 
 **Depois:** tripulação do LUNA-3 (Yuri ouvindo o rádio), funções dos ajudantes capturados, veículo ou jetpack, mais regiões.
 
+## Milestone 12a — O sinal do LUNA-3 (Mae)
+
+1. ✅ Yuri capta um bipe do LUNA-3 20 s depois de chegar na base.
+2. ✅ **Triangulação:** dois tripés de levantamento, no teto da estação Chawla e na borda da Glenn; os dois medidos revelam a direção.
+3. ✅ **Módulo de habitação do LUNA-3** caído de lado a leste, com Mae lá dentro. Dois cilindros de O₂, um deles em cima de uma pedra de topo plano (pulo + Pulsador).
+4. ✅ Mae sai pela escotilha, segue até a base e vira moradora. Ela trouxe sementes: a ponte para a estufa.
+
 ## Milestone 12 — Agricultura e criaturas ajudantes
 
 - Estufa, uma planta, 2–3 estágios, colheita (sem rega repetitiva).

@@ -58,6 +58,7 @@ import { Anticipation } from './Anticipation.ts';
 import { chapterSave, isChapter } from './chapters.ts';
 import { Expedition } from './Expedition.ts';
 import { Frontier } from './Frontier.ts';
+import { Luna3Search } from './Luna3Search.ts';
 import { Intro } from './Intro.ts';
 import { CAPTURE_ID, CreatureSystem } from '../creatures/CreatureSystem.ts';
 import { advanceClock, canSleep, type ClockEvent, type DayClock, dayCycleConfig, minutesLeft, newClock, restoreClock, sampleDay, sleepToDawn } from '../world/dayCycle.ts';
@@ -137,6 +138,7 @@ export class Game {
   private readonly frontier: Frontier;
   private readonly creatures: CreatureSystem;
   private readonly expedition: Expedition;
+  private readonly luna3: Luna3Search;
   /** Creatures from the save, placed once the player is back in the world. */
   private pendingCreatures: unknown = null;
   private pendingExpedition: unknown = null;
@@ -325,6 +327,34 @@ export class Game {
       addTrauma: (amount) => this.cameraRig.addTrauma(amount),
     });
     this.interactables.push(...this.expedition.interactables());
+
+    this.luna3 = new Luna3Search({
+      state: this.state,
+      hud: this.hud,
+      scene: this.scene,
+      dust: this.dust,
+      rings: this.rings,
+      staticColliders: this.staticColliders,
+      columns: this.columns,
+      addSolid: (capsules, columns) => {
+        this.staticColliders.push(...capsules);
+        this.colliders.push(...capsules);
+        this.cameraColliders.push(...capsules);
+        this.columns.push(...columns);
+        this.creatures.addObstacles(capsules);
+      },
+      addMoving: (c) => this.colliders.push(c),
+      giveItems: (itemId, quantity) => this.giveItems(itemId, quantity),
+      spendItems: (itemId, quantity) => {
+        if (this.state.inventory.count(itemId) < quantity) return false;
+        this.state.inventory.remove(itemId, quantity);
+        this.hud.setInventory(this.state.inventory.getSlots());
+        return true;
+      },
+      celebrate: (model) => this.celebrate(model),
+      addTrauma: (amount) => this.cameraRig.addTrauma(amount),
+    });
+    this.interactables.push(...this.luna3.interactables());
 
     this.loop = new GameLoop({ fixedUpdate: this.fixedUpdate, render: this.render }, gameConfig.loop);
     const loaded = this.loadSave();
@@ -519,6 +549,7 @@ export class Game {
     this.anticipation.restore(this.player.position.x, this.player.position.z);
     this.creatures.restore(this.pendingCreatures);
     this.expedition.restore(this.pendingExpedition);
+    this.luna3.restore(this.pendingExpedition);
   }
 
   private worldSnapshot(): WorldSnapshot {
@@ -541,7 +572,7 @@ export class Game {
 
   private readonly saveNow = (): void => {
     if (this.savingDisabled) return;
-    const ok = this.saves.save(createSave(this.state, this.worldSnapshot(), new Date(), { time: this.clock.time, nights: this.clock.nights }, this.creatures.snapshot(), this.expedition.snapshot()));
+    const ok = this.saves.save(createSave(this.state, this.worldSnapshot(), new Date(), { time: this.clock.time, nights: this.clock.nights }, this.creatures.snapshot(), { ...this.expedition.snapshot(), ...this.luna3.snapshot() }));
     if (!ok && !this.saveFailedShown) {
       this.saveFailedShown = true;
       this.hud.showToast(t('saveFailed'), 'warning');
@@ -628,6 +659,7 @@ export class Game {
     this.rescue.fixedUpdate(step, this.player.position.x, this.player.position.z);
     this.creatures.fixedUpdate(step, intent.run, this.cameraRig.forwardX, this.cameraRig.forwardZ);
     this.expedition.fixedUpdate(step, this.player.position.x, this.player.position.z, this.cameraRig.forwardX, this.cameraRig.forwardZ);
+    this.luna3.fixedUpdate(step, this.player.position.x, this.player.position.z, this.cameraRig.forwardX, this.cameraRig.forwardZ);
     this.pulsador.update(step, this.player.grounded);
     this.emitMovementFeedback(wasGrounded, Math.hypot(this.player.position.x - bx, this.player.position.z - bz), intent.run);
   };
@@ -789,6 +821,7 @@ export class Game {
     this.earth.update(this.elapsed, frameDelta);
     this.frontier.update(frameDelta, this.elapsed);
     this.expedition.update(alpha, frameDelta, this.elapsed);
+    this.luna3.update(alpha, frameDelta, this.elapsed);
     this.creatures.render(alpha, frameDelta, this.elapsed, this.container.clientWidth, this.container.clientHeight);
     if (this.sleepTimer > 0) this.sleepTimer = Math.max(0, this.sleepTimer - realDelta);
     const day = sampleDay(this.clock.time);
@@ -860,7 +893,7 @@ export class Game {
     else if (findPad(focus.id)) this.enterBuildMode(focus.id);
     else if (focus.id === poi.habitatBed) this.sleep();
     else if (focus.id === CAPTURE_ID) this.creatures.capture();
-    else if (!this.rescue.use(focus.id) && !this.expedition.use(focus.id) && !this.anticipation.examine(focus.id)) this.useStoryPoint(focus.id);
+    else if (!this.rescue.use(focus.id) && !this.expedition.use(focus.id) && !this.luna3.use(focus.id) && !this.anticipation.examine(focus.id)) this.useStoryPoint(focus.id);
   }
 
   /** Walkable radius for everything that walks or rolls (grows when the pass opens). */
@@ -1179,6 +1212,12 @@ export class Game {
         return this.expedition.nearestCell(p.x, p.z);
       case 'crew':
         return null;
+      case 'survey':
+        return this.luna3.nearestSurvey(p.x, p.z);
+      case 'oxygen':
+        return this.luna3.nearestOxygen(p.x, p.z);
+      case 'luna3':
+        return this.luna3.modulePoint;
       case 'camp': {
         const camp = worldData.finds.find((f) => f.id === 'find-camp');
         return camp ? { x: camp.x, z: camp.z } : null;
@@ -1258,6 +1297,8 @@ export class Game {
     if (rescue !== undefined) return rescue;
     const expedition = this.expedition.isAvailable(id);
     if (expedition !== undefined) return expedition;
+    const luna3 = this.luna3.isAvailable(id);
+    if (luna3 !== undefined) return luna3;
     switch (id) {
       case poi.cargoDoor:
         return !this.state.hasFlag(flags.cargoOpened);

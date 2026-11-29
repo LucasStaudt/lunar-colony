@@ -66,6 +66,25 @@ export const worldData = {
    * Yuri and Valentina are shut in. Its three power cells were thrown out
    * when the antenna fell; `onRoof` sits on the module's flat roof.
    */
+  /**
+   * M12, the LUNA-3 signal: two high points where the beacon is measured
+   * (Chawla's roof and the Glenn crater rim), then the LUNA-3 habitation
+   * module that tore off in the crash, far to the east, with Mae inside and
+   * two oxygen cylinders thrown out on the way down (one on a boulder top).
+   */
+  luna3: {
+    survey: [
+      { id: 'survey-chawla', onChawlaRoof: true, x: -29.2, z: -131.2, flag: 'flag-survey-chawla' },
+      { id: 'survey-glenn', x: 96, z: -26.5, flag: 'flag-survey-glenn' },
+    ],
+    module: { x: 124, z: 58 },
+    boulder: { x: 108, z: 44, radius: 2.6, height: 3.4 },
+    oxygen: [
+      { id: 'oxygen-1', x: 112, z: 63, flag: 'flag-oxygen-1' },
+      { id: 'oxygen-2', onBoulder: true, x: 108, z: 44, flag: 'flag-oxygen-2' },
+    ],
+  },
+
   chawla: {
     x: -30,
     z: -132,
@@ -244,6 +263,10 @@ export const worldData = {
       { x: 22, z: -128, radius: 5 },
       { x: -30, z: -132, radius: 11 },
       { x: -14, z: -121, radius: 3 },
+      { x: 124, z: 58, radius: 10 },
+      { x: 108, z: 44, radius: 5 },
+      { x: 112, z: 63, radius: 3 },
+      { x: 96, z: -26.5, radius: 3 },
     ] satisfies ClearZone[],
   },
 } as const;

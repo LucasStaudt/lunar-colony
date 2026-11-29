@@ -5,7 +5,7 @@ import { GameState } from '../src/core/GameState.ts';
 import { applySave, parseSave } from '../src/persistence/SaveSchema.ts';
 import { currentObjective } from '../src/progression/objectives.ts';
 
-const expected = { oficina: 'obj-open-pass', planicies: 'obj-follow-trail', chawla: 'obj-reach-chawla' } as const;
+const expected = { oficina: 'obj-open-pass', planicies: 'obj-follow-trail', chawla: 'obj-reach-chawla', luna3: 'obj-triangulate-0' } as const;
 
 test('every chapter is a valid save that lands on the right objective', () => {
   for (const name of chapterNames) {

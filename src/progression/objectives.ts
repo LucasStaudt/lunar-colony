@@ -33,13 +33,23 @@ export const flags = {
   reachedChawla: 'flag-chawla-reached',
   chawlaPowered: 'flag-chawla-power',
   crewHome: 'flag-crew-home',
+  // M12: the LUNA-3 signal, Mae
+  luna3Heard: 'flag-luna3-heard',
+  surveyChawla: 'flag-survey-chawla',
+  surveyGlenn: 'flag-survey-glenn',
+  reachedModule: 'flag-luna3-reached',
+  maeFree: 'flag-mae-free',
+  maeHome: 'flag-mae-home',
 } as const;
+
+/** Oxygen cylinders Mae needs to walk out (M12). */
+export const MAE_OXYGEN = 2;
 
 /**
  * Where an objective points. Game turns this into coordinates (some targets,
  * like "nearest resource I still need", depend on the live world).
  */
-export type ObjectiveTarget = 'wreck' | 'resources' | 'free-pad' | 'cargo' | 'mesa' | 'pod' | 'base' | 'survivor' | 'pass' | 'camp' | 'chawla' | 'cell' | 'crew';
+export type ObjectiveTarget = 'wreck' | 'resources' | 'free-pad' | 'cargo' | 'mesa' | 'pod' | 'base' | 'survivor' | 'pass' | 'camp' | 'chawla' | 'cell' | 'crew' | 'survey' | 'luna3' | 'oxygen';
 
 export interface ChecklistRow {
   readonly itemId: ItemId;
@@ -128,7 +138,21 @@ export function currentObjective(state: GameState): ObjectiveView {
     return { id: 'obj-chawla-door', titleKey: 'objChawlaDoorTitle', detailKey: 'objChawlaDoorDetail', checklist, target: 'chawla' };
   }
   if (!has(flags.crewHome)) return { id: 'obj-escort-crew', titleKey: 'objEscortCrewTitle', detailKey: 'objEscortCrewDetail', target: 'base' };
-  return { id: 'obj-beyond', titleKey: 'objBeyondTitle', detailKey: 'objBeyondDetail' };
+  // ---- M12: the LUNA-3 signal
+  if (!has(flags.luna3Heard)) return { id: 'obj-beyond', titleKey: 'objBeyondTitle', detailKey: 'objBeyondDetail' };
+  if (!has(flags.surveyChawla) || !has(flags.surveyGlenn)) {
+    const done = (has(flags.surveyChawla) ? 1 : 0) + (has(flags.surveyGlenn) ? 1 : 0);
+    return { id: `obj-triangulate-${done}`, titleKey: 'objTriangulateTitle', detailKey: done === 0 ? 'objTriangulateDetail' : 'objTriangulateDetailOne', target: 'survey' };
+  }
+  if (!has(flags.reachedModule)) return { id: 'obj-reach-module', titleKey: 'objReachModuleTitle', detailKey: 'objReachModuleDetail', target: 'luna3' };
+  if (!has(flags.maeFree)) {
+    const tanks = state.inventory.count('item-oxygen');
+    const checklist = [{ itemId: 'item-oxygen' as const, have: tanks, need: MAE_OXYGEN }];
+    if (tanks < MAE_OXYGEN) return { id: 'obj-oxygen', titleKey: 'objOxygenTitle', detailKey: 'objOxygenDetail', checklist, target: 'oxygen' };
+    return { id: 'obj-mae-hatch', titleKey: 'objMaeHatchTitle', detailKey: 'objMaeHatchDetail', checklist, target: 'luna3' };
+  }
+  if (!has(flags.maeHome)) return { id: 'obj-escort-mae', titleKey: 'objEscortMaeTitle', detailKey: 'objEscortMaeDetail', target: 'base' };
+  return { id: 'obj-greenhouse-soon', titleKey: 'objGreenhouseSoonTitle', detailKey: 'objGreenhouseSoonDetail' };
 }
 
 /**

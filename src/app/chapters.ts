@@ -9,7 +9,7 @@ import { worldData } from '../world/worldData.ts';
  * The progress is built as an ordinary save (same restore path as a real
  * one) and is never written to storage, so the player's own save is safe.
  */
-export const chapterNames = ['oficina', 'planicies', 'chawla'] as const;
+export const chapterNames = ['oficina', 'planicies', 'chawla', 'luna3'] as const;
 export type ChapterName = (typeof chapterNames)[number];
 
 /** Everything up to and including the workshop and the upgraded Pulsador. */
@@ -45,11 +45,17 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
   const p = worldData.pass;
   // In the open just north of the base (clear of the buildings), facing the pass.
   let player = { x: base.x - 4, z: base.z - 11, facing: Math.atan2(p.dirX, p.dirZ) };
-  if (name === 'planicies' || name === 'chawla') {
+  if (name === 'planicies' || name === 'chawla' || name === 'luna3') {
     state.setFlag(flags.passBriefed);
     state.setFlag(flags.passOpened);
     // Just through the pass, looking out over the plains.
     player = { x: p.dirX * 80, z: p.dirZ * 80, facing: Math.atan2(p.dirX, p.dirZ) };
+  }
+  if (name === 'luna3') {
+    // Yuri and Valentina are home and Yuri has just heard the beep.
+    for (const f of [flags.campFound, flags.reachedChawla, flags.chawlaPowered, flags.crewHome, flags.luna3Heard]) state.setFlag(f);
+    for (const c of worldData.chawla.cells) state.setFlag(c.flag);
+    player = { x: base.x - 4, z: base.z - 11, facing: Math.atan2(p.dirX, p.dirZ) };
   }
   if (name === 'chawla') {
     state.setFlag(flags.campFound);
@@ -70,7 +76,8 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
     new Date(),
     // Mid-morning, so there is daylight to test in.
     { time: 240, nights: 0 },
-    // The first creature meeting stays a surprise (not pre-seen).
-    { firstDone: false, companions: [] },
+    // The first creature meeting stays a surprise (not pre-seen), except
+    // once you have been as far as Chawla.
+    { firstDone: name === 'luna3', companions: [] },
   );
 }
