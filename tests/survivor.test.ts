@@ -121,7 +121,17 @@ test('objective chain: rescue, escort, talk, workshop, upgrade', () => {
   state.setFlag(flags.maeFree);
   assert.equal(currentObjective(state).id, 'obj-escort-mae');
   state.setFlag(flags.maeHome);
-  assert.equal(currentObjective(state).id, 'obj-greenhouse-soon');
+  assert.equal(currentObjective(state).id, 'obj-talk-mae');
+  assert.equal(currentObjective(state).target, 'mae');
+  state.setFlag(flags.greenhouseUnlocked);
+  assert.equal(currentObjective(state).id, 'obj-gather-greenhouse');
+  assert.equal(pendingBuilding(state)?.id, 'building-greenhouse');
+  state.colony.add({ id: 'gh', definitionId: 'building-greenhouse', padId: 'pad-colony-03', rotation: 0 });
+  assert.equal(currentObjective(state).id, 'obj-plant');
+  state.setFlag(flags.firstPlanted);
+  assert.equal(currentObjective(state).id, 'obj-grow');
+  state.setFlag(flags.firstHarvest);
+  assert.equal(currentObjective(state).id, 'obj-food-soon');
   assert.equal(pendingBuilding(state), null);
   assert.deepEqual(ids, ['obj-find-pod', 'obj-free-hatch', 'obj-open-pod', 'obj-escort', 'obj-talk-ines', 'obj-upgrade']);
   assert.ok(buildingDefinitions['building-workshop'].requiresUnlock === flags.workshopUnlocked);

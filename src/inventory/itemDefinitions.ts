@@ -1,6 +1,6 @@
 import type { StringKey } from '../ui/strings.ts';
 
-export type ItemId = 'item-scrap' | 'item-regolith' | 'item-alien-gel' | 'item-power-cell' | 'item-oxygen';
+export type ItemId = 'item-scrap' | 'item-regolith' | 'item-alien-gel' | 'item-power-cell' | 'item-oxygen' | 'item-seed-potato' | 'item-potato';
 
 export type ItemCategory = 'material' | 'component' | 'sample' | 'tool' | 'quest';
 
@@ -59,6 +59,24 @@ export const itemDefinitions: Readonly<Record<ItemId, ItemDefinition>> = {
     category: 'quest',
     stackLimit: 2,
     iconColor: '#4f8f96',
+  },
+  /** M12b: Mae's seed potatoes from the LUNA-3 gene bank. */
+  'item-seed-potato': {
+    id: 'item-seed-potato',
+    nameKey: 'itemSeedName',
+    descriptionKey: 'itemSeedDescription',
+    category: 'sample',
+    stackLimit: 20,
+    iconColor: '#b08a52',
+  },
+  /** M12b: the first food grown on the Moon. */
+  'item-potato': {
+    id: 'item-potato',
+    nameKey: 'itemPotatoName',
+    descriptionKey: 'itemPotatoDescription',
+    category: 'sample',
+    stackLimit: 40,
+    iconColor: '#c9a15a',
   },
 };
 

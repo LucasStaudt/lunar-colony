@@ -214,9 +214,16 @@ Aceite: encontrar um Saltador é um momento; capturar é uma escolha com custo; 
 3. ✅ **Módulo de habitação do LUNA-3** caído de lado a leste, com Mae lá dentro. Dois cilindros de O₂, um deles em cima de uma pedra de topo plano (pulo + Pulsador).
 4. ✅ Mae sai pela escotilha, segue até a base e vira moradora. Ela trouxe sementes: a ponte para a estufa.
 
-## Milestone 12 — Agricultura e criaturas ajudantes
+## Milestone 12b — Estufa ✅
 
-- Estufa, uma planta, 2–3 estágios, colheita (sem rega repetitiva).
+1. ✅ Mae libera a estufa e dá 4 sementes; estufa construível num pad novo ao sul do habitat.
+2. ✅ 4 canteiros: plantar, crescer (4 min, ou 2 min com gel), florescer, colher (3 batatas + 1 semente). Salvo no save.
+3. ✅ Ajustes: painel solar quebrado sem caixa em cima; Sally não fica presa andando; Pulsador começa com 1 carga e a Sally melhora para 2; Saltadores saem da terra no primeiro encontro.
+
+## Milestone 12c — Próximo (ver `ANALISE_CRITICA.md`)
+
+- **Áudio** (efeitos e trilha ambiente): a maior lacuna hoje.
+- **Ar do traje** e O₂ da base, com a estufa produzindo: tensão e motivo para voltar.
 - A colheita alimenta os sobreviventes e serve de isca/comida para criaturas capturadas.
 - Ajudantes com funções na fazenda (o pedido original do autor).
 - Cavuco (coleta), Lumes (luz) e Couraça (construção), completando o elenco de §13.

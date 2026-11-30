@@ -27,9 +27,9 @@ export const flags = {
   /** Sally has told the player about the Komarov Pass. */
   passBriefed: 'flag-pass-briefed',
   passOpened: 'flag-pass-open',
-  /** Yuri and Valentina's camp on the plains (a find). */
+  /** Yuri and Christina's camp on the plains (a find). */
   campFound: 'flag-find-camp',
-  // M11: Chawla station, Yuri and Valentina
+  // M11: Chawla station, Yuri and Christina
   reachedChawla: 'flag-chawla-reached',
   chawlaPowered: 'flag-chawla-power',
   crewHome: 'flag-crew-home',
@@ -40,6 +40,10 @@ export const flags = {
   reachedModule: 'flag-luna3-reached',
   maeFree: 'flag-mae-free',
   maeHome: 'flag-mae-home',
+  // M12b: greenhouse
+  greenhouseUnlocked: 'unlock-greenhouse',
+  firstPlanted: 'flag-first-planted',
+  firstHarvest: 'flag-first-harvest',
 } as const;
 
 /** Oxygen cylinders Mae needs to walk out (M12). */
@@ -49,7 +53,7 @@ export const MAE_OXYGEN = 2;
  * Where an objective points. Game turns this into coordinates (some targets,
  * like "nearest resource I still need", depend on the live world).
  */
-export type ObjectiveTarget = 'wreck' | 'resources' | 'free-pad' | 'cargo' | 'mesa' | 'pod' | 'base' | 'survivor' | 'pass' | 'camp' | 'chawla' | 'cell' | 'crew' | 'survey' | 'luna3' | 'oxygen';
+export type ObjectiveTarget = 'wreck' | 'resources' | 'free-pad' | 'cargo' | 'mesa' | 'pod' | 'base' | 'survivor' | 'pass' | 'camp' | 'chawla' | 'cell' | 'crew' | 'survey' | 'luna3' | 'oxygen' | 'mae' | 'greenhouse';
 
 export interface ChecklistRow {
   readonly itemId: ItemId;
@@ -152,7 +156,20 @@ export function currentObjective(state: GameState): ObjectiveView {
     return { id: 'obj-mae-hatch', titleKey: 'objMaeHatchTitle', detailKey: 'objMaeHatchDetail', checklist, target: 'luna3' };
   }
   if (!has(flags.maeHome)) return { id: 'obj-escort-mae', titleKey: 'objEscortMaeTitle', detailKey: 'objEscortMaeDetail', target: 'base' };
-  return { id: 'obj-greenhouse-soon', titleKey: 'objGreenhouseSoonTitle', detailKey: 'objGreenhouseSoonDetail' };
+  // ---- M12b: the greenhouse
+  if (!has(flags.greenhouseUnlocked)) return { id: 'obj-talk-mae', titleKey: 'objTalkMaeTitle', detailKey: 'objTalkMaeDetail', target: 'mae' };
+  const greenhouse = buildingDefinitions['building-greenhouse'];
+  if (!state.colony.has(greenhouse.id)) {
+    return buildStep(state, greenhouse, { gather: 'obj-gather-greenhouse', build: 'obj-build-greenhouse' }, {
+      gatherTitle: 'objGatherGreenhouseTitle',
+      gatherDetail: 'objGatherGreenhouseDetail',
+      buildTitle: 'objBuildGreenhouseTitle',
+      buildDetail: 'objBuildGreenhouseDetail',
+    });
+  }
+  if (!has(flags.firstPlanted)) return { id: 'obj-plant', titleKey: 'objPlantTitle', detailKey: 'objPlantDetail', target: 'greenhouse' };
+  if (!has(flags.firstHarvest)) return { id: 'obj-grow', titleKey: 'objGrowTitle', detailKey: 'objGrowDetail', target: 'greenhouse' };
+  return { id: 'obj-food-soon', titleKey: 'objFoodSoonTitle', detailKey: 'objFoodSoonDetail' };
 }
 
 /**
@@ -164,5 +181,7 @@ export function pendingBuilding(state: GameState): BuildingDefinition | null {
   if (!state.colony.has(relay.id)) return relay;
   const workshop = buildingDefinitions['building-workshop'];
   if (state.hasFlag(flags.workshopUnlocked) && !state.colony.has(workshop.id)) return workshop;
+  const greenhouse = buildingDefinitions['building-greenhouse'];
+  if (state.hasFlag(flags.greenhouseUnlocked) && !state.colony.has(greenhouse.id)) return greenhouse;
   return null;
 }

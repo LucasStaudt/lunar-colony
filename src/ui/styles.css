@@ -1287,6 +1287,55 @@ body {
   color: var(--orange);
 }
 
+/* ---- Greenhouse timers (under the clock) ---- */
+.hud-farm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 10px 0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.hud-farm-icon {
+  width: 11px;
+  height: 13px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: #7b8350;
+  border: 2px solid var(--ink);
+  flex: none;
+}
+.hud-farm.is-ready .hud-farm-text {
+  color: var(--orange);
+}
+
+/* ---- Timers over the greenhouse pods ---- */
+.farm-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  padding: 1px 6px;
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  color: var(--ink);
+  font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+.farm-tag.is-ready {
+  background: var(--orange);
+  color: var(--cream);
+}
+
 /* ---- Sleeping through the night ---- */
 .hud-sleep {
   position: absolute;

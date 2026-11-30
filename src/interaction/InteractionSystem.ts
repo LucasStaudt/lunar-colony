@@ -54,3 +54,45 @@ export function findFocus(
   }
   return best;
 }
+
+/**
+ * A system that owns some interactables. `isAvailable` answers undefined for
+ * ids it does not own, and `use` returns false for them, so handlers can be
+ * chained without knowing about each other.
+ */
+export interface InteractionHandler {
+  isAvailable(id: string): boolean | undefined;
+  use(id: string): boolean;
+  /** Prompt override for ids whose verb changes with the story. */
+  promptFor?(id: string): StringKey | undefined;
+}
+
+/** Asks each handler in turn (first one that owns the id wins). */
+export class InteractionRouter {
+  private readonly handlers: InteractionHandler[] = [];
+
+  add(...handlers: InteractionHandler[]): void {
+    this.handlers.push(...handlers);
+  }
+
+  readonly isAvailable = (id: string): boolean => {
+    for (const h of this.handlers) {
+      const available = h.isAvailable(id);
+      if (available !== undefined) return available;
+    }
+    return false;
+  };
+
+  use(id: string): boolean {
+    for (const h of this.handlers) if (h.use(id)) return true;
+    return false;
+  }
+
+  promptFor(id: string, fallback: StringKey): StringKey {
+    for (const h of this.handlers) {
+      const key = h.promptFor?.(id);
+      if (key) return key;
+    }
+    return fallback;
+  }
+}

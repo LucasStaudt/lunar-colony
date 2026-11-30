@@ -79,10 +79,11 @@ Clique na tela para capturar o mouse.
 - **Tab** ou **I** — abrir/fechar inventário
 - **R** — girar a construção (no pad)
 - **Clique** ou **F** — Pulsador: empurrar (depois de recuperá-lo)
-- **Espaço no ar** — Pulsador: pulso-salto (2 cargas, recarregam no chão)
+- **Espaço no ar** — Pulsador: pulso-salto (1 carga, ou 2 depois da melhoria da Sally; recarregam no chão)
 - **Q** — scanner de sinais · **J** — diário de campo (**1/2/3** trocam a página)
 - **C** (segurando, numa encosta) — deslizar; pule durante o deslize para um salto longo
 - **Mouse** — girar a câmera · **roda** — zoom
+- **M** — ligar/desligar o som (fica salvo)
 
 Se o navegador bloquear a captura do mouse, arrastar com o botão esquerdo também gira a câmera.
 
@@ -129,8 +130,8 @@ Um jogo novo começa pelo **registro de tripulação**: você digita o nome do s
 ### Além da cratera (Milestone 10, partes 2–4)
 
 - Depois da melhoria do Pulsador, a Sally fala do **Passo Komarov**, na borda norte. Um deslizamento o fecha: acerte as rochas com o Pulsador (**F**) três vezes. O passo abre e o mundo cresce para as planícies (165 m de raio).
-- Lá fora: novas crateras, o **acampamento** de Yuri e Valentina (com bilhete) e um **esconderijo** de suprimentos.
-- **Saltadores** vivem só nas planícies e são raros. Cada um mostra espécie, nível e vida numa etiqueta.
+- Lá fora: novas crateras, o **acampamento** de Yuri e Christina (com bilhete) e um **esconderijo** de suprimentos.
+- **Saltadores** são pedaços vivos de pedra-da-lua: parados parecem rochas, mas pulam e têm cristais que brilham nas costas (os raros são escuros, com cristais dourados). Vivem só nas planícies e são raros. O primeiro encontro é uma surpresa: enquanto você caminha, o chão treme e eles saem da terra à sua frente, em câmera lenta. Cada um mostra espécie, nível e vida numa etiqueta.
 - **F** tira vida e arremessa. Com pouca vida ele fica **atordoado**: **E** captura com 2 sucata de isca, ou **F** de novo derrota (deixa gel alienígena).
 - O capturado ganha nome, segue você e passa a morar na Base Collins. Fica salvo.
 
@@ -138,10 +139,11 @@ Para desenvolver sem ver a abertura toda vez: `http://localhost:5173/?skipintro`
 
 Para testar partes mais adiantadas da história sem jogar tudo de novo, use um **atalho de capítulo**. Ele não salva nada e não mexe no seu save:
 
-- `http://localhost:5173/?capitulo=oficina`: base com torre e oficina, Sally em casa, Pulsador com 3 cargas (pulo duplo). Próximo passo: abrir o Passo Komarov.
+- `http://localhost:5173/?capitulo=oficina`: base com torre e oficina, Sally em casa, Pulsador melhorado (pulo triplo). Próximo passo: abrir o Passo Komarov.
 - `http://localhost:5173/?capitulo=planicies`: passo aberto, você logo depois dele. Próximo passo: o acampamento.
 - `http://localhost:5173/?capitulo=chawla`: acampamento encontrado, você nele. Próximo passo: a estação Chawla.
-- `http://localhost:5173/?capitulo=luna3`: Yuri e Valentina na base e o sinal do LUNA-3 recém-captado. Próximo passo: triangular o sinal.
+- `http://localhost:5173/?capitulo=luna3`: Yuri e Christina na base e o sinal do LUNA-3 recém-captado. Próximo passo: triangular o sinal.
+- `http://localhost:5173/?capitulo=estufa`: Mae na base, com alguns recursos e gel. Próximo passo: falar com a Mae e construir a estufa.
 
 Nesse modo, "Novo jogo" só recomeça o capítulo.
 
@@ -156,17 +158,34 @@ O jogo é publicado em `https://lucasstaudt.github.io/lunar-colony/`.
 
 - Depois do acampamento, o objetivo leva à **estação Chawla**, ao norte. Siga as pegadas de duas pessoas, uma delas mancando.
 - Ao chegar, Yuri fala pelo interfone: a energia caiu e a porta travou. Ache as **três células de energia** (brilho amarelo; uma está no teto, então pule e use o Pulsador no ar) e aperte **E** no painel da porta.
-- Yuri e Valentina saem e seguem você até a Base Collins. Valentina manca, então espere por ela. Na base, converse com os dois (**E**).
+- Yuri e Christina saem e seguem você até a Base Collins. Christina manca, então espere por ela. Na base, converse com os dois (**E**).
 
 ### O sinal do LUNA-3 (Milestone 12)
 
-- Pouco depois de Yuri e Valentina chegarem, Yuri capta um bipe na frequência do **LUNA-3**, a sua nave.
+- Pouco depois de Yuri e Christina chegarem, Yuri capta um bipe na frequência do **LUNA-3**, a sua nave.
 - **Triangule:** meça o sinal (**E**) nos dois tripés, um no teto da estação Chawla e outro na borda da cratera Glenn. Yuri cruza as linhas e o objetivo aponta para o leste.
 - Lá está o **módulo de habitação do LUNA-3**, arrancado na queda. Dentro dele está a **Mae**, piloto e bióloga, com o traje quase sem ar.
 - Ache os **2 cilindros de oxigênio**: um no chão e outro em cima da pedra grande (pule e use o Pulsador no ar). Entregue na escotilha.
-- Mae segue você até a base e vira moradora. Ela trouxe **sementes** do LUNA-3: o próximo objetivo é a estufa (em breve).
+- Mae segue você até a base e vira moradora. Ela trouxe **sementes** do LUNA-3.
+
+### Estufa (Milestone 12b)
+
+- Fale com a **Mae** (**E**): ela libera a **estufa** e dá **4 sementes de batata**.
+- Construa a estufa (6 sucata, 6 regolito) no pad ao sul do habitat. Há sucata nova nos destroços do LUNA-3 e perto da Chawla, e regolito nas planícies.
+- A estufa tem **4 canteiros**. Aperte **E** num canteiro vazio para plantar (gasta 1 semente). Se tiver **gel alienígena**, ele vai junto como adubo e a batata cresce na metade do tempo (30 s em vez de 1 min). Dormir também conta: quem dorme acorda com a batata pronta.
+- A planta cresce sozinha e floresce quando está pronta. **E** colhe: 3 batatas e 1 semente de volta.
+- **Timers:** no cartão **Carga** aparece a linha "Estufa · 0:42 · pronta · — · —" (um por canteiro), visível de qualquer lugar. Perto da estufa, cada canteiro também mostra o tempo em cima dele.
+- Os canteiros ficam salvos, inclusive o tempo que falta.
 
 Para desenvolver sem ver a abertura toda vez: `http://localhost:5173/?skipintro`.
+
+### Som
+
+- Todos os sons são **sintetizados no código** (Web Audio, `src/audio/`). Não há nenhum arquivo de áudio gravado ou de terceiros, então não há licença a pagar nem risco de direitos autorais.
+- A ideia: na Lua não há ar, então você ouve o que chega pelo traje. Passos e pousos são baques graves pelas botas, o Pulsador é um estouro abafado, e o rádio e os avisos são os bipes limpos do capacete.
+- Há som para passos, pulo e pouso, pulso-salto, empurrão e impacto, coleta, avisos, rádio, descobertas, inventário, construção, portas, dormir, plantar e criaturas (pios, dor, derrota, captura e o tremor quando saem da terra). Sons de criaturas vêm da direção delas e ficam mais baixos com a distância.
+- O navegador só libera o som depois do primeiro clique ou tecla. **M** liga e desliga.
+- A trilha musical vem na próxima etapa.
 
 ### Salvar e continuar (Milestone 8)
 
@@ -178,6 +197,8 @@ Para desenvolver sem ver a abertura toda vez: `http://localhost:5173/?skipintro`
 ### Nomes: homenagens a astronautas
 
 Como as crateras reais da Lua, os lugares levam nomes de astronautas: a cratera principal é **Gagarin**; as menores, **Armstrong**, **Tereshkova**, **Aldrin**, **Ride**, **Jemison** e **Leonov**; a base é a **Base Collins**, a torre de relé é a **Torre Lovell** e a oficina é a **Oficina Pontes** (Marcos Pontes, o primeiro astronauta brasileiro). Ao entrar numa cratera pela primeira vez, o nome aparece na tela e passa a ficar escrito no mapa do diário.
+
+A tripulação também: **Sally** (Sally Ride), **Yuri** (Yuri Gagarin), **Christina Koch** (recordista de tempo no espaço entre mulheres) e **Mae** (Mae Jemison). No código e no save a Christina ainda usa a chave interna `valentina`, para os saves antigos continuarem valendo.
 
 ### Empurrão do Pulsador
 
@@ -193,8 +214,8 @@ O cartão de objetivo (canto superior direito) agora tem um **título curto** (o
 - **E** abre a escotilha: **Sally**, engenheira da ARCA-7, sai — cartão "RESGATADA" e as primeiras falas.
 - Sally **segue você** até a base (pula pedras sozinha). Se você correr longe demais, ela para e chama: volte até ela.
 - Na base, ela **conserta o painel solar caído** e as luzes do pad acendem: a base muda de verdade. Cartão "NOVA MORADORA".
-- **Fale com ela (E):** ela propõe uma **oficina** (6 sucata, 4 regolito) num pad livre. Construída, Sally vai trabalhar lá; fale de novo e ela **melhora o Pulsador para 3 cargas**.
-- Por fim ela conta que Yuri e Valentina saíram a pé — o gancho para além da borda da cratera.
+- **Fale com ela (E):** ela propõe uma **oficina** (6 sucata, 4 regolito) num pad livre. Construída, Sally vai trabalhar lá; fale de novo e ela **melhora o Pulsador para 2 cargas** (pulo triplo; antes é só 1, pulo duplo).
+- Por fim ela conta que Yuri e Christina saíram a pé — o gancho para além da borda da cratera.
 
 ### Antecipação: scanner, diário e relatório (Milestone 6)
 
@@ -228,14 +249,19 @@ No `npm run dev`, o console do navegador expõe `__lunar` (jogador, câmera, est
 
 ```text
 src/
-  app/        main.ts (bootstrap), Game.ts (composição), Intro.ts (abertura), Anticipation.ts (scanner/diário/relatório/achados),
-              Rescue.ts (cápsula, Sally, oficina), Frontier.ts (Passo Komarov), gameConfig.ts
+  app/        main.ts (bootstrap), Game.ts (só monta e liga os sistemas, na ordem de cada passo e de cada quadro),
+              services.ts (o que os sistemas recebem do jogo), Intro.ts (abertura), Anticipation.ts (scanner/diário/relatório/achados),
+              Rescue.ts (cápsula, Sally, oficina), Frontier.ts (Passo Komarov), Expedition.ts (Chawla, Yuri e Christina),
+              Luna3Search.ts (LUNA-3, Mae), Farming.ts (estufa), chapters.ts (atalhos), gameConfig.ts
+    systems/  PulsadorActions.ts (pulso-salto e empurrão), MovementFeedback.ts (pegadas e poeira), Construction.ts (pads e projeto),
+              ResourceCollector.ts (coleta), CraterStory.ts (contêiner, gravador, farol, painel), DayNight.ts (relógio, dormir, céu),
+              ObjectiveTracker.ts (cartão e seta do objetivo), IntroFlow.ts (nome + abertura), AutoSave.ts, TimeEffects.ts (câmera lenta)
   npc/        Survivor.ts (seguir, esperar, andar até um ponto — usa o mesmo controlador do jogador)
   creatures/  species.ts (status), encounters.ts (raridade), Creature.ts (pulos, modos), CreatureSystem.ts
               (encontros, dano, captura, etiquetas, save), SaltadorModel.ts (visual)
   core/       GameLoop.ts (passo fixo de 60 Hz), GameState.ts (estado da sessão)
   input/      InputManager.ts, keyBindings.ts
-  interaction/ InteractionSystem.ts (escolhe o alvo do E)
+  interaction/ InteractionSystem.ts (escolhe o alvo do E; InteractionRouter pergunta a cada sistema quem é o dono do alvo)
   inventory/  Inventory.ts, itemDefinitions.ts
   colony/     buildingDefinitions.ts, ColonyState.ts, buildCommands.ts, placement.ts,
               prefabs.ts (visual dos módulos), BuildSiteView.ts (pads, prévia, erguer)
@@ -249,6 +275,7 @@ src/
   effects/    DustSystem.ts, Footprints.ts, ShockRings.ts (anéis de pressão)
   tools/      Pulsador.ts (regras e números), PulsadorModel.ts (visual no braço e no suporte)
   world/      worldData.ts (layout feito à mão), dayCycle.ts (relógio dia/noite), terrainHeight.ts, collision.ts,
+              ColliderSet.ts (listas de colisão compartilhadas: jogador, câmera, caixas, criaturas),
               structureLayout.ts, rockObstacles.ts, Terrain.ts, Rocks.ts,
               StarterBase.ts (base inicial), Wreck.ts (nave caída), Storytelling.ts (rastros),
               arca7Layout.ts + Arca7Site.ts (contêiner, rochedo, gravador, farol),

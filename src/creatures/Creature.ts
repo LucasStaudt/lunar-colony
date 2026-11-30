@@ -1,6 +1,5 @@
 import { type CollisionWorld, type MoveIntent, PlayerController } from '../player/PlayerController.ts';
 import { type PlayerConfig, playerConfig } from '../player/PlayerConfig.ts';
-import { palette } from '../rendering/palette.ts';
 import { type MovingSphereCollider, moveSphereCollider, movingSphereCollider } from '../world/collision.ts';
 import { SaltadorModel } from './SaltadorModel.ts';
 import { combatConfig, type CreatureStats, recover, species } from './species.ts';
@@ -20,6 +19,8 @@ import { combatConfig, type CreatureStats, recover, species } from './species.ts
  */
 export type CreatureMode = 'wild' | 'stunned' | 'follow' | 'resident' | 'gone';
 
+/** Seconds to dig up out of the regolith. */
+export const EMERGE_SECONDS = 1.3;
 const CROUCH = 0.14;
 const LAND = 0.18;
 
@@ -37,6 +38,8 @@ export class Creature {
   /** Seconds left of running away. */
   private fleeTimer = 0;
   private phase: 'rest' | 'crouch' | 'air' | 'land' = 'rest';
+  /** Hops started so far (sounds watch it; no gameplay meaning). */
+  hops = 0;
   private phaseTimer = 0.5;
   private airTime = 0;
   private readonly expectedAir: number;
@@ -48,6 +51,16 @@ export class Creature {
   private readonly random: () => number;
   /** 0–1 squash pop after a hit. */
   private hitPop = 0;
+  /** Seconds left of digging up out of the ground (0 = above ground). */
+  emerge = 0;
+  private emergeTotal = EMERGE_SECONDS;
+
+  /** Starts underground and digs its way up (after `delay` seconds). */
+  startEmerging(delay = 0): void {
+    this.emergeTotal = EMERGE_SECONDS + delay;
+    this.emerge = this.emergeTotal;
+    this.syncCollider();
+  }
 
   constructor(stats: CreatureStats, x: number, z: number, world: CollisionWorld, random: () => number) {
     const def = species[stats.speciesId];
@@ -70,7 +83,7 @@ export class Creature {
     const g = playerConfig.gravity;
     const up = def.hopLift / g;
     this.expectedAir = up + Math.sqrt((def.hopLift * def.hopLift) / (g * g * playerConfig.fallGravityMultiplier));
-    this.model = new SaltadorModel(stats.rare ? palette.mustard : palette.petrol);
+    this.model = new SaltadorModel(stats.rare);
     this.collider = movingSphereCollider(`creature-${Math.floor(random() * 1e9)}`, 0.42);
     this.syncCollider();
   }
@@ -101,6 +114,16 @@ export class Creature {
 
   fixedUpdate(dt: number, playerX: number, playerZ: number, playerRunning: boolean): void {
     if (this.mode === 'gone') return;
+    if (this.emerge > 0) {
+      this.emerge = Math.max(0, this.emerge - dt);
+      this.syncCollider();
+      if (this.emerge === 0) {
+        // Out! A first little hop to shake the dust off.
+        this.phase = 'rest';
+        this.phaseTimer = 0.15;
+      }
+      return;
+    }
     const p = this.controller.position;
     const toPlayerX = playerX - p.x;
     const toPlayerZ = playerZ - p.z;
@@ -136,6 +159,7 @@ export class Creature {
           this.airTime = 0;
           this.leftGround = false;
           jump = true;
+          this.hops++;
           moveX = this.hopDirX;
           moveZ = this.hopDirZ;
         }
@@ -240,8 +264,13 @@ export class Creature {
 
   private syncCollider(): void {
     const p = this.controller.position;
-    if (this.mode === 'gone') moveSphereCollider(this.collider, p.x, -1000, p.z);
+    if (this.mode === 'gone' || this.emerge > 0) moveSphereCollider(this.collider, p.x, -1000, p.z);
     else moveSphereCollider(this.collider, p.x, p.y + 0.4, p.z);
+  }
+
+  /** True while still under the surface (for dust and spawn effects). */
+  get digging(): boolean {
+    return this.emerge > 0 && this.emerge <= EMERGE_SECONDS;
   }
 
   /** Visual pose for this frame. */
@@ -253,6 +282,13 @@ export class Creature {
     const z = c.previousPosition.z + (c.position.z - c.previousPosition.z) * k;
     this.model.root.position.set(x, y, z);
     this.model.root.rotation.y = c.facing;
+    this.model.root.rotation.z = 0;
+    if (this.emerge > 0) {
+      // Still in the ground for the delay, then rising with a wriggle.
+      const k = Math.min(1, this.emerge / EMERGE_SECONDS);
+      this.model.root.position.y = y - 1.0 * k * k;
+      this.model.root.rotation.z = Math.sin(elapsed * 22) * 0.12 * k;
+    }
     this.model.root.visible = this.mode !== 'gone';
     let hop = 0;
     if (this.phase === 'crouch') hop = (1 - this.phaseTimer / CROUCH) * 0.2;

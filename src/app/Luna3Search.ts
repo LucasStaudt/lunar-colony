@@ -1,3 +1,5 @@
+import type { PlayOptions } from '../audio/AudioEngine.ts';
+import type { SoundCue } from '../audio/sounds.ts';
 import type { Scene } from 'three';
 import type { GameState } from '../core/GameState.ts';
 import type { DustSystem } from '../effects/DustSystem.ts';
@@ -25,7 +27,7 @@ export const luna3Poi = {
 const OXYGEN: ItemId = 'item-oxygen';
 const ARRIVE_RADIUS = 18;
 const HOME_RADIUS = 14;
-/** Yuri hears the beep this long after Yuri and Valentina settle in. */
+/** Yuri hears the beep this long after Yuri and Christina settle in. */
 const SIGNAL_DELAY = 20;
 
 export interface Luna3Host {
@@ -42,6 +44,7 @@ export interface Luna3Host {
   spendItems(itemId: ItemId, quantity: number): boolean;
   celebrate(model: DiscoveryModel): void;
   addTrauma(amount: number): void;
+  sound(cue: SoundCue, options?: PlayOptions): void;
 }
 
 export interface Luna3Save {
@@ -79,7 +82,7 @@ export class Luna3Search {
     this.maeCollider = movingSphereCollider(luna3Poi.mae, 0.45);
     moveSphereCollider(this.maeCollider, 0, -100, 0);
     host.addMoving(this.maeCollider);
-    this.maeTalk = { id: luna3Poi.mae, x: 0, y: -100, z: 0, range: 2.6, promptKey: 'promptTalk' };
+    this.maeTalk = { id: luna3Poi.mae, x: 0, y: -100, z: 0, range: 2.6, promptKey: 'promptTalkMae' };
 
     this.surveyPoints = worldData.luna3.survey.map((s) => ({ id: s.id, ...surveyPosition(s), range: 2.2, promptKey: 'promptSurvey' as StringKey }));
     this.oxygenPoints = worldData.luna3.oxygen.map((o) => ({ id: o.id, ...oxygenPosition(o), range: 2.2, promptKey: 'promptTakeOxygen' as StringKey }));
@@ -135,7 +138,13 @@ export class Luna3Search {
       return true;
     }
     if (id === luna3Poi.mae) {
-      hud.showTransmission(`${t('maeName')} · ${t('maeRole')}`, t('maeTalk'));
+      let line: StringKey = 'maeTalk';
+      if (state.setFlag(flags.greenhouseUnlocked)) {
+        // First talk at home: the greenhouse blueprint and four seed potatoes.
+        this.host.giveItems('item-seed-potato', 4);
+        line = 'maeLineGreenhouse';
+      } else if (state.colony.has('building-greenhouse')) line = 'maeTalkFarm';
+      hud.showTransmission(`${t('maeName')} · ${t('maeRole')}`, t(line));
       return true;
     }
     return false;
@@ -145,6 +154,7 @@ export class Luna3Search {
     const { state, hud } = this.host;
     if (!state.setFlag(flags.maeFree)) return;
     this.site.openHatch();
+    this.host.sound('door');
     this.host.addTrauma(0.12);
     const h = moduleHatch();
     window.setTimeout(() => {
@@ -157,7 +167,7 @@ export class Luna3Search {
 
   fixedUpdate(dt: number, playerX: number, playerZ: number, forwardX: number, forwardZ: number): void {
     const { state, hud } = this.host;
-    // Yuri hears the beep a little after he and Valentina settle in.
+    // Yuri hears the beep a little after he and Christina settle in.
     if (state.hasFlag(flags.crewHome) && !state.hasFlag(flags.luna3Heard)) {
       if (this.signalTimer < 0) this.signalTimer = SIGNAL_DELAY;
       this.signalTimer -= dt;
@@ -197,10 +207,19 @@ export class Luna3Search {
     this.maeTalk.z = p.z;
   }
 
-  /** Mae settles on the free side of the base, where the greenhouse will go. */
+  /** Mae settles beside the greenhouse pad (south of the habitat). */
   private homeSpot(): { x: number; z: number } {
-    const b = worldData.base;
-    return { x: b.x - Math.cos(b.yaw) * 6, z: b.z + Math.sin(b.yaw) * 6 };
+    const pad = worldData.buildPads.find((p) => p.id === 'pad-colony-03') ?? { x: worldData.base.x, z: worldData.base.z - 6, yaw: 0 };
+    const fx = Math.sin(pad.yaw);
+    const fz = Math.cos(pad.yaw);
+    // Off to the side, so she never stands between the player and the pods.
+    return { x: pad.x + fx * 0.6 + fz * 3.8, z: pad.z + fz * 0.6 - fx * 3.8 };
+  }
+
+  /** Objective marker for "talk to Mae". */
+  get maePoint(): { x: number; z: number } {
+    const p = this.mae.position;
+    return { x: p.x, z: p.z };
   }
 
   restore(saved: unknown): void {

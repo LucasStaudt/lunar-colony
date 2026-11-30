@@ -107,6 +107,15 @@ export class Anticipation {
     return f ? !this.host.state.hasFlag(f.flag) : undefined;
   }
 
+  /** InteractionHandler: the finds. */
+  isAvailable(id: string): boolean | undefined {
+    return this.isFindAvailable(id);
+  }
+
+  use(id: string): boolean {
+    return this.examine(id);
+  }
+
   get journalOpen(): boolean {
     return this.journal.open;
   }

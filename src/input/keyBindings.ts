@@ -18,6 +18,8 @@ export const keyBindings = {
    * running forward (browsers don't let pages block it).
    */
   slide: ['KeyC'],
+  /** Sound on/off. */
+  mute: ['KeyM'],
   page1: ['Digit1'],
   page2: ['Digit2'],
   page3: ['Digit3'],

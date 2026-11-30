@@ -59,7 +59,7 @@ export class Storytelling {
 
   /**
    * Two sets of prints from the Komarov Pass to the camp and on to Chawla
-   * station (M11): Yuri and Valentina, one of them dragging a foot.
+   * station (M11): Yuri and Christina, one of them dragging a foot.
    */
   private crewTrail(bootPrint: Texture): Footprints['mesh'] {
     const prints = new Footprints(520, bootPrint, terrainHeight, 0.4);

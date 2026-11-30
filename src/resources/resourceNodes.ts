@@ -26,6 +26,9 @@ export function createResourceNodes(): ResourceNode[] {
     const z = w.z + dirZ * n.along - dirX * n.side;
     nodes.push({ id: n.id, kind: 'resource-scrap', x, y: terrainHeight(x, z), z, quantity: n.quantity, yaw: i * 2.1 });
   });
+  worldData.outerScrapNodes.forEach((n, i) => {
+    nodes.push({ id: n.id, kind: 'resource-scrap', x: n.x, y: terrainHeight(n.x, n.z), z: n.z, quantity: n.quantity, yaw: i * 2.7 });
+  });
   worldData.regolithNodes.forEach((n, i) => {
     nodes.push({ id: n.id, kind: 'resource-regolith', x: n.x, y: terrainHeight(n.x, n.z), z: n.z, quantity: n.quantity, yaw: i * 1.7 });
   });

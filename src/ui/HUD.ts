@@ -35,6 +35,9 @@ export interface BuildCardModel {
   readonly ready: boolean;
 }
 
+/** What the HUD reports for interface sounds (a subset of the game's sound cues). */
+export type HudCue = 'pickup' | 'radio' | 'discovery' | 'sleep' | 'warning' | 'ui-open' | 'ui-close';
+
 /**
  * DOM overlay. Every method is called only when something changed
  * (never per frame) and none of them contains gameplay rules.
@@ -56,6 +59,8 @@ export class HUD {
   private readonly newGameButton: HTMLButtonElement;
   private readonly clock: HTMLDivElement;
   private readonly clockText: HTMLSpanElement;
+  private readonly farm: HTMLDivElement;
+  private readonly farmText: HTMLSpanElement;
   private readonly sleepVeil: HTMLDivElement;
   private readonly savedTag: HTMLDivElement;
   private readonly startNotice: HTMLParagraphElement;
@@ -80,6 +85,8 @@ export class HUD {
   private reportTimer = 0;
   private readonly toolPips: HTMLSpanElement[] = [];
   private toastCount = 0;
+  /** Interface sounds: set by the game (the HUD only says what happened). */
+  onCue: (cue: HudCue) => void = () => undefined;
 
   constructor(container: HTMLElement, onStart: () => void) {
     this.root = this.el('div', 'hud', container);
@@ -109,7 +116,7 @@ export class HUD {
     this.el('div', 'hud-card-header', controls).textContent = t('controlsTitle');
     const list = this.el('ul', '', controls);
     this.controlsList = list;
-    const keys = ['controlsMove', 'controlsJump', 'controlsRun', 'controlsSlide', 'controlsInteract', 'controlsScan', 'controlsJournal', 'controlsInventory', 'controlsRotate', 'controlsCamera', 'controlsRelease'] as const;
+    const keys = ['controlsMove', 'controlsJump', 'controlsRun', 'controlsSlide', 'controlsInteract', 'controlsScan', 'controlsJournal', 'controlsInventory', 'controlsRotate', 'controlsCamera', 'controlsMute', 'controlsRelease'] as const;
     for (const key of keys) this.el('li', '', list).textContent = t(key);
 
     // Interaction prompt: "[E] Coletar sucata"
@@ -135,6 +142,10 @@ export class HUD {
     this.clock = this.el('div', 'hud-clock', resources);
     this.el('span', 'hud-clock-icon', this.clock);
     this.clockText = this.el('span', 'hud-clock-text', this.clock);
+    this.farm = this.el('div', 'hud-farm', resources);
+    this.el('span', 'hud-farm-icon', this.farm);
+    this.farmText = this.el('span', 'hud-farm-text', this.farm);
+    this.farm.style.display = 'none';
     this.toasts = this.el('div', 'hud-toasts', this.root);
     // Full-screen black for sleeping through the night.
     this.sleepVeil = this.el('div', 'hud-sleep', container);
@@ -194,6 +205,7 @@ export class HUD {
 
   /** Refreshes counters and the panel from an inventory snapshot. */
   setInventory(slots: readonly (InventorySlot | null)[], highlight?: ItemId): void {
+    if (highlight) this.onCue('pickup');
     for (const [id, counter] of this.counters) {
       const total = slots.reduce((sum, s) => (s?.itemId === id ? sum + s.quantity : sum), 0);
       counter.value.textContent = String(total).padStart(2, '0');
@@ -294,6 +306,7 @@ export class HUD {
 
   /** Radio message that types in and fades after a while. */
   showTransmission(header: string, body: string, durationMs = Math.max(TRANSMISSION_DURATION_MS, body.length * 55)): void {
+    this.onCue('radio');
     this.transmission.replaceChildren();
     this.el('div', 'hud-card-header', this.transmission).textContent = header;
     const p = this.el('p', 'hud-transmission-body', this.transmission);
@@ -313,6 +326,7 @@ export class HUD {
 
   /** Short ceremony when a new tool/thing is found (GAME_DESIGN: cerimônia). */
   showDiscovery(model: DiscoveryModel): void {
+    this.onCue('discovery');
     this.hideTransmission();
     this.discovery.replaceChildren();
     this.el('div', 'hud-discovery-stamp', this.discovery).textContent = model.stamp;
@@ -348,6 +362,13 @@ export class HUD {
   }
 
   /** Day clock line. `night` swaps the sun disc for a moon-less dark disc with an ember rim. */
+  /** Greenhouse timers under the clock (null hides the line). Touches the DOM only on change. */
+  setFarm(text: string | null, ready: boolean): void {
+    this.farm.style.display = text === null ? 'none' : '';
+    if (text !== null && this.farmText.textContent !== text) this.farmText.textContent = text;
+    this.farm.classList.toggle('is-ready', ready);
+  }
+
   setClock(text: string, night: boolean, warning: boolean): void {
     if (this.clockText.textContent !== text) this.clockText.textContent = text;
     this.clock.classList.toggle('is-night', night);
@@ -359,6 +380,7 @@ export class HUD {
    * Returns the total duration (ms).
    */
   sleep(atDark: () => void, line: string): number {
+    this.onCue('sleep');
     this.sleepVeil.textContent = line;
     this.sleepVeil.classList.add('is-on');
     window.setTimeout(atDark, 1300);
@@ -419,6 +441,7 @@ export class HUD {
   }
 
   showToast(text: string, variant: 'success' | 'warning' = 'success'): void {
+    if (variant === 'warning') this.onCue('warning');
     const toast = this.el('div', `hud-toast is-${variant}`, this.toasts);
     toast.textContent = text;
     // Each strip of tape lands at a slightly different angle.
@@ -427,6 +450,7 @@ export class HUD {
   }
 
   setInventoryOpen(open: boolean): void {
+    this.onCue(open ? 'ui-open' : 'ui-close');
     this.panel.classList.toggle('is-open', open);
   }
 

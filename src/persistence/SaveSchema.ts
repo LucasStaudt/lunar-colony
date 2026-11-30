@@ -41,12 +41,14 @@ export interface SaveData {
   clock?: { time: number; nights: number };
   /** Creatures (added after v1; optional, checked by CreatureSystem.restore). */
   creatures?: unknown;
-  /** Yuri and Valentina mid-escort (added after v1; optional). */
+  /** Yuri and Christina mid-escort (added after v1; optional). */
   expedition?: unknown;
+  /** Greenhouse beds (added after v1; optional, checked by restoreFarm). */
+  farm?: unknown;
   world: WorldSnapshot;
 }
 
-export function createSave(state: GameState, world: WorldSnapshot, now = new Date(), clock?: { time: number; nights: number }, creatures?: unknown, expedition?: unknown): SaveData {
+export function createSave(state: GameState, world: WorldSnapshot, now = new Date(), clock?: { time: number; nights: number }, creatures?: unknown, expedition?: unknown, farm?: unknown): SaveData {
   return {
     version: SAVE_VERSION,
     savedAt: now.toISOString(),
@@ -61,6 +63,7 @@ export function createSave(state: GameState, world: WorldSnapshot, now = new Dat
     ...(clock ? { clock: { time: clock.time, nights: clock.nights } } : {}),
     ...(creatures !== undefined ? { creatures } : {}),
     ...(expedition !== undefined ? { expedition } : {}),
+    ...(farm !== undefined ? { farm } : {}),
     world,
   };
 }

@@ -1,5 +1,5 @@
 import { createRandom } from '../utils/math.ts';
-import { type CapsuleCollider, type ColumnCollider, moveSphereCollider, type MovingSphereCollider, movingSphereCollider, type Point3, resolveSphere } from './collision.ts';
+import { type CapsuleCollider, type ColumnCollider, moveSphereCollider, type MovingSphereCollider, movingSphereCollider, overlapsAny, type Point3, resolveSphere } from './collision.ts';
 
 const GRAVITY = 1.62;
 const GROUND_BOUNCE = 0.3;
@@ -79,16 +79,29 @@ export class LooseProps {
     });
   }
 
-  /** Loading a save: put a prop back where it was, at rest. */
+  /**
+   * Loading a save: put a prop back where it was, at rest. A saved spot that
+   * now sits inside or on top of a structure (the layout changed since the
+   * save was written, e.g. a crate that used to land on the broken solar
+   * panel) is ignored and the prop stays at its spawn point.
+   */
   restore(id: string, x: number, y: number, z: number): void {
     const prop = this.props.find((p) => p.id === id);
     if (!prop || ![x, y, z].every(Number.isFinite)) return;
+    const ground = this.heightAt(x, z) + prop.radius;
+    if (this.blockedColumn(x, z, ground, Math.max(y, ground), prop.radius)) return;
     prop.position.x = x;
-    prop.position.y = Math.max(y, this.heightAt(x, z) + prop.radius);
+    prop.position.y = Math.max(y, ground);
     prop.position.z = z;
     prop.velocity.x = prop.velocity.y = prop.velocity.z = 0;
     prop.asleep = true;
     moveSphereCollider(prop.collider, prop.position.x, prop.position.y, prop.position.z);
+  }
+
+  /** True if a sphere anywhere between the ground and `top` at (x, z) would touch a structure. */
+  private blockedColumn(x: number, z: number, bottom: number, top: number, r: number): boolean {
+    for (let y = bottom; y <= top + 0.001; y += 0.25) if (overlapsAny(x, y, z, r, this.staticColliders)) return true;
+    return overlapsAny(x, top, z, r, this.staticColliders);
   }
 
   /** Colliders to add to the shared obstacle list (same objects, updated in place). */

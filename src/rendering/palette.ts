@@ -21,6 +21,8 @@ export const palette = {
   visorGold: 0x8a6a2e,
   sky: 0x0e1424,
   starWarm: 0xf3e9d2,
+  /** Living green, muted to sit in the palette: the Earth's land and the greenhouse plants. */
+  leaf: 0x7b8350,
 } as const;
 
 /** CSS versions for canvas-drawn textures. */

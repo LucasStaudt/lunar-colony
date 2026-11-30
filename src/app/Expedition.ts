@@ -1,3 +1,5 @@
+import type { PlayOptions } from '../audio/AudioEngine.ts';
+import type { SoundCue } from '../audio/sounds.ts';
 import type { Scene } from 'three';
 import type { GameState } from '../core/GameState.ts';
 import type { DustSystem } from '../effects/DustSystem.ts';
@@ -44,6 +46,7 @@ export interface ExpeditionHost {
   spendItems(itemId: ItemId, quantity: number): boolean;
   celebrate(model: DiscoveryModel): void;
   addTrauma(amount: number): void;
+  sound(cue: SoundCue, options?: PlayOptions): void;
 }
 
 interface CrewMember {
@@ -59,8 +62,8 @@ export interface ExpeditionSave {
 }
 
 /**
- * M11 — the search for Yuri and Valentina: Chawla station, its three power
- * cells, the door, the two of them walking back to the base (Valentina
+ * M11 — the search for Yuri and Christina: Chawla station, its three power
+ * cells, the door, the two of them walking back to the base (Christina
  * limping), and their life there afterwards.
  */
 export class Expedition {
@@ -85,19 +88,19 @@ export class Expedition {
       columns: host.columns,
       boundsRadius: worldData.outerBoundsRadius,
     });
-    const member = (id: string, accent: number, speed: number): CrewMember => {
+    const member = (id: string, accent: number, speed: number, promptKey: StringKey, limp = 0): CrewMember => {
       const survivor = new Survivor(l.doorX, l.doorZ, l.facing, world(), speed);
-      const model = new PlayerModel({ accent });
+      const model = new PlayerModel({ accent, limp });
       model.root.visible = false;
       host.scene.add(model.root);
       const collider = movingSphereCollider(id, 0.45);
       moveSphereCollider(collider, 0, -100, 0);
       host.addMoving(collider);
-      return { survivor, model, collider, talk: { id, x: 0, y: -100, z: 0, range: 2.6, promptKey: 'promptTalk' } };
+      return { survivor, model, collider, talk: { id, x: 0, y: -100, z: 0, range: 2.6, promptKey } };
     };
-    this.yuri = member(expeditionPoi.yuri, palette.mustard, 1);
+    this.yuri = member(expeditionPoi.yuri, palette.mustard, 1, 'promptTalkYuri');
     // Twisted ankle: slower, so the player has to wait for her.
-    this.valentina = member(expeditionPoi.valentina, palette.inkSoft, 0.62);
+    this.valentina = member(expeditionPoi.valentina, palette.inkSoft, 0.62, 'promptTalkChristina', 1);
 
     this.cellPoints = worldData.chawla.cells.map((c) => {
       const p = cellPosition(c);
@@ -167,6 +170,7 @@ export class Expedition {
     const { state, hud } = this.host;
     if (!state.setFlag(flags.chawlaPowered)) return;
     this.station.powerUp();
+    this.host.sound('built');
     const l = this.station.layout;
     this.host.addTrauma(0.2);
     this.host.rings.spawn(l.x, l.y + l.height + 0.5, l.z, 0, 1, 0, 6, 0.6, { color: palette.mustard });
@@ -234,7 +238,7 @@ export class Expedition {
     }
   }
 
-  /** Where they settle at the base: Yuri by the relay tower, Valentina by the habitat door. */
+  /** Where they settle at the base: Yuri by the relay tower, Christina by the habitat door. */
   private homeSpots(): { yuri: { x: number; z: number }; valentina: { x: number; z: number } } {
     const relay = worldData.buildPads.find((p) => p.id === 'pad-relay-01') ?? { x: worldData.base.x + 6, z: worldData.base.z };
     const b = worldData.base;

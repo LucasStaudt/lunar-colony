@@ -1,8 +1,8 @@
 import type { ItemId } from '../inventory/itemDefinitions.ts';
 import type { StringKey } from '../ui/strings.ts';
 
-export type BuildingId = 'building-relay-tower' | 'building-workshop';
-export type PrefabId = 'relay-tower' | 'workshop';
+export type BuildingId = 'building-relay-tower' | 'building-workshop' | 'building-greenhouse';
+export type PrefabId = 'relay-tower' | 'workshop' | 'greenhouse';
 
 export interface CostEntry {
   readonly itemId: ItemId;
@@ -55,7 +55,7 @@ export const buildingDefinitions: Readonly<Record<BuildingId, BuildingDefinition
     ],
     requiresUnlock: null,
   },
-  /** M7: Sally's workshop. Her station; upgrades the Pulsador (3 charges). */
+  /** M7: Sally's workshop. Her station; upgrades the Pulsador (2 charges). */
   'building-workshop': {
     id: 'building-workshop',
     nameKey: 'buildingWorkshopName',
@@ -72,6 +72,24 @@ export const buildingDefinitions: Readonly<Record<BuildingId, BuildingDefinition
       { ax: -0.75, ay: 1.0, az: -0.15, bx: 0.75, by: 1.0, bz: -0.15, radius: 1.05 },
     ],
     requiresUnlock: 'unlock-workshop',
+  },
+  /** M12b: Mae's greenhouse. A grow module and four sealed growing pods in front. */
+  'building-greenhouse': {
+    id: 'building-greenhouse',
+    nameKey: 'buildingGreenhouseName',
+    functionKey: 'buildingGreenhouseFunction',
+    cost: [
+      { itemId: 'item-scrap', quantity: 6 },
+      { itemId: 'item-regolith', quantity: 6 },
+    ],
+    footprintRadius: 1.8,
+    height: 2.6,
+    prefab: 'greenhouse',
+    colliders: [
+      // Grow module (behind the pods)
+      { ax: -0.9, ay: 0.9, az: -0.6, bx: 0.9, by: 0.9, bz: -0.6, radius: 0.85 },
+    ],
+    requiresUnlock: 'unlock-greenhouse',
   },
 };
 

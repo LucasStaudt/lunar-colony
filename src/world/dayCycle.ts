@@ -104,10 +104,13 @@ export function advanceClock(clock: DayClock, dt: number, c: DayCycleConfig = da
 }
 
 /** Sleeping in the habitat: jump to the next dawn (counts the night if it had not begun). */
-export function sleepToDawn(clock: DayClock, c: DayCycleConfig = dayCycleConfig): void {
+export function sleepToDawn(clock: DayClock, c: DayCycleConfig = dayCycleConfig): number {
+  // From any moment of the evening or night, the next dawn is the end of this cycle.
+  const skipped = Math.max(0, cycleLength(c) - clock.time);
   if (clock.time < c.day) clock.nights += 1;
   clock.time = 0;
   clock.warned = false;
+  return skipped;
 }
 
 /** Can the crew sleep now? From the warning until dawn. */

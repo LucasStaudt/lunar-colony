@@ -9,7 +9,7 @@ import { worldData } from '../world/worldData.ts';
  * The progress is built as an ordinary save (same restore path as a real
  * one) and is never written to storage, so the player's own save is safe.
  */
-export const chapterNames = ['oficina', 'planicies', 'chawla', 'luna3'] as const;
+export const chapterNames = ['oficina', 'planicies', 'chawla', 'luna3', 'estufa'] as const;
 export type ChapterName = (typeof chapterNames)[number];
 
 /** Everything up to and including the workshop and the upgraded Pulsador. */
@@ -45,16 +45,24 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
   const p = worldData.pass;
   // In the open just north of the base (clear of the buildings), facing the pass.
   let player = { x: base.x - 4, z: base.z - 11, facing: Math.atan2(p.dirX, p.dirZ) };
-  if (name === 'planicies' || name === 'chawla' || name === 'luna3') {
+  if (name === 'planicies' || name === 'chawla' || name === 'luna3' || name === 'estufa') {
     state.setFlag(flags.passBriefed);
     state.setFlag(flags.passOpened);
     // Just through the pass, looking out over the plains.
     player = { x: p.dirX * 80, z: p.dirZ * 80, facing: Math.atan2(p.dirX, p.dirZ) };
   }
-  if (name === 'luna3') {
-    // Yuri and Valentina are home and Yuri has just heard the beep.
+  if (name === 'luna3' || name === 'estufa') {
+    // Yuri and Christina are home and Yuri has just heard the beep.
     for (const f of [flags.campFound, flags.reachedChawla, flags.chawlaPowered, flags.crewHome, flags.luna3Heard]) state.setFlag(f);
     for (const c of worldData.chawla.cells) state.setFlag(c.flag);
+    if (name === 'estufa') {
+      // Mae is home with her seeds; materials for the greenhouse in the cargo.
+      for (const f of [flags.surveyChawla, flags.surveyGlenn, flags.reachedModule, flags.maeFree, flags.maeHome]) state.setFlag(f);
+      for (const o of worldData.luna3.oxygen) state.setFlag(o.flag);
+      state.inventory.add('item-scrap', 2);
+      state.inventory.add('item-regolith', 4);
+      state.inventory.add('item-alien-gel', 2);
+    }
     player = { x: base.x - 4, z: base.z - 11, facing: Math.atan2(p.dirX, p.dirZ) };
   }
   if (name === 'chawla') {
@@ -69,7 +77,7 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
     state,
     {
       player: { x: player.x, y: 0, z: player.z, facing: player.facing },
-      pulsador: { charges: 3, maxCharges: 3 },
+      pulsador: { charges: 2, maxCharges: 2 },
       survivor: { mode: 'idle', x: base.x, z: base.z },
       props: [],
     },
@@ -78,6 +86,6 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
     { time: 240, nights: 0 },
     // The first creature meeting stays a surprise (not pre-seen), except
     // once you have been as far as Chawla.
-    { firstDone: name === 'luna3', companions: [] },
+    { firstDone: name === 'luna3' || name === 'estufa', companions: [] },
   );
 }

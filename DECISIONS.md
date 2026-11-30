@@ -330,3 +330,40 @@ Respostas do autor: Terra **horas depois** do impacto; ciclo de **20 min**; dorm
 - **Escotilha desliza ao longo do casco** em vez de girar: girando, ela entrava na câmera de quem estava parado na frente.
 - **Save:** a posição da Mae no meio da escolta vai junto do campo opcional `expedition` (`mae`), sem migração.
 - **Atalho:** `?capitulo=luna3`.
+
+## M12b: estufa e ajustes de jogo (2026-11-29)
+
+- **Painel solar que não levantava:** a caixa `prop-crate-05` estava em cima do painel quebrado e prendia a Sally no caminho. A caixa foi movida e o `Survivor` agora se teletransporta para o destino se não chegar em 12 s, para nenhum obstáculo travar uma missão.
+- **Cargas do Pulsador:** o jogador ganhava o pulo triplo antes de falar com a Sally. Agora começa com 1 carga (pulo duplo) e a Sally melhora para 2 (pulo triplo). Testado: 1 carga já alcança a mesa (4,5 m), o teto da Chawla (3,3 m) e a pedra da Mae (3,4 m). Ao carregar, as cargas vêm da flag da melhoria, então saves antigos se corrigem sozinhos.
+- **Criaturas como surpresa:** o primeiro encontro só acontece com o jogador andando (velocidade > 1,5 m/s), depois do acampamento. Os Saltadores saem da terra 8 m à frente, com tremor de câmera, poeira, e o cartão "Nova espécie" em câmera lenta depois que saem. Enquanto saem, não se mexem nem colidem, e a etiqueta fica escondida.
+- **Estufa simples de propósito:** uma planta (batata), um estágio visível de crescimento e floração, sem rega. A ideia do GDD é evitar tarefas repetitivas. O gel dos Saltadores corta o tempo pela metade, para dar uso ao que vem das criaturas. A colheita devolve 1 semente, para o ciclo não acabar. A lógica fica em `colony/farm.ts` (testada) e o estado vai no campo opcional `farm` do save.
+- **Atalho:** `?capitulo=estufa`.
+
+## Clean code do `Game.ts` (2026-11-29)
+
+- **Problema:** o `Game.ts` tinha 1.349 linhas e misturava montagem da cena, regras do Pulsador, construção, objetivos, dia/noite, save e abertura. Cada sistema novo exigia mexer nele em vários lugares, e o mesmo código de "adicionar colisor em três listas" estava copiado seis vezes.
+- **Agora:** o `Game.ts` (592 linhas) só monta o mundo, cria os sistemas e chama cada um na ordem certa. Cada regra mora num módulo em `src/app/systems/` com uma interface `Host` pequena (o que ele precisa do jogo), como os sistemas de história que já existiam.
+- **`ColliderSet`:** um único dono das listas de colisão (estático, jogador, câmera, colunas). `addSolid` põe o mesmo objeto em todas e avisa as criaturas; não dá mais para esquecer uma lista.
+- **`InteractionRouter`:** o "E" pergunta a cada sistema se o alvo é dele (`isAvailable` / `use` / `promptFor`). Antes eram duas cadeias de `if` paralelas no `Game`. Sistema novo = implementar a interface e entrar na lista.
+- **`GameServices`:** o pacote comum (estado, HUD, cena, poeira, anéis, colisão, itens, cerimônia, tremor) criado uma vez e passado a todos, no lugar de quatro cópias de `giveItems`/`spendItems`.
+- **Sem mudar o comportamento:** antes da mudança gravei um teste no navegador com os fluxos principais (novo jogo, coleta, Pulsador, save e load, dormir, abrir o passo, estufa). O resultado depois é idêntico. Também passaram os testes da Chawla, do LUNA-3, da emergência dos Saltadores, do nome e do painel solar.
+- **Testes novos:** `tests/colliderSet.test.ts` (listas compartilhadas, troca por prefixo, roteador). 74 testes.
+
+## Áudio: efeitos sintetizados (2026-11-29)
+
+- **Sem arquivos de som:** todo efeito é uma pequena receita de síntese (osciladores e ruído filtrado com envelope) em `src/audio/sounds.ts`. O autor pediu cuidado com direitos autorais, e assim não existe nada a licenciar: o som é código nosso. Bônus: o jogo continua sem assets de áudio para baixar.
+- **Direção sonora:** não há ar na Lua, então o que se ouve é o que passa pelo traje. Graves e abafados para o corpo (passos, pouso, Pulsador); bipes limpos e um eco curto "de capacete" para a eletrônica (rádio, descoberta, avisos). As criaturas são fofas: pios curtos subindo de tom.
+- **Onde o som é disparado:** o HUD avisa o que aconteceu (`onCue`: rádio, descoberta, aviso, coleta, inventário, dormir), então cada mensagem já tem seu som sem espalhar chamadas. Os sistemas de jogo tocam o resto por `services.sound` (Pulsador, passos, construção, portas, estufa, criaturas). Sons com posição (criaturas, impacto) têm volume pela distância e pan pela direção da câmera.
+- **Sem mexer no gameplay:** o pio das criaturas usa `Math.random`, não o gerador de números do jogo, para não mudar onde e quando elas aparecem. O teste de regressão no navegador continua idêntico.
+- **Volume:** limitador no master (nada clipa quando vários sons se somam), mesmo som repetido em menos de 30 ms é ignorado, M liga/desliga e a escolha fica no `localStorage`. Controles de volume completos entram com o menu de opções (BACKLOG).
+
+## Ajustes da rodada de testes do autor (2026-11-29, noite)
+
+- **Caixa em cima do painel solar (de novo):** num jogo novo a caixa já nascia no lugar certo; o problema era o **save**, que guardava a posição antiga e a recolocava em cima do painel. Agora, ao carregar, uma caixa cuja posição salva fica dentro ou em cima de uma estrutura volta ao ponto de origem (`LooseProps.restore`). Vale para qualquer mudança futura de layout. Teste em `tests/looseProps.test.ts`.
+- **Câmera girando sozinha:** o autor descobriu que acontece ao mover o mouse rápido para os lados. É um bug conhecido do Chrome com o mouse travado (pointer lock): às vezes um único evento chega com um salto enorme, muitas vezes ao contrário. `input/lookFilter.ts` descarta um evento muito maior que os recentes (ou acima de 400 px). Movimento rápido de verdade chega em muitos eventos pequenos e passa normalmente. Testado em `tests/lookFilter.test.ts`. Não usei a opção `unadjustedMovement` do Chrome porque ela muda a sensação do mouse (sem a aceleração do sistema).
+- **Valentina → Christina Koch:** pedido do autor (homenagem à astronauta recordista de tempo no espaço entre mulheres). Só o texto mudou; a chave interna e o campo do save continuam `valentina`, para os saves antigos valerem.
+- **Christina mancando:** `PlayerModel` ganhou a opção `limp`. A perna direita fica dura e dá um passo curto, o corpo afunda e inclina para o lado bom cada vez que ela apoia a perna machucada, o passo acelera para sair logo dela, o braço esquerdo abre para equilibrar e, parada, ela tira o peso da perna. Junto com a velocidade menor que já existia.
+- **Saltadores de pedra-da-lua:** o autor achou os bichos feios (bolinhas azuis com antena). Agora são pedaços vivos de rocha lunar facetada (mesmo estilo low-poly das rochas do cenário), com cristais que brilham nas costas, dois olhos redondos brilhando numa fenda escura e pés de pedra. Os raros são de basalto escuro com cristais dourados. Parados, parecem mais uma rocha, o que reforça a surpresa do primeiro encontro. Continuam fofos (linha Pokémon/Minecraft). Cada um tem o próprio material de brilho, para pulsar e apagar (atordoado) sozinho.
+- **Batata em 1 minuto** (30 s com gel), pedido do autor: 4 minutos era muito.
+- **Dormir faz a estufa crescer:** `sleepToDawn` agora devolve quantos segundos pulou, e esse tempo é aplicado aos canteiros. Antes, dormir pulava a noite mas as plantas ficavam paradas.
+- **Timers da estufa:** uma linha no cartão Carga com o tempo de cada canteiro (visível de qualquer lugar) e uma etiqueta em cima de cada canteiro quando você está perto. Formatação pura em `colony/farm.ts` (`timeLeftText`), testada.

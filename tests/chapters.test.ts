@@ -5,7 +5,7 @@ import { GameState } from '../src/core/GameState.ts';
 import { applySave, parseSave } from '../src/persistence/SaveSchema.ts';
 import { currentObjective } from '../src/progression/objectives.ts';
 
-const expected = { oficina: 'obj-open-pass', planicies: 'obj-follow-trail', chawla: 'obj-reach-chawla', luna3: 'obj-triangulate-0' } as const;
+const expected = { oficina: 'obj-open-pass', planicies: 'obj-follow-trail', chawla: 'obj-reach-chawla', luna3: 'obj-triangulate-0', estufa: 'obj-talk-mae' } as const;
 
 test('every chapter is a valid save that lands on the right objective', () => {
   for (const name of chapterNames) {
@@ -15,7 +15,7 @@ test('every chapter is a valid save that lands on the right objective', () => {
     applySave(state, parsed.data);
     assert.equal(currentObjective(state).id, expected[name], name);
     assert.equal(state.playerName, 'Lucas');
-    assert.equal(parsed.data.world.pulsador.maxCharges, 3);
+    assert.equal(parsed.data.world.pulsador.maxCharges, 2);
   }
 });
 

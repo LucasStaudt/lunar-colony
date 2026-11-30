@@ -14,13 +14,20 @@ const idle = (o: Partial<MoveIntent> = {}): MoveIntent => ({ moveX: 0, moveZ: 0,
 test('charges are spent in the air and only refill on the ground', () => {
   const p = new Pulsador();
   assert.equal(p.tryPulseJump(), true);
-  assert.equal(p.tryPulseJump(), true);
   assert.equal(p.tryPulseJump(), false);
   p.update(5, false); // airborne: no refill
   assert.equal(p.charges, 0);
   p.update(pulsadorConfig.rechargeSeconds + 0.01, true);
-  p.update(pulsadorConfig.rechargeSeconds + 0.01, true);
-  assert.equal(p.charges, 2);
+  assert.equal(p.charges, 1);
+});
+
+test("Sally's upgrade adds the second charge", () => {
+  const p = new Pulsador();
+  p.upgrade();
+  assert.equal(p.maxCharges, 2);
+  assert.equal(p.tryPulseJump(), true);
+  assert.equal(p.tryPulseJump(), true);
+  assert.equal(p.tryPulseJump(), false);
 });
 
 test('push has a cooldown', () => {

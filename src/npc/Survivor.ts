@@ -7,6 +7,9 @@ import { playerConfig } from '../player/PlayerConfig.ts';
  * follow at a comfortable distance, hop over small obstacles, stop and wait
  * if the player runs off, or walk to a spot and stand there.
  */
+/** A walkTo that takes longer than this ends with a short step to the spot. */
+const WALK_GIVE_UP_SECONDS = 12;
+
 export type SurvivorMode = 'trapped' | 'following' | 'waiting' | 'walking' | 'idle';
 
 export const survivorConfig = {
@@ -39,7 +42,7 @@ export class Survivor {
   private readonly lastPos = { x: 0, z: 0 };
   private readonly intent: MoveIntent = { moveX: 0, moveZ: 0, run: false, jumpPressed: false, jumpHeld: false };
 
-  /** `speedScale` < 1 for someone hurt (Valentina's ankle). */
+  /** `speedScale` < 1 for someone hurt (Christina's ankle). */
   constructor(x: number, z: number, facing: number, world: CollisionWorld, speedScale = 1) {
     this.controller = new PlayerController(
       { ...playerConfig, walkSpeed: playerConfig.walkSpeed * speedScale, runSpeed: playerConfig.runSpeed * speedScale, spawn: { x, z, facing } },
@@ -79,7 +82,11 @@ export class Survivor {
   walkTo(x: number, z: number): void {
     this.target = { x, z };
     this.mode = 'walking';
+    this.walkTimer = 0;
   }
+
+  /** Seconds spent on the current walkTo (a stuck walk is finished by hand). */
+  private walkTimer = 0;
 
   fixedUpdate(dt: number, playerX: number, playerZ: number): SurvivorEvents {
     const events: SurvivorEvents = { startedWaiting: false, arrived: false };
@@ -134,6 +141,12 @@ export class Survivor {
     intent.jumpHeld = this.jumpHold > 0;
     c.fixedUpdate(dt, intent);
 
+    // Boxed in by props on the way to a spot (a crate on the base pad did
+    // this to Sally): after a fair try, step to the spot rather than hang.
+    if (this.mode === 'walking') {
+      this.walkTimer += dt;
+      if (this.walkTimer > WALK_GIVE_UP_SECONDS) this.controller.teleport(this.target.x, this.target.z);
+    }
     if (this.mode === 'walking' && Math.hypot(this.target.x - p.x, this.target.z - p.z) <= survivorConfig.arriveDistance) {
       this.mode = 'idle';
       events.arrived = true;

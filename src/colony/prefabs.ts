@@ -1,4 +1,4 @@
-import { BoxGeometry, CylinderGeometry, Group, Mesh, type Object3D, SphereGeometry, type Sprite, TorusGeometry } from 'three';
+import { BoxGeometry, CylinderGeometry, Group, Mesh, MeshToonMaterial, type Object3D, SphereGeometry, type Sprite, TorusGeometry } from 'three';
 import { palette } from '../rendering/palette.ts';
 import { crateTexture } from '../rendering/paintedTextures.ts';
 import { toon } from '../rendering/toon.ts';
@@ -121,9 +121,62 @@ function workshop(): Prefab {
   };
 }
 
+/** Pod layout shared with the farming rules (building-local, +Z = front). */
+export const GREENHOUSE_PODS: readonly { x: number; z: number }[] = [
+  { x: -1.2, z: 1.0 },
+  { x: -0.4, z: 1.0 },
+  { x: 0.4, z: 1.0 },
+  { x: 1.2, z: 1.0 },
+];
+export const GREENHOUSE_SOIL_Y = 0.32;
+
+/**
+ * Mae's greenhouse (M12b): a low grow module with a warm grow-light window
+ * and a solar fin, and four sealed glass growing pods in a row in front
+ * (the plants themselves are added by the farming code).
+ */
+function greenhouse(): Prefab {
+  const root = new Group();
+  root.name = 'greenhouse';
+  const cream = toon(palette.cream);
+  const petrol = toon(palette.petrol);
+  const metal = toon(palette.metal);
+  const soil = toon(palette.regolithShadow);
+  const lamp = toon(palette.mustard, { emissive: palette.mustard, emissiveIntensity: 1.5 });
+
+  // Grow module.
+  part(new Mesh(new BoxGeometry(2.6, 1.5, 1.4), cream), root, 0, 0.75, -0.75);
+  part(new Mesh(new BoxGeometry(2.62, 0.18, 1.42), petrol), root, 0, 0.42, -0.75);
+  part(new Mesh(new BoxGeometry(2.2, 0.4, 0.06), lamp), root, 0, 1.1, -0.03, false);
+  const fin = part(new Mesh(new BoxGeometry(2.4, 0.05, 1.0), petrol), root, 0, 2.05, -0.9);
+  fin.rotation.x = -0.45;
+  part(new Mesh(new CylinderGeometry(0.05, 0.05, 0.6, 6), metal), root, 0, 1.75, -0.9);
+
+  // Pods: metal base, soil disc, glass dome (see-through, slightly tinted).
+  const glass = new MeshToonMaterial({ color: palette.cream, transparent: true, opacity: 0.28, depthWrite: false });
+  for (const pod of GREENHOUSE_PODS) {
+    part(new Mesh(new CylinderGeometry(0.34, 0.38, 0.28, 16), metal), root, pod.x, 0.14, pod.z);
+    part(new Mesh(new CylinderGeometry(0.3, 0.3, 0.04, 16), soil), root, pod.x, GREENHOUSE_SOIL_Y - 0.02, pod.z, false);
+    const dome = part(new Mesh(new SphereGeometry(0.34, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), glass), root, pod.x, 0.28, pod.z, false);
+    dome.renderOrder = 2;
+    // Feed pipe from the module.
+    part(new Mesh(new BoxGeometry(0.06, 0.06, 0.5), metal), root, pod.x, 0.1, pod.z - 0.55, false);
+  }
+  const glow = createGlow(palette.mustard, 2.2);
+  glow.position.set(0, 1.1, 0.2);
+  root.add(glow);
+  return {
+    root,
+    update(elapsed: number) {
+      glow.material.opacity = 0.5 + 0.08 * Math.sin(elapsed * 1.3);
+    },
+  };
+}
+
 const factories: Readonly<Record<PrefabId, () => Prefab>> = {
   'relay-tower': relayTower,
   workshop,
+  greenhouse,
 };
 
 export function createPrefab(id: PrefabId): Prefab {

@@ -1,4 +1,5 @@
 import { type InputAction, keyBindings } from './keyBindings.ts';
+import { LookFilter } from './lookFilter.ts';
 
 /**
  * Collects raw keyboard/mouse input. Gameplay reads actions and consumes
@@ -13,6 +14,7 @@ export class InputManager {
   private lookY = 0;
   private zoom = 0;
   private dragging = false;
+  private readonly lookFilter = new LookFilter();
   private readonly lockListeners = new Set<(locked: boolean) => void>();
 
   constructor(target: HTMLElement) {
@@ -124,6 +126,7 @@ export class InputManager {
 
   private readonly onMouseMove = (e: MouseEvent): void => {
     if (!this.pointerLocked && !this.dragging) return;
+    if (!this.lookFilter.accept(e.movementX, e.movementY)) return;
     this.lookX += e.movementX;
     this.lookY += e.movementY;
   };
@@ -136,6 +139,7 @@ export class InputManager {
   private readonly onPointerLockChange = (): void => {
     const locked = this.pointerLocked;
     if (!locked) this.dragging = false;
+    this.lookFilter.reset();
     for (const listener of this.lockListeners) listener(locked);
   };
 }

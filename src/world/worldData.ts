@@ -56,14 +56,14 @@ export const worldData = {
 
   /**
    * Komarov Pass (M10): a notch in the north rim of the home crater, the way
-   * Yuri and Valentina left. A rockslide plugs it until the upgraded Pulsador
+   * Yuri and Christina left. A rockslide plugs it until the upgraded Pulsador
    * knocks it loose. `dirX/dirZ` point from the crater centre outwards.
    */
   pass: { dirX: -0.15, dirZ: -0.989, inner: 44, outer: 86, width: 7, slideAt: 57 },
 
   /**
    * Chawla station (M11): a small survey outpost north of the pass, where
-   * Yuri and Valentina are shut in. Its three power cells were thrown out
+   * Yuri and Christina are shut in. Its three power cells were thrown out
    * when the antenna fell; `onRoof` sits on the module's flat roof.
    */
   /**
@@ -164,6 +164,20 @@ export const worldData = {
     { id: 'node-regolith-03', x: 19, z: -9, quantity: 3 },
     { id: 'node-regolith-04', x: -31, z: -2, quantity: 3 },
     { id: 'node-regolith-05', x: 9, z: -29, quantity: 3 },
+    // Outer plains (M12b): enough for the greenhouse and more, beyond the crater.
+    { id: 'node-regolith-06', x: -40, z: -92, quantity: 3 },
+    { id: 'node-regolith-07', x: 42, z: -84, quantity: 3 },
+    { id: 'node-regolith-08', x: 74, z: 28, quantity: 3 },
+    { id: 'node-regolith-09', x: -62, z: 58, quantity: 3 },
+    { id: 'node-regolith-10', x: 18, z: 112, quantity: 3 },
+  ],
+
+  /** Scrap away from the ARCA-7 (world coordinates): LUNA-3 debris and Chawla's yard. */
+  outerScrapNodes: [
+    { id: 'node-scrap-07', x: 117, z: 50, quantity: 3 },
+    { id: 'node-scrap-08', x: 131, z: 66, quantity: 3 },
+    { id: 'node-scrap-09', x: 112, z: 72, quantity: 2 },
+    { id: 'node-scrap-10', x: -21, z: -141, quantity: 3 },
   ],
 
   /**
@@ -183,7 +197,7 @@ export const worldData = {
     { id: 'find-probe', kind: 'probe', x: 24, z: -20, yaw: 0.7, flag: 'flag-find-probe' },
     { id: 'find-supply', kind: 'supply', x: -29, z: 21, yaw: -0.4, flag: 'flag-find-supply', reward: { itemId: 'item-scrap', quantity: 3 } },
     { id: 'find-marker', kind: 'marker', x: -44, z: 32, yaw: 2.2, flag: 'flag-find-marker' },
-    // Beyond the Komarov Pass: Yuri and Valentina's trail (M10).
+    // Beyond the Komarov Pass: Yuri and Christina's trail (M10).
     { id: 'find-camp', kind: 'marker', text: 'camp', x: -16, z: -100, yaw: 0.4, flag: 'flag-find-camp' },
     { id: 'find-cache', kind: 'supply', text: 'cache', x: 22, z: -128, yaw: -0.8, flag: 'flag-find-cache', reward: { itemId: 'item-scrap', quantity: 4 } },
   ],
@@ -195,6 +209,8 @@ export const worldData = {
   buildPads: [
     { id: 'pad-relay-01', x: 14.5, z: 15, radius: 1.6, yaw: 0 },
     { id: 'pad-relay-02', x: -1.5, z: 20.5, radius: 1.6, yaw: 0 },
+    // M12b: the greenhouse goes here, south of the habitat (front faces the base door).
+    { id: 'pad-colony-03', x: -1, z: 5, radius: 1.6, yaw: 0.6 },
   ],
 
   /**
@@ -216,7 +232,8 @@ export const worldData = {
     { id: 'prop-crate-02', along: -12.3, side: -7.4, radius: 0.42 },
     { id: 'prop-crate-03', along: -6.2, side: -7.8, radius: 0.55 },
     { id: 'prop-drum-04', along: -13.5, side: -5.2, radius: 0.38 },
-    { id: 'prop-crate-05', worldX: 11, worldZ: 9.5, radius: 0.45 },
+    // Clear of the fallen solar panel and of Sally's path to her spot.
+    { id: 'prop-crate-05', worldX: 14.5, worldZ: 8, radius: 0.45 },
   ],
 
   /** Landmark boulders placed by hand. */

@@ -60,6 +60,8 @@ export class PlayerModel {
 
   private time = 0;
   private walkPhase = 0;
+  /** 0 = normal gait, 1 = a strong limp on the right leg (Christina's twisted ankle). */
+  private readonly limp: number;
   private airBlend = 0;
   private runBlend = 0;
   private squash = 0;
@@ -82,7 +84,8 @@ export class PlayerModel {
   private readonly gloss = toon(palette.cream, { emissive: palette.cream, emissiveIntensity: 0.5, transparent: true, opacity: 0.6 });
 
   /** `accent` tints stripes/patches: orange for the player, other colours for NPCs. */
-  constructor(options: { accent?: number } = {}) {
+  constructor(options: { accent?: number; limp?: number } = {}) {
+    this.limp = clamp(options.limp ?? 0, 0, 1);
     this.accent = toon(options.accent ?? palette.orange);
     this.root.name = 'player';
     this.root.add(this.body);
@@ -251,7 +254,9 @@ export class PlayerModel {
     this.slideBlend += ((state.sliding ? 1 : 0) - this.slideBlend) * dampFactor(10, dt);
 
     // Gait: thighs swing, knees bend on the forward swing, arms counter-swing.
-    if (state.grounded && speed > 0.1) this.walkPhase += dt * (2.5 + speed * 1.45);
+    // A limp hurries off the hurt leg: the phase runs faster while it bears weight.
+    const limp = this.limp;
+    if (state.grounded && speed > 0.1) this.walkPhase += dt * (2.5 + speed * 1.45) * (1 + limp * 0.6 * Math.max(0, -Math.sin(this.walkPhase)));
     const ground = 1 - this.airBlend;
     const stride = Math.min(speed / playerConfig.walkSpeed, 1.3) * ground;
     const s = Math.sin(this.walkPhase);
@@ -272,6 +277,12 @@ export class PlayerModel {
     this.legR.upper.rotation.x -= tuck * 0.7;
     this.legL.lower.rotation.x += tuck * 0.6;
     this.legR.lower.rotation.x += tuck * 0.8;
+
+    // Limp: the hurt (right) leg stays stiff and takes a short step.
+    if (limp > 0) {
+      this.legR.upper.rotation.x *= 1 - limp * 0.45;
+      this.legR.lower.rotation.x *= 1 - limp * 0.75;
+    }
 
     const armSwing = 0.5 + this.runBlend * 0.35;
     this.armL.upper.rotation.x = s * armSwing * stride - air * 0.2;
@@ -310,9 +321,18 @@ export class PlayerModel {
       this.helmet.rotation.x = -this.torso.rotation.x * 0.6;
     }
 
-    // Body bob (two bounces per stride) and landing squash.
+    // Body bob (two bounces per stride) and landing squash. Limping: a deep
+    // dip and a lean towards the good side each time the hurt leg takes weight,
+    // the left arm out for balance, and some weight off the right leg at rest.
     const bob = Math.abs(s) * 0.045 * stride * (1 - k);
-    this.body.position.y = bob - this.squash * 0.45 - k * 0.28;
+    const bearing = Math.max(0, -s) * stride * limp;
+    this.body.position.y = bob - this.squash * 0.45 - k * 0.28 - bearing * 0.13;
+    this.body.rotation.z = limp * (bearing * 0.24 + idle * 0.06);
+    if (limp > 0) {
+      this.armL.upper.rotation.z -= limp * (0.25 + bearing * 0.35);
+      this.legR.lower.rotation.x += limp * idle * 0.25;
+      this.helmet.rotation.z = -limp * bearing * 0.1;
+    }
     const stretch = this.pulseBlend * 0.08;
     this.body.scale.set(1 + this.squash * 0.35 - stretch * 0.5, 1 - this.squash + stretch, 1 + this.squash * 0.35 - stretch * 0.5);
 

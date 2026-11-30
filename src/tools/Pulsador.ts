@@ -3,10 +3,14 @@
  * Pure state + rules; Game applies the effects to the player and props.
  */
 export const pulsadorConfig = {
-  /** Pulse-jump charges; they only refill while standing on something. */
-  maxCharges: 2,
-  /** After Inês' workshop upgrade (M7). */
-  upgradedMaxCharges: 3,
+  /**
+   * Pulse-jump charges; they only refill while standing on something.
+   * One at first (jump + pulse = a double jump); Sally's upgrade adds the
+   * second, so the triple jump is something you earn (playtest feedback).
+   */
+  maxCharges: 1,
+  /** After Sally's workshop upgrade (M7). */
+  upgradedMaxCharges: 2,
   rechargeSeconds: 0.5,
   /** Vertical speed after a pulse-jump (m/s). Roughly doubles a normal jump. */
   pulseJumpSpeed: 3.1,

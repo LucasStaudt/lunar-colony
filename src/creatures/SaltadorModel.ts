@@ -1,140 +1,148 @@
-import { CapsuleGeometry, ConeGeometry, Group, Mesh, MeshBasicMaterial, type MeshToonMaterial, OctahedronGeometry, SphereGeometry } from 'three';
+import { DodecahedronGeometry, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, type MeshToonMaterial, OctahedronGeometry, SphereGeometry } from 'three';
 import { palette } from '../rendering/palette.ts';
 import { toon } from '../rendering/toon.ts';
 
 /**
- * Saltador ("hopper"): the first alien (GAME_DESIGN §13). Friendly-looking on
- * purpose — the game's tone is Pokémon/Palworld/Minecraft, not horror: a
- * round bean body, big eyes, springy back feet, tiny arms, a little antenna
- * with a glowing tip. Mischief, not menace.
+ * Saltador ("hopper"): the first lunar creature (GAME_DESIGN §13), a living
+ * chunk of moonstone. At rest it is a faceted grey rock like the ones around
+ * it (which is why the first one surprises you); when it moves you see the
+ * glowing crystals on its back, two round glowing eyes in a dark crack of a
+ * face, and chunky stone feet. Cute, not scary: the tone is Pokémon/Minecraft.
  *
- * Built from primitives, origin at the feet, facing +Z, ~0.75 m tall.
+ * Built from low-poly primitives (flat facets, like the scenery rocks),
+ * origin at the feet, facing +Z, ~0.8 m tall with the crystals.
  * Purely visual: `pose()` takes where it is in a hop; the brain lives elsewhere.
  */
+
+/** Pale moon-glass glow for the common ones (eyes and crystals). */
+const GLOW = 0x9fd8cf;
+
 export class SaltadorModel {
   readonly root = new Group();
   private readonly body = new Group();
-  private readonly head = new Group();
+  private readonly face = new Group();
   private readonly footL = new Group();
   private readonly footR = new Group();
   private readonly armL: Mesh;
   private readonly armR: Mesh;
-  private readonly antenna = new Group();
+  /** The crystal cluster on the back (wobbles like the old antenna). */
+  private readonly crystals = new Group();
   private readonly lids: Mesh[] = [];
-  private readonly tip: MeshToonMaterial;
+  private readonly glow: MeshToonMaterial;
   /** Dizzy stars that circle the head while stunned. */
   private readonly stars = new Group();
   private blinkTimer = 2 + Math.random() * 3;
   private blink = 0;
 
-  constructor(skin: number = palette.petrol) {
-    const hide = toon(skin);
-    const belly = toon(palette.creamShade);
-    const ink = toon(palette.ink);
-    const shine = toon(palette.cream);
-    this.tip = toon(palette.mustard, { emissive: palette.mustard, emissiveIntensity: 1.4 });
+  constructor(rare = false) {
+    const stone = toon(rare ? palette.inkSoft : palette.regolithMid);
+    const stoneDark = toon(rare ? palette.ink : palette.regolithShadow);
+    const crack = toon(palette.ink);
+    const glowColor = rare ? palette.mustard : GLOW;
+    // Own copy (the toon cache is shared): each one pulses and dims on its own.
+    this.glow = toon(glowColor, { emissive: glowColor, emissiveIntensity: 1.3 }).clone();
 
     this.root.add(this.body);
-    this.body.position.y = 0.36;
+    this.body.position.y = 0.38;
 
-    // Bean body: wider than tall, a cream belly patch.
-    const trunk = new Mesh(new SphereGeometry(0.34, 20, 14), hide);
-    trunk.scale.set(1, 0.9, 0.95);
-    trunk.castShadow = true;
-    this.body.add(trunk);
-    const tummy = new Mesh(new SphereGeometry(0.25, 16, 12), belly);
-    tummy.scale.set(1, 1.05, 0.55);
-    tummy.position.set(0, -0.05, 0.19);
-    this.body.add(tummy);
-
-    // Head is the top of the bean (no neck): eyes, cheeks, antenna.
-    this.head.position.set(0, 0.12, 0.05);
-    this.body.add(this.head);
-    for (const side of [-1, 1]) {
-      const eye = new Mesh(new SphereGeometry(0.085, 14, 10), ink);
-      eye.scale.set(0.9, 1.15, 0.6);
-      eye.position.set(side * 0.13, 0.04, 0.26);
-      this.head.add(eye);
-      const glint = new Mesh(new SphereGeometry(0.026, 8, 6), shine);
-      glint.position.set(side * 0.13 + 0.025, 0.08, 0.31);
-      this.head.add(glint);
-      // Eyelid: a skin-coloured shell over the eye, shown only while blinking.
-      const lid = new Mesh(new SphereGeometry(0.09, 14, 10), hide);
-      lid.position.copy(eye.position);
-      lid.scale.set(0.95, 1.2, 0.66);
-      lid.visible = false;
-      this.head.add(lid);
-      this.lids.push(lid);
-      const cheek = new Mesh(new SphereGeometry(0.045, 10, 8), toon(palette.orange));
-      cheek.scale.set(1, 0.6, 0.4);
-      cheek.position.set(side * 0.22, -0.06, 0.24);
-      this.head.add(cheek);
+    // Body: a squat faceted boulder with a couple of lumps for an uneven outline.
+    const rock = new Mesh(new DodecahedronGeometry(0.36, 0), stone);
+    rock.scale.set(1.08, 0.86, 1);
+    rock.rotation.set(0.35, 0.5, 0.1);
+    rock.castShadow = true;
+    this.body.add(rock);
+    for (const [x, y, z, r] of [
+      [0.2, 0.17, -0.1, 0.15],
+      [-0.22, 0.12, -0.14, 0.13],
+      [0.05, -0.2, -0.22, 0.14],
+    ] as const) {
+      const lump = new Mesh(new IcosahedronGeometry(r, 0), stone);
+      lump.position.set(x, y, z);
+      lump.rotation.set(x * 4, y * 5, z * 3);
+      lump.castShadow = true;
+      this.body.add(lump);
     }
-    // Little smile: a flattened dark capsule.
-    const mouth = new Mesh(new CapsuleGeometry(0.012, 0.06, 4, 8), ink);
-    mouth.rotation.z = Math.PI / 2;
-    mouth.position.set(0, -0.06, 0.315);
-    this.head.add(mouth);
 
-    // Antenna with a glowing bulb (what draws it to light, and how you spot it at night).
-    this.antenna.position.set(0, 0.26, -0.02);
-    this.head.add(this.antenna);
-    const stalk = new Mesh(new CapsuleGeometry(0.018, 0.2, 4, 6), hide);
-    stalk.position.y = 0.11;
-    this.antenna.add(stalk);
-    const bulb = new Mesh(new SphereGeometry(0.05, 12, 8), this.tip);
-    bulb.position.y = 0.24;
-    this.antenna.add(bulb);
+    // Face: a dark crack across the front with two round glowing eyes.
+    this.face.position.set(0, 0.04, 0.27);
+    this.body.add(this.face);
+    const recess = new Mesh(new SphereGeometry(0.2, 12, 8), crack);
+    recess.scale.set(1.15, 0.55, 0.35);
+    this.face.add(recess);
+    for (const side of [-1, 1]) {
+      const eye = new Mesh(new SphereGeometry(0.058, 12, 8), this.glow);
+      eye.scale.set(1, 1.15, 0.7);
+      eye.position.set(side * 0.1, 0.01, 0.05);
+      this.face.add(eye);
+      const glint = new Mesh(new SphereGeometry(0.018, 6, 4), new MeshBasicMaterial({ color: palette.cream }));
+      glint.position.set(side * 0.1 + 0.02, 0.04, 0.09);
+      this.face.add(glint);
+      // Eyelid: a stone shell over the eye, shown while blinking or stunned.
+      const lid = new Mesh(new SphereGeometry(0.064, 12, 8), stone);
+      lid.position.copy(eye.position);
+      lid.scale.set(1.02, 1.2, 0.78);
+      lid.visible = false;
+      this.face.add(lid);
+      this.lids.push(lid);
+    }
 
-    // Tiny arms.
+    // Crystals growing out of the back: what glows at night and gives it away.
+    this.crystals.position.set(0, 0.2, -0.12);
+    this.body.add(this.crystals);
+    for (const [x, z, h, tiltX, tiltZ] of [
+      [0, 0, 0.3, -0.35, 0],
+      [0.11, 0.05, 0.2, -0.2, -0.5],
+      [-0.1, 0.03, 0.22, -0.25, 0.45],
+      [0.03, -0.1, 0.16, -0.8, 0.1],
+    ] as const) {
+      const c = new Mesh(new OctahedronGeometry(0.07, 0), this.glow);
+      c.scale.set(0.8, h / 0.14, 0.8);
+      c.position.set(x, h * 0.42, z);
+      c.rotation.set(tiltX, 0.4, tiltZ);
+      this.crystals.add(c);
+    }
+
+    // Little pebble arms.
     const arm = (side: number): Mesh => {
-      const m = new Mesh(new CapsuleGeometry(0.04, 0.1, 4, 8), hide);
-      m.position.set(side * 0.26, -0.08, 0.17);
-      m.rotation.set(0.6, 0, side * -0.5);
+      const m = new Mesh(new IcosahedronGeometry(0.075, 0), stoneDark);
+      m.position.set(side * 0.33, -0.1, 0.12);
+      m.castShadow = true;
       this.body.add(m);
       return m;
     };
     this.armL = arm(-1);
     this.armR = arm(1);
 
-    // Big springy back feet (the "saltador" part).
+    // Chunky stone feet (the "saltador" part): flat slabs that push off.
     for (const [foot, side] of [[this.footL, -1], [this.footR, 1]] as const) {
-      foot.position.set(side * 0.24, 0.12, -0.04);
+      foot.position.set(side * 0.2, 0.1, 0.02);
       this.root.add(foot);
-      const thigh = new Mesh(new SphereGeometry(0.17, 12, 10), hide);
-      thigh.scale.set(0.75, 1, 1.15);
-      thigh.castShadow = true;
-      foot.add(thigh);
-      const sole = new Mesh(new CapsuleGeometry(0.075, 0.3, 4, 8), belly);
-      sole.rotation.x = Math.PI / 2;
-      sole.position.set(0, -0.1, 0.12);
-      foot.add(sole);
+      const block = new Mesh(new DodecahedronGeometry(0.13, 0), stoneDark);
+      block.scale.set(0.95, 0.7, 1.45);
+      block.position.set(0, -0.02, 0.06);
+      block.castShadow = true;
+      foot.add(block);
     }
 
     const starMaterial = new MeshBasicMaterial({ color: palette.mustard });
     for (let i = 0; i < 3; i++) {
       const star = new Mesh(new OctahedronGeometry(0.06, 0), starMaterial);
-      star.position.set(Math.cos((i / 3) * Math.PI * 2) * 0.28, 0, Math.sin((i / 3) * Math.PI * 2) * 0.28);
+      star.position.set(Math.cos((i / 3) * Math.PI * 2) * 0.3, 0, Math.sin((i / 3) * Math.PI * 2) * 0.3);
       this.stars.add(star);
     }
-    this.stars.position.y = 0.5;
+    this.stars.position.y = 0.55;
     this.stars.visible = false;
     this.body.add(this.stars);
-
-    // Stubby tail for balance.
-    const tail = new Mesh(new ConeGeometry(0.07, 0.2, 8), hide);
-    tail.rotation.x = -1.9;
-    tail.position.set(0, -0.12, -0.32);
-    this.body.add(tail);
   }
 
-  /** Stunned: wobbling on the spot, stars round the head, eyes shut. */
+  /** Stunned: wobbling on the spot, stars round the head, eyes shut, crystals dim. */
   setStunned(on: boolean, elapsed: number): void {
     this.stars.visible = on;
     if (on) {
       this.stars.rotation.y = elapsed * 4;
       this.body.rotation.z = Math.sin(elapsed * 3) * 0.25;
       for (const lid of this.lids) lid.visible = true;
+      this.glow.emissiveIntensity = 0.35;
     } else {
       this.body.rotation.z = 0;
     }
@@ -148,30 +156,30 @@ export class SaltadorModel {
     let feet = 0;
     let arms = 0;
     if (hop <= 0) {
-      // Idle: breathing bob.
-      squash = Math.sin(elapsed * 2.4) * 0.03;
+      // Idle: a slow "breathing" settle, like a stone shifting.
+      squash = Math.sin(elapsed * 2.0) * 0.025;
     } else if (hop < 0.2) {
-      squash = (hop / 0.2) * 0.22; // crouch
+      squash = (hop / 0.2) * 0.2; // crouch
       arms = hop / 0.2;
     } else if (hop < 0.8) {
       const k = (hop - 0.2) / 0.6;
-      squash = -0.16 * Math.sin(k * Math.PI); // stretch tall in the air
+      squash = -0.12 * Math.sin(k * Math.PI); // stretch in the air
       feet = Math.sin(k * Math.PI);
       arms = 1 - k;
     } else {
       const k = (hop - 0.8) / 0.2;
-      squash = 0.2 * Math.sin(k * Math.PI); // land
+      squash = 0.18 * Math.sin(k * Math.PI); // heavy landing
     }
-    this.body.scale.set(1 + squash * 0.6, 1 - squash, 1 + squash * 0.6);
-    this.body.position.y = 0.36 * (1 - squash * 0.6);
-    // Feet kick back while airborne.
-    for (const foot of [this.footL, this.footR]) foot.rotation.x = -feet * 0.9;
-    this.armL.rotation.x = 0.6 - arms * 1.4;
-    this.armR.rotation.x = 0.6 - arms * 1.4;
-    // Antenna lags behind the body: a springy wobble.
-    this.antenna.rotation.x = -squash * 1.8 + Math.sin(elapsed * 3.1) * 0.06;
-    this.antenna.rotation.z = Math.sin(elapsed * 2.3) * 0.08;
-    this.tip.emissiveIntensity = 1.2 + Math.sin(elapsed * 4) * 0.3;
+    this.body.scale.set(1 + squash * 0.5, 1 - squash, 1 + squash * 0.5);
+    this.body.position.y = 0.38 * (1 - squash * 0.6);
+    // Feet swing back while airborne.
+    for (const foot of [this.footL, this.footR]) foot.rotation.x = -feet * 0.8;
+    this.armL.position.y = -0.1 + arms * 0.12;
+    this.armR.position.y = -0.1 + arms * 0.12;
+    // Crystals lag behind the body: a small springy wobble, and a slow pulse of light.
+    this.crystals.rotation.x = -squash * 1.2 + Math.sin(elapsed * 3.1) * 0.04;
+    this.crystals.rotation.z = Math.sin(elapsed * 2.3) * 0.05;
+    this.glow.emissiveIntensity = 1.15 + Math.sin(elapsed * 3) * 0.3;
 
     // Blink every few seconds.
     this.blinkTimer -= dt;

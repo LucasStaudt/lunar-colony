@@ -43,13 +43,13 @@ test('sleeping skips to dawn and counts the night; only allowed from the warning
   assert.equal(canSleep(clock), false);
   clock.time = c.day - 30;
   assert.equal(canSleep(clock), true);
-  sleepToDawn(clock);
+  assert.equal(sleepToDawn(clock), 30 + c.night, 'returns the seconds skipped (for the greenhouse)');
   assert.equal(clock.time, 0);
   assert.equal(clock.nights, 1);
   // Sleeping in the middle of a night that already began does not count it twice.
   clock.time = c.day + 60;
   clock.nights = 2;
-  sleepToDawn(clock);
+  assert.equal(sleepToDawn(clock), c.night - 60);
   assert.equal(clock.nights, 2);
 });
 

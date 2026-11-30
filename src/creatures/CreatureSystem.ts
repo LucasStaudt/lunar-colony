@@ -1,4 +1,6 @@
 import { type Camera, type Scene, Vector3 } from 'three';
+import type { PlayOptions } from '../audio/AudioEngine.ts';
+import type { SoundCue } from '../audio/sounds.ts';
 import type { GameState } from '../core/GameState.ts';
 import type { DustSystem } from '../effects/DustSystem.ts';
 import type { ShockRings } from '../effects/ShockRings.ts';
@@ -55,9 +57,11 @@ export interface CreatureHost {
   spendItems(itemId: ItemId, quantity: number): boolean;
   celebrate(model: DiscoveryModel): void;
   passOpen(): boolean;
+  addTrauma(amount: number): void;
   /** The first meeting waits for the story (camp found). */
   firstSightingReady(): boolean;
   isNight(): boolean;
+  sound(cue: SoundCue, options?: PlayOptions): void;
 }
 
 interface Tag {
@@ -97,6 +101,17 @@ export class CreatureSystem {
 
   get captureAvailable(): boolean {
     return this.captureCreature !== null;
+  }
+
+  /** InteractionHandler: the floating "capture" point over a stunned creature. */
+  isAvailable(id: string): boolean | undefined {
+    return id === CAPTURE_ID ? this.captureAvailable : undefined;
+  }
+
+  use(id: string): boolean {
+    if (id !== CAPTURE_ID) return false;
+    this.capture();
+    return true;
   }
 
   private world(): { heightAt: (x: number, z: number) => number; obstacles: CapsuleCollider[]; columns: readonly ColumnCollider[]; boundsRadius: number } {
@@ -144,8 +159,10 @@ export class CreatureSystem {
     const center = { x: 0, z: 0 };
     for (let tries = 0; tries < 12; tries++) {
       // In front of the player (they should get to see them), on the plains.
-      const a = Math.atan2(fx, fz) + (this.random() - 0.5) * (first ? 0.5 : 1.6);
-      const d = first ? 24 : c.spawnMin + this.random() * (c.spawnMax - c.spawnMin);
+      // The first ones burst out of the ground right ahead of you; later
+      // groups surface farther off.
+      const a = Math.atan2(fx, fz) + (this.random() - 0.5) * (first ? 0.4 : 1.6);
+      const d = first ? 8 : c.spawnMin + this.random() * (c.spawnMax - c.spawnMin);
       const x = p.x + Math.sin(a) * d;
       const z = p.z + Math.cos(a) * d;
       const r = Math.hypot(x - center.x, z - center.z);
@@ -154,8 +171,11 @@ export class CreatureSystem {
       for (let i = 0; i < count; i++) {
         const ox = x + (this.random() - 0.5) * 4;
         const oz = z + (this.random() - 0.5) * 4;
-        this.add(new Creature(rollCreature('saltador', this.random, farness), ox, oz, this.world(), this.random));
+        const critter = this.add(new Creature(rollCreature('saltador', this.random, farness), ox, oz, this.world(), this.random));
+        critter.startEmerging(first ? 0.5 + i * 0.45 : i * 0.3);
       }
+      this.host.sound('emerge', { at: { x, z } });
+      if (first) this.host.addTrauma(0.35); // the ground rumbles
       if (first) this.firstSighting();
       return;
     }
@@ -164,7 +184,8 @@ export class CreatureSystem {
   private firstSighting(): void {
     const { state, hud } = this.host;
     state.setFlag(speciesFlags.saltador);
-    this.host.celebrate({ stamp: t('newSpeciesStamp'), name: t('speciesSaltador'), description: t('speciesSaltadorDescription'), hints: [t('firstSightingHint')] });
+    // Card (and its slow motion) once they are halfway out.
+    window.setTimeout(() => this.host.celebrate({ stamp: t('newSpeciesStamp'), name: t('speciesSaltador'), description: t('speciesSaltadorDescription'), hints: [t('firstSightingHint')] }), 1300);
     if (state.hasFlag('flag-ines-rescued')) window.setTimeout(() => hud.showTransmission(`${t('sallyName')} · ${t('sallyRole')}`, t('sallyFirstSighting')), 4500);
   }
 
@@ -191,10 +212,12 @@ export class CreatureSystem {
         for (let i = 0; i < 3; i++) dust.burst(p.x, p.y + 0.4, p.z, 16, 1.6, 0.9);
         rings.spawn(p.x, p.y + 0.4, p.z, 0, 1, 0, 1.6, 0.4, { color: palette.cream });
         hud.showToast(t('toastDefeated', { species: t(species[c.stats.speciesId].nameKey), amount: given }));
+        this.host.sound('creature-defeat', { at: p });
         this.drop(c);
         continue;
       }
       c.knock(ax, az, result === 'stunned' ? 2.5 : 5);
+      this.host.sound('creature-hurt', { at: p });
       if (result === 'stunned') {
         c.stun();
         if (!state.hasFlag('flag-hint-stun')) {
@@ -224,6 +247,7 @@ export class CreatureSystem {
     this.host.dust.burst(p.x, p.y + 0.3, p.z, 20, 1.4, 0.6);
     this.host.rings.spawn(p.x, p.y + 0.2, p.z, 0, 1, 0, 1.8, 0.45, { color: palette.mustard });
     hud.showToast(t('toastCaptured', { name: c.name }));
+    this.host.sound('creature-capture', { at: p });
     this.captureCreature = null;
   }
 
@@ -248,7 +272,14 @@ export class CreatureSystem {
     let best: Creature | null = null;
     let bestD = Infinity;
     for (const c of [...this.creatures]) {
+      const hopsBefore = c.hops;
       c.fixedUpdate(dt, p.x, p.z, running);
+      // Now and then a hop comes with a chirp (sound only: never the gameplay random).
+      if (c.hops !== hopsBefore && Math.random() < 0.3) this.host.sound('creature-chirp', { at: c.position });
+      if (c.digging && this.random() < dt * 9) {
+        const cp = c.position;
+        this.host.dust.burst(cp.x + (this.random() - 0.5) * 0.6, cp.y, cp.z + (this.random() - 0.5) * 0.6, 6, 1.3, 0.7);
+      }
       const cp = c.position;
       const d = Math.hypot(cp.x - p.x, cp.z - p.z);
       if ((c.mode === 'wild' || c.mode === 'stunned') && d > encounterConfig.despawnDistance) {
@@ -292,7 +323,7 @@ export class CreatureSystem {
       const cp = c.model.root.position;
       const d = Math.hypot(cp.x - p.x, cp.z - p.z);
       const companion = c.mode === 'follow' || c.mode === 'resident';
-      const show = d < (companion ? 10 : 22);
+      const show = d < (companion ? 10 : 22) && c.emerge <= 0;
       this.tmp.set(cp.x, cp.y + 1.25, cp.z).project(camera);
       const onScreen = this.tmp.z < 1 && Math.abs(this.tmp.x) < 1.1 && Math.abs(this.tmp.y) < 1.1;
       if (!show || !onScreen) {

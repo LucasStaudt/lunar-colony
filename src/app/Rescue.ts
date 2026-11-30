@@ -1,3 +1,5 @@
+import type { PlayOptions } from '../audio/AudioEngine.ts';
+import type { SoundCue } from '../audio/sounds.ts';
 import type { Scene } from 'three';
 import { type BuildPad, buildingYaw } from '../colony/placement.ts';
 import type { GameState } from '../core/GameState.ts';
@@ -40,6 +42,7 @@ export interface RescueHost {
   readonly columns: readonly ColumnCollider[];
   celebrate(model: DiscoveryModel): void;
   addTrauma(amount: number): void;
+  sound(cue: SoundCue, options?: PlayOptions): void;
 }
 
 /** Where Sally works: in front of the workshop bench (local +0.6, +2.1). */
@@ -246,11 +249,13 @@ export class Rescue {
     const s = this.host.state;
     if (!s.hasFlag(flags.hatchFreed)) {
       this.host.hud.showToast(t('toastHatchJammed'), 'warning');
+      this.host.sound('push-hit');
       this.host.addTrauma(0.08);
       return;
     }
     if (!s.setFlag(flags.rescued)) return;
     this.podView.openHatch();
+    this.host.sound('door');
     const pod = this.pod;
     this.survivor.release(pod.hatchX, pod.hatchZ, pod.facing);
     this.host.dust.burst(pod.hatchX, terrainHeight(pod.hatchX, pod.hatchZ), pod.hatchZ, 24, 1.4, 0.4);
