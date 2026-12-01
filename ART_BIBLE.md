@@ -1,4 +1,4 @@
-# ART BIBLE — LUNAR COLONY
+# ART BIBLE — MOONHOLD
 
 > **Status:** v1 aprovada pelo usuário em 2026-11-28 (direção "A — Retrofuturismo de manual técnico").
 > **Fonte de verdade visual.** Em conflito com gosto pessoal ou "o que fica bonito", vale este documento. Em conflito com `PRD.md`/`DECISIONS.md`, explique e proponha atualização.

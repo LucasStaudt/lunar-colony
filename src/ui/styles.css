@@ -1606,3 +1606,156 @@ body {
     animation: none;
   }
 }
+
+/* ---- Moonhold logo (ui/logo.ts) ---- */
+.logo {
+  text-align: center;
+  line-height: 1;
+}
+.logo-word {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 700;
+  font-size: 46px;
+  letter-spacing: 0.1em;
+  color: var(--cream);
+}
+.logo-mark {
+  display: inline-block;
+  width: 1.02em;
+  height: 1.02em;
+  margin: 0 0.06em 0 -0.02em;
+  transform: translateY(-0.04em);
+}
+.logo-mark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.logo-tagline {
+  margin-top: 6px;
+  font-size: 15px;
+  font-style: italic;
+  letter-spacing: 0.05em;
+  color: var(--mustard);
+}
+.intro-title .logo-word {
+  font-size: clamp(48px, 9vw, 112px);
+}
+
+/* ---- Title / pause card: cover band, pause state, options page ---- */
+.hud-cover {
+  margin: -2px -2px 0;
+  padding: 16px 10px 12px;
+  background: var(--sky);
+  border-bottom: 2px solid var(--ink);
+}
+.hud-prompt.is-paused .hud-cover .logo-tagline {
+  display: none;
+}
+.hud-options-button {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border: 2px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.hud-options-button:hover {
+  background: var(--petrol);
+  border-color: var(--petrol);
+  color: var(--cream);
+}
+.hud-options {
+  display: none;
+  padding: 2px 20px 0;
+  cursor: default;
+}
+.hud-prompt.is-options .hud-options {
+  display: block;
+}
+.hud-prompt.is-options .hud-prompt-page {
+  display: none;
+}
+.hud-options-heading {
+  margin: 10px 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--petrol);
+}
+.hud-options-row {
+  display: grid;
+  grid-template-columns: 1fr 140px 52px;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+  font-size: 16px;
+}
+.hud-options-row input[type='checkbox'] {
+  grid-column: 2;
+  justify-self: start;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--orange);
+}
+.hud-options-row input[type='range'] {
+  width: 100%;
+  accent-color: var(--orange);
+}
+.hud-options-value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.hud-options-choice {
+  display: flex;
+  gap: 0;
+}
+.hud-options-choice button,
+.hud-options-back {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 4px 14px;
+  border: 2px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.hud-options-choice button + button {
+  border-left-width: 0;
+}
+.hud-options-choice button.is-selected {
+  background: var(--ink);
+  color: var(--cream);
+}
+.hud-options-hint {
+  margin: 6px 0 10px;
+  font-size: 13px;
+  line-height: 1.3;
+  opacity: 0.75;
+}
+.hud-options-back {
+  background: var(--ink);
+  color: var(--cream);
+}
+.hud-options-back:hover {
+  background: var(--orange);
+  border-color: var(--orange);
+}
+.hud-prompt {
+  max-height: 94vh;
+  overflow-y: auto;
+}
+/* The title/pause card is up: no "press E" label on top of it. */
+.hud:not(.is-playing) .hud-interact {
+  opacity: 0 !important;
+}

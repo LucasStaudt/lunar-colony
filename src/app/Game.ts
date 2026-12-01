@@ -55,6 +55,7 @@ import { Luna3Search } from './Luna3Search.ts';
 import { Rescue } from './Rescue.ts';
 import type { GameServices } from './services.ts';
 import { CanteenSystem } from './systems/CanteenSystem.ts';
+import { type GameSettings, graphicsPreset, loadSettings, saveSettings } from '../settings/settings.ts';
 import { AutoSave } from './systems/AutoSave.ts';
 import { Construction } from './systems/Construction.ts';
 import { CraterStory } from './systems/CraterStory.ts';
@@ -135,6 +136,7 @@ export class Game {
   private readonly expedition: Expedition;
   private readonly luna3: Luna3Search;
   private readonly farming: Farming;
+  private settings: GameSettings = loadSettings();
   private readonly canteen: CanteenSystem;
 
   // Reused per frame to avoid allocations.
@@ -147,7 +149,11 @@ export class Game {
     this.renderer = new Renderer(container, this.scene, gameConfig);
     this.input = new InputManager(this.renderer.canvas);
     this.hud = new HUD(container, () => this.input.requestPointerLock());
-    this.input.onPointerLock((locked) => this.hud.setPointerLocked(locked));
+    this.input.onPointerLock((locked) => {
+      this.hud.setPointerLocked(locked);
+      // Esc mid-game pauses: a good moment to save.
+      if (!locked && !this.intro.locked) this.saves.saveNow();
+    });
     this.hud.onCue = (cue) => this.audio.play(cue);
     this.loop = new GameLoop({ fixedUpdate: this.fixedUpdate, render: this.render }, gameConfig.loop);
     this.time = new TimeEffects(this.loop);
@@ -343,6 +349,14 @@ export class Game {
     if (!this.loadSave()) this.intro.start();
     this.saves.markSaved();
 
+    // --- Options (title/pause card)
+    this.applySettings(this.settings);
+    this.hud.attachOptions(this.settings, (s) => {
+      this.settings = s;
+      this.applySettings(s);
+      saveSettings(s);
+    });
+
     if (import.meta.env.DEV) {
       // Debug handle for manual tuning in the browser console.
       (window as unknown as { __lunar?: unknown }).__lunar = { player: this.player, camera: this.cameraRig, colliders: this.colliders, state: this.state, dust: this.dust, props: this.props, pulsador: this.tool.pulsador, site: this.site, mesa, cargo, game: this };
@@ -351,6 +365,16 @@ export class Game {
 
   start(): void {
     this.loop.start();
+  }
+
+  /** Options: volumes, mouse look and graphics quality, applied at once. */
+  private applySettings(s: GameSettings): void {
+    this.audio.setLevels(s.master, s.sfx, s.music);
+    this.cameraRig.sensitivityScale = s.sensitivity;
+    this.cameraRig.invertY = s.invertY;
+    const g = graphicsPreset(s.graphics);
+    this.renderer.setMaxPixelRatio(g.maxPixelRatio);
+    this.lighting.setShadowQuality(g.shadows, g.shadowMapSize);
   }
 
   dispose(): void {
@@ -441,6 +465,8 @@ export class Game {
   // ------------------------------------------------------------ frame
 
   private readonly render = (alpha: number, frameDelta: number, realDelta: number): void => {
+    // The title/pause card is up (mouse released, no opening playing): the world waits.
+    this.loop.paused = !this.input.pointerLocked && !this.intro.locked;
     this.elapsed += frameDelta;
     const elapsed = this.elapsed;
     this.time.update(realDelta);

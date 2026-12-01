@@ -26,6 +26,8 @@ export class GameLoop {
   private accumulator = 0;
   /** Game-time multiplier (1 = normal). Used for short slow-motion beats. */
   timeScale = 1;
+  /** Pause menu open: nothing advances, but frames still render. */
+  paused = false;
 
   constructor(callbacks: LoopCallbacks, options: LoopOptions) {
     this.callbacks = callbacks;
@@ -54,6 +56,10 @@ export class GameLoop {
     const { fixedStep, maxFrameDelta } = this.options;
     const realDelta = Math.min((now - this.lastTime) / 1000, maxFrameDelta);
     this.lastTime = now;
+    if (this.paused) {
+      this.callbacks.render(this.accumulator / fixedStep, 0, 0);
+      return;
+    }
     const frameDelta = realDelta * this.timeScale;
     this.accumulator += frameDelta;
 

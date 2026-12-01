@@ -6,15 +6,13 @@ Legenda: **P1** = agora · **P2** = em seguida · **P3** = depois · ⏳ em anda
 
 ## 🔨 Fazendo
 
-- (nada agora — próximo cartão: **nome e marca**, esperando a escolha do autor; depois o menu de pausa e opções)
+- (nada agora — próximo cartão: **fila de avisos**)
 
 ## 📋 A fazer (em ordem)
 
 **Meta: demo no Steam Next Fest de 14 a 21/jun/2027** (inscrição até 25/abr, materiais até 31/mai).
 
 ### Dezembro/2026
-1. **P1 · Nome e marca.** "Lunar Colony" é genérico (há vários jogos de colônia lunar na Steam). Escolher um nome próprio, curto, buscável; verificar marca e Steam. Logo simples.
-3. **P1 · Menu de pausa e opções.** Volume (geral, efeitos, música), sensibilidade, inverter câmera, gráficos. Tela de título.
 4. **P1 · Fila de avisos.** Toasts sem empilhar sobre os cartões; prioridade (perigo > história > coleta).
 5. **P1 · Limpeza do `Game.ts`** (voltou a 666 linhas) + contador de FPS para medir desempenho.
 
@@ -48,6 +46,8 @@ Legenda: **P1** = agora · **P2** = em seguida · **P3** = depois · ⏳ em anda
 
 ## ✅ Feito (recente)
 
+- ✅ **Nome: Moonhold** + logo (lua com uma cúpula laranja no lugar do segundo O; também é o ícone da aba). Falta: busca de marca registrada (INPI/USPTO) antes da página da Steam, e renomear o repositório quando quiser (muda o endereço do Pages).
+- ✅ **Tela de título, pausa de verdade e opções:** Esc congela o mundo e salva; opções de volume (geral/efeitos/música), sensibilidade, inverter câmera e gráficos (Alta/Média/Baixa), salvas no navegador.
 - ✅ **Refeitório:** a Mae pede depois da 1ª colheita; despensa (1 batata = 1 refeição); café da manhã a cada amanhecer; quem come traz ajuda do dia, quem fica com fome não traz nada (sem morte). Atalho `?capitulo=refeitorio`.
 - ✅ Playtest (01/12, 2ª rodada): rover bate em pessoas, caixas, criaturas e mesas de pedra; marcador de objetivo em amarelo-farol, maior e pulsando; o deslizamento do Passo Komarov fecha de parede a parede (não dá para passar antes de empurrar).
 - ✅ Playtest (01/12): pulo duplo/triplo em cima de estruturas; A/D do rover invertidos; rover deixa rastro; **marcador de objetivo na tela**, **marcador de volta para o ar**, medidor com minutos restantes e **cartões de Dica** (marcador e ar).

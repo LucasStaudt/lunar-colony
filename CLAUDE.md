@@ -1,6 +1,6 @@
 # CLAUDE.md — Regras do agente de desenvolvimento
 
-Você está trabalhando no protótipo **LUNAR COLONY**, um jogo 3D de exploração e construção de uma colônia na Lua.
+Você está trabalhando no protótipo **MOONHOLD** (antes chamado Lunar Colony), um jogo 3D de exploração e construção de uma colônia na Lua.
 
 ## 1. Leia antes de codificar
 

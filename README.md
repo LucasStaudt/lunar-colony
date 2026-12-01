@@ -1,9 +1,9 @@
-# LUNAR COLONY — Contexto do projeto
+# MOONHOLD — Contexto do projeto
 
 **▶ Jogar no navegador: https://lucasstaudt.github.io/lunar-colony/**
 
-> **Codinome de trabalho:** LUNAR COLONY  
-> **Status:** conceito aprovado para prototipação; identidade, título e escopo comercial ainda não são finais.  
+> **Nome:** **Moonhold** (desde 01/12/2026; antes era o codinome "Lunar Colony"). O repositório e o endereço do Pages continuam `lunar-colony` até você renomear o repositório no GitHub.  
+> **Status:** protótipo jogável; escopo comercial ainda não é final.  
 > **Objetivo imediato:** validar em navegador, com Three.js, se o movimento lunar e o ciclo exploração → descoberta → retorno à colônia → desbloqueio são divertidos.
 
 ## Visão em uma frase
@@ -84,6 +84,13 @@ Clique na tela para capturar o mouse.
 - **C** (segurando, numa encosta) — deslizar; pule durante o deslize para um salto longo
 - **Mouse** — girar a câmera · **roda** — zoom
 - **M** — som: tudo → só efeitos (sem música) → mudo (fica salvo)
+- **Esc** — pausa: o mundo para (ar, relógio, estufa, criaturas) e o jogo salva
+
+### Tela de título, pausa e opções
+
+- O jogo abre com a capa do **Moonhold** (logo + "A Terra se foi. Nós ainda não.") sobre o diário de campo. O mundo fica parado atrás dela até você clicar.
+- **Esc** no meio do jogo mostra o mesmo cartão como **Pausado**, com o objetivo atual. Nada anda enquanto ele estiver aberto, e o jogo salva na hora.
+- **Opções** (no cartão): volume geral, efeitos e música; sensibilidade do mouse (o meio é o padrão); inverter câmera vertical; gráficos **Alta / Média / Baixa** (Média e Baixa desenham menos pixels, Baixa também tira as sombras). Tudo vale na hora e fica salvo neste navegador.
 
 Se o navegador bloquear a captura do mouse, arrastar com o botão esquerdo também gira a câmera.
 

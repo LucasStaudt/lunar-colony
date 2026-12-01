@@ -26,7 +26,7 @@ export class Renderer {
   private readonly stylize: StylizePass;
   private readonly renderPass: RenderPass;
   private readonly container: HTMLElement;
-  private readonly maxPixelRatio: number;
+  private maxPixelRatio: number;
   private readonly resizeObserver: ResizeObserver;
 
   constructor(container: HTMLElement, scene: Scene, config: GameConfig) {
@@ -69,6 +69,14 @@ export class Renderer {
   render(elapsed: number): void {
     this.stylize.setTime(elapsed);
     this.composer.render();
+  }
+
+  /** Options → graphics: fewer pixels on slower machines. */
+  setMaxPixelRatio(max: number): void {
+    if (max === this.maxPixelRatio) return;
+    this.maxPixelRatio = max;
+    this.webgl.setPixelRatio(Math.min(window.devicePixelRatio, max));
+    this.resize();
   }
 
   /** Background behind the sky (changes with day and night). */

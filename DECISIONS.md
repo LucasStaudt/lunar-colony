@@ -1,4 +1,4 @@
-# DECISIONS — LUNAR COLONY
+# DECISIONS — MOONHOLD
 
 Este arquivo registra decisões já tomadas, suas razões e o que ainda deve ser validado. Não tratar hipóteses como fatos definitivos.
 
@@ -462,4 +462,34 @@ Pessoas testaram o jogo; o autor trouxe 4 pontos.
   - **Novo pad `pad-colony-04`** ao norte do habitat. É um lugar sem pedras, escolhido assim para não mexer na lista de pedras sorteadas: uma zona livre nova mudaria os ids das pedras.
   - O pedido vem da Mae por rádio, 4 s depois da primeira colheita, e funciona também em saves antigos.
 - **Atalho `?capitulo=refeitorio`** para testar sem jogar tudo.
+
+## Nome Moonhold, tela de título, pausa e opções (2026-12-01)
+
+- **Nome: Moonhold.** O autor aprovou a lista de candidatos e pediu "algo mais legal". Busca rápida na web (01/12/2026):
+  - "Regolith" e "Low Tide" já são jogos na Steam, e o primeiro é do mesmo gênero (construção de base).
+  - "Moonhold" não apareceu como jogo.
+  - Concorrente próximo: **Moonsteader**, colônia lunar acolhedora, ainda sem data. Mais um motivo para o nome e o gancho (pulso-salto, Saltadores, a Terra quebrada) serem nossos.
+  - Ainda falta a busca de **marca registrada** (INPI e USPTO) antes de gastar com a página da Steam.
+  - "Hold" é abrigo, fortaleza e também "aguentar firme", e combina com o slogan "A Terra se foi. Nós ainda não."
+  - Os outros candidatos viraram nomes **dentro** do jogo: Base Collins (a base), Saltadores (as criaturas), regolito (o recurso).
+- **O que mudou de nome e o que não mudou:**
+  - Mudou: título da aba, abertura, capa do cartão, cabeçalhos dos documentos, `package.json`.
+  - Não mudou: as chaves do `localStorage` (`lunar-colony.save`), para ninguém perder o progresso, e o caminho do GitHub Pages (`/lunar-colony/`), que depende do nome do repositório. Quando o repositório for renomeado, é só trocar o `base` no `vite.config.ts`.
+  - As skills em `.claude/` ainda dizem "Lunar Colony": essa pasta é protegida para mim.
+- **Logo:** desenhado em SVG no código (`ui/logo.ts`), sem arquivo de imagem.
+  - Uma lua com uma cúpula laranja e uma bandeirinha no lugar do segundo O de MOONHOLD.
+  - Só cores da paleta. O mesmo desenho é o ícone da aba.
+  - As crateras foram espalhadas de propósito: na primeira versão, duas crateras lado a lado pareciam olhos.
+- **Pausa de verdade:**
+  - Antes, soltar o mouse (Esc) só mostrava o cartão, e o mundo seguia: o ar acabava e a noite chegava com o jogador lendo o menu. Agora, sem mouse capturado e sem a abertura tocando, o `GameLoop` fica `paused` e nada avança (nem o tempo de jogo nem o do relógio real). A tela continua sendo desenhada.
+  - Ao pausar, o jogo salva.
+  - Também pausa antes do primeiro clique: a tela de título mostra o mundo parado.
+  - **Risco conhecido:** se o navegador não deixar capturar o mouse (alguns iframes), o jogo fica pausado. O GitHub Pages e o itch.io deixam capturar. Se aparecer em outro lugar, dá para liberar a pausa nesse caso.
+- **Opções:** uma página do mesmo cartão. Regras puras em `settings/settings.ts`, testadas.
+  - Três volumes, aplicados por camadas de áudio novas: o volume geral, e embaixo dele efeitos e música. O **M** continua por cima, como atalho.
+  - A sensibilidade é um multiplicador de 0,25× a 2×, com o padrão (1×) no meio do controle.
+  - Inverter câmera vertical.
+  - Gráficos: **Alta** é o visual de sempre; **Média** limita a densidade de pixels a 1× e usa sombras de 1024; **Baixa** usa 0,75× e tira as sombras do sol.
+  - Fica salvo em `moonhold.settings`. O volume antigo (`lunar-colony.audio`) vira o volume geral na primeira vez.
+- O rótulo "E — interagir" some enquanto o cartão está aberto (antes ficava por cima das opções).
 

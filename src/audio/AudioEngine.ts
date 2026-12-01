@@ -53,7 +53,10 @@ const MIN_REPEAT_SECONDS = 0.03;
 export class AudioEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
+  private sfxBus: GainNode | null = null;
   private musicBus: GainNode | null = null;
+  /** Options menu levels (0..1); the M mode sits on top of these. */
+  private levels = { master: 0.7, sfx: 1, music: 0.8 };
   private music: AmbientMusic | null = null;
   private daylight = 1;
   private echoIn: GainNode | null = null;
@@ -84,6 +87,12 @@ export class AudioEngine {
     return this.settings.mode;
   }
 
+  /** Options menu: master, effects and music volumes (0..1). */
+  setLevels(master: number, sfx: number, music: number): void {
+    this.levels = { master, sfx, music };
+    this.applyVolume();
+  }
+
   /** Per frame: the score follows the day (bright) and night (dark). */
   update(daylight: number): void {
     this.daylight = daylight;
@@ -100,7 +109,7 @@ export class AudioEngine {
 
   play(cue: SoundCue, options: PlayOptions = {}): void {
     const ctx = this.ctx;
-    if (!ctx || !this.master || !this.echoIn || !this.noise || this.settings.mode === 'off' || ctx.state !== 'running') return;
+    if (!ctx || !this.sfxBus || !this.echoIn || !this.noise || this.settings.mode === 'off' || ctx.state !== 'running') return;
     const last = this.lastPlayed.get(cue) ?? -1;
     if (ctx.currentTime - last < MIN_REPEAT_SECONDS) return;
     this.lastPlayed.set(cue, ctx.currentTime);
@@ -120,7 +129,7 @@ export class AudioEngine {
     out.gain.value = gain;
     const panner = ctx.createStereoPanner();
     panner.pan.value = pan;
-    out.connect(panner).connect(this.master);
+    out.connect(panner).connect(this.sfxBus);
     const kit: SoundKit = { ctx, now: ctx.currentTime + 0.005, out, echo: this.echoIn, noise: this.noise, random: Math.random };
     soundRecipes[cue](kit, Math.max(0, Math.min(1, options.intensity ?? 1)));
     // Let the graph go once the sound is surely over.
@@ -151,6 +160,9 @@ export class AudioEngine {
       limiter.connect(ctx.destination);
       this.master = ctx.createGain();
       this.master.connect(limiter);
+      // Effects and music each have a bus, for the options menu sliders.
+      this.sfxBus = ctx.createGain();
+      this.sfxBus.connect(this.master);
       // A short, dark echo: the inside of a helmet.
       const echoIn = ctx.createGain();
       echoIn.gain.value = 0.5;
@@ -162,7 +174,7 @@ export class AudioEngine {
       dark.type = 'lowpass';
       dark.frequency.value = 1800;
       echoIn.connect(delay).connect(dark).connect(feedback).connect(delay);
-      dark.connect(this.master);
+      dark.connect(this.sfxBus);
       this.echoIn = echoIn;
       // The score has its own bus, so "effects only" can silence just the music.
       this.musicBus = ctx.createGain();
@@ -176,8 +188,10 @@ export class AudioEngine {
 
   private applyVolume(): void {
     const mode = this.settings.mode;
-    if (this.master) this.master.gain.value = mode === 'off' ? 0 : this.settings.volume;
-    if (this.musicBus && this.ctx) this.musicBus.gain.setTargetAtTime(mode === 'all' ? MUSIC_LEVEL : 0, this.ctx.currentTime, 0.3);
+    const { master, sfx, music } = this.levels;
+    if (this.master) this.master.gain.value = mode === 'off' ? 0 : master;
+    if (this.sfxBus) this.sfxBus.gain.value = sfx;
+    if (this.musicBus && this.ctx) this.musicBus.gain.setTargetAtTime(mode === 'all' ? MUSIC_LEVEL * music : 0, this.ctx.currentTime, 0.3);
   }
 }
 

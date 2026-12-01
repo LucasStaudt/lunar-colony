@@ -32,7 +32,7 @@ const BEAM_HEIGHT = 24;
 
 /**
  * Visuals for the M5 story beats around ARCA-7: the sealed cargo container,
- * the Pulsador on its rack, the high rock ("mesa") with Inês' recorder and
+ * the Pulsador on its rack, the high rock ("mesa") with Sally's recorder and
  * the escape-pod beacon on the east plateau. Reads no input; Game tells it
  * what happened.
  */
@@ -210,7 +210,7 @@ export class Arca7Site {
     rock.receiveShadow = true;
     this.root.add(rock);
 
-    // Inês' spot: recorder on a little cairn, facing the plateau, plus a pennant
+    // Sally's spot: recorder on a little cairn, facing the plateau, plus a pennant
     // that can be seen from the ground (anticipation).
     const pod = worldData.arca7.podBeacon;
     const toPod = Math.atan2(pod.x - m.x, pod.z - m.z);

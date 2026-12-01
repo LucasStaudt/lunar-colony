@@ -1,4 +1,7 @@
 import type { InventorySlot } from '../inventory/Inventory.ts';
+import { createLogo } from './logo.ts';
+import { OptionsPanel } from './OptionsPanel.ts';
+import type { GameSettings } from '../settings/settings.ts';
 import { type ItemId, itemDefinitions, itemIds } from '../inventory/itemDefinitions.ts';
 import { type StringKey, t } from './strings.ts';
 import type { WaypointPlacement } from './waypoint.ts';
@@ -61,6 +64,10 @@ export class HUD {
   private readonly missionBody: HTMLParagraphElement;
   private readonly startStamp: HTMLDivElement;
   private readonly newGameButton: HTMLButtonElement;
+  private readonly optionsButton: HTMLButtonElement;
+  private readonly startCard: HTMLDivElement;
+  /** True once the player has been in the game (Esc then means "paused"). */
+  private hasPlayed = false;
   private readonly clock: HTMLDivElement;
   private readonly clockText: HTMLSpanElement;
   private readonly farm: HTMLDivElement;
@@ -99,17 +106,24 @@ export class HUD {
   constructor(container: HTMLElement, onStart: () => void) {
     this.root = this.el('div', 'hud', container);
 
-    // Start card: a page from the field log.
+    // Title / pause card: the Moonhold cover, then a page from the field log.
     const start = this.el('div', 'hud-prompt', this.root);
+    this.startCard = start;
+    const cover = this.el('div', 'hud-cover', start);
+    cover.append(createLogo(t('introTagline')));
     this.el('div', 'hud-card-header', start).textContent = t('missionHeader');
-    this.missionTitle = this.el('h1', 'hud-mission-title', start);
+    const page = this.el('div', 'hud-prompt-page', start);
+    this.missionTitle = this.el('h1', 'hud-mission-title', page);
     this.missionTitle.textContent = t('missionTitle');
-    this.missionBody = this.el('p', 'hud-mission-body', start);
+    this.missionBody = this.el('p', 'hud-mission-body', page);
     this.missionBody.textContent = t('missionBody');
-    this.startNotice = this.el('p', 'hud-start-notice', start);
-    const actions = this.el('div', 'hud-start-actions', start);
+    this.startNotice = this.el('p', 'hud-start-notice', page);
+    const actions = this.el('div', 'hud-start-actions', page);
     this.startStamp = this.el('div', 'hud-stamp', actions);
     this.startStamp.textContent = t('clickToPlay');
+    this.optionsButton = this.el('button', 'hud-options-button', actions);
+    this.optionsButton.type = 'button';
+    this.optionsButton.textContent = t('optionsOpen');
     this.newGameButton = this.el('button', 'hud-new-game', actions);
     this.newGameButton.type = 'button';
     this.newGameButton.textContent = t('newGame');
@@ -218,6 +232,30 @@ export class HUD {
 
   setPointerLocked(locked: boolean): void {
     this.root.classList.toggle('is-playing', locked);
+    if (locked) {
+      this.hasPlayed = true;
+      this.startCard.classList.remove('is-options');
+      return;
+    }
+    if (!this.hasPlayed) return;
+    // Esc mid-game: the same card, as a pause screen.
+    this.startCard.classList.add('is-paused');
+    this.missionTitle.textContent = t('pausedTitle');
+    this.missionBody.textContent = t('pausedBody', { objective: this.objectiveTitle.textContent ?? '' });
+    this.startStamp.textContent = t('clickToResume');
+  }
+
+  /** The options page of the card (one per game). Changes apply at once. */
+  attachOptions(settings: GameSettings, onChange: (s: GameSettings) => void): void {
+    new OptionsPanel(this.startCard, settings, onChange, () => {
+      this.startCard.classList.remove('is-options');
+      this.onCue('ui-close');
+    });
+    this.optionsButton.addEventListener('click', (e) => {
+      e.stopPropagation(); // don't start playing
+      this.startCard.classList.add('is-options');
+      this.onCue('ui-open');
+    });
   }
 
   /** Shows/hides the interaction prompt. Cheap to call repeatedly. */

@@ -1,4 +1,4 @@
-# Análise crítica — LUNAR COLONY (v2, 30/11/2026)
+# Análise crítica — MOONHOLD, antes Lunar Colony (v2, 30/11/2026)
 
 A primeira versão desta análise (29/11) apontou: sem som, sem risco, criaturas inúteis, `Game.ts` gigante. Em dois dias isso foi atacado: refatoração, efeitos e trilha, ar do traje, funções dos Saltadores, chuva de meteoros, ferro e rover. Esta versão olha o jogo **como está hoje** e pergunta: o que falta para alguém pagar por ele?
 

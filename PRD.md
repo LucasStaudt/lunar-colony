@@ -1,8 +1,8 @@
-# PRD — LUNAR COLONY
+# PRD — MOONHOLD
 
 ## 1. Resumo do produto
 
-**Codinome:** LUNAR COLONY (título comercial ainda indefinido).  
+**Nome:** Moonhold (escolhido em 01/12/2026; codinome anterior: Lunar Colony).  
 **Gênero pretendido:** aventura de exploração + sandbox de construção de colônia + simulação acolhedora, com agricultura e progressão tecnológica.  
 **Plataforma de validação:** navegador desktop.  
 **Plataforma comercial pretendida:** Steam para PC.  

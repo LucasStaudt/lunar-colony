@@ -46,6 +46,9 @@ export interface Point3 {
 export class CameraRig {
   yaw: number = cameraRigConfig.initialYaw;
   pitch: number = cameraRigConfig.initialPitch;
+  /** Options menu: mouse look multiplier and vertical inversion. */
+  sensitivityScale = 1;
+  invertY = false;
   private readonly camera: PerspectiveCamera;
   private readonly heightAt: (x: number, z: number) => number;
   private desiredDistance: number = cameraRigConfig.distance;
@@ -107,8 +110,9 @@ export class CameraRig {
 
   update(dt: number, lookX: number, lookY: number, zoomSteps: number, target: Point3): void {
     const c = cameraRigConfig;
-    this.yaw -= lookX * c.sensitivity;
-    this.pitch = clamp(this.pitch + lookY * c.sensitivity, c.minPitch, c.maxPitch);
+    const k = c.sensitivity * this.sensitivityScale;
+    this.yaw -= lookX * k;
+    this.pitch = clamp(this.pitch + (this.invertY ? -lookY : lookY) * k, c.minPitch, c.maxPitch);
     this.desiredDistance = clamp(this.desiredDistance + zoomSteps * c.zoomStep, c.minDistance, c.maxDistance);
 
     const tx = target.x;

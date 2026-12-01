@@ -62,6 +62,17 @@ export class Lighting {
     scene.add(this.sun, this.sun.target);
   }
 
+  /** Options → graphics: sun shadows on or off, and their resolution. */
+  setShadowQuality(enabled: boolean, mapSize: number): void {
+    this.sun.castShadow = enabled;
+    if (this.sun.shadow.mapSize.x !== mapSize) {
+      this.sun.shadow.mapSize.set(mapSize, mapSize);
+      // The old map is the wrong size: let three make a new one.
+      this.sun.shadow.map?.dispose();
+      this.sun.shadow.map = null;
+    }
+  }
+
   /**
    * Sun position and light mix for a moment of the day. The sun rises on one
    * side, peaks low (long shadows), sets on the other; below the horizon it

@@ -1,4 +1,5 @@
 import { t } from './strings.ts';
+import { createLogo } from './logo.ts';
 
 /**
  * DOM layers for the opening: black "mission log" screen with typed lines,
@@ -29,7 +30,7 @@ export class IntroOverlay {
     this.alarm = this.el('div', 'intro-alarm', this.root);
     this.white = this.el('div', 'intro-white', this.root);
     this.title = this.el('div', 'intro-title', this.root);
-    this.el('h1', '', this.title).textContent = 'LUNAR COLONY';
+    this.title.append(createLogo());
     this.el('p', '', this.title).textContent = t('introTagline');
     this.skip = this.el('div', 'intro-skip', this.root);
     this.skip.textContent = t('introSkip');
