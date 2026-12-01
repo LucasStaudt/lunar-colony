@@ -10,8 +10,11 @@ export const CHAWLA_CELLS = 3;
 export const flags = {
   /** Opening: walked from the LUNA-3 crash to the abandoned base. */
   reachedBase: 'flag-reached-base',
-  /** The suit-air hint has been shown (the meter starts counting). */
+  /** The suit-air hint has been shown (the meter starts counting). Older saves; the tip card uses tipAir. */
   airExplained: 'flag-air-explained',
+  /** How-to cards already shown (each once). */
+  tipWaypoint: 'flag-tip-waypoint',
+  tipAir: 'flag-tip-air',
   reachedWreck: 'flag-reached-arca7',
   signalReceived: 'flag-signal-arca7',
   cargoOpened: 'flag-arca7-cargo-open',
@@ -53,6 +56,10 @@ export const flags = {
   greenhouseUnlocked: 'unlock-greenhouse',
   firstPlanted: 'flag-first-planted',
   firstHarvest: 'flag-first-harvest',
+  // Canteen (card 2, Dec/2026)
+  canteenUnlocked: 'unlock-canteen',
+  pantryStocked: 'flag-pantry-stocked',
+  firstBreakfast: 'flag-first-breakfast',
 } as const;
 
 /** Oxygen cylinders Mae needs to walk out (M12). */
@@ -62,7 +69,7 @@ export const MAE_OXYGEN = 2;
  * Where an objective points. Game turns this into coordinates (some targets,
  * like "nearest resource I still need", depend on the live world).
  */
-export type ObjectiveTarget = 'wreck' | 'resources' | 'free-pad' | 'cargo' | 'mesa' | 'pod' | 'base' | 'survivor' | 'pass' | 'camp' | 'chawla' | 'cell' | 'crew' | 'survey' | 'luna3' | 'oxygen' | 'mae' | 'greenhouse';
+export type ObjectiveTarget = 'wreck' | 'resources' | 'free-pad' | 'cargo' | 'mesa' | 'pod' | 'base' | 'survivor' | 'pass' | 'camp' | 'chawla' | 'cell' | 'crew' | 'survey' | 'luna3' | 'oxygen' | 'mae' | 'greenhouse' | 'canteen';
 
 export interface ChecklistRow {
   readonly itemId: ItemId;
@@ -178,6 +185,22 @@ export function currentObjective(state: GameState): ObjectiveView {
   }
   if (!has(flags.firstPlanted)) return { id: 'obj-plant', titleKey: 'objPlantTitle', detailKey: 'objPlantDetail', target: 'greenhouse' };
   if (!has(flags.firstHarvest)) return { id: 'obj-grow', titleKey: 'objGrowTitle', detailKey: 'objGrowDetail', target: 'greenhouse' };
+  // ---- The canteen: potatoes become meals
+  const canteen = buildingDefinitions['building-canteen'];
+  if (!state.colony.has(canteen.id)) {
+    return buildStep(state, canteen, { gather: 'obj-gather-canteen', build: 'obj-build-canteen' }, {
+      gatherTitle: 'objGatherCanteenTitle',
+      gatherDetail: 'objGatherCanteenDetail',
+      buildTitle: 'objBuildCanteenTitle',
+      buildDetail: 'objBuildCanteenDetail',
+    });
+  }
+  if (!has(flags.pantryStocked)) {
+    const potatoes = state.inventory.count('item-potato');
+    if (potatoes === 0) return { id: 'obj-harvest-food', titleKey: 'objHarvestFoodTitle', detailKey: 'objHarvestFoodDetail', target: 'greenhouse' };
+    return { id: 'obj-stock-pantry', titleKey: 'objStockPantryTitle', detailKey: 'objStockPantryDetail', target: 'canteen' };
+  }
+  if (!has(flags.firstBreakfast)) return { id: 'obj-breakfast', titleKey: 'objBreakfastTitle', detailKey: 'objBreakfastDetail' };
   return { id: 'obj-food-soon', titleKey: 'objFoodSoonTitle', detailKey: 'objFoodSoonDetail' };
 }
 
@@ -192,5 +215,7 @@ export function pendingBuilding(state: GameState): BuildingDefinition | null {
   if (state.hasFlag(flags.workshopUnlocked) && !state.colony.has(workshop.id)) return workshop;
   const greenhouse = buildingDefinitions['building-greenhouse'];
   if (state.hasFlag(flags.greenhouseUnlocked) && !state.colony.has(greenhouse.id)) return greenhouse;
+  const canteen = buildingDefinitions['building-canteen'];
+  if (state.hasFlag(flags.canteenUnlocked) && !state.colony.has(canteen.id)) return canteen;
   return null;
 }

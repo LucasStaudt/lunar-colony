@@ -418,3 +418,48 @@ Respostas do autor: Terra **horas depois** do impacto; ciclo de **20 min**; dorm
 - **Visual** (`vehicle/RoverModel.ts`): caixa creme com cabine de vidro petróleo, faixa laranja, rodas gordas, mastro com antena, faróis. Encalhado: inclinado, com a roda solta no chão.
 - **Save:** campo opcional `rover` (encalhado/estacionado, posição, direção).
 - **Fica para depois (BACKLOG, Rover 2.0):** som de motor contínuo (o motor de áudio só toca sons curtos), câmera que se alinha sozinha atrás do rover, bagageiro para companheiros e carga.
+
+## Tiro só no mouse e análise v2 (2026-11-30)
+
+- **O F saiu:** o autor quer atirar com o mouse. `tool` não tem mais tecla; só o botão esquerdo (com o mouse travado) dispara o Pulsador. Textos, dicas, README e GAME_DESIGN atualizados. Testado: F não faz nada, o clique dispara.
+- **Análise v2** em `ANALISE_CRITICA.md`, com dados de mercado (Next Fest 2027, conversão de listas de desejo, concorrentes na Lua). Pontos principais:
+  - fechar o ciclo de jogo (comida, construção livre, pedidos dos moradores);
+  - noite e criaturas;
+  - o básico de produto;
+  - um nome próprio;
+  - mirar o Next Fest de junho de 2027;
+  - fazer um estudo de multiplayer logo depois da demo, para não descobrir tarde demais o custo de pôr rede no jogo.
+- O BACKLOG foi reorganizado por mês até a demo.
+
+## Rodada do playtest (2026-12-01)
+
+Pessoas testaram o jogo; o autor trouxe 4 pontos.
+
+- **Pulo duplo/triplo em cima de estruturas:** em cima de um telhado ou rocha, o "no chão" piscava a cada passo da física. Depois de ser empurrado para fora, o corpo ficava exatamente encostado, e "encostado" não contava. Com isso, as cargas do Pulsador nunca recarregavam lá em cima e o jogo "achava que estávamos no ar". Agora uma pele de 2 cm conta como apoio (só no topo, e não logo depois de pular). Teste: `tests/standing.test.ts`. No navegador: 10/10 passos no chão em cima do habitat, recarga e pulo duplo funcionando.
+- **A/D do rover invertidos:** o ângulo cresce para +X, que é a **esquerda** de quem olha para +Z. A direita agora diminui o ângulo. O teste foi corrigido para checar o lado de verdade (antes testava só o sinal, e o sinal errado passava).
+- **Rastro do rover:** um par de marcas de pneu (a mesma textura dos rastros antigos) a cada 0,5 m, só com as rodas no chão. Não somem (não há vento na Lua). `Footprints` ganhou tamanho configurável.
+- **Ar e seta mal explicados.** Três mudanças, uma por causa:
+  - "Não vi a seta": um **marcador na tela** (losango laranja + distância) sobre o objetivo, preso à borda com seta quando está fora da vista. É o padrão de jogos de mundo aberto. A matemática está em `ui/waypoint.ts`, testada.
+  - "Não sabia para onde voltar": com 30% de ar ou menos, fora de um lugar pressurizado, um **marcador azul "Ar · base 40 m"** aponta a recarga mais próxima (base ou Chawla ligada).
+  - "Não entendi o ar": o medidor virou **"Ar do traje · 78% · ~4 min"**. Em vez de um aviso rápido que passava batido, dois **cartões de Dica** (marcador e ar) aparecem uma vez, só quando nenhum outro cartão ou rádio está na tela, com 3 s de folga entre eles (`app/systems/Guidance.ts`). Flags novas `tipWaypoint` e `tipAir`, então saves antigos também veem as dicas. Os atalhos de capítulo já vêm com elas vistas.
+
+## Playtest, 2ª rodada, e o refeitório (2026-12-01)
+
+- **Colisão do rover:** antes ele só via a lista de rochas e prédios, então atravessava pessoas, caixas, criaturas e as mesas de pedra (colunas). Agora usa a mesma lista viva do jogador, separada em duas partes:
+  - **Duro (para e perde velocidade):** rochas, prédios, pessoas (Sally, Yuri, Christina, Mae), caixas pesadas e colunas (como paredes até o topo).
+  - **Mole (empurrado para o lado):** caixas leves voam um pouco mais rápido que o rover, com um pulinho. Saltadores levam um empurrão e fogem, **sem dano**, porque o rover não é arma (senão viraria a forma mais fácil de caçar).
+  - O rover estacionado também é obstáculo para as criaturas.
+- **Marcador de objetivo:** os testadores não notavam o laranja, porque laranja é a cor de tudo o que é humano no jogo (ART_BIBLE) e se perde na base. Virou um **amarelo-farol** (`--beacon`, #FFD23F), da família da mostarda ("atenção"), que é a cor mais clara da tela e é usada **só** para isso. Também ficou maior, com contorno de tinta, brilho, um anel pulsando e um leve balanço. A distância tem letras maiores, em amarelo sobre tinta. Ciano e roxo continuam proibidos. Com "reduzir movimento" no sistema, a animação para.
+- **Deslizamento que não bloqueava:** as rochas ficavam a 57 m do centro, dentro do limite da cratera (62 m), e cobriam só ±4,5 m de um sulco mais largo. Dava para passar pelos lados e andar atrás delas antes de empurrar. Agora:
+  - o deslizamento fica a 63,5 m, logo depois do limite, então a frente das rochas é o fim do mundo enquanto o passo está fechado;
+  - são 9 pedras de parede a parede (±9,5 m);
+  - nada mudou no Pulsador: 3 acertos continuam abrindo.
+- **Refeitório (cartão 2):**
+  - **Despensa:** 1 batata = 1 refeição.
+  - **Café da manhã:** serve todo mundo a cada amanhecer, passando a noite ou dormindo. Ordem fixa (Sally, Christina, Yuri, Mae), para ficar previsível quem passa fome.
+  - **"Sem comida ficam lentos"** virou "com fome, não ajudam naquele dia": cada morador alimentado traz uma ajuda pequena (sucata, regolito, semente). Os moradores passam quase todo o tempo parados na base, então andar mais devagar ninguém veria. Perder a ajuda do dia dá um motivo real para manter a despensa cheia, e o laço estufa → comida → material fecha.
+  - **Sem morte e sem ninguém indo embora:** a fome custa progresso, nunca pessoas (tom do jogo).
+  - **Novo pad `pad-colony-04`** ao norte do habitat. É um lugar sem pedras, escolhido assim para não mexer na lista de pedras sorteadas: uma zona livre nova mudaria os ids das pedras.
+  - O pedido vem da Mae por rádio, 4 s depois da primeira colheita, e funciona também em saves antigos.
+- **Atalho `?capitulo=refeitorio`** para testar sem jogar tudo.
+

@@ -192,6 +192,36 @@ export class CreatureSystem {
     if (state.hasFlag('flag-ines-rescued')) window.setTimeout(() => hud.showTransmission(`${t('sallyName')} · ${t('sallyRole')}`, t('sallyFirstSighting')), 4500);
   }
 
+  /** True for a creature's body (the rover bowls them aside instead of stopping). */
+  owns(c: CapsuleCollider): boolean {
+    return this.creatures.some((k) => k.collider === c);
+  }
+
+  /**
+   * The rover body (sphere at x, y, z, moving at vx, vz) touching creatures:
+   * they are knocked out of the way and scared off. No damage: the rover is
+   * not a weapon. Returns how many it hit.
+   */
+  ram(x: number, y: number, z: number, vx: number, vz: number, bodyRadius: number): number {
+    let hits = 0;
+    for (const c of this.creatures) {
+      if (c.mode === 'gone') continue;
+      const p = c.position;
+      const dx = p.x - x;
+      const dz = p.z - z;
+      const reach = bodyRadius + c.collider.radius;
+      const flat = Math.hypot(dx, dz);
+      if (flat >= reach || Math.abs(p.y - y) > reach + 0.5) continue;
+      const nx = flat > 0.001 ? dx / flat : 1;
+      const nz = flat > 0.001 ? dz / flat : 0;
+      const into = Math.max(0, vx * nx + vz * nz);
+      c.knock(nx, nz, Math.max(3, into * 1.4));
+      if (c.mode !== 'follow' && c.mode !== 'resident') c.scare(4);
+      hits++;
+    }
+    return hits;
+  }
+
   /**
    * Pulsador cone from `origin` along (ax, az). Returns how many were hit.
    */

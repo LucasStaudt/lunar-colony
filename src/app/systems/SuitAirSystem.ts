@@ -78,7 +78,6 @@ export class SuitAirSystem {
   /** Fixed step, when the player is free to move. */
   fixedUpdate(dt: number, running: boolean): void {
     if (!this.active || this.blackoutTimer > 0) return;
-    if (this.host.state.setFlag(flags.airExplained)) this.host.hud.showToast(t('toastAirHint'));
     const p = this.host.player.position;
     const safe = this.isSafe(p.x, p.z);
     if (safe && !this.wasSafe && airFraction(this.air) < 0.98) this.host.sound('air-refill');
@@ -96,6 +95,20 @@ export class SuitAirSystem {
     }
   }
 
+  /** Low on air, outside: the HUD shows the way back. */
+  get needsReturn(): boolean {
+    return this.active && this.blackoutTimer <= 0 && !this.wasSafe && airLevel(this.air) !== 'ok';
+  }
+
+  /** Nearest place that refills the suit (the base, or Chawla once it is powered). */
+  returnPoint(x: number, z: number): { x: number; z: number; place: 'base' | 'chawla' } {
+    const b = worldData.base;
+    const ch = worldData.chawla;
+    const toBase = Math.hypot(x - b.x, z - b.z);
+    if (this.host.state.hasFlag(flags.chawlaPowered) && Math.hypot(x - ch.x, z - ch.z) < toBase) return { x: ch.x, z: ch.z, place: 'chawla' };
+    return { x: b.x, z: b.z, place: 'base' };
+  }
+
   /** Per frame: blackout timer and the meter (DOM only on change). */
   update(realDelta: number): void {
     if (this.blackoutTimer > 0) this.blackoutTimer = Math.max(0, this.blackoutTimer - realDelta);
@@ -109,7 +122,8 @@ export class SuitAirSystem {
     const key = `${percent}|${level}|${this.wasSafe}`;
     if (key === this.shownKey) return;
     this.shownKey = key;
-    this.host.hud.setAir(percent, level, this.wasSafe && percent < 100);
+    // Minutes of walking left (the drain is 1 per second walking).
+    this.host.hud.setAir(percent, level, this.wasSafe && percent < 100, Math.max(0, Math.ceil(this.air.air / 60)));
   }
 
   private isSafe(x: number, z: number): boolean {

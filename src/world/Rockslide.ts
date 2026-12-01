@@ -15,8 +15,8 @@ interface Boulder {
 }
 
 /**
- * The rockslide plugging the Komarov Pass (M10): three boulders wedged in the
- * notch. Takes a few hits from the upgraded Pulsador, then rolls out down the
+ * The rockslide plugging the Komarov Pass (M10): boulders wedged in the
+ * notch, wall to wall, just outside the crater bounds (no way round). Takes a few hits from the upgraded Pulsador, then rolls out down the
  * far side. Visual + colliders; the rules live in Frontier.
  */
 export class Rockslide {
@@ -35,11 +35,17 @@ export class Rockslide {
     // Across the pass (perpendicular to its direction).
     const sx = p.dirZ;
     const sz = -p.dirX;
+    // Wall to wall across the groove (it starts rising past ±7 m).
     const parts = [
       { side: 0, ahead: 0, radius: 2.3 },
       { side: -2.9, ahead: 0.8, radius: 1.6 },
       { side: 2.8, ahead: -0.6, radius: 1.7 },
       { side: 0.8, ahead: 1.9, radius: 1.0 },
+      { side: -5.6, ahead: -0.3, radius: 1.5 },
+      { side: 5.7, ahead: 0.4, radius: 1.45 },
+      { side: -8.3, ahead: 0.3, radius: 1.25 },
+      { side: 8.3, ahead: -0.2, radius: 1.2 },
+      { side: -1.6, ahead: -1.4, radius: 0.9 },
     ];
     const material = toon(palette.rock);
     parts.forEach((part, i) => {
@@ -52,7 +58,7 @@ export class Rockslide {
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       this.root.add(mesh);
-      const out = 16 + i * 4;
+      const out = 16 + (i % 4) * 4 + Math.floor(i / 4) * 3;
       this.boulders.push({
         mesh,
         collider: (() => {

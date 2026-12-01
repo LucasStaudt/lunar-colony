@@ -1,6 +1,7 @@
 import type { InventorySlot } from '../inventory/Inventory.ts';
 import { type ItemId, itemDefinitions, itemIds } from '../inventory/itemDefinitions.ts';
 import { type StringKey, t } from './strings.ts';
+import type { WaypointPlacement } from './waypoint.ts';
 
 const TOAST_DURATION_MS = 1800;
 const TRANSMISSION_DURATION_MS = 11000;
@@ -86,6 +87,7 @@ export class HUD {
   private readonly airMeter: HTMLDivElement;
   private readonly airFill: HTMLDivElement;
   private readonly airText: HTMLSpanElement;
+  private readonly waypoints: Record<'objective' | 'air', { root: HTMLDivElement; label: HTMLSpanElement; arrow: HTMLSpanElement; shown: boolean }>;
   private readonly journalNote: HTMLDivElement;
   private readonly report: HTMLDivElement;
   private reportTimer = 0;
@@ -192,6 +194,16 @@ export class HUD {
     this.airText = this.el('span', 'hud-air-text', this.airMeter);
 
     this.tool = this.el('div', 'hud-tool', this.root);
+
+    // On-screen waypoints: the objective (orange) and, when air runs low, the way back (petrol).
+    const waypoint = (kind: 'objective' | 'air') => {
+      const root = this.el('div', `hud-waypoint is-${kind}`, this.root);
+      this.el('span', 'hud-waypoint-diamond', root);
+      const label = this.el('span', 'hud-waypoint-label', root);
+      const arrow = this.el('span', 'hud-waypoint-arrow', root);
+      return { root, label, arrow, shown: false };
+    };
+    this.waypoints = { objective: waypoint('objective'), air: waypoint('air') };
     this.el('span', 'hud-tool-name', this.tool).textContent = t('pulsadorCharges');
     for (let i = 0; i < 3; i++) this.toolPips.push(this.el('span', 'hud-tool-pip', this.tool));
 
@@ -338,8 +350,37 @@ export class HUD {
   }
 
   /** Short ceremony when a new tool/thing is found (GAME_DESIGN: cerimônia). */
-  showDiscovery(model: DiscoveryModel): void {
-    this.onCue('discovery');
+  /** True while a discovery/tip card or a radio message is on screen (tips wait for these). */
+  get cardBusy(): boolean {
+    return this.discovery.classList.contains('is-visible') || this.transmission.classList.contains('is-visible');
+  }
+
+  /** How-to card: same place as discoveries, but labelled "Dica" and without the fanfare. */
+  showTip(model: Omit<DiscoveryModel, 'stamp'>): void {
+    this.showDiscovery({ ...model, stamp: t('tipStamp') }, true);
+  }
+
+  /**
+   * Waypoint over a target, or pinned to the screen edge pointing at it.
+   * `null` hides it. Position changes every frame; the label only when it changes.
+   */
+  setWaypoint(kind: 'objective' | 'air', placement: WaypointPlacement | null, label = ''): void {
+    const w = this.waypoints[kind];
+    const show = placement !== null;
+    if (show !== w.shown) {
+      w.shown = show;
+      w.root.classList.toggle('is-visible', show);
+    }
+    if (!placement) return;
+    w.root.style.transform = `translate(${placement.x.toFixed(1)}px, ${placement.y.toFixed(1)}px)`;
+    w.root.classList.toggle('is-offscreen', !placement.onScreen);
+    if (!placement.onScreen) w.arrow.style.transform = `rotate(${((placement.angle * 180) / Math.PI).toFixed(0)}deg)`;
+    if (w.label.textContent !== label) w.label.textContent = label;
+  }
+
+  showDiscovery(model: DiscoveryModel, tip = false): void {
+    this.onCue(tip ? 'ui-open' : 'discovery');
+    this.discovery.classList.toggle('is-tip', tip);
     this.hideTransmission();
     this.discovery.replaceChildren();
     this.el('div', 'hud-discovery-stamp', this.discovery).textContent = model.stamp;
@@ -453,12 +494,12 @@ export class HUD {
     });
   }
 
-  /** Suit air gauge: percent (null hides it), alarm level, and whether it is refilling. */
-  setAir(percent: number | null, level: 'ok' | 'low' | 'critical', refilling: boolean): void {
+  /** Suit air gauge: percent (null hides it), alarm level, refilling, and roughly how many minutes are left. */
+  setAir(percent: number | null, level: 'ok' | 'low' | 'critical', refilling: boolean, minutesLeft = 0): void {
     this.airMeter.classList.toggle('is-visible', percent !== null);
     if (percent === null) return;
     this.airFill.style.width = `${percent}%`;
-    this.airText.textContent = refilling ? t('airRefilling', { percent }) : `${percent}%`;
+    this.airText.textContent = refilling ? t('airRefilling', { percent }) : t('airLeft', { percent, min: minutesLeft });
     this.airMeter.classList.toggle('is-low', level === 'low');
     this.airMeter.classList.toggle('is-critical', level === 'critical');
     this.airMeter.classList.toggle('is-refilling', refilling);

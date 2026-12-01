@@ -173,10 +173,73 @@ function greenhouse(): Prefab {
   };
 }
 
+/**
+ * The canteen (card 2): a long patched module with round lit portholes and a
+ * serving hatch, a kitchen vent on the roof, and a table with two benches out
+ * front — the first place on the Moon built for sitting down together.
+ */
+function canteen(): Prefab {
+  const root = new Group();
+  root.name = 'canteen';
+  const cream = toon(palette.cream);
+  const shade = toon(palette.creamShade);
+  const petrol = toon(palette.petrol);
+  const orange = toon(palette.orange);
+  const metal = toon(palette.metal);
+  const ink = toon(palette.inkSoft);
+  const lamp = toon(palette.mustard, { emissive: palette.mustard, emissiveIntensity: 1.4 });
+
+  // Module: a box with a rounded (half-cylinder) roof.
+  part(new Mesh(new BoxGeometry(2.8, 1.5, 1.7), cream), root, 0, 0.75, -0.55);
+  part(new Mesh(new BoxGeometry(2.82, 0.2, 1.72), petrol), root, 0, 0.45, -0.55);
+  const roof = part(new Mesh(new CylinderGeometry(0.86, 0.86, 2.8, 14, 1, false, 0, Math.PI), orange), root, 0, 1.5, -0.55);
+  roof.rotation.z = Math.PI / 2;
+  roof.rotation.y = Math.PI / 2;
+  // Round portholes, lit from inside.
+  for (const x of [-0.95, 0.95]) {
+    const ring = part(new Mesh(new TorusGeometry(0.22, 0.05, 6, 14), metal), root, x, 1.05, 0.31, false);
+    ring.rotation.y = 0;
+    part(new Mesh(new CylinderGeometry(0.2, 0.2, 0.04, 14), lamp), root, x, 1.05, 0.3, false).rotation.x = Math.PI / 2;
+  }
+  // Serving hatch in the middle, with a little counter.
+  part(new Mesh(new BoxGeometry(0.8, 0.5, 0.05), lamp), root, 0, 1.05, 0.31, false);
+  part(new Mesh(new BoxGeometry(0.95, 0.07, 0.28), shade), root, 0, 0.78, 0.42);
+  // Kitchen vent on the roof (it steams: the kitchen is on).
+  part(new Mesh(new CylinderGeometry(0.12, 0.14, 0.5, 8), metal), root, 0.8, 2.45, -0.6);
+  part(new Mesh(new CylinderGeometry(0.2, 0.2, 0.06, 8), ink), root, 0.8, 2.72, -0.6);
+  const puff = createGlow(palette.cream, 0.9);
+  puff.position.set(0.8, 3.0, -0.6);
+  root.add(puff);
+  // Table and two benches out front.
+  part(new Mesh(new BoxGeometry(1.5, 0.08, 0.6), metal), root, 0, 0.7, 1.3);
+  for (const x of [-0.6, 0.6]) part(new Mesh(new BoxGeometry(0.07, 0.68, 0.5), ink), root, x, 0.34, 1.3);
+  for (const z of [0.82, 1.78]) {
+    part(new Mesh(new BoxGeometry(1.4, 0.07, 0.26), petrol), root, 0, 0.42, z);
+    for (const x of [-0.55, 0.55]) part(new Mesh(new BoxGeometry(0.06, 0.4, 0.2), ink), root, x, 0.2, z);
+  }
+  // Two bowls on the table.
+  for (const x of [-0.35, 0.35]) part(new Mesh(new SphereGeometry(0.1, 10, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), shade), root, x, 0.84, 1.3, false);
+  const glow = createGlow(palette.mustard, 2.0);
+  glow.position.set(0, 1.05, 0.55);
+  root.add(glow);
+  return {
+    root,
+    update(elapsed: number) {
+      // Steam rises and fades from the vent, over and over.
+      const k = (elapsed * 0.4) % 1;
+      puff.position.y = 2.85 + k * 0.9;
+      puff.material.opacity = 0.5 * (1 - k);
+      puff.scale.setScalar(0.6 + k * 0.9);
+      glow.material.opacity = 0.5 + 0.06 * Math.sin(elapsed * 1.7);
+    },
+  };
+}
+
 const factories: Readonly<Record<PrefabId, () => Prefab>> = {
   'relay-tower': relayTower,
   workshop,
   greenhouse,
+  canteen,
 };
 
 export function createPrefab(id: PrefabId): Prefab {

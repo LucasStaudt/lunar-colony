@@ -21,6 +21,7 @@ export interface ObjectiveLocator {
   luna3(): Point;
   mae(): Point;
   greenhouse(): Point | null;
+  canteen(): Point | null;
   /** Nearest untouched node of any of these items. */
   resource(items: ReadonlySet<ItemId>, x: number, z: number): Point | null;
 }
@@ -139,6 +140,8 @@ export class ObjectiveTracker {
         return locate.mae();
       case 'greenhouse':
         return locate.greenhouse();
+      case 'canteen':
+        return locate.canteen();
       case 'free-pad':
         return this.nearestFreePad(px, pz);
       case 'resources': {

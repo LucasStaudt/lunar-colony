@@ -1,4 +1,4 @@
-import { type CapsuleCollider, resolveSphere } from '../world/collision.ts';
+import { type CapsuleCollider, type ColumnCollider, resolveSphere } from '../world/collision.ts';
 
 /**
  * The Base Collins rover (rules only, no rendering). Arcade driving tuned
@@ -43,14 +43,17 @@ export interface RoverState {
 
 export interface RoverWorld {
   heightAt(x: number, z: number): number;
+  /** Everything hard: rocks, buildings, people. (Soft things, crates and creatures, are shoved by the caller.) */
   obstacles: readonly CapsuleCollider[];
+  /** Flat-topped columns (the mesa, the LUNA-3 boulder): walls to the rover. */
+  columns?: readonly ColumnCollider[];
   boundsRadius: number;
 }
 
 export interface RoverInput {
   /** -1 (back) .. 1 (forward). */
   throttle: number;
-  /** -1 (left) .. 1 (right). */
+  /** -1 (left) .. 1 (right), from the driver's seat. */
   steer: number;
 }
 
@@ -79,7 +82,9 @@ export function stepRover(r: RoverState, dt: number, input: RoverInput, world: R
     r.speed = Math.max(-c.maxReverse, Math.min(c.maxForward, r.speed));
     // Steering scales with speed and flips in reverse, like a real car.
     const grip = Math.min(1, Math.abs(r.speed) / 4) * Math.sign(r.speed);
-    r.yaw += Math.max(-1, Math.min(1, input.steer)) * c.turnRate * grip * dt;
+    // +steer = right. Yaw grows towards +X, which is the driver's LEFT
+    // (forward +Z, up +Y), so right turns lower the yaw.
+    r.yaw -= Math.max(-1, Math.min(1, input.steer)) * c.turnRate * grip * dt;
   }
 
   const prevGround = world.heightAt(r.x, r.z);
@@ -96,6 +101,10 @@ export function stepRover(r: RoverState, dt: number, input: RoverInput, world: R
   if (resolveSphere(scratchP, scratchV, c.radius, world.obstacles, null, 0)) {
     r.x = scratchP.x;
     r.z = scratchP.z;
+    r.speed *= c.bumpKeep;
+    r.bumped = true;
+  }
+  if (world.columns && pushOutOfColumns(r, world.columns)) {
     r.speed *= c.bumpKeep;
     r.bumped = true;
   }
@@ -125,6 +134,27 @@ export function stepRover(r: RoverState, dt: number, input: RoverInput, world: R
     // Hovering a hair above a downslope still counts as on the wheels (engine works).
     r.grounded = r.y - ground < 0.15;
   }
+}
+
+/** Columns are walls up to their top: pushed out sideways. True if it hit one. */
+function pushOutOfColumns(r: RoverState, columns: readonly ColumnCollider[]): boolean {
+  const reach = roverConfig.radius * 0.8;
+  let hit = false;
+  for (const col of columns) {
+    if (r.y >= col.top - 0.2) continue;
+    const dx = r.x - col.x;
+    const dz = r.z - col.z;
+    const min = col.radius + reach;
+    const d2 = dx * dx + dz * dz;
+    if (d2 >= min * min) continue;
+    const d = Math.sqrt(d2) || 0.0001;
+    const nx = d2 > 0 ? dx / d : -Math.sin(r.yaw);
+    const nz = d2 > 0 ? dz / d : -Math.cos(r.yaw);
+    r.x = col.x + nx * min;
+    r.z = col.z + nz * min;
+    hit = true;
+  }
+  return hit;
 }
 
 /** Pitch and roll (radians) of the body from the ground under it, for looks. */

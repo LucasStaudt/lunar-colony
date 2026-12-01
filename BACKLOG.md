@@ -1,32 +1,58 @@
 # BACKLOG — quadro de tarefas
 
-Quadro no estilo Trello, mantido no repositório para ficar versionado junto com o código. Claude atualiza este arquivo a cada rodada: move cartões entre colunas e marca o que foi feito. Prioridade de cima para baixo. Detalhes do porquê de cada item em `ANALISE_CRITICA.md`.
+Quadro no estilo Trello, mantido no repositório para ficar versionado junto com o código. Claude atualiza este arquivo a cada rodada: move cartões entre colunas e marca o que foi feito. Prioridade de cima para baixo. Detalhes do porquê de cada item em `ANALISE_CRITICA.md` (v2, 30/11/2026), seção 9 = calendário até a demo.
 
 Legenda: **P1** = agora · **P2** = em seguida · **P3** = depois · ⏳ em andamento · ✅ feito
 
 ## 🔨 Fazendo
 
-- (nada agora — próximo cartão: Fole + O₂ da base)
+- (nada agora — próximo cartão: **nome e marca**, esperando a escolha do autor; depois o menu de pausa e opções)
 
 ## 📋 A fazer (em ordem)
 
-1. **P2 · Fole + base produz O₂.** O Fole é uma espécie nova (bolsa flutuante e tímida, de dia, captura por confiança com cristal de gelo, GAME_DESIGN §13). Ele enche o traje fora da base, como um tanque portátil, e alimenta a reserva de O₂ da base junto com a estufa. Hoje o habitat recarrega de graça.
-2. **P2 · Menu de pausa e opções.** Volume, sensibilidade, inverter câmera, gráficos. Tela de título.
-3. **P2 · Suporte a controle (gamepad).**
-4. **P2 · Mais de um save.**
-5. **P2 · Construção livre** (sem pads fixos) e 4 a 6 construções novas.
-6. **P2 · Um resgate que não siga o molde "ache X itens → aperte E → escolte".**
-7. **P2 · Lugar marcante para explorar** (tubo de lava ou caverna), com segredos e coleta rara.
-8. **P2 · Colônia com necessidades simples** (comida, ar, descanso, humor) e produção em cadeia (regolito → blocos, batata → refeição).
-9. **P3 · Ameaça noturna** (criaturas intimidadoras atacam a base). Saltadores ganham as funções **vigia** (avisa o ataque) e **defensor**.
-10. **P3 · Demo de 30–45 min** polida para um festival da Steam.
-11. **P3 · Página na Steam + trailer** (gancho: queda → Terra quebrada → pulso-salto).
-12. **P3 · Multiplayer de 1 a 4 pessoas** (ideia do autor). O jogo é single-player e também coop para até 4. Fica **para o final**, quando o resto estiver pronto. Até lá, os sistemas novos são feitos sem supor "um jogador só" onde isso for barato (estado do mundo separado do jogador, ações passando por funções, sem variáveis globais do jogador), para não ter de reescrever tudo depois.
-13. **P3 · Empacotamento desktop** (Electron/Tauri ou outra engine) para a Steam.
-14. **P3 · Rover 2.0:** som de motor contínuo, câmera que se alinha atrás do rover sozinha, carregar companheiros e carga no bagageiro, pular com o rover.
+**Meta: demo no Steam Next Fest de 14 a 21/jun/2027** (inscrição até 25/abr, materiais até 31/mai).
+
+### Dezembro/2026
+1. **P1 · Nome e marca.** "Lunar Colony" é genérico (há vários jogos de colônia lunar na Steam). Escolher um nome próprio, curto, buscável; verificar marca e Steam. Logo simples.
+3. **P1 · Menu de pausa e opções.** Volume (geral, efeitos, música), sensibilidade, inverter câmera, gráficos. Tela de título.
+4. **P1 · Fila de avisos.** Toasts sem empilhar sobre os cartões; prioridade (perigo > história > coleta).
+5. **P1 · Limpeza do `Game.ts`** (voltou a 666 linhas) + contador de FPS para medir desempenho.
+
+### Janeiro/2027
+6. **P1 · Construção livre** (sem pads fixos) + 4 módulos novos (dormitório, reciclador de O₂, depósito, holofote).
+7. **P1 · Fole + O₂ da base.** Espécie nova (bolsa flutuante tímida, captura por confiança com cristal de gelo). Enche o traje fora da base e alimenta a reserva de O₂ da base com a estufa.
+8. **P2 · Personalização do traje** (cores, adesivos).
+9. **P1 · 1º playtest externo** (5–10 pessoas, observar sem ajudar).
+
+### Fevereiro/2027
+10. **P1 · Ameaça noturna simples** (bando que tenta roubar sucata da base) + Saltadores **vigia** e **defensor**.
+11. **P2 · Lumes** (enxame de luz, ilumina o perímetro).
+12. **P2 · Tubo de lava** (caverna com segredo e coleta rara) + 5–8 pequenas histórias espalhadas + bússola/mapa.
+13. **P2 · Um resgate que não siga o molde** "ache itens → E → escolte".
+
+### Março/2027
+14. **P1 · Build desktop** (Electron/Tauri) com save em arquivo + Steamworks (conquistas, nuvem).
+15. **P1 · Suporte a controle** + remapear teclas + 3 saves + tutorial por etapas.
+16. **P1 · Página da Steam no ar** (GIFs do pulso-salto e do rover) + trailer.
+
+### Abril–Junho/2027
+17. **P1 · Recorte da demo** (30–45 min) + 2º playtest + inscrição no Next Fest (até 25/abr).
+18. **P2 · Compositor** para 2–3 faixas (tema, exploração, noite), com cessão de direitos.
+19. **P2 · Localização** (es, de, fr, zh).
+20. **P2 · Rover 2.0:** som de motor contínuo, câmera alinhada automaticamente, bagageiro, pulo.
+
+### Depois da demo
+21. **P1 · Estudo de multiplayer** (1–2 semanas): 2 jogadores na mesma cratera para medir o custo real. Até lá: sistemas novos sem supor "um jogador só" quando for barato.
+22. **P3 · Multiplayer de 1 a 4 pessoas** (ideia do autor; implementação no final).
+23. **P3 · Chuva de meteoros nível 2:** cobre, vidro e outros materiais da Terra para construções de nível 2.
 
 ## ✅ Feito (recente)
 
+- ✅ **Refeitório:** a Mae pede depois da 1ª colheita; despensa (1 batata = 1 refeição); café da manhã a cada amanhecer; quem come traz ajuda do dia, quem fica com fome não traz nada (sem morte). Atalho `?capitulo=refeitorio`.
+- ✅ Playtest (01/12, 2ª rodada): rover bate em pessoas, caixas, criaturas e mesas de pedra; marcador de objetivo em amarelo-farol, maior e pulsando; o deslizamento do Passo Komarov fecha de parede a parede (não dá para passar antes de empurrar).
+- ✅ Playtest (01/12): pulo duplo/triplo em cima de estruturas; A/D do rover invertidos; rover deixa rastro; **marcador de objetivo na tela**, **marcador de volta para o ar**, medidor com minutos restantes e **cartões de Dica** (marcador e ar).
+- ✅ O tiro é só no clique do mouse (o F saiu, pedido do autor).
+- ✅ Análise crítica v2 (`ANALISE_CRITICA.md`): estado atual, mercado, o que faria comprar, plano até a demo.
 - ✅ Rover da Base Collins (ideia do autor: um carro): os rastros levam até ele, conserta com ferro e sucata, dirige com física lunar (quica e voa), cabine pressurizada.
 - ✅ Chuva de meteoros (ideia do autor): aviso no rádio, círculos de impacto, rastros no céu, crateras, empurrão de perto, fragmentos de **ferro**. Primeiro uso do ferro: tanque maior do traje com a Sally (4 ferros, ar de 5 → 8 min). Próximos materiais da Terra (cobre, vidro…) entram com as construções de nível 2.
 - ✅ Funções das criaturas (1ª parte): **garimpo** (cava na base e enche um monte de regolito e sucata) e **carga** (vai com você, +1 em cada coleta). E no companheiro troca a função.

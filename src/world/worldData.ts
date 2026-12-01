@@ -58,8 +58,10 @@ export const worldData = {
    * Komarov Pass (M10): a notch in the north rim of the home crater, the way
    * Yuri and Christina left. A rockslide plugs it until the upgraded Pulsador
    * knocks it loose. `dirX/dirZ` point from the crater centre outwards.
+   * The slide sits just past `boundsRadius` and fills the groove wall to
+   * wall: closed, you can touch its face but there is no way round or over.
    */
-  pass: { dirX: -0.15, dirZ: -0.989, inner: 44, outer: 86, width: 7, slideAt: 57 },
+  pass: { dirX: -0.15, dirZ: -0.989, inner: 44, outer: 86, width: 7, slideAt: 63.5 },
 
   /**
    * Chawla station (M11): a small survey outpost north of the pass, where
@@ -218,6 +220,8 @@ export const worldData = {
     { id: 'pad-relay-02', x: -1.5, z: 20.5, radius: 1.6, yaw: 0 },
     // M12b: the greenhouse goes here, south of the habitat (front faces the base door).
     { id: 'pad-colony-03', x: -1, z: 5, radius: 1.6, yaw: 0.6 },
+    // The canteen: north-east of the habitat, between the two relay pads (no rocks there).
+    { id: 'pad-colony-04', x: 7.5, z: 25, radius: 1.6, yaw: Math.PI },
   ],
 
   /**

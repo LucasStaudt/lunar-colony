@@ -1,8 +1,8 @@
 import type { ItemId } from '../inventory/itemDefinitions.ts';
 import type { StringKey } from '../ui/strings.ts';
 
-export type BuildingId = 'building-relay-tower' | 'building-workshop' | 'building-greenhouse';
-export type PrefabId = 'relay-tower' | 'workshop' | 'greenhouse';
+export type BuildingId = 'building-relay-tower' | 'building-workshop' | 'building-greenhouse' | 'building-canteen';
+export type PrefabId = 'relay-tower' | 'workshop' | 'greenhouse' | 'canteen';
 
 export interface CostEntry {
   readonly itemId: ItemId;
@@ -90,6 +90,24 @@ export const buildingDefinitions: Readonly<Record<BuildingId, BuildingDefinition
       { ax: -0.9, ay: 0.9, az: -0.6, bx: 0.9, by: 0.9, bz: -0.6, radius: 0.85 },
     ],
     requiresUnlock: 'unlock-greenhouse',
+  },
+  /** Card 2 (Dec/2026): the canteen. The pantry turns potatoes into meals; breakfast at dawn. */
+  'building-canteen': {
+    id: 'building-canteen',
+    nameKey: 'buildingCanteenName',
+    functionKey: 'buildingCanteenFunction',
+    cost: [
+      { itemId: 'item-scrap', quantity: 6 },
+      { itemId: 'item-regolith', quantity: 4 },
+    ],
+    footprintRadius: 1.7,
+    height: 2.7,
+    prefab: 'canteen',
+    colliders: [
+      // Long module behind the table
+      { ax: -0.95, ay: 0.95, az: -0.55, bx: 0.95, by: 0.95, bz: -0.55, radius: 0.95 },
+    ],
+    requiresUnlock: 'unlock-canteen',
   },
 };
 

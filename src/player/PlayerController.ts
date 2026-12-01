@@ -11,6 +11,9 @@ export interface CollisionWorld {
   boundsRadius: number;
 }
 
+/** Distance (m) within which the top of a rock or structure still counts as under your feet. */
+const TOP_CONTACT_SKIN = 0.02;
+
 /** How far above the top edge of a column the feet may be pulled up onto it. */
 const COLUMN_STEP_UP = 0.35;
 
@@ -336,20 +339,26 @@ export class PlayerController implements PlayerState {
         const dz = p.z - q.z;
         const distSq = dx * dx + dy * dy + dz * dz;
         const minDist = c.radius + r;
-        if (distSq >= minDist * minDist) continue;
+        // A thin skin counts as touching: resting exactly on a top (after
+        // last step's push) must still be "standing", or grounded flickers
+        // every other step and the Pulsador never recharges up there.
+        const reach = minDist + TOP_CONTACT_SKIN;
+        if (distSq >= reach * reach) continue;
 
         const dist = Math.sqrt(distSq) || 0.0001;
         const nx = dx / dist;
         const ny = dy / dist;
         const nz = dz / dist;
-        const push = minDist - dist;
+        const push = Math.max(0, minDist - dist);
 
         if (ny > 0.55) {
           // Walkable top: resolve vertically to avoid sliding off.
+          if (push === 0 && v.y > 0) continue; // just jumped off it
           p.y += push / ny;
           if (v.y < 0) v.y = 0;
           standing = true;
         } else {
+          if (push === 0) continue; // only touching a wall: nothing to resolve
           p.x += nx * push;
           p.y += ny * push;
           p.z += nz * push;

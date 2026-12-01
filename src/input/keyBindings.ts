@@ -9,8 +9,8 @@ export const keyBindings = {
   interact: ['KeyE'],
   inventory: ['Tab', 'KeyI'],
   rotate: ['KeyR'],
-  /** Equipped tool (Pulsador push). Left mouse button also triggers it while playing. */
-  tool: ['KeyF'],
+  /** Equipped tool (Pulsador push): left mouse button only, while playing (author's call: shoot with the mouse). */
+  tool: [],
   scan: ['KeyQ'],
   journal: ['KeyJ'],
   /**

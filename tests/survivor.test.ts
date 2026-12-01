@@ -131,6 +131,24 @@ test('objective chain: rescue, escort, talk, workshop, upgrade', () => {
   state.setFlag(flags.firstPlanted);
   assert.equal(currentObjective(state).id, 'obj-grow');
   state.setFlag(flags.firstHarvest);
+  // The canteen: Mae asks for it, then pantry and the first breakfast.
+  assert.equal(currentObjective(state).id, 'obj-gather-canteen');
+  assert.equal(pendingBuilding(state), null, 'not before Mae hands over the blueprint');
+  state.setFlag(flags.canteenUnlocked);
+  assert.equal(pendingBuilding(state)?.id, 'building-canteen');
+  state.inventory.add('item-scrap', 6);
+  state.inventory.add('item-regolith', 4);
+  assert.equal(currentObjective(state).id, 'obj-build-canteen');
+  state.inventory.remove('item-scrap', 6);
+  state.inventory.remove('item-regolith', 4);
+  state.colony.add({ id: 'ct', definitionId: 'building-canteen', padId: 'pad-colony-04', rotation: 0 });
+  assert.equal(currentObjective(state).id, 'obj-harvest-food');
+  state.inventory.add('item-potato', 3);
+  assert.equal(currentObjective(state).id, 'obj-stock-pantry');
+  assert.equal(currentObjective(state).target, 'canteen');
+  state.setFlag(flags.pantryStocked);
+  assert.equal(currentObjective(state).id, 'obj-breakfast');
+  state.setFlag(flags.firstBreakfast);
   assert.equal(currentObjective(state).id, 'obj-food-soon');
   assert.equal(pendingBuilding(state), null);
   assert.deepEqual(ids, ['obj-find-pod', 'obj-free-hatch', 'obj-open-pod', 'obj-escort', 'obj-talk-ines', 'obj-upgrade']);

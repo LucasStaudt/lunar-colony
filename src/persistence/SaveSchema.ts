@@ -45,6 +45,8 @@ export interface SaveData {
   expedition?: unknown;
   /** Greenhouse beds (added after v1; optional, checked by restoreFarm). */
   farm?: unknown;
+  /** Canteen pantry (added after v1; optional, checked by restorePantry). */
+  canteen?: unknown;
   /** Suit air (added after v1; optional, checked by restoreAir). */
   suit?: unknown;
   /** Companion jobs: the diggers' pile (added after v1; optional, checked by restorePile). */
@@ -62,6 +64,7 @@ export interface SaveExtras {
   creatures?: unknown;
   expedition?: unknown;
   farm?: unknown;
+  canteen?: unknown;
   suit?: unknown;
   jobs?: unknown;
   meteors?: unknown;
@@ -69,7 +72,7 @@ export interface SaveExtras {
 }
 
 export function createSave(state: GameState, world: WorldSnapshot, now = new Date(), extras: SaveExtras = {}): SaveData {
-  const { clock, creatures, expedition, farm, suit, jobs, meteors, rover } = extras;
+  const { clock, creatures, expedition, farm, canteen, suit, jobs, meteors, rover } = extras;
   return {
     version: SAVE_VERSION,
     savedAt: now.toISOString(),
@@ -85,6 +88,7 @@ export function createSave(state: GameState, world: WorldSnapshot, now = new Dat
     ...(creatures !== undefined ? { creatures } : {}),
     ...(expedition !== undefined ? { expedition } : {}),
     ...(farm !== undefined ? { farm } : {}),
+    ...(canteen !== undefined ? { canteen } : {}),
     ...(suit !== undefined ? { suit } : {}),
     ...(jobs !== undefined ? { jobs } : {}),
     ...(meteors !== undefined ? { meteors } : {}),

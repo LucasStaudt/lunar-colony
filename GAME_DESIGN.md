@@ -146,7 +146,7 @@ Canhão de pressão compacto recuperado da ARCA-7 (primeiro desbloqueio). **Uma 
 
 | Verbo | Entrada | Efeito |
 |---|---|---|
-| Empurrar | clique esquerdo ou **F** | cone curto na direção da câmera: arremessa objetos soltos e criaturas em arcos lentos de baixa gravidade; no ar, dá um pequeno recuo |
+| Empurrar | clique esquerdo (o F saiu: decisão do autor, 30/11/2026) | cone curto na direção da câmera: arremessa objetos soltos e criaturas em arcos lentos de baixa gravidade; no ar, dá um pequeno recuo |
 | Pulso-salto | **Espaço no ar** (depois do tempo de coyote) | novo impulso para cima + um empurrão na direção do movimento; combinado com o salto dá alcance extra |
 | Desenterrar | segurar sobre o chão marcado | sopra a poeira e revela destroços/itens enterrados |
 | Atordoar | carregar e soltar | paralisa uma criatura por poucos segundos |

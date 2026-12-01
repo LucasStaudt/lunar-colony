@@ -3,15 +3,17 @@ import type { PlayOptions } from '../../audio/AudioEngine.ts';
 import type { SoundCue } from '../../audio/sounds.ts';
 import type { GameState } from '../../core/GameState.ts';
 import type { DustSystem } from '../../effects/DustSystem.ts';
+import { Footprints } from '../../effects/Footprints.ts';
 import type { InteractionHandler } from '../../interaction/InteractionSystem.ts';
 import type { ItemId } from '../../inventory/itemDefinitions.ts';
 import type { PlayerController } from '../../player/PlayerController.ts';
 import type { PlayerModel } from '../../player/PlayerModel.ts';
 import { flags } from '../../progression/objectives.ts';
 import type { CameraRig } from '../../rendering/CameraRig.ts';
+import { treadTexture } from '../../rendering/paintedTextures.ts';
 import type { DiscoveryModel, HUD } from '../../ui/HUD.ts';
 import { type StringKey, t } from '../../ui/strings.ts';
-import { type CapsuleCollider, moveSphereCollider, movingSphereCollider, overlapsAny } from '../../world/collision.ts';
+import { type CapsuleCollider, type ColumnCollider, moveSphereCollider, movingSphereCollider, overlapsAny } from '../../world/collision.ts';
 import { terrainHeight } from '../../world/terrainHeight.ts';
 import { worldData } from '../../world/worldData.ts';
 import { newRover, roverConfig, type RoverState, type RoverWorld, roverTilt, stepRover } from '../../vehicle/roverPhysics.ts';
@@ -25,6 +27,10 @@ export const ROVER_REPAIR: readonly { itemId: ItemId; quantity: number }[] = [
 const ROVER_ID = 'rover';
 /** The discovery card shows when you first get this close. */
 const SPOT_DISTANCE = 22;
+/** A pair of tyre prints every this many metres driven (they never fade: no wind on the Moon). */
+const TRACK_STEP = 0.5;
+/** Half the distance between the left and right wheels (matches the model). */
+const TRACK_HALF_WIDTH = 1.05;
 
 type Mode = 'stuck' | 'parked' | 'driving';
 
@@ -46,6 +52,13 @@ export interface RoverHost {
   readonly playerModel: PlayerModel;
   readonly cameraRig: CameraRig;
   readonly staticColliders: readonly CapsuleCollider[];
+  /** Everything the player bumps into (statics, props, people, creatures). */
+  readonly playerColliders: readonly CapsuleCollider[];
+  readonly columns: readonly ColumnCollider[];
+  /** Crates and creatures: shoved aside instead of stopping the rover. */
+  isSoft(c: CapsuleCollider): boolean;
+  /** Shoves the soft things the body touches; returns how many it hit. */
+  ram(x: number, y: number, z: number, vx: number, vz: number, radius: number): number;
   boundsRadius(): number;
   addMoving(c: CapsuleCollider): void;
   spendItems(itemId: ItemId, quantity: number): boolean;
@@ -70,12 +83,19 @@ export class RoverSystem implements InteractionHandler {
   private readonly collider = movingSphereCollider('rover-body', roverConfig.radius);
   private readonly point: RoverPoint;
   private dustTimer = 0;
+  private readonly tracks = new Footprints(900, treadTexture(), terrainHeight, 0.7, { width: 0.36, length: 0.6 });
+  private trackDistance = 0;
+  /** This step's hard obstacles (rebuilt from the live list: people and creatures come and go). */
+  private readonly hard: CapsuleCollider[] = [];
+  private ramSoundAt = -1;
+  private clock = 0;
 
   constructor(host: RoverHost) {
     this.host = host;
     this.world = {
       heightAt: terrainHeight,
-      obstacles: host.staticColliders,
+      obstacles: this.hard,
+      columns: host.columns,
       get boundsRadius() {
         return host.boundsRadius();
       },
@@ -83,9 +103,14 @@ export class RoverSystem implements InteractionHandler {
     const spot = worldData.rover;
     this.rover = newRover(spot.x, spot.z, stuckYaw(), this.world);
     this.point = { id: ROVER_ID, x: spot.x, y: this.rover.y, z: spot.z, range: 3.4, promptKey: 'promptRoverRepair' };
-    host.scene.add(this.model.root);
+    host.scene.add(this.model.root, this.tracks.mesh);
     host.addMoving(this.collider);
     this.applyMode();
+  }
+
+  /** The parked body, so creatures walk round it too. */
+  get body(): CapsuleCollider {
+    return this.collider;
   }
 
   get driving(): boolean {
@@ -147,9 +172,36 @@ export class RoverSystem implements InteractionHandler {
     }
     if (this.mode !== 'driving') return;
     const r = this.rover;
+    this.clock += dt;
+    this.hard.length = 0;
+    for (const c of this.host.playerColliders) if (c !== this.collider && !this.host.isSoft(c)) this.hard.push(c);
     const before = { x: r.x, z: r.z };
     stepRover(r, dt, { throttle, steer }, this.world);
-    this.model.spinWheels(Math.hypot(r.x - before.x, r.z - before.z) * Math.sign(r.speed));
+    // Crates fly, creatures get bowled aside; a little speed is lost to each.
+    const vx = Math.sin(r.yaw) * r.speed;
+    const vz = Math.cos(r.yaw) * r.speed;
+    const rammed = this.host.ram(r.x, r.y + roverConfig.radius * 0.7, r.z, vx, vz, roverConfig.radius);
+    if (rammed > 0) {
+      r.speed *= 0.9;
+      if (this.clock - this.ramSoundAt > 0.4 && Math.abs(r.speed) > 1) {
+        this.ramSoundAt = this.clock;
+        this.host.sound('push-hit', { intensity: 0.6 });
+        this.host.addTrauma(0.12);
+      }
+    }
+    const moved = Math.hypot(r.x - before.x, r.z - before.z);
+    this.model.spinWheels(moved * Math.sign(r.speed));
+    // Tyre tracks: one print under each side's wheels, while they touch the ground.
+    if (r.grounded) {
+      this.trackDistance += moved;
+      while (this.trackDistance >= TRACK_STEP) {
+        this.trackDistance -= TRACK_STEP;
+        const sx = Math.cos(r.yaw) * TRACK_HALF_WIDTH;
+        const sz = -Math.sin(r.yaw) * TRACK_HALF_WIDTH;
+        this.tracks.stamp(r.x + sx, r.z + sz, r.yaw);
+        this.tracks.stamp(r.x - sx, r.z - sz, r.yaw);
+      }
+    }
     // The driver rides along: everything that follows the player follows the rover.
     this.host.player.teleport(r.x, r.z);
     this.host.player.facing = r.yaw;

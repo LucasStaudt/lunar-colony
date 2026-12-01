@@ -54,10 +54,12 @@ import { gameConfig } from './gameConfig.ts';
 import { Luna3Search } from './Luna3Search.ts';
 import { Rescue } from './Rescue.ts';
 import type { GameServices } from './services.ts';
+import { CanteenSystem } from './systems/CanteenSystem.ts';
 import { AutoSave } from './systems/AutoSave.ts';
 import { Construction } from './systems/Construction.ts';
 import { CraterStory } from './systems/CraterStory.ts';
 import { DayNight } from './systems/DayNight.ts';
+import { Guidance } from './systems/Guidance.ts';
 import { IntroFlow } from './systems/IntroFlow.ts';
 import { MeteorShower } from './systems/MeteorShower.ts';
 import { MovementFeedback } from './systems/MovementFeedback.ts';
@@ -122,6 +124,7 @@ export class Game {
   private readonly intro: IntroFlow;
   private readonly saves: AutoSave;
   private readonly suit: SuitAirSystem;
+  private readonly guidance: Guidance;
   private readonly meteors: MeteorShower;
   private readonly rover: RoverSystem;
   private readonly anticipation: Anticipation;
@@ -132,6 +135,7 @@ export class Game {
   private readonly expedition: Expedition;
   private readonly luna3: Luna3Search;
   private readonly farming: Farming;
+  private readonly canteen: CanteenSystem;
 
   // Reused per frame to avoid allocations.
   private readonly viewer: Viewer = { x: 0, y: 0, z: 0, viewX: 0, viewZ: -1 };
@@ -246,6 +250,7 @@ export class Game {
         this.jobs.skipTime(seconds);
         this.meteors.skipTime(seconds);
       },
+      onDawn: (day, afterSleep) => this.canteen.onDawn(day, afterSleep ? 3200 : 0),
     });
     this.construction = new Construction({
       ...services,
@@ -286,6 +291,7 @@ export class Game {
     this.expedition = new Expedition(services);
     this.luna3 = new Luna3Search(services);
     this.farming = new Farming({ ...services, camera: this.renderer.camera, labelParent: container });
+    this.canteen = new CanteenSystem({ ...services, camera: this.renderer.camera, labelParent: container });
     this.objectives = new ObjectiveTracker({
       ...services,
       locate: {
@@ -299,6 +305,7 @@ export class Game {
         luna3: () => this.luna3.modulePoint,
         mae: () => this.luna3.maePoint,
         greenhouse: () => this.farming.point,
+        canteen: () => this.canteen.counterPoint,
         resource: (items, x, z) => this.resources.nearest(items, x, z),
       },
     });
@@ -307,13 +314,26 @@ export class Game {
       player: this.player,
       playerModel: this.playerModel,
       cameraRig: this.cameraRig,
+      playerColliders: this.colliders.player,
+      isSoft: (c) => this.props.isLight(c) || this.creatures.owns(c),
+      ram: (x, y, z, vx, vz, radius) => this.props.ram(x, y, z, vx, vz, radius) + this.creatures.ram(x, y, z, vx, vz, radius),
       boundsRadius: () => (this.frontier.open ? worldData.outerBoundsRadius : worldData.boundsRadius),
     });
+    this.creatures.addObstacles([this.rover.body]);
     this.suit = new SuitAirSystem({ ...services, player: this.player, cameraRig: this.cameraRig, inVehicle: () => this.rover.driving });
+    this.guidance = new Guidance({
+      state: this.state,
+      hud: this.hud,
+      camera: this.renderer.camera,
+      playerPosition: () => this.player.position,
+      objectiveTarget: (x, z) => this.objectives.targetPoint(x, z),
+      airReturn: (x, z) => (this.suit.needsReturn ? this.suit.returnPoint(x, z) : null),
+      locked: () => this.intro.locked || this.dayNight.sleeping || this.suit.blackingOut,
+    });
     this.intro = new IntroFlow({ container, state: this.state, hud: this.hud, renderer: this.renderer, player: this.player, playerModel: this.playerModel, cameraRig: this.cameraRig });
 
     // --- What "E" can reach (first owner of an id wins)
-    const handlers = [this.resources, this.construction, this.dayNight, this.creatures, this.jobs, this.rescue, this.expedition, this.luna3, this.farming, this.meteors, this.rover, this.anticipation, this.crater];
+    const handlers = [this.resources, this.construction, this.dayNight, this.creatures, this.jobs, this.rescue, this.expedition, this.luna3, this.farming, this.canteen, this.meteors, this.rover, this.anticipation, this.crater];
     this.router.add(...handlers);
     for (const h of handlers) this.interactables.push(...h.interactables());
     this.hud.setInventory(this.state.inventory.getSlots());
@@ -410,6 +430,7 @@ export class Game {
     this.expedition.fixedUpdate(step, px, pz, fx, fz);
     this.luna3.fixedUpdate(step, px, pz, fx, fz);
     this.farming.fixedUpdate(step);
+    this.canteen.fixedUpdate(step);
     this.jobs.fixedUpdate(step);
     if (!locked) this.meteors.fixedUpdate(step);
     if (!locked) this.suit.fixedUpdate(step, intent.run && Math.hypot(intent.moveX, intent.moveZ) > 0.1);
@@ -451,6 +472,7 @@ export class Game {
     this.expedition.update(alpha, frameDelta, elapsed);
     this.luna3.update(alpha, frameDelta, elapsed);
     this.farming.update(elapsed, this.container.clientWidth, this.container.clientHeight);
+    this.canteen.update(this.container.clientWidth, this.container.clientHeight);
     this.creatures.render(alpha, frameDelta, elapsed, this.container.clientWidth, this.container.clientHeight);
     this.dayNight.update(realDelta, elapsed);
     this.suit.update(realDelta);
@@ -471,6 +493,8 @@ export class Game {
     this.audio.setListener(ears.x, ears.z, this.cameraRig.forwardX, this.cameraRig.forwardZ);
     this.sky.position.copy(this.renderer.camera.position);
     this.updateFovKick();
+    this.renderer.camera.updateMatrixWorld();
+    this.guidance.update(realDelta, this.container.clientWidth, this.container.clientHeight);
 
     this.renderer.render(elapsed);
   };
@@ -560,6 +584,7 @@ export class Game {
     if (id === 'building-relay-tower' && this.state.setFlag(flags.signalReceived)) this.hud.showTransmission(t('transmissionHeader'), t('transmissionBody'));
     if (id === 'building-workshop') this.rescue.onWorkshopBuilt(pad, rotation);
     if (id === 'building-greenhouse') this.farming.attach(pad, rotation);
+    if (id === 'building-canteen') this.canteen.attach(pad, rotation);
   }
 
   // ------------------------------------------------------------ save / load (M8)
@@ -599,6 +624,7 @@ export class Game {
     this.dayNight.restore(data.clock);
     this.suit.restore(data.suit);
     this.farming.restore(data.farm);
+    this.canteen.restore(data.canteen);
     this.resources.restore();
     this.hud.setInventory(state.inventory.getSlots());
 
@@ -606,6 +632,7 @@ export class Game {
     for (const b of this.construction.restore()) {
       if (b.id === 'building-workshop') workshop = { pad: b.pad, rotation: b.rotation };
       if (b.id === 'building-greenhouse') this.farming.attach(b.pad, b.rotation);
+      if (b.id === 'building-canteen') this.canteen.attach(b.pad, b.rotation);
     }
 
     const w = data.world;
@@ -638,6 +665,7 @@ export class Game {
       creatures: this.creatures.snapshot(),
       expedition: { ...this.expedition.snapshot(), ...this.luna3.snapshot() },
       farm: this.farming.snapshot(),
+      canteen: this.canteen.snapshot(),
       suit: this.suit.snapshot(),
       jobs: this.jobs.snapshot(),
       meteors: this.meteors.snapshot(),

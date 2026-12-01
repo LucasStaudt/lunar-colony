@@ -138,6 +138,45 @@ export class LooseProps {
     return hits;
   }
 
+  /** Light props (mass under 3) get shoved by the rover; heavy ones stop it like a rock. */
+  isLight(c: CapsuleCollider): boolean {
+    for (const prop of this.props) if (prop.collider === c) return prop.mass < 3;
+    return false;
+  }
+
+  /**
+   * A vehicle body (sphere at x, y, z) moving at (vx, vz) shoves the light props
+   * it touches out of the way, a little faster than it goes, with a hop.
+   * Returns how many it hit.
+   */
+  ram(x: number, y: number, z: number, vx: number, vz: number, bodyRadius: number): number {
+    let hits = 0;
+    for (const prop of this.props) {
+      if (prop.mass >= 3) continue;
+      const dx = prop.position.x - x;
+      const dy = prop.position.y - y;
+      const dz = prop.position.z - z;
+      const reach = prop.radius + bodyRadius;
+      const flat = Math.hypot(dx, dz);
+      if (flat >= reach || Math.abs(dy) > reach || flat < 0.001) continue;
+      const nx = dx / flat;
+      const nz = dz / flat;
+      // Out of the body right away, then flung along the normal.
+      prop.position.x = x + nx * reach;
+      prop.position.z = z + nz * reach;
+      const into = Math.max(0, vx * nx + vz * nz);
+      const kick = (Math.max(into * 1.3, 1.5)) / prop.mass;
+      if (prop.velocity.x * nx + prop.velocity.z * nz < kick) {
+        prop.velocity.x = nx * kick + vx * 0.3;
+        prop.velocity.z = nz * kick + vz * 0.3;
+        prop.velocity.y = Math.max(prop.velocity.y, Math.min(4, 1 + into * 0.25));
+      }
+      prop.asleep = false;
+      hits++;
+    }
+    return hits;
+  }
+
   /** Walking into a prop nudges it along. */
   nudgeFrom(x: number, z: number, vx: number, vz: number, bodyRadius: number): void {
     for (const prop of this.props) {

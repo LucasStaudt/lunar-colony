@@ -78,7 +78,7 @@ Clique na tela para capturar o mouse.
 - **E** — interagir (coletar, construir, abrir, ouvir)
 - **Tab** ou **I** — abrir/fechar inventário
 - **R** — girar a construção (no pad)
-- **Clique** ou **F** — Pulsador: empurrar (depois de recuperá-lo). Na Lua o tiro também te empurra para trás
+- **Clique** (botão esquerdo) — Pulsador: empurrar (depois de recuperá-lo). Na Lua o tiro também te empurra para trás
 - **Espaço no ar** — Pulsador: pulso-salto (1 carga, ou 2 depois da melhoria da Sally; recarregam no chão)
 - **Q** — scanner de sinais · **J** — diário de campo (**1/2/3** trocam a página)
 - **C** (segurando, numa encosta) — deslizar; pule durante o deslize para um salto longo
@@ -129,10 +129,10 @@ Um jogo novo começa pelo **registro de tripulação**: você digita o nome do s
 
 ### Além da cratera (Milestone 10, partes 2–4)
 
-- Depois da melhoria do Pulsador, a Sally fala do **Passo Komarov**, na borda norte. Um deslizamento o fecha: acerte as rochas com o Pulsador (**F**) três vezes. O passo abre e o mundo cresce para as planícies (165 m de raio).
+- Depois da melhoria do Pulsador, a Sally fala do **Passo Komarov**, na borda norte. Um deslizamento o fecha de parede a parede (não dá para contornar nem pular por cima): acerte as rochas com o Pulsador (**clique**) três vezes. O passo abre e o mundo cresce para as planícies (165 m de raio).
 - Lá fora: novas crateras, o **acampamento** de Yuri e Christina (com bilhete) e um **esconderijo** de suprimentos.
 - **Saltadores** são pedaços vivos de pedra-da-lua: parados parecem rochas, mas pulam e têm cristais que brilham nas costas (os raros são escuros, com cristais dourados). Vivem só nas planícies e são raros. O primeiro encontro é uma surpresa: enquanto você caminha, o chão treme e eles saem da terra à sua frente, em câmera lenta. Cada um mostra espécie, nível e vida numa etiqueta.
-- **F** tira vida e arremessa. Com pouca vida ele fica **atordoado**: **E** captura com 2 sucata de isca, ou **F** de novo derrota (deixa gel alienígena).
+- O **clique** tira vida e arremessa. Com pouca vida ele fica **atordoado**: **E** captura com 2 sucata de isca, ou outro **clique** derrota (deixa gel alienígena).
 - O capturado ganha nome, segue você e passa a morar na Base Collins. Fica salvo.
 - **Funções** (aperte **E** num companheiro para trocar):
   - **Garimpo** (padrão): fica na base e cava. A cada 90 s cada garimpeiro acha 2 regolito (às vezes 1 sucata). Tudo vai para o **monte de pedras** no pátio da base: **E** recolhe. O monte para em 12 unidades até você buscar. Dormir também conta.
@@ -147,6 +147,7 @@ Para testar partes mais adiantadas da história sem jogar tudo de novo, use um *
 - `http://localhost:5173/?capitulo=chawla`: acampamento encontrado, você nele. Próximo passo: a estação Chawla.
 - `http://localhost:5173/?capitulo=luna3`: Yuri e Christina na base e o sinal do LUNA-3 recém-captado. Próximo passo: triangular o sinal.
 - `http://localhost:5173/?capitulo=estufa`: Mae na base, com alguns recursos e gel. Próximo passo: falar com a Mae e construir a estufa.
+- `http://localhost:5173/?capitulo=refeitorio`: estufa pronta, 5 batatas na carga e material na mão. Próximo passo: montar o refeitório.
 - Some **`&chuva`** a qualquer atalho (ex.: `?capitulo=estufa&chuva`) para a chuva de meteoros começar uns segundos depois de carregar.
 
 Nesse modo, "Novo jogo" só recomeça o capítulo.
@@ -181,11 +182,25 @@ O jogo é publicado em `https://lucasstaudt.github.io/lunar-colony/`.
 - **Timers:** no cartão **Carga** aparece a linha "Estufa · 0:42 · pronta · — · —" (um por canteiro), visível de qualquer lugar. Perto da estufa, cada canteiro também mostra o tempo em cima dele.
 - Os canteiros ficam salvos, inclusive o tempo que falta.
 
+### Refeitório
+
+- Depois da primeira colheita, a Mae pede um **refeitório** pelo rádio. Construa (6 sucata, 4 regolito) na base livre ao norte do habitat.
+- **E** no balcão guarda todas as batatas da carga na **despensa**: cada batata vira 1 refeição. Uma etiqueta em cima mostra quantas refeições há e para quantos dias dá.
+- **Café da manhã** a cada amanhecer (passando a noite ou dormindo): cada morador come 1 refeição, nesta ordem: Sally, Christina, Yuri, Mae.
+- Quem comeu ajuda a colônia naquele dia e o que trouxe vai direto para a carga: Sally +2 sucata, Christina +2 regolito, Yuri +1 sucata e +1 regolito, Mae +1 semente de batata.
+- Quem ficou **com fome** trabalha devagar e não traz nada (aparece na etiqueta). Ninguém morre nem vai embora.
+- Um cartão "Café da manhã" mostra quem comeu, quem ficou com fome e a ajuda do dia. A despensa fica salva.
+
 Para desenvolver sem ver a abertura toda vez: `http://localhost:5173/?skipintro`.
+
+### Para onde ir
+
+- Um **losango amarelo-farol** pulsando na tela marca o objetivo, com a distância em letras grandes. Fora da vista, ele fica preso na borda com uma seta para o lado certo. A seta do cartão Objetivo (no mesmo amarelo) aponta para o mesmo lugar.
+- Cartões de **Dica** (uma vez cada) explicam o marcador e o ar do traje quando eles aparecem.
 
 ### Ar do traje
 
-- Depois de chegar à base, aparece o medidor **AR** (canto inferior esquerdo). Fora de um lugar pressurizado o ar acaba em **~5 minutos** andando (correndo ou deslizando gasta 1,5×).
+- Depois de chegar à base, aparece o medidor **Ar do traje** (canto inferior esquerdo), com a porcentagem e os minutos que ainda dá. Com pouco ar, um **marcador azul** mostra o caminho de volta. Fora de um lugar pressurizado o ar acaba em **~5 minutos** andando (correndo ou deslizando gasta 1,5×).
 - Perto da **base** o traje recarrega em poucos segundos. A **Estação Chawla**, depois de religada, também recarrega.
 - Avisos em **30%** e **10%** (com alarme). Se o ar acabar, você **desmaia** e acorda na porta do habitat com o traje cheio, mas perde **metade** da sucata, do regolito, do gel e das batatas que carregava. Itens de história nunca se perdem.
 - O ar fica salvo no save.
@@ -203,7 +218,8 @@ Para desenvolver sem ver a abertura toda vez: `http://localhost:5173/?skipintro`
 - Os rastros de pneu que saem da base para o leste terminam fora da cratera, onde o **rover** desceu a encosta e perdeu uma roda. Dá para chegar depois que o Passo Komarov abre (a Sally dá a dica).
 - **E** conserta com **3 ferro** (das chuvas de meteoros) e **4 sucata**.
 - Depois: **E** entra e sai · **W/S** acelera, freia e dá ré · **A/D** vira · o mouse continua girando a câmera.
-- Na gravidade da Lua ele **quica e voa** por cima das lombadas. Batidas em rochas freiam o rover.
+- Na gravidade da Lua ele **quica e voa** por cima das lombadas. Batidas em rochas, prédios, mesas de pedra e **pessoas** param o rover (ele não atravessa ninguém).
+- **Caixas** leves voam para longe na batida e **Saltadores** são jogados para o lado e fogem (sem dano). Caixas pesadas freiam como rocha.
 - A cabine é pressurizada: dirigindo, o traje **não gasta ar**. O rover fica salvo onde você estacionou.
 
 ### Som
@@ -229,7 +245,7 @@ A tripulação também: **Sally** (Sally Ride), **Yuri** (Yuri Gagarin), **Chris
 
 ### Empurrão do Pulsador
 
-O tiro (clique/**F**) agora é uma onda de pressão em camadas: um anel grande e rápido sai primeiro e anéis menores e mais lentos vêm atrás, alternando creme e mostarda. Tem também clarão no cano, um jato de poeira para a frente, um soco no campo de visão e uma micro-pausa (*hit-stop*) quando acerta alguma coisa, com um anel mostarda em cada objeto atingido.
+O tiro (clique) agora é uma onda de pressão em camadas: um anel grande e rápido sai primeiro e anéis menores e mais lentos vêm atrás, alternando creme e mostarda. Tem também clarão no cano, um jato de poeira para a frente, um soco no campo de visão e uma micro-pausa (*hit-stop*) quando acerta alguma coisa, com um anel mostarda em cada objeto atingido.
 
 ### Objetivos mais claros
 

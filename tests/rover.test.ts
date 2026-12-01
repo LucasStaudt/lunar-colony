@@ -24,7 +24,9 @@ test('brakes, reverses slower, and only steers while moving', () => {
   assert.equal(r.yaw, 0, 'no turning on the spot');
   drive(r, 2, 1);
   drive(r, 1, 1, 1);
-  assert.ok(r.yaw > 0.5);
+  assert.ok(r.yaw < -0.5, 'D (steer right) turns right: from the seat, right of +Z is -X');
+  // Right of the heading = forward × up: moving that way means x decreases at yaw 0.
+  assert.ok(r.x < 0);
   drive(r, 8, -1);
   assert.ok(r.speed < 0 && r.speed >= -c.maxReverse);
 });
@@ -58,4 +60,20 @@ test('bumps into rocks and stays in the world', () => {
   const far = newRover(0, 0, Math.PI / 2, world);
   drive(far, 10, 1, 0, world);
   assert.ok(Math.hypot(far.x, far.z) <= 30 - c.radius + 1e-6);
+});
+
+test('a flat-topped column (the mesa) is a wall', () => {
+  const world: RoverWorld = { heightAt: () => 0, obstacles: [], columns: [{ id: 'mesa', x: 0, z: 12, radius: 3, top: 4 }], boundsRadius: 1000 };
+  const r = newRover(0, 0, 0, world);
+  drive(r, 5, 1, 0, world);
+  assert.ok(r.z < 12 - 3, `stopped in front of it (z=${r.z.toFixed(2)})`);
+  assert.ok(r.bumped || r.speed < c.maxForward);
+});
+
+test('a person standing in the way stops it (moving colliders count)', () => {
+  const person = capsuleCollider('npc', { x: 0, y: 0.4, z: 10 }, { x: 0, y: 1.4, z: 10 }, 0.4);
+  const world: RoverWorld = { heightAt: () => 0, obstacles: [person], boundsRadius: 1000 };
+  const r = newRover(0, 0, 0, world);
+  drive(r, 5, 1, 0, world);
+  assert.ok(r.z < 10, 'did not drive through');
 });

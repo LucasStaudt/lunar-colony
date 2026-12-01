@@ -26,6 +26,8 @@ export interface DayNightHost {
   saveNow(): void;
   /** Sleeping skipped this many seconds: things that grow keep growing. */
   onTimeSkipped(seconds: number): void;
+  /** A new day began: `day` is the number shown on the HUD; `afterSleep` if the crew slept to it. */
+  onDawn(day: number, afterSleep: boolean): void;
 }
 
 /**
@@ -114,6 +116,7 @@ export class DayNight implements InteractionHandler {
       hud.showToast(t('toastNightfall', { night: this.clock.nights }), 'warning');
     } else {
       hud.showToast(t('toastDawn', { day: this.clock.nights + 1 }));
+      this.host.onDawn(this.clock.nights + 1, false);
     }
   }
 
@@ -125,6 +128,7 @@ export class DayNight implements InteractionHandler {
     this.sleepTimer =
       hud.sleep(() => {
         this.host.onTimeSkipped(sleepToDawn(this.clock));
+        this.host.onDawn(this.clock.nights + 1, true);
         this.host.saveNow();
       }, t('sleepLine', { night })) / 1000;
     window.setTimeout(() => hud.showToast(t('toastSlept', { day: this.clock.nights + 1 })), 2700);
