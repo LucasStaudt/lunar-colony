@@ -1,3 +1,4 @@
+import { AmbientMusic } from './AmbientMusic.ts';
 import { type SoundCue, soundRecipes } from './sounds.ts';
 
 /** Where a sound comes from (world, horizontal). Omitted = "in the helmet". */
@@ -26,10 +27,16 @@ export interface SoundKit {
   random(): number;
 }
 
+/** M cycles: everything → effects only (no music) → silence. */
+export type SoundMode = 'all' | 'sfx' | 'off';
+
 interface Settings {
   volume: number;
-  muted: boolean;
+  mode: SoundMode;
 }
+
+/** Music level under the effects. */
+const MUSIC_LEVEL = 0.8;
 
 const SETTINGS_KEY = 'lunar-colony.audio';
 /** Sounds farther than this are not played. */
@@ -46,6 +53,9 @@ const MIN_REPEAT_SECONDS = 0.03;
 export class AudioEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
+  private musicBus: GainNode | null = null;
+  private music: AmbientMusic | null = null;
+  private daylight = 1;
   private echoIn: GainNode | null = null;
   private noise: AudioBuffer | null = null;
   private readonly settings: Settings;
@@ -61,16 +71,23 @@ export class AudioEngine {
     window.addEventListener('keydown', this.unlock);
   }
 
-  get muted(): boolean {
-    return this.settings.muted;
+  get mode(): SoundMode {
+    return this.settings.mode;
   }
 
-  /** M key: on/off (remembered). Returns the new state. */
-  toggleMute(): boolean {
-    this.settings.muted = !this.settings.muted;
+  /** M key: all → effects only → off → all (remembered). Returns the new mode. */
+  cycleMode(): SoundMode {
+    const order: SoundMode[] = ['all', 'sfx', 'off'];
+    this.settings.mode = order[(order.indexOf(this.settings.mode) + 1) % order.length]!;
     this.applyVolume();
     saveSettings(this.settings);
-    return this.settings.muted;
+    return this.settings.mode;
+  }
+
+  /** Per frame: the score follows the day (bright) and night (dark). */
+  update(daylight: number): void {
+    this.daylight = daylight;
+    if (this.music && this.ctx?.state === 'running' && this.settings.mode === 'all') this.music.update(daylight);
   }
 
   /** The ears follow the camera: position and horizontal look direction. */
@@ -83,7 +100,7 @@ export class AudioEngine {
 
   play(cue: SoundCue, options: PlayOptions = {}): void {
     const ctx = this.ctx;
-    if (!ctx || !this.master || !this.echoIn || !this.noise || this.settings.muted || ctx.state !== 'running') return;
+    if (!ctx || !this.master || !this.echoIn || !this.noise || this.settings.mode === 'off' || ctx.state !== 'running') return;
     const last = this.lastPlayed.get(cue) ?? -1;
     if (ctx.currentTime - last < MIN_REPEAT_SECONDS) return;
     this.lastPlayed.set(cue, ctx.currentTime);
@@ -147,13 +164,20 @@ export class AudioEngine {
       echoIn.connect(delay).connect(dark).connect(feedback).connect(delay);
       dark.connect(this.master);
       this.echoIn = echoIn;
+      // The score has its own bus, so "effects only" can silence just the music.
+      this.musicBus = ctx.createGain();
+      this.musicBus.connect(this.master);
+      this.music = new AmbientMusic(ctx, this.musicBus);
+      this.music.update(this.daylight);
       this.applyVolume();
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
   };
 
   private applyVolume(): void {
-    if (this.master) this.master.gain.value = this.settings.muted ? 0 : this.settings.volume;
+    const mode = this.settings.mode;
+    if (this.master) this.master.gain.value = mode === 'off' ? 0 : this.settings.volume;
+    if (this.musicBus && this.ctx) this.musicBus.gain.setTargetAtTime(mode === 'all' ? MUSIC_LEVEL : 0, this.ctx.currentTime, 0.3);
   }
 }
 
@@ -165,14 +189,15 @@ function whiteNoise(ctx: AudioContext, seconds: number): AudioBuffer {
 }
 
 function loadSettings(): Settings {
-  const fallback: Settings = { volume: 0.7, muted: false };
+  const fallback: Settings = { volume: 0.7, mode: 'all' };
   try {
     const raw = window.localStorage.getItem(SETTINGS_KEY);
     if (!raw) return fallback;
-    const s = JSON.parse(raw) as Partial<Settings>;
+    const s = JSON.parse(raw) as Partial<Settings> & { muted?: boolean };
+    const mode: SoundMode = s.mode === 'all' || s.mode === 'sfx' || s.mode === 'off' ? s.mode : s.muted === true ? 'off' : 'all';
     return {
       volume: typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1 ? s.volume : fallback.volume,
-      muted: s.muted === true,
+      mode,
     };
   } catch {
     return fallback;

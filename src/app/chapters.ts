@@ -82,10 +82,12 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
       props: [],
     },
     new Date(),
-    // Mid-morning, so there is daylight to test in.
-    { time: 240, nights: 0 },
-    // The first creature meeting stays a surprise (not pre-seen), except
-    // once you have been as far as Chawla.
-    { firstDone: name === 'luna3' || name === 'estufa', companions: [] },
+    {
+      // Mid-morning, so there is daylight to test in.
+      clock: { time: 240, nights: 0 },
+      // The first creature meeting stays a surprise (not pre-seen), except
+      // once you have been as far as Chawla.
+      creatures: { firstDone: name === 'luna3' || name === 'estufa', companions: [] },
+    },
   );
 }

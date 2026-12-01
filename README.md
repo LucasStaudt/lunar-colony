@@ -78,12 +78,12 @@ Clique na tela para capturar o mouse.
 - **E** — interagir (coletar, construir, abrir, ouvir)
 - **Tab** ou **I** — abrir/fechar inventário
 - **R** — girar a construção (no pad)
-- **Clique** ou **F** — Pulsador: empurrar (depois de recuperá-lo)
+- **Clique** ou **F** — Pulsador: empurrar (depois de recuperá-lo). Na Lua o tiro também te empurra para trás
 - **Espaço no ar** — Pulsador: pulso-salto (1 carga, ou 2 depois da melhoria da Sally; recarregam no chão)
 - **Q** — scanner de sinais · **J** — diário de campo (**1/2/3** trocam a página)
 - **C** (segurando, numa encosta) — deslizar; pule durante o deslize para um salto longo
 - **Mouse** — girar a câmera · **roda** — zoom
-- **M** — ligar/desligar o som (fica salvo)
+- **M** — som: tudo → só efeitos (sem música) → mudo (fica salvo)
 
 Se o navegador bloquear a captura do mouse, arrastar com o botão esquerdo também gira a câmera.
 
@@ -134,6 +134,9 @@ Um jogo novo começa pelo **registro de tripulação**: você digita o nome do s
 - **Saltadores** são pedaços vivos de pedra-da-lua: parados parecem rochas, mas pulam e têm cristais que brilham nas costas (os raros são escuros, com cristais dourados). Vivem só nas planícies e são raros. O primeiro encontro é uma surpresa: enquanto você caminha, o chão treme e eles saem da terra à sua frente, em câmera lenta. Cada um mostra espécie, nível e vida numa etiqueta.
 - **F** tira vida e arremessa. Com pouca vida ele fica **atordoado**: **E** captura com 2 sucata de isca, ou **F** de novo derrota (deixa gel alienígena).
 - O capturado ganha nome, segue você e passa a morar na Base Collins. Fica salvo.
+- **Funções** (aperte **E** num companheiro para trocar):
+  - **Garimpo** (padrão): fica na base e cava. A cada 90 s cada garimpeiro acha 2 regolito (às vezes 1 sucata). Tudo vai para o **monte de pedras** no pátio da base: **E** recolhe. O monte para em 12 unidades até você buscar. Dormir também conta.
+  - **Carga**: vai com você nas viagens e, a cada recurso que você coleta perto dele, carrega **+1** (no máximo +2 com vários).
 
 Para desenvolver sem ver a abertura toda vez: `http://localhost:5173/?skipintro`. Ele só pula a abertura de um **jogo novo**: se já existir um save, o save é carregado. Para começar do zero sem a abertura, clique em **Novo jogo** com essa URL aberta.
 
@@ -144,6 +147,7 @@ Para testar partes mais adiantadas da história sem jogar tudo de novo, use um *
 - `http://localhost:5173/?capitulo=chawla`: acampamento encontrado, você nele. Próximo passo: a estação Chawla.
 - `http://localhost:5173/?capitulo=luna3`: Yuri e Christina na base e o sinal do LUNA-3 recém-captado. Próximo passo: triangular o sinal.
 - `http://localhost:5173/?capitulo=estufa`: Mae na base, com alguns recursos e gel. Próximo passo: falar com a Mae e construir a estufa.
+- Some **`&chuva`** a qualquer atalho (ex.: `?capitulo=estufa&chuva`) para a chuva de meteoros começar uns segundos depois de carregar.
 
 Nesse modo, "Novo jogo" só recomeça o capítulo.
 
@@ -179,13 +183,36 @@ O jogo é publicado em `https://lucasstaudt.github.io/lunar-colony/`.
 
 Para desenvolver sem ver a abertura toda vez: `http://localhost:5173/?skipintro`.
 
+### Ar do traje
+
+- Depois de chegar à base, aparece o medidor **AR** (canto inferior esquerdo). Fora de um lugar pressurizado o ar acaba em **~5 minutos** andando (correndo ou deslizando gasta 1,5×).
+- Perto da **base** o traje recarrega em poucos segundos. A **Estação Chawla**, depois de religada, também recarrega.
+- Avisos em **30%** e **10%** (com alarme). Se o ar acabar, você **desmaia** e acorda na porta do habitat com o traje cheio, mas perde **metade** da sucata, do regolito, do gel e das batatas que carregava. Itens de história nunca se perdem.
+- O ar fica salvo no save.
+
+### Chuva de meteoros
+
+- De vez em quando cai uma **chuva de destroços vindos da Terra**. A primeira vem uns 4 minutos depois de você chegar à base; depois, uma a cada 10–15 minutos.
+- O rádio avisa uns 25 segundos antes. Durante a chuva, um **círculo laranja** marca o chão pouco antes de cada impacto: saia de dentro. Um impacto perto te arremessa (sem dano).
+- Cada impacto deixa uma pequena cratera e um **fragmento** que brilha: **E** recolhe **ferro** (às vezes com sucata). A Lua não tem ferro solto: é material da Terra.
+- Com **4 ferros**, a Sally monta um **tanque maior** para o traje: o ar passa de ~5 para ~8 minutos.
+- Se você estiver dormindo, a chuva cai mesmo assim perto da base e os fragmentos ficam esperando. Até 14 fragmentos ficam no chão; eles ficam salvos.
+
+### Rover da Base Collins
+
+- Os rastros de pneu que saem da base para o leste terminam fora da cratera, onde o **rover** desceu a encosta e perdeu uma roda. Dá para chegar depois que o Passo Komarov abre (a Sally dá a dica).
+- **E** conserta com **3 ferro** (das chuvas de meteoros) e **4 sucata**.
+- Depois: **E** entra e sai · **W/S** acelera, freia e dá ré · **A/D** vira · o mouse continua girando a câmera.
+- Na gravidade da Lua ele **quica e voa** por cima das lombadas. Batidas em rochas freiam o rover.
+- A cabine é pressurizada: dirigindo, o traje **não gasta ar**. O rover fica salvo onde você estacionou.
+
 ### Som
 
 - Todos os sons são **sintetizados no código** (Web Audio, `src/audio/`). Não há nenhum arquivo de áudio gravado ou de terceiros, então não há licença a pagar nem risco de direitos autorais.
 - A ideia: na Lua não há ar, então você ouve o que chega pelo traje. Passos e pousos são baques graves pelas botas, o Pulsador é um estouro abafado, e o rádio e os avisos são os bipes limpos do capacete.
 - Há som para passos, pulo e pouso, pulso-salto, empurrão e impacto, coleta, avisos, rádio, descobertas, inventário, construção, portas, dormir, plantar e criaturas (pios, dor, derrota, captura e o tremor quando saem da terra). Sons de criaturas vêm da direção delas e ficam mais baixos com a distância.
-- O navegador só libera o som depois do primeiro clique ou tecla. **M** liga e desliga.
-- A trilha musical vem na próxima etapa.
+- **Trilha ambiente**, também gerada por código: um fundo lento de acordes que respira e notas soltas de "vidro" com eco longo, sempre diferentes. De dia é clara e aberta; à noite vira menor, mais grave e mais rara. A troca acontece no próximo acorde, sem cortes.
+- O navegador só libera o som depois do primeiro clique ou tecla. **M** alterna: tudo / só efeitos / mudo.
 
 ### Salvar e continuar (Milestone 8)
 

@@ -45,10 +45,31 @@ export interface SaveData {
   expedition?: unknown;
   /** Greenhouse beds (added after v1; optional, checked by restoreFarm). */
   farm?: unknown;
+  /** Suit air (added after v1; optional, checked by restoreAir). */
+  suit?: unknown;
+  /** Companion jobs: the diggers' pile (added after v1; optional, checked by restorePile). */
+  jobs?: unknown;
+  /** Meteor countdown and fragments on the ground (added after v1; optional, checked by restoreMeteors). */
+  meteors?: unknown;
+  /** The rover: stuck/parked, where (added after v1; optional, checked by RoverSystem.restore). */
+  rover?: unknown;
   world: WorldSnapshot;
 }
 
-export function createSave(state: GameState, world: WorldSnapshot, now = new Date(), clock?: { time: number; nights: number }, creatures?: unknown, expedition?: unknown, farm?: unknown): SaveData {
+/** The optional parts of a save, each owned and validated by its system. */
+export interface SaveExtras {
+  clock?: { time: number; nights: number };
+  creatures?: unknown;
+  expedition?: unknown;
+  farm?: unknown;
+  suit?: unknown;
+  jobs?: unknown;
+  meteors?: unknown;
+  rover?: unknown;
+}
+
+export function createSave(state: GameState, world: WorldSnapshot, now = new Date(), extras: SaveExtras = {}): SaveData {
+  const { clock, creatures, expedition, farm, suit, jobs, meteors, rover } = extras;
   return {
     version: SAVE_VERSION,
     savedAt: now.toISOString(),
@@ -64,6 +85,10 @@ export function createSave(state: GameState, world: WorldSnapshot, now = new Dat
     ...(creatures !== undefined ? { creatures } : {}),
     ...(expedition !== undefined ? { expedition } : {}),
     ...(farm !== undefined ? { farm } : {}),
+    ...(suit !== undefined ? { suit } : {}),
+    ...(jobs !== undefined ? { jobs } : {}),
+    ...(meteors !== undefined ? { meteors } : {}),
+    ...(rover !== undefined ? { rover } : {}),
     world,
   };
 }

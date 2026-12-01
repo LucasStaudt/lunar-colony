@@ -1,3 +1,4 @@
+import type { CompanionRole } from './roles.ts';
 import { type CollisionWorld, type MoveIntent, PlayerController } from '../player/PlayerController.ts';
 import { type PlayerConfig, playerConfig } from '../player/PlayerConfig.ts';
 import { type MovingSphereCollider, moveSphereCollider, movingSphereCollider } from '../world/collision.ts';
@@ -33,6 +34,8 @@ export class Creature {
   /** Companion name once captured. */
   name = '';
   home = { x: 0, z: 0 };
+  /** Job once brought home (creatures/roles.ts). */
+  role: CompanionRole = 'digger';
   /** Seconds left of the stun. */
   stunTimer = 0;
   /** Seconds left of running away. */

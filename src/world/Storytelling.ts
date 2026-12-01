@@ -102,12 +102,16 @@ export class Storytelling {
 
   private roverTracks(tread: Texture): Mesh[] {
     const b = worldData.base;
-    // Centreline: off the pad, east and up the crater wall, out of the playable area.
+    const end = worldData.rover;
+    // Centreline: off the pad, east over the crater rim and down the outer
+    // slope to where the rover is stuck (it ends exactly there).
+    const startX = b.x + 7;
+    const startZ = b.z - 2;
     const centre: [number, number][] = [];
-    for (let i = 0; i <= 60; i++) {
-      const t = i / 60;
-      const x = b.x + 7 + t * 52;
-      const z = b.z - 2 + Math.sin(t * 3.2) * 6 - t * 10;
+    for (let i = 0; i <= 120; i++) {
+      const t = i / 120;
+      const x = startX + t * (end.x - startX);
+      const z = startZ + t * (end.z - startZ) + Math.sin(t * Math.PI * 2) * 5;
       centre.push([x, z]);
     }
     const material = new MeshBasicMaterial({

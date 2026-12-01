@@ -142,7 +142,12 @@ export class PulsadorActions {
     player.facing = Math.atan2(ax, az);
     const origin = { x: p.x, y: p.y + 1.1, z: p.z };
     const hits = props.push(origin, ax, az, c.pushRange, c.pushConeCos, c.pushStrength, c.pushLift);
-    if (!player.grounded) player.addVelocity(-ax * c.airRecoil, 0.25, -az * c.airRecoil);
+    // Action and reaction: with this little gravity the shot pushes you back too.
+    if (player.grounded) {
+      player.shove(-ax * c.groundRecoil, c.groundRecoilLift, -az * c.groundRecoil);
+    } else {
+      player.addVelocity(-ax * c.airRecoil, 0.25, -az * c.airRecoil);
+    }
 
     // Muzzle: right forearm, a bit ahead of the chest.
     const mx = origin.x - az * 0.35 + ax * 0.7;

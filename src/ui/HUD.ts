@@ -35,8 +35,11 @@ export interface BuildCardModel {
   readonly ready: boolean;
 }
 
+/** Cargo rows always on the card; the rest appear once you carry some. */
+const ALWAYS_SHOWN: ReadonlySet<ItemId> = new Set<ItemId>(['item-scrap', 'item-regolith']);
+
 /** What the HUD reports for interface sounds (a subset of the game's sound cues). */
-export type HudCue = 'pickup' | 'radio' | 'discovery' | 'sleep' | 'warning' | 'ui-open' | 'ui-close';
+export type HudCue = 'pickup' | 'radio' | 'discovery' | 'sleep' | 'blackout' | 'warning' | 'ui-open' | 'ui-close';
 
 /**
  * DOM overlay. Every method is called only when something changed
@@ -80,6 +83,9 @@ export class HUD {
   private readonly discovery: HTMLDivElement;
   private discoveryTimer = 0;
   private readonly tool: HTMLDivElement;
+  private readonly airMeter: HTMLDivElement;
+  private readonly airFill: HTMLDivElement;
+  private readonly airText: HTMLSpanElement;
   private readonly journalNote: HTMLDivElement;
   private readonly report: HTMLDivElement;
   private reportTimer = 0;
@@ -129,7 +135,7 @@ export class HUD {
     this.el('div', 'hud-card-header', resources).textContent = t('cargoTitle');
     for (const id of itemIds) {
       const def = itemDefinitions[id];
-      const row = this.el('div', def.category === 'material' ? 'hud-resource is-empty' : 'hud-resource is-empty is-unseen', resources);
+      const row = this.el('div', ALWAYS_SHOWN.has(id) ? 'hud-resource is-empty' : 'hud-resource is-empty is-unseen', resources);
       const icon = this.el('span', 'hud-icon', row);
       icon.style.background = def.iconColor;
       this.el('span', 'hud-resource-name', row).textContent = t(def.nameKey);
@@ -178,6 +184,13 @@ export class HUD {
     this.discovery = this.el('div', 'hud-discovery', this.root);
 
     // Equipped tool tag (bottom-left while playing): name + charge pips.
+    // Suit air: a gauge above the tool strip.
+    this.airMeter = this.el('div', 'hud-air', this.root);
+    this.el('span', 'hud-air-label', this.airMeter).textContent = t('airLabel');
+    const bar = this.el('div', 'hud-air-bar', this.airMeter);
+    this.airFill = this.el('div', 'hud-air-fill', bar);
+    this.airText = this.el('span', 'hud-air-text', this.airMeter);
+
     this.tool = this.el('div', 'hud-tool', this.root);
     this.el('span', 'hud-tool-name', this.tool).textContent = t('pulsadorCharges');
     for (let i = 0; i < 3; i++) this.toolPips.push(this.el('span', 'hud-tool-pip', this.tool));
@@ -210,8 +223,8 @@ export class HUD {
       const total = slots.reduce((sum, s) => (s?.itemId === id ? sum + s.quantity : sum), 0);
       counter.value.textContent = String(total).padStart(2, '0');
       counter.root.classList.toggle('is-empty', total === 0);
-      // Samples (alien gel…) only show up once you have some.
-      counter.root.classList.toggle('is-unseen', total === 0 && itemDefinitions[id].category !== 'material');
+      // Anything but the two basics (alien gel, iron…) only shows up once you have some.
+      counter.root.classList.toggle('is-unseen', total === 0 && !ALWAYS_SHOWN.has(id));
       if (id === highlight) this.restartAnimation(counter.root, 'is-bumped');
     }
 
@@ -379,8 +392,8 @@ export class HUD {
    * Fades to black, calls `atDark` while the screen is black, fades back.
    * Returns the total duration (ms).
    */
-  sleep(atDark: () => void, line: string): number {
-    this.onCue('sleep');
+  sleep(atDark: () => void, line: string, cue: HudCue = 'sleep'): number {
+    this.onCue(cue);
     this.sleepVeil.textContent = line;
     this.sleepVeil.classList.add('is-on');
     window.setTimeout(atDark, 1300);
@@ -438,6 +451,17 @@ export class HUD {
       pip.style.display = i < max ? '' : 'none';
       pip.classList.toggle('is-lit', charges !== null && i < charges);
     });
+  }
+
+  /** Suit air gauge: percent (null hides it), alarm level, and whether it is refilling. */
+  setAir(percent: number | null, level: 'ok' | 'low' | 'critical', refilling: boolean): void {
+    this.airMeter.classList.toggle('is-visible', percent !== null);
+    if (percent === null) return;
+    this.airFill.style.width = `${percent}%`;
+    this.airText.textContent = refilling ? t('airRefilling', { percent }) : `${percent}%`;
+    this.airMeter.classList.toggle('is-low', level === 'low');
+    this.airMeter.classList.toggle('is-critical', level === 'critical');
+    this.airMeter.classList.toggle('is-refilling', refilling);
   }
 
   showToast(text: string, variant: 'success' | 'warning' = 'success'): void {

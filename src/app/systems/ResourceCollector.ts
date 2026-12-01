@@ -17,7 +17,11 @@ export class ResourceCollector implements InteractionHandler {
   private readonly state: GameState;
   private readonly hud: HUD;
 
-  constructor(state: GameState, hud: HUD, scene: Scene) {
+  /** Extra units carried by companions near (x, z). */
+  private readonly carriers: (x: number, z: number) => { extra: number; names: string[] };
+
+  constructor(state: GameState, hud: HUD, scene: Scene, carriers: (x: number, z: number) => { extra: number; names: string[] }) {
+    this.carriers = carriers;
     this.state = state;
     this.hud = hud;
     const list = createResourceNodes();
@@ -48,6 +52,13 @@ export class ResourceCollector implements InteractionHandler {
         this.hud.setInventory(this.state.inventory.getSlots(), result.itemId);
         const item = t(itemDefinitions[result.itemId].nameKey);
         this.hud.showToast(t('toastCollected', { amount: result.amount, item }));
+        // Carrier companions bring an extra unit each (capped).
+        const bonus = this.carriers(node.x, node.z);
+        const extra = bonus.extra > 0 ? this.state.inventory.add(result.itemId, bonus.extra) : 0;
+        if (extra > 0) {
+          this.hud.setInventory(this.state.inventory.getSlots(), result.itemId);
+          this.hud.showToast(t('toastCarrierBonus', { amount: extra, names: bonus.names.join(', ') }));
+        }
         break;
       }
       case 'inventory-full':

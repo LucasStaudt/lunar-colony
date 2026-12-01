@@ -85,6 +85,13 @@ export const worldData = {
     ],
   },
 
+  /**
+   * The Base Collins rover: its tracks leave the base east, over the crater
+   * rim; it rolled down the outer slope and lost a wheel. Reachable once the
+   * Komarov pass opens.
+   */
+  rover: { x: 92, z: -8 },
+
   chawla: {
     x: -30,
     z: -132,
@@ -284,6 +291,8 @@ export const worldData = {
       { x: 108, z: 44, radius: 5 },
       { x: 112, z: 63, radius: 3 },
       { x: 96, z: -26.5, radius: 3 },
+      // The Base Collins rover, stuck at the end of its tracks.
+      { x: 92, z: -8, radius: 8 },
     ] satisfies ClearZone[],
   },
 } as const;

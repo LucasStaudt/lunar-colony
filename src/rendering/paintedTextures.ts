@@ -318,10 +318,12 @@ export function bootPrintTexture(): CanvasTexture {
   const { ctx, tex } = canvas(w, h);
   ctx.clearRect(0, 0, w, h);
   ctx.fillStyle = '#ffffff';
-  // Sole outline
+  // Sole outline. The canvas bottom ends up pointing forward (+Z at yaw 0,
+  // the way the astronaut walks), so the wide forefoot goes at the bottom
+  // and the round heel at the top.
   ctx.beginPath();
-  ctx.ellipse(w / 2, h * 0.32, 24, 34, 0, 0, Math.PI * 2);
-  ctx.ellipse(w / 2, h * 0.78, 20, 24, 0, 0, Math.PI * 2);
+  ctx.ellipse(w / 2, h * 0.68, 24, 34, 0, 0, Math.PI * 2);
+  ctx.ellipse(w / 2, h * 0.22, 20, 24, 0, 0, Math.PI * 2);
   ctx.fill();
   // Tread grooves cut out
   ctx.globalCompositeOperation = 'destination-out';

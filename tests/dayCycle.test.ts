@@ -66,7 +66,7 @@ test('the clock rides along in the save', async () => {
   const { GameState } = await import('../src/core/GameState.ts');
   const { createSave, parseSave } = await import('../src/persistence/SaveSchema.ts');
   const world = { player: { x: 0, y: 0, z: 0, facing: 0 }, pulsador: { charges: 2, maxCharges: 2 }, survivor: null, props: [] };
-  const parsed = parseSave(JSON.stringify(createSave(new GameState(), world, new Date(), { time: c.day + 30, nights: 4 })));
+  const parsed = parseSave(JSON.stringify(createSave(new GameState(), world, new Date(), { clock: { time: c.day + 30, nights: 4 } })));
   assert.ok(parsed.ok);
   const clock = restoreClock(parsed.data.clock);
   assert.equal(clock.nights, 4);

@@ -656,6 +656,64 @@ body {
   color: var(--orange);
 }
 
+/* ---- Suit air gauge (above the tool strip) ---- */
+.hud-air {
+  position: absolute;
+  left: 16px;
+  bottom: 58px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  box-shadow: var(--paper-shadow);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  transform: rotate(0.5deg);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.hud.is-playing .hud-air.is-visible {
+  opacity: 1;
+}
+.hud-air-bar {
+  width: 120px;
+  height: 12px;
+  border: 2px solid var(--ink);
+  background: var(--cream);
+  overflow: hidden;
+}
+.hud-air-fill {
+  height: 100%;
+  background: var(--petrol);
+  transition: width 0.25s linear, background 0.3s;
+}
+.hud-air-text {
+  min-width: 3.2em;
+}
+.hud-air.is-low .hud-air-fill {
+  background: var(--mustard);
+}
+.hud-air.is-critical .hud-air-fill {
+  background: var(--orange);
+}
+.hud-air.is-critical {
+  animation: hud-air-alarm 0.9s ease-in-out infinite;
+}
+.hud-air.is-refilling .hud-air-fill {
+  background: var(--petrol);
+}
+@keyframes hud-air-alarm {
+  50% {
+    background: var(--orange);
+    color: var(--cream);
+  }
+}
+
 /* ---- Equipped tool: name + charge pips (state is also on the arm) ---- */
 .hud-tool {
   position: absolute;

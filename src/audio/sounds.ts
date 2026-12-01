@@ -26,6 +26,12 @@ export type SoundCue =
   | 'door'
   | 'sleep'
   | 'plant'
+  | 'air-alarm'
+  | 'air-refill'
+  | 'blackout'
+  | 'meteor-rumble'
+  | 'meteor-incoming'
+  | 'meteor-impact'
   | 'creature-chirp'
   | 'creature-hurt'
   | 'creature-defeat'
@@ -187,6 +193,33 @@ export const soundRecipes: Record<SoundCue, Recipe> = {
   plant: (kit) => {
     noise(kit, { filter: 'lowpass', freq: 700, to: 200, decay: 0.2, gain: 0.1 });
     tone(kit, { type: 'triangle', freq: 440, to: 660, at: 0.08, decay: 0.2, gain: 0.06, echo: 0.3 });
+  },
+
+  'air-alarm': (kit) => {
+    tone(kit, { type: 'square', freq: 1480, decay: 0.08, gain: 0.04 });
+    tone(kit, { type: 'square', freq: 1480, at: 0.14, decay: 0.08, gain: 0.04 });
+  },
+  'air-refill': (kit) => {
+    noise(kit, { filter: 'highpass', freq: 1800, to: 3200, attack: 0.15, decay: 1.2, gain: 0.07 });
+    tone(kit, { type: 'triangle', freq: 523, to: 784, at: 0.6, decay: 0.3, gain: 0.05 });
+  },
+  blackout: (kit) => {
+    tone(kit, { freq: 220, to: 55, attack: 0.1, decay: 1.6, gain: 0.12 });
+    noise(kit, { filter: 'lowpass', freq: 400, to: 60, decay: 1.4, gain: 0.08 });
+  },
+
+  // --- Meteor showers (felt through the ground more than heard)
+  'meteor-rumble': (kit) => {
+    noise(kit, { filter: 'lowpass', freq: 160, to: 60, attack: 0.8, decay: 2.5, gain: 0.25 });
+    tone(kit, { freq: 41, to: 33, attack: 0.8, decay: 2.4, gain: 0.18 });
+  },
+  'meteor-incoming': (kit) => {
+    noise(kit, { filter: 'bandpass', freq: 2400, to: 300, q: 2, attack: 0.3, decay: 1.4, gain: 0.08 });
+  },
+  'meteor-impact': (kit) => {
+    tone(kit, { freq: 110, to: 30, decay: 0.9, gain: 0.5 });
+    noise(kit, { filter: 'lowpass', freq: 1200, to: 80, decay: 1.1, gain: 0.45 });
+    noise(kit, { filter: 'bandpass', freq: 3000, to: 900, q: 1, at: 0.05, decay: 0.5, gain: 0.08, echo: 0.3 });
   },
 
   // --- Creatures (cute: short pitch-up chirps)

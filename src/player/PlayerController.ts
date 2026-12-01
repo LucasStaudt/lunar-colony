@@ -140,6 +140,19 @@ export class PlayerController implements PlayerState {
     this.velocity.z += z;
   }
 
+  /**
+   * A push that lifts you off the ground (the Pulsador's recoil on foot): you
+   * fly a little with air control instead of ground braking eating it at once.
+   * No coyote jump afterwards (it is not a fall off a ledge).
+   */
+  shove(x: number, y: number, z: number): void {
+    this.addVelocity(x, Math.max(0, y), z);
+    if (y > 0) {
+      this.grounded = false;
+      this.coyoteTimer = 0;
+    }
+  }
+
   fixedUpdate(dt: number, intent: MoveIntent): void {
     const c = this.config;
     const p = this.position;

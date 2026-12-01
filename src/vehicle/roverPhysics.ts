@@ -1,0 +1,140 @@
+import { type CapsuleCollider, resolveSphere } from '../world/collision.ts';
+
+/**
+ * The Base Collins rover (rules only, no rendering). Arcade driving tuned
+ * for lunar gravity: it hugs climbs, and over a crest or off a ridge it
+ * floats for a while before landing. Pure: tested in tests/rover.test.ts.
+ */
+export const roverConfig = {
+  /** m/s² of throttle, and of braking when pushing against the motion. */
+  accel: 6,
+  brake: 12,
+  /** Top speeds (m/s). */
+  maxForward: 12,
+  maxReverse: 4,
+  /** Rolling drag (fraction of speed lost per second with no throttle). */
+  drag: 0.6,
+  /** Steering (rad/s) at full speed; less when slow, none when stopped. */
+  turnRate: 1.6,
+  /** Lunar gravity (m/s²), same as everything else on the Moon. */
+  gravity: 1.62,
+  /** Body as a sphere for collisions (m). */
+  radius: 1.5,
+  /** A hit slows it to this fraction. */
+  bumpKeep: 0.35,
+} as const;
+
+export interface RoverState {
+  x: number;
+  y: number;
+  z: number;
+  /** Heading: forward = (sin yaw, cos yaw). */
+  yaw: number;
+  /** Signed speed along the heading (m/s). */
+  speed: number;
+  /** Vertical speed (m/s). */
+  vy: number;
+  grounded: boolean;
+  /** Landing speed of this step (for dust and shake); 0 if it did not land. */
+  landed: number;
+  /** True if it bumped into something this step. */
+  bumped: boolean;
+}
+
+export interface RoverWorld {
+  heightAt(x: number, z: number): number;
+  obstacles: readonly CapsuleCollider[];
+  boundsRadius: number;
+}
+
+export interface RoverInput {
+  /** -1 (back) .. 1 (forward). */
+  throttle: number;
+  /** -1 (left) .. 1 (right). */
+  steer: number;
+}
+
+export function newRover(x: number, z: number, yaw: number, world: RoverWorld): RoverState {
+  return { x, y: world.heightAt(x, z), z, yaw, speed: 0, vy: 0, grounded: true, landed: 0, bumped: false };
+}
+
+const scratchV = { x: 0, y: 0, z: 0 };
+const scratchP = { x: 0, y: 0, z: 0 };
+
+export function stepRover(r: RoverState, dt: number, input: RoverInput, world: RoverWorld): void {
+  const c = roverConfig;
+  r.landed = 0;
+  r.bumped = false;
+
+  // Engine and brakes only work with wheels on the ground.
+  if (r.grounded) {
+    const t = Math.max(-1, Math.min(1, input.throttle));
+    if (t !== 0 && Math.sign(t) !== Math.sign(r.speed) && Math.abs(r.speed) > 0.2) {
+      r.speed += Math.sign(t) * c.brake * dt;
+    } else {
+      r.speed += t * c.accel * dt;
+    }
+    if (t === 0) r.speed *= Math.max(0, 1 - c.drag * dt);
+    if (Math.abs(r.speed) < 0.05 && t === 0) r.speed = 0;
+    r.speed = Math.max(-c.maxReverse, Math.min(c.maxForward, r.speed));
+    // Steering scales with speed and flips in reverse, like a real car.
+    const grip = Math.min(1, Math.abs(r.speed) / 4) * Math.sign(r.speed);
+    r.yaw += Math.max(-1, Math.min(1, input.steer)) * c.turnRate * grip * dt;
+  }
+
+  const prevGround = world.heightAt(r.x, r.z);
+  r.x += Math.sin(r.yaw) * r.speed * dt;
+  r.z += Math.cos(r.yaw) * r.speed * dt;
+
+  // Bump into rocks and buildings: pushed out, most of the speed lost.
+  scratchP.x = r.x;
+  scratchP.y = r.y + c.radius * 0.7;
+  scratchP.z = r.z;
+  scratchV.x = Math.sin(r.yaw) * r.speed;
+  scratchV.y = 0;
+  scratchV.z = Math.cos(r.yaw) * r.speed;
+  if (resolveSphere(scratchP, scratchV, c.radius, world.obstacles, null, 0)) {
+    r.x = scratchP.x;
+    r.z = scratchP.z;
+    r.speed *= c.bumpKeep;
+    r.bumped = true;
+  }
+
+  // Stay inside the world.
+  const d = Math.hypot(r.x, r.z);
+  const max = world.boundsRadius - c.radius;
+  if (d > max) {
+    r.x *= max / d;
+    r.z *= max / d;
+    r.speed *= c.bumpKeep;
+    r.bumped = true;
+  }
+
+  // Vertical: ballistic in the air, glued to the ground while it climbs.
+  const ground = world.heightAt(r.x, r.z);
+  r.vy -= c.gravity * dt;
+  r.y += r.vy * dt;
+  if (r.y <= ground) {
+    // A real fall (not just following a gentle slope down) counts as a landing.
+    if (r.vy < -1) r.landed = -r.vy;
+    r.y = ground;
+    // Climbing gives upward speed; over a crest it carries the rover off the ground.
+    r.vy = Math.min(7, Math.max(0, (ground - prevGround) / dt));
+    r.grounded = true;
+  } else {
+    // Hovering a hair above a downslope still counts as on the wheels (engine works).
+    r.grounded = r.y - ground < 0.15;
+  }
+}
+
+/** Pitch and roll (radians) of the body from the ground under it, for looks. */
+export function roverTilt(r: Readonly<RoverState>, heightAt: (x: number, z: number) => number): { pitch: number; roll: number } {
+  const fx = Math.sin(r.yaw);
+  const fz = Math.cos(r.yaw);
+  const half = 1.3;
+  const front = heightAt(r.x + fx * half, r.z + fz * half);
+  const back = heightAt(r.x - fx * half, r.z - fz * half);
+  const right = heightAt(r.x + fz * 0.9, r.z - fx * 0.9);
+  const left = heightAt(r.x - fz * 0.9, r.z + fx * 0.9);
+  return { pitch: Math.atan2(back - front, half * 2), roll: Math.atan2(right - left, 1.8) };
+}

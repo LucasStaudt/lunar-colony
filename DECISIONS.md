@@ -367,3 +367,54 @@ Respostas do autor: Terra **horas depois** do impacto; ciclo de **20 min**; dorm
 - **Batata em 1 minuto** (30 s com gel), pedido do autor: 4 minutos era muito.
 - **Dormir faz a estufa crescer:** `sleepToDawn` agora devolve quantos segundos pulou, e esse tempo é aplicado aos canteiros. Antes, dormir pulava a noite mas as plantas ficavam paradas.
 - **Timers da estufa:** uma linha no cartão Carga com o tempo de cada canteiro (visível de qualquer lugar) e uma etiqueta em cima de cada canteiro quando você está perto. Formatação pura em `colony/farm.ts` (`timeLeftText`), testada.
+
+## Trilha ambiente e ideias do autor (2026-11-30)
+
+- **Trilha gerada por código** (`audio/composition.ts` + `audio/AmbientMusic.ts`), pelo mesmo motivo dos efeitos: nada a licenciar. Material original: 4 acordes lentos (pad de 4 vozes, 2 osciladores levemente desafinados cada, filtro que "respira") e frases de 1 a 3 notas pentatônicas sorteadas, com eco longo. A composição (acordes, escalas, sorteio) é pura e testada; o `AmbientMusic` só toca.
+- **Dia e noite:** de dia, cores de Ré lídio (claro, aberto); à noite, Ré menor, mais grave, filtro mais fechado e frases mais espaçadas e baixas. A troca acontece no próximo acorde (a cada 14 s), nunca no meio de uma nota. Com a aba em segundo plano, a música não tenta "recuperar" notas atrasadas.
+- **Controle simples por enquanto:** **M** alterna tudo → só efeitos → mudo (salvo). A música tem um bus próprio para poder ser silenciada sem os efeitos. Sliders de volume ficam para o menu de opções (BACKLOG). Saves de configuração antigos (`muted`) viram `off`/`all`.
+- **Recuo do tiro no chão** (ideia do autor: "na Lua o tiro empurra"): `PlayerController.shove` dá um pequeno salto para trás (~0,9 m) com controle aéreo, para o freio de chão não comer o empurrão. Sem coyote jump depois. No ar o recuo subiu de 1,2 para 1,8. Testado em `tests/pulsador.test.ts`.
+- **Multiplayer 1–4 e chuva de meteoros:** registrados no BACKLOG e no ROADMAP. O multiplayer fica para o final. Até lá, a regra é não criar dependências novas de "um jogador só" quando evitar for barato.
+
+## Ar do traje (2026-11-30)
+
+- **Por quê:** a análise crítica apontou que o jogo não tinha risco nenhum. O ar dá tensão à exploração e um motivo para voltar à base, ligando a base ao resto do jogo.
+- **Regras** (`player/suitAir.ts`, puro e testado): tanque de 300 s andando, 1,5× correndo ou deslizando; recarga de 50/s num lugar pressurizado; avisos em 30% e 10% (uma vez cada, rearmam ao recarregar); desmaio no zero.
+- **Desmaio, não morte:** o tom do jogo é acolhedor (Stardew). Você acorda na porta do habitat com o traje cheio e perde metade (arredondada para baixo) de sucata, regolito, gel e batatas. Itens de história nunca. Dói sem apagar uma viagem inteira.
+- **Quando começa:** só depois de chegar à base, com uma dica explicando que o habitat recarrega. Antes disso o jogador ainda não sabe onde recarregar, e a abertura não deve punir.
+- **Lugares pressurizados:** a base (raio de 11 m) e a Chawla depois de religada (7 m). Reserva de O₂ da base produzida pela estufa e pelo Fole fica para depois (BACKLOG): primeiro validar se o ar é divertido.
+- **Save:** campo opcional `suit`. `createSave` passou a receber um objeto `extras` em vez de uma lista crescente de parâmetros.
+- **Pegadas:** o bico da bota estava para trás (a textura é desenhada em pé no canvas e vira -Z no chão). Agora o bico aponta para onde se anda, também nas trilhas antigas do cenário.
+- **Rastros de rover:** são uma pista de história desde o M7 (rastros saindo da base, nenhum rover). O autor quer um carro, então o mistério vira um cartão no BACKLOG: achar o rover no fim dos rastros.
+
+## Funções dos companheiros: garimpo e carga (2026-11-30)
+
+- **Por quê:** a análise crítica apontou que capturar não servia para nada. Esta é a primeira fatia: duas funções que dão retorno já, com o que existe hoje.
+- **Garimpo** (padrão): o Saltador é pedra-da-lua viva que sai do chão, então cavar combina com ele. Cada garimpeiro morando na base acha 2 regolito a cada 90 s, com 25% de chance de 1 sucata. Tudo vai para um monte no pátio da base. O monte para em 12 unidades: renda passiva que pede visitas à base, sem acumular sem fim. Dormir conta como tempo passando (igual à estufa).
+- **Carga:** o companheiro segue você e dá +1 a cada recurso coletado perto dele (máx. +2). Recompensa levar companheiros nas viagens. Aparece num toast com o nome dele.
+- **Trocar:** E no companheiro alterna a função. Um garimpeiro longe da base segue você até chegar lá. A etiqueta mostra a função ("garimpo" / "carga").
+- **Código:** regras puras em `creatures/roles.ts` (testadas); `creatures/CompanionJobs.ts` cuida dos pontos de E (um por companheiro, até 8), do monte (12 pedrinhas que aparecem uma a uma) e do bônus de carga. O `CreatureSystem` só ganhou o campo `role` e a regra "carregadores não viram moradores". Save: `role` em cada companheiro (saves antigos viram garimpo) e o campo opcional `jobs` com o monte.
+- **Lugar do monte:** escolhido medindo a distância a todos os colisores, pads e caixas (o primeiro lugar ficou escondido atrás das caixas da base).
+- **Fica para depois:** vigia e defensor (com os ataques noturnos), e o Fole como espécie própria, com o O₂ da base.
+
+## Chuva de meteoros e ferro (2026-11-30)
+
+- **Ideia do autor:** chuvas de destroços vindos da Terra deixam materiais que a Lua não tem.
+- **Ritmo:** a primeira chuva cai 4 min depois de chegar à base (para ser descoberta cedo); depois uma a cada 10–15 min, de dia ou de noite. Cai **em volta do jogador** (8–42 m), porque é um evento para ser visto, mas nunca a menos de 14 m da base (sem dano à base por enquanto) nem dentro de rochas ou construções.
+- **Justa e legível:** aviso no rádio 25 s antes (da Sally, se já foi resgatada); cada impacto mostra um círculo laranja tracejado 1,8 s antes, com o rastro descendo do lado da Terra no céu. Um impacto a menos de 4,5 m arremessa o jogador (usa o `shove` do recuo), sem dano: o risco é de posição, não de vida.
+- **Fragmentos:** cratera escura + pedaço de metal com brilho laranja. **E** dá 1–2 ferro e 30% de chance de 1 sucata. No máximo 14 no chão (os mais antigos somem). Ficam salvos.
+- **Uso do ferro agora:** a Sally monta um tanque maior por 4 ferros (300 → 480 s de ar). Liga a chuva ao ar do traje e à exploração. Cobre, vidro etc. ficam para as construções de nível 2.
+- **Dormir:** se uma chuva estava para cair durante o sono, ela cai em volta da base e os fragmentos ficam esperando (aviso ao acordar), igual à estufa e ao garimpo.
+- **Código:** regras puras em `world/meteors.ts` (agendamento, plano dos impactos, fragmentos, sono, save; testadas); `app/systems/MeteorShower.ts` cuida da parte visual e do E. O tanque do traje virou um campo `capacity` no estado do ar. No cartão Carga, só sucata e regolito aparecem zerados; ferro e gel só aparecem quando você tem algum (sem spoiler).
+- **Atalho:** `&chuva` em qualquer atalho de capítulo.
+
+## Rover da Base Collins (2026-11-30)
+
+- **Ideia do autor:** um carro. Encaixou com a pista que já existia: os rastros de pneu saindo da base, sem rover nenhum. Os rastros agora continuam além da borda da cratera e terminam exatamente onde ele está (92, −8), na encosta de fora, sem uma roda.
+- **Acesso:** fica fora da cratera, então só depois do Passo Komarov. Com o passo aberto, a Sally comenta os rastros. Chegar a 22 m mostra o cartão de descoberta com o custo do conserto.
+- **Conserto:** 3 ferro + 4 sucata. O ferro só vem das chuvas de meteoros: os dois sistemas novos se ligam.
+- **Direção arcade com gravidade lunar** (`vehicle/roverPhysics.ts`, pura e testada): aceleração e freio, ré mais lenta, direção que depende da velocidade (não gira parado; inverte na ré), arrasto. Subindo, ganha velocidade vertical; numa crista ela sobra e o rover voa (limitada a 7 m/s). Bate em rochas e construções como uma esfera (perde 65% da velocidade). Fica dentro do mundo.
+- **Integração:** enquanto dirige, W/S/A/D vão para o rover, pulo e tiro ficam desligados, o jogador "anda junto" (é teleportado para o rover a cada passo, então ar, objetivos, meteoros e criaturas continuam funcionando) e a câmera segue o rover. A cabine conta como lugar pressurizado para o ar do traje. Estacionado, o rover é sólido para o jogador.
+- **Visual** (`vehicle/RoverModel.ts`): caixa creme com cabine de vidro petróleo, faixa laranja, rodas gordas, mastro com antena, faróis. Encalhado: inclinado, com a roda solta no chão.
+- **Save:** campo opcional `rover` (encalhado/estacionado, posição, direção).
+- **Fica para depois (BACKLOG, Rover 2.0):** som de motor contínuo (o motor de áudio só toca sons curtos), câmera que se alinha sozinha atrás do rover, bagageiro para companheiros e carga.

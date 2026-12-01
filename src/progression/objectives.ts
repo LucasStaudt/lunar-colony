@@ -10,6 +10,8 @@ export const CHAWLA_CELLS = 3;
 export const flags = {
   /** Opening: walked from the LUNA-3 crash to the abandoned base. */
   reachedBase: 'flag-reached-base',
+  /** The suit-air hint has been shown (the meter starts counting). */
+  airExplained: 'flag-air-explained',
   reachedWreck: 'flag-reached-arca7',
   signalReceived: 'flag-signal-arca7',
   cargoOpened: 'flag-arca7-cargo-open',
@@ -23,6 +25,13 @@ export const flags = {
   /** First talk at the base: Sally offers the workshop (blueprint). */
   workshopUnlocked: 'unlock-workshop',
   pulsadorUpgraded: 'unlock-pulsador-3',
+  /** Meteor showers: first fragment of Earth iron picked up. */
+  ironFound: 'flag-iron-found',
+  /** Sally built the bigger suit tank (4 iron). */
+  suitTankUpgraded: 'unlock-suit-tank',
+  /** The Base Collins rover: seen, and fixed. */
+  roverFound: 'flag-rover-found',
+  roverRepaired: 'unlock-rover',
   // M10: beyond the crater
   /** Sally has told the player about the Komarov Pass. */
   passBriefed: 'flag-pass-briefed',

@@ -22,6 +22,7 @@ import { bootPrintTexture, disposePaintedTextures, treadTexture } from '../rende
 import { Renderer } from '../rendering/Renderer.ts';
 import { createSky } from '../rendering/Sky.ts';
 import { disposeToon } from '../rendering/toon.ts';
+import { CompanionJobs } from '../creatures/CompanionJobs.ts';
 import { CreatureSystem } from '../creatures/CreatureSystem.ts';
 import { type DiscoveryModel, HUD } from '../ui/HUD.ts';
 import { setPlayerName, t } from '../ui/strings.ts';
@@ -58,10 +59,13 @@ import { Construction } from './systems/Construction.ts';
 import { CraterStory } from './systems/CraterStory.ts';
 import { DayNight } from './systems/DayNight.ts';
 import { IntroFlow } from './systems/IntroFlow.ts';
+import { MeteorShower } from './systems/MeteorShower.ts';
 import { MovementFeedback } from './systems/MovementFeedback.ts';
 import { ObjectiveTracker } from './systems/ObjectiveTracker.ts';
 import { PulsadorActions } from './systems/PulsadorActions.ts';
 import { ResourceCollector } from './systems/ResourceCollector.ts';
+import { RoverSystem } from './systems/RoverSystem.ts';
+import { SuitAirSystem } from './systems/SuitAirSystem.ts';
 import { TimeEffects } from './systems/TimeEffects.ts';
 
 /** Actions swallowed while the opening, the name card or the sleep black-out has control. */
@@ -117,10 +121,14 @@ export class Game {
   private readonly objectives: ObjectiveTracker;
   private readonly intro: IntroFlow;
   private readonly saves: AutoSave;
+  private readonly suit: SuitAirSystem;
+  private readonly meteors: MeteorShower;
+  private readonly rover: RoverSystem;
   private readonly anticipation: Anticipation;
   private readonly rescue: Rescue;
   private readonly frontier: Frontier;
   private readonly creatures: CreatureSystem;
+  private readonly jobs: CompanionJobs;
   private readonly expedition: Expedition;
   private readonly luna3: Luna3Search;
   private readonly farming: Farming;
@@ -201,7 +209,7 @@ export class Game {
     };
 
     // --- Gameplay systems (story order)
-    this.resources = new ResourceCollector(this.state, this.hud, this.scene);
+    this.resources = new ResourceCollector(this.state, this.hud, this.scene, (x, z) => this.jobs.carrierBonusAt(x, z));
     this.anticipation = new Anticipation({
       ...services,
       input: this.input,
@@ -233,7 +241,12 @@ export class Game {
       replaceColliders: (prefix, list) => this.colliders.replace(prefix, list),
       onPulsadorTaken: () => this.tool.onPickedUp(),
     });
-    this.dayNight = new DayNight({ ...services, lighting: this.lighting, sky: this.sky, renderer: this.renderer, base: this.base, saveNow: () => this.saves.saveNow(), onTimeSkipped: (seconds) => this.farming.fixedUpdate(seconds) });
+    this.dayNight = new DayNight({ ...services, lighting: this.lighting, sky: this.sky, renderer: this.renderer, base: this.base, saveNow: () => this.saves.saveNow(), onTimeSkipped: (seconds) => {
+        this.farming.fixedUpdate(seconds);
+        this.jobs.skipTime(seconds);
+        this.meteors.skipTime(seconds);
+      },
+    });
     this.construction = new Construction({
       ...services,
       input: this.input,
@@ -242,7 +255,7 @@ export class Game {
       onEnter: () => this.resources.setFocused(null),
       onRaised: (id, pad, rotation) => this.onBuildingRaised(id, pad, rotation),
     });
-    this.rescue = new Rescue({ ...services, base: this.base, pulsador: this.tool.pulsador });
+    this.rescue = new Rescue({ ...services, base: this.base, pulsador: this.tool.pulsador, upgradeSuitTank: () => this.suit.upgradeTank() });
     const slab = this.props.props.find((p) => p.id === podLayout().slab.id);
     if (slab) this.rescue.attachSlab(slab);
     this.colliders.addMoving(this.rescue.collider);
@@ -262,8 +275,14 @@ export class Game {
       firstSightingReady: () => this.state.hasFlag(flags.campFound) && Math.hypot(this.player.velocity.x, this.player.velocity.z) > 1.5,
       isNight: () => this.dayNight.isNight,
     });
+    this.jobs = new CompanionJobs({ ...services, companions: () => this.creatures.companions() });
     // Anything solid added from now on keeps creatures out too.
     this.colliders.onSolidAdded((list) => this.creatures.addObstacles(list));
+    this.meteors = new MeteorShower({
+      ...services,
+      player: this.player,
+      boundsRadius: () => (this.frontier.open ? worldData.outerBoundsRadius : worldData.boundsRadius),
+    });
     this.expedition = new Expedition(services);
     this.luna3 = new Luna3Search(services);
     this.farming = new Farming({ ...services, camera: this.renderer.camera, labelParent: container });
@@ -283,10 +302,18 @@ export class Game {
         resource: (items, x, z) => this.resources.nearest(items, x, z),
       },
     });
+    this.rover = new RoverSystem({
+      ...services,
+      player: this.player,
+      playerModel: this.playerModel,
+      cameraRig: this.cameraRig,
+      boundsRadius: () => (this.frontier.open ? worldData.outerBoundsRadius : worldData.boundsRadius),
+    });
+    this.suit = new SuitAirSystem({ ...services, player: this.player, cameraRig: this.cameraRig, inVehicle: () => this.rover.driving });
     this.intro = new IntroFlow({ container, state: this.state, hud: this.hud, renderer: this.renderer, player: this.player, playerModel: this.playerModel, cameraRig: this.cameraRig });
 
     // --- What "E" can reach (first owner of an id wins)
-    const handlers = [this.resources, this.construction, this.dayNight, this.creatures, this.rescue, this.expedition, this.luna3, this.farming, this.anticipation, this.crater];
+    const handlers = [this.resources, this.construction, this.dayNight, this.creatures, this.jobs, this.rescue, this.expedition, this.luna3, this.farming, this.meteors, this.rover, this.anticipation, this.crater];
     this.router.add(...handlers);
     for (const h of handlers) this.interactables.push(...h.interactables());
     this.hud.setInventory(this.state.inventory.getSlots());
@@ -340,11 +367,17 @@ export class Game {
     }
 
     // Watching the opening, naming, sleeping or reading the journal: stand still.
-    const locked = this.intro.locked || this.dayNight.sleeping;
+    const locked = this.intro.locked || this.dayNight.sleeping || this.suit.blackingOut;
     if (locked) for (const action of LOCKED_ACTIONS) input.consumePress(action);
     else this.dayNight.tick(step);
     const reading = this.anticipation.journalOpen;
-    if (reading || locked) {
+    // Driving: W/S and A/D go to the rover, not to the legs; no jumping or shooting.
+    const driving = this.rover.driving;
+    if (driving) {
+      input.consumePress('jump');
+      input.consumePress('tool');
+    }
+    if (reading || locked || driving) {
       mx = 0;
       mz = 0;
     }
@@ -363,7 +396,11 @@ export class Game {
     const bz = player.position.z;
     const bvx = player.velocity.x;
     const bvz = player.velocity.z;
-    player.fixedUpdate(step, intent);
+    if (driving) this.rover.fixedUpdate(step, locked || reading ? 0 : forward, locked || reading ? 0 : strafe);
+    else {
+      this.rover.fixedUpdate(step, 0, 0);
+      player.fixedUpdate(step, intent);
+    }
     const px = player.position.x;
     const pz = player.position.z;
     this.props.nudgeFrom(px, pz, bvx, bvz, playerConfig.radius);
@@ -373,8 +410,11 @@ export class Game {
     this.expedition.fixedUpdate(step, px, pz, fx, fz);
     this.luna3.fixedUpdate(step, px, pz, fx, fz);
     this.farming.fixedUpdate(step);
+    this.jobs.fixedUpdate(step);
+    if (!locked) this.meteors.fixedUpdate(step);
+    if (!locked) this.suit.fixedUpdate(step, intent.run && Math.hypot(intent.moveX, intent.moveZ) > 0.1);
     this.tool.afterStep(step);
-    this.movement.afterStep(wasGrounded, Math.hypot(px - bx, pz - bz), intent.run);
+    if (!driving) this.movement.afterStep(wasGrounded, Math.hypot(px - bx, pz - bz), intent.run);
   };
 
   // ------------------------------------------------------------ frame
@@ -413,12 +453,17 @@ export class Game {
     this.farming.update(elapsed, this.container.clientWidth, this.container.clientHeight);
     this.creatures.render(alpha, frameDelta, elapsed, this.container.clientWidth, this.container.clientHeight);
     this.dayNight.update(realDelta, elapsed);
+    this.suit.update(realDelta);
+    this.jobs.update();
+    this.meteors.update(frameDelta, elapsed);
+    this.rover.update();
+    this.audio.update(this.dayNight.daylight);
 
     this.input.consumeLook(this.look);
     if (this.intro.updateCamera(realDelta, elapsed)) {
       this.input.consumeZoom();
     } else {
-      this.cameraRig.update(frameDelta, this.look.x, this.look.y, this.input.consumeZoom(), head);
+      this.cameraRig.update(frameDelta, this.look.x, this.look.y, this.input.consumeZoom(), this.rover.driving ? this.rover.focus : head);
       this.intro.blend(realDelta);
     }
     this.lighting.follow(head.x, head.y, head.z);
@@ -444,12 +489,20 @@ export class Game {
   private updateInteraction(): void {
     const { input, hud } = this;
     if (input.consumePress('inventory')) hud.setInventoryOpen(!hud.inventoryOpen);
-    if (input.consumePress('mute')) hud.showToast(t(this.audio.toggleMute() ? 'toastSoundOff' : 'toastSoundOn'));
+    if (input.consumePress('mute')) {
+      const mode = this.audio.cycleMode();
+      hud.showToast(t(mode === 'all' ? 'toastSoundOn' : mode === 'sfx' ? 'toastSoundSfx' : 'toastSoundOff'));
+    }
     if (this.construction.active) {
       this.construction.update();
       return;
     }
     input.consumePress('rotate');
+    if (this.rover.driving) {
+      hud.setInteractPrompt('promptRoverExit');
+      if (input.consumePress('interact')) this.rover.exit();
+      return;
+    }
     if (this.anticipation.journalOpen) {
       hud.setInteractPrompt(null);
       input.consumePress('interact');
@@ -544,6 +597,7 @@ export class Game {
     applySave(state, data);
     setPlayerName(state.playerName);
     this.dayNight.restore(data.clock);
+    this.suit.restore(data.suit);
     this.farming.restore(data.farm);
     this.resources.restore();
     this.hud.setInventory(state.inventory.getSlots());
@@ -571,12 +625,24 @@ export class Game {
     this.rescue.restore(w.survivor, workshop);
     this.anticipation.restore(this.player.position.x, this.player.position.z);
     this.creatures.restore(data.creatures);
+    this.jobs.restore(data.jobs);
+    this.meteors.restore(data.meteors);
+    this.rover.restore(data.rover);
     this.expedition.restore(data.expedition);
     this.luna3.restore(data.expedition);
   }
 
   private snapshot(): SaveData {
-    return createSave(this.state, this.worldSnapshot(), new Date(), this.dayNight.snapshot(), this.creatures.snapshot(), { ...this.expedition.snapshot(), ...this.luna3.snapshot() }, this.farming.snapshot());
+    return createSave(this.state, this.worldSnapshot(), new Date(), {
+      clock: this.dayNight.snapshot(),
+      creatures: this.creatures.snapshot(),
+      expedition: { ...this.expedition.snapshot(), ...this.luna3.snapshot() },
+      farm: this.farming.snapshot(),
+      suit: this.suit.snapshot(),
+      jobs: this.jobs.snapshot(),
+      meteors: this.meteors.snapshot(),
+      rover: this.rover.snapshot(),
+    });
   }
 
   private worldSnapshot(): WorldSnapshot {

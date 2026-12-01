@@ -1,0 +1,242 @@
+import type { Scene } from 'three';
+import type { PlayOptions } from '../../audio/AudioEngine.ts';
+import type { SoundCue } from '../../audio/sounds.ts';
+import type { GameState } from '../../core/GameState.ts';
+import type { DustSystem } from '../../effects/DustSystem.ts';
+import type { InteractionHandler } from '../../interaction/InteractionSystem.ts';
+import type { ItemId } from '../../inventory/itemDefinitions.ts';
+import type { PlayerController } from '../../player/PlayerController.ts';
+import type { PlayerModel } from '../../player/PlayerModel.ts';
+import { flags } from '../../progression/objectives.ts';
+import type { CameraRig } from '../../rendering/CameraRig.ts';
+import type { DiscoveryModel, HUD } from '../../ui/HUD.ts';
+import { type StringKey, t } from '../../ui/strings.ts';
+import { type CapsuleCollider, moveSphereCollider, movingSphereCollider, overlapsAny } from '../../world/collision.ts';
+import { terrainHeight } from '../../world/terrainHeight.ts';
+import { worldData } from '../../world/worldData.ts';
+import { newRover, roverConfig, type RoverState, type RoverWorld, roverTilt, stepRover } from '../../vehicle/roverPhysics.ts';
+import { RoverModel } from '../../vehicle/RoverModel.ts';
+
+/** What fixing the rover costs: a new wheel hub (Earth iron) and plating. */
+export const ROVER_REPAIR: readonly { itemId: ItemId; quantity: number }[] = [
+  { itemId: 'item-iron', quantity: 3 },
+  { itemId: 'item-scrap', quantity: 4 },
+];
+const ROVER_ID = 'rover';
+/** The discovery card shows when you first get this close. */
+const SPOT_DISTANCE = 22;
+
+type Mode = 'stuck' | 'parked' | 'driving';
+
+interface RoverPoint {
+  readonly id: string;
+  x: number;
+  y: number;
+  z: number;
+  readonly range: number;
+  promptKey: StringKey;
+}
+
+export interface RoverHost {
+  readonly state: GameState;
+  readonly hud: HUD;
+  readonly scene: Scene;
+  readonly dust: DustSystem;
+  readonly player: PlayerController;
+  readonly playerModel: PlayerModel;
+  readonly cameraRig: CameraRig;
+  readonly staticColliders: readonly CapsuleCollider[];
+  boundsRadius(): number;
+  addMoving(c: CapsuleCollider): void;
+  spendItems(itemId: ItemId, quantity: number): boolean;
+  celebrate(model: DiscoveryModel): void;
+  addTrauma(amount: number): void;
+  sound(cue: SoundCue, options?: PlayOptions): void;
+}
+
+/**
+ * The Base Collins rover (physics in vehicle/roverPhysics.ts): found stuck
+ * at the end of the tracks that leave the base, repaired with Earth iron,
+ * then driven (W/S, A/D; E gets in and out). Pressurised: the suit does not
+ * lose air inside.
+ */
+export class RoverSystem implements InteractionHandler {
+  private readonly host: RoverHost;
+  private readonly model = new RoverModel();
+  private readonly world: RoverWorld;
+  private rover: RoverState;
+  private mode: Mode = 'stuck';
+  /** Solid to the player while parked (moved out of the way while driving). */
+  private readonly collider = movingSphereCollider('rover-body', roverConfig.radius);
+  private readonly point: RoverPoint;
+  private dustTimer = 0;
+
+  constructor(host: RoverHost) {
+    this.host = host;
+    this.world = {
+      heightAt: terrainHeight,
+      obstacles: host.staticColliders,
+      get boundsRadius() {
+        return host.boundsRadius();
+      },
+    };
+    const spot = worldData.rover;
+    this.rover = newRover(spot.x, spot.z, stuckYaw(), this.world);
+    this.point = { id: ROVER_ID, x: spot.x, y: this.rover.y, z: spot.z, range: 3.4, promptKey: 'promptRoverRepair' };
+    host.scene.add(this.model.root);
+    host.addMoving(this.collider);
+    this.applyMode();
+  }
+
+  get driving(): boolean {
+    return this.mode === 'driving';
+  }
+
+  /** Where the camera looks while driving. */
+  get focus(): { x: number; y: number; z: number } {
+    return { x: this.rover.x, y: this.rover.y + 0.6, z: this.rover.z };
+  }
+
+  interactables(): RoverPoint[] {
+    return [this.point];
+  }
+
+  isAvailable(id: string): boolean | undefined {
+    return id === ROVER_ID ? this.mode !== 'driving' : undefined;
+  }
+
+  use(id: string): boolean {
+    if (id !== ROVER_ID) return false;
+    if (this.mode === 'stuck') this.repair();
+    else if (this.mode === 'parked') this.enter();
+    return true;
+  }
+
+  /** E while driving. */
+  exit(): void {
+    if (this.mode !== 'driving') return;
+    const r = this.rover;
+    // Step out on the left; if that is blocked, out the back.
+    const sides = [
+      [-Math.cos(r.yaw), Math.sin(r.yaw)],
+      [Math.cos(r.yaw), -Math.sin(r.yaw)],
+      [-Math.sin(r.yaw), -Math.cos(r.yaw)],
+    ] as const;
+    let out: readonly [number, number] = sides[0];
+    for (const [dx, dz] of sides) {
+      const x = r.x + dx * 2.6;
+      const z = r.z + dz * 2.6;
+      if (!overlapsAny(x, terrainHeight(x, z) + 0.9, z, 0.5, this.host.staticColliders)) {
+        out = [dx, dz];
+        break;
+      }
+    }
+    r.speed = 0;
+    this.mode = 'parked';
+    this.host.player.teleport(r.x + out[0] * 2.6, r.z + out[1] * 2.6);
+    this.host.playerModel.root.visible = true;
+    this.host.cameraRig.placeBehind(this.host.player.facing);
+    this.applyMode();
+  }
+
+  /** Fixed step: driving (W/S throttle, A/D steer), or noticing it the first time. */
+  fixedUpdate(dt: number, throttle: number, steer: number): void {
+    const p = this.host.player.position;
+    if (this.mode === 'stuck' && Math.hypot(p.x - this.rover.x, p.z - this.rover.z) < SPOT_DISTANCE && this.host.state.setFlag(flags.roverFound)) {
+      this.host.celebrate({ stamp: t('discoveredStamp'), name: t('roverName'), description: t('roverDescription'), hints: [t('roverHintRepair')] });
+    }
+    if (this.mode !== 'driving') return;
+    const r = this.rover;
+    const before = { x: r.x, z: r.z };
+    stepRover(r, dt, { throttle, steer }, this.world);
+    this.model.spinWheels(Math.hypot(r.x - before.x, r.z - before.z) * Math.sign(r.speed));
+    // The driver rides along: everything that follows the player follows the rover.
+    this.host.player.teleport(r.x, r.z);
+    this.host.player.facing = r.yaw;
+    if (r.landed > 1.5) {
+      this.host.dust.crown(r.x, r.y, r.z, r.landed);
+      this.host.addTrauma(Math.min(0.5, r.landed * 0.08));
+      this.host.sound('land', { intensity: Math.min(1, r.landed / 6) });
+    }
+    if (r.bumped && Math.abs(r.speed) > 0.5) {
+      this.host.addTrauma(0.25);
+      this.host.sound('push-hit');
+    }
+    // A wake of dust behind the wheels.
+    this.dustTimer -= dt;
+    if (r.grounded && Math.abs(r.speed) > 3 && this.dustTimer <= 0) {
+      this.dustTimer = 0.06;
+      const bx = r.x - Math.sin(r.yaw) * 1.6;
+      const bz = r.z - Math.cos(r.yaw) * 1.6;
+      this.host.dust.burst(bx, terrainHeight(bx, bz), bz, 3, 0.8 + Math.abs(r.speed) * 0.08, 0.4);
+    }
+  }
+
+  /** Per frame: the model follows the physics; the E point follows the rover. */
+  update(): void {
+    const r = this.rover;
+    const tilt = this.mode === 'stuck' ? { pitch: 0, roll: 0 } : roverTilt(r, terrainHeight);
+    this.model.setPose(r.x, r.y, r.z, r.yaw, tilt.pitch, tilt.roll);
+    this.point.x = r.x;
+    this.point.y = r.y;
+    this.point.z = r.z;
+    // Out of the way while driving (the player rides inside it).
+    moveSphereCollider(this.collider, r.x, this.mode === 'driving' ? -1000 : r.y + 1, r.z);
+  }
+
+  snapshot(): { mode: 'stuck' | 'parked'; x: number; z: number; yaw: number } {
+    const r = this.rover;
+    return { mode: this.mode === 'stuck' ? 'stuck' : 'parked', x: Math.round(r.x * 10) / 10, z: Math.round(r.z * 10) / 10, yaw: Math.round(r.yaw * 100) / 100 };
+  }
+
+  restore(raw: unknown): void {
+    const spot = worldData.rover;
+    const r = (typeof raw === 'object' && raw !== null ? raw : {}) as { mode?: unknown; x?: unknown; z?: unknown; yaw?: unknown };
+    const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+    const repaired = r.mode === 'parked' || this.host.state.hasFlag(flags.roverRepaired);
+    this.mode = repaired ? 'parked' : 'stuck';
+    const x = repaired && num(r.x) ? r.x : spot.x;
+    const z = repaired && num(r.z) ? r.z : spot.z;
+    this.rover = newRover(x, z, repaired && num(r.yaw) ? r.yaw : stuckYaw(), this.world);
+    this.applyMode();
+    this.update();
+  }
+
+  private repair(): void {
+    const { state, hud } = this.host;
+    const missing = ROVER_REPAIR.some((c) => state.inventory.count(c.itemId) < c.quantity);
+    if (missing) {
+      hud.showToast(t('toastRoverNeeds'), 'warning');
+      return;
+    }
+    for (const c of ROVER_REPAIR) this.host.spendItems(c.itemId, c.quantity);
+    state.setFlag(flags.roverRepaired);
+    this.mode = 'parked';
+    this.applyMode();
+    this.host.dust.burst(this.rover.x, this.rover.y, this.rover.z, 30, 1.6, 0.5);
+    this.host.sound('built');
+    this.host.celebrate({ stamp: t('repairedStamp'), name: t('roverName'), description: t('roverRepairedDescription'), hints: [t('roverHintDrive')] });
+  }
+
+  private enter(): void {
+    this.mode = 'driving';
+    this.host.playerModel.root.visible = false;
+    this.host.hud.setInteractPrompt(null);
+    this.host.sound('build');
+    this.applyMode();
+  }
+
+  private applyMode(): void {
+    this.model.setStuck(this.mode === 'stuck');
+    this.point.promptKey = this.mode === 'stuck' ? 'promptRoverRepair' : 'promptRoverDrive';
+  }
+}
+
+/** Heading of the tracks where they end (the rover rolled along them). */
+function stuckYaw(): number {
+  const b = worldData.base;
+  const end = worldData.rover;
+  const dx = end.x - (b.x + 7);
+  const dz = end.z - (b.z - 2) + 5 * Math.PI * 2;
+  return Math.atan2(dx, dz);
+}

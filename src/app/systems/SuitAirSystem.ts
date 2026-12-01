@@ -1,0 +1,171 @@
+import type { PlayOptions } from '../../audio/AudioEngine.ts';
+import type { SoundCue } from '../../audio/sounds.ts';
+import type { GameState } from '../../core/GameState.ts';
+import { type ItemId, itemDefinitions } from '../../inventory/itemDefinitions.ts';
+import type { PlayerController } from '../../player/PlayerController.ts';
+import { type AirEvent, airFraction, airLevel, blackoutLoss, newSuitAir, refill, restoreAir, setCapacity, type SuitAir, suitAirConfig, tickAir } from '../../player/suitAir.ts';
+import { flags } from '../../progression/objectives.ts';
+import type { CameraRig } from '../../rendering/CameraRig.ts';
+import type { HUD } from '../../ui/HUD.ts';
+import { t } from '../../ui/strings.ts';
+import { habitatDoor } from '../../world/structureLayout.ts';
+import { worldData } from '../../world/worldData.ts';
+
+/** Pressurised places (refill the suit). */
+const BASE_RADIUS = 11;
+const CHAWLA_RADIUS = 7;
+/** Raw materials a blackout can cost (story items are never lost). */
+const LOSABLE: readonly ItemId[] = ['item-scrap', 'item-regolith', 'item-alien-gel', 'item-potato'];
+/** Seconds between alarm beeps while critical. */
+const ALARM_EVERY = 2.2;
+
+export interface SuitAirHost {
+  readonly state: GameState;
+  readonly hud: HUD;
+  readonly player: PlayerController;
+  readonly cameraRig: CameraRig;
+  /** Inside a pressurised vehicle (the rover). */
+  inVehicle(): boolean;
+  sound(cue: SoundCue, options?: PlayOptions): void;
+}
+
+/**
+ * The suit's air in play (rules in player/suitAir.ts): which places are
+ * pressurised, the meter, the warnings and the alarm, and the blackout when
+ * it runs out (you wake up in the habitat, missing half your raw materials).
+ * Starts counting once you have reached the base and learned it refills you.
+ */
+export class SuitAirSystem {
+  private readonly host: SuitAirHost;
+  private air: SuitAir = newSuitAir();
+  private alarmTimer = 0;
+  private blackoutTimer = 0;
+  private wasSafe = true;
+  private shownKey = '';
+
+  constructor(host: SuitAirHost) {
+    this.host = host;
+  }
+
+  /** True during the blackout fade (the player cannot move). */
+  get blackingOut(): boolean {
+    return this.blackoutTimer > 0;
+  }
+
+  /** The meter only matters once the base has been reached. */
+  private get active(): boolean {
+    return this.host.state.hasFlag(flags.reachedBase);
+  }
+
+  restore(saved: unknown): void {
+    this.air = restoreAir(saved, this.tankCapacity);
+  }
+
+  /** Sally's iron tank: bigger, and full. */
+  upgradeTank(): void {
+    setCapacity(this.air, this.tankCapacity);
+    refill(this.air);
+  }
+
+  private get tankCapacity(): number {
+    return this.host.state.hasFlag(flags.suitTankUpgraded) ? suitAirConfig.upgradedCapacity : suitAirConfig.capacity;
+  }
+
+  snapshot(): { air: number } {
+    return { air: Math.round(this.air.air * 10) / 10 };
+  }
+
+  /** Fixed step, when the player is free to move. */
+  fixedUpdate(dt: number, running: boolean): void {
+    if (!this.active || this.blackoutTimer > 0) return;
+    if (this.host.state.setFlag(flags.airExplained)) this.host.hud.showToast(t('toastAirHint'));
+    const p = this.host.player.position;
+    const safe = this.isSafe(p.x, p.z);
+    if (safe && !this.wasSafe && airFraction(this.air) < 0.98) this.host.sound('air-refill');
+    this.wasSafe = safe;
+    const sliding = this.host.player.sliding;
+    for (const event of tickAir(this.air, dt, safe, running || sliding)) this.onEvent(event);
+    if (airLevel(this.air) === 'critical' && !safe) {
+      this.alarmTimer -= dt;
+      if (this.alarmTimer <= 0) {
+        this.alarmTimer = ALARM_EVERY;
+        this.host.sound('air-alarm');
+      }
+    } else {
+      this.alarmTimer = 0;
+    }
+  }
+
+  /** Per frame: blackout timer and the meter (DOM only on change). */
+  update(realDelta: number): void {
+    if (this.blackoutTimer > 0) this.blackoutTimer = Math.max(0, this.blackoutTimer - realDelta);
+    if (!this.active) {
+      if (this.shownKey !== 'off') this.host.hud.setAir(null, 'ok', false);
+      this.shownKey = 'off';
+      return;
+    }
+    const percent = Math.ceil(airFraction(this.air) * 100);
+    const level = airLevel(this.air);
+    const key = `${percent}|${level}|${this.wasSafe}`;
+    if (key === this.shownKey) return;
+    this.shownKey = key;
+    this.host.hud.setAir(percent, level, this.wasSafe && percent < 100);
+  }
+
+  private isSafe(x: number, z: number): boolean {
+    if (this.host.inVehicle()) return true;
+    const b = worldData.base;
+    if (Math.hypot(x - b.x, z - b.z) < BASE_RADIUS) return true;
+    const ch = worldData.chawla;
+    return this.host.state.hasFlag(flags.chawlaPowered) && Math.hypot(x - ch.x, z - ch.z) < CHAWLA_RADIUS;
+  }
+
+  private onEvent(event: AirEvent): void {
+    const hud = this.host.hud;
+    switch (event) {
+      case 'low':
+        hud.showToast(t('toastAirLow'), 'warning');
+        break;
+      case 'critical':
+        hud.showToast(t('toastAirCritical'), 'warning');
+        break;
+      case 'refilled':
+        hud.showToast(t('toastAirRefilled'));
+        break;
+      case 'empty':
+        this.blackout();
+        break;
+    }
+  }
+
+  /** Out of air: fade out, wake up in the habitat with a full tank, minus half the raw materials. */
+  private blackout(): void {
+    const { hud, state, player, cameraRig } = this.host;
+    this.blackoutTimer =
+      hud.sleep(
+        () => {
+          const lost: string[] = [];
+          for (const id of LOSABLE) {
+            const n = blackoutLoss(state.inventory.count(id));
+            if (n <= 0) continue;
+            state.inventory.remove(id, n);
+            lost.push(`${n} ${t(itemDefinitions[id].nameKey)}`);
+          }
+          hud.setInventory(state.inventory.getSlots());
+          refill(this.air);
+          // Just outside the habitat door, facing away from it.
+          const door = habitatDoor();
+          const b = worldData.base;
+          const ox = door.x - b.x;
+          const oz = door.z - b.z;
+          const len = Math.hypot(ox, oz) || 1;
+          player.teleport(door.x + (ox / len) * 1.6, door.z + (oz / len) * 1.6);
+          player.facing = Math.atan2(ox, oz);
+          cameraRig.placeBehind(player.facing);
+          window.setTimeout(() => hud.showToast(lost.length ? t('toastBlackoutLost', { items: lost.join(', ') }) : t('toastBlackout'), 'warning'), 1400);
+        },
+        t('blackoutLine'),
+        'blackout',
+      ) / 1000;
+  }
+}

@@ -6,6 +6,7 @@ import type { GameState } from '../core/GameState.ts';
 import type { DustSystem } from '../effects/DustSystem.ts';
 import type { ShockRings } from '../effects/ShockRings.ts';
 import type { Interactable } from '../interaction/InteractionSystem.ts';
+import type { ItemId } from '../inventory/itemDefinitions.ts';
 import { Survivor } from '../npc/Survivor.ts';
 import { PlayerModel } from '../player/PlayerModel.ts';
 import { flags } from '../progression/objectives.ts';
@@ -29,6 +30,9 @@ export const rescuePoi = {
   ines: 'npc-ines',
 } as const;
 
+/** Iron Sally needs for the bigger suit tank. */
+export const SUIT_TANK_IRON = 4;
+
 export interface RescueHost {
   readonly state: GameState;
   readonly hud: HUD;
@@ -43,6 +47,9 @@ export interface RescueHost {
   celebrate(model: DiscoveryModel): void;
   addTrauma(amount: number): void;
   sound(cue: SoundCue, options?: PlayOptions): void;
+  spendItems(itemId: ItemId, quantity: number): boolean;
+  /** Sally fits the bigger suit tank. */
+  upgradeSuitTank(): void;
 }
 
 /** Where Sally works: in front of the workshop bench (local +0.6, +2.1). */
@@ -290,6 +297,28 @@ export class Rescue {
         hints: [t('pulsadorHintJump3')],
       });
       window.setTimeout(() => this.say('sallyLineUpgrade'), 2400);
+      return;
+    }
+    // Meteor iron: a bigger suit tank.
+    if (s.hasFlag(flags.ironFound) && !s.hasFlag(flags.suitTankUpgraded)) {
+      if (!this.host.spendItems('item-iron', SUIT_TANK_IRON)) {
+        this.say('sallyLineIron');
+        return;
+      }
+      s.setFlag(flags.suitTankUpgraded);
+      this.host.upgradeSuitTank();
+      this.host.celebrate({
+        stamp: t('upgradeStamp'),
+        name: t('suitTankName'),
+        description: t('suitTankDescription'),
+        hints: [t('suitTankHint')],
+      });
+      window.setTimeout(() => this.say('sallyLineTank'), 2400);
+      return;
+    }
+    // Once the pass is open: the tracks that leave the base lead somewhere.
+    if (s.hasFlag(flags.passOpened) && !s.hasFlag(flags.roverFound)) {
+      this.say('sallyLineRover');
       return;
     }
     this.say('sallyLineAfter');

@@ -28,7 +28,13 @@ export const pulsadorConfig = {
   pushStrength: 5.5,
   pushLift: 1.2,
   /** Backwards kick on the player when pushing mid-air. */
-  airRecoil: 1.2,
+  airRecoil: 1.8,
+  /**
+   * On the ground the shot also shoves you back (low gravity, nothing to
+   * brace against): a small hop backwards, so you skid a step or two.
+   */
+  groundRecoil: 3.6,
+  groundRecoilLift: 1.6,
 } as const;
 
 export class Pulsador {

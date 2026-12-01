@@ -228,6 +228,12 @@ Aceite: encontrar um Saltador é um momento; capturar é uma escolha com custo; 
 - Ajudantes com funções na fazenda (o pedido original do autor).
 - Cavuco (coleta), Lumes (luz) e Couraça (construção), completando o elenco de §13.
 
+## Ideias do autor (30/11/2026)
+
+- **1 a 4 jogadores:** single-player ou coop para até 4. O multiplayer entra **no final**, quando o jogo estiver pronto (ver BACKLOG).
+- **O tiro empurra:** na Lua, o Pulsador te joga para trás também no chão. ✅ Feito.
+- **Chuva de meteoros vinda da Terra:** evento de vez em quando que deixa materiais terrestres (ferro e outros) para coletar e usar. Na fila do BACKLOG, logo depois das funções das criaturas.
+
 ## Milestone 13 — Viabilidade da versão Steam
 
 

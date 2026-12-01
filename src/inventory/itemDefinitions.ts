@@ -1,6 +1,6 @@
 import type { StringKey } from '../ui/strings.ts';
 
-export type ItemId = 'item-scrap' | 'item-regolith' | 'item-alien-gel' | 'item-power-cell' | 'item-oxygen' | 'item-seed-potato' | 'item-potato';
+export type ItemId = 'item-scrap' | 'item-regolith' | 'item-iron' | 'item-alien-gel' | 'item-power-cell' | 'item-oxygen' | 'item-seed-potato' | 'item-potato';
 
 export type ItemCategory = 'material' | 'component' | 'sample' | 'tool' | 'quest';
 
@@ -43,6 +43,15 @@ export const itemDefinitions: Readonly<Record<ItemId, ItemDefinition>> = {
     iconColor: '#e8b13a',
   },
   /** M11: Chawla station's power cells (three bring the door back). */
+  /** Meteor showers: iron from Earth (the Moon has none lying around). */
+  'item-iron': {
+    id: 'item-iron',
+    nameKey: 'itemIronName',
+    descriptionKey: 'itemIronDescription',
+    category: 'material',
+    stackLimit: 20,
+    iconColor: '#8a96a3',
+  },
   'item-power-cell': {
     id: 'item-power-cell',
     nameKey: 'itemCellName',

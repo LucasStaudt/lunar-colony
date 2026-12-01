@@ -50,6 +50,11 @@ export class DayNight implements InteractionHandler {
     return this.sleepTimer > 0;
   }
 
+  /** 0 at night, 1 in full day. */
+  get daylight(): number {
+    return sampleDay(this.clock.time).daylight;
+  }
+
   get isNight(): boolean {
     return sampleDay(this.clock.time).phase === 'night';
   }

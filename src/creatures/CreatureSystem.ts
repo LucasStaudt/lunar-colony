@@ -10,6 +10,7 @@ import type { PlayerController } from '../player/PlayerController.ts';
 import { palette } from '../rendering/palette.ts';
 import type { DiscoveryModel, HUD } from '../ui/HUD.ts';
 import { t } from '../ui/strings.ts';
+import { type CompanionRole, isRole } from './roles.ts';
 import { createRandom } from '../utils/math.ts';
 import type { CapsuleCollider, ColumnCollider } from '../world/collision.ts';
 import { moveSphereCollider, movingSphereCollider } from '../world/collision.ts';
@@ -31,6 +32,8 @@ export interface CompanionSave {
   rare: boolean;
   name: string;
   mode: 'follow' | 'resident';
+  /** Added with the jobs; older saves default to digger. */
+  role?: CompanionRole;
   x: number;
   z: number;
 }
@@ -291,7 +294,8 @@ export class CreatureSystem {
         if (d > 40) {
           c.controller.teleport(p.x - forwardX * 3, p.z - forwardZ * 3);
         }
-        if (Math.hypot(cp.x - base.x, cp.z - base.z) < 12) {
+        // Diggers settle at the base; carriers stay with you.
+        if (c.role === 'digger' && Math.hypot(cp.x - base.x, cp.z - base.z) < 12) {
           c.mode = 'resident';
           c.home = { x: base.x + (this.random() - 0.5) * 6, z: base.z + (this.random() - 0.5) * 6 };
           this.host.hud.showToast(t('toastCompanionHome', { name: c.name }));
@@ -342,7 +346,7 @@ export class CreatureSystem {
       tag.root.classList.toggle('is-companion', companion);
       tag.root.classList.toggle('is-rare', s.rare);
       tag.bar.style.width = `${Math.round((s.hp / s.maxHp) * 100)}%`;
-      const status = c.mode === 'stunned' ? t('creatureStunned') : '';
+      const status = c.mode === 'stunned' ? t('creatureStunned') : companion ? t(c.role === 'digger' ? 'roleDigger' : 'roleCarrier') : '';
       if (tag.status.textContent !== status) tag.status.textContent = status;
     }
   }
@@ -354,7 +358,7 @@ export class CreatureSystem {
       firstDone: this.encounters.firstDone,
       companions: this.creatures
         .filter((c) => c.mode === 'follow' || c.mode === 'resident')
-        .map((c) => ({ speciesId: c.stats.speciesId, level: c.stats.level, rare: c.stats.rare, name: c.name, mode: c.mode as 'follow' | 'resident', x: c.position.x, z: c.position.z })),
+        .map((c) => ({ speciesId: c.stats.speciesId, level: c.stats.level, rare: c.stats.rare, name: c.name, mode: c.mode as 'follow' | 'resident', role: c.role, x: c.position.x, z: c.position.z })),
     };
   }
 
@@ -374,15 +378,22 @@ export class CreatureSystem {
       const level = typeof s.level === 'number' && Number.isFinite(s.level) ? Math.min(5, Math.max(1, Math.round(s.level))) : 1;
       const rare = s.rare === true;
       const maxHp = maxHpFor(species.saltador, level, rare);
-      const resident = s.mode !== 'follow';
+      const role: CompanionRole = isRole(s.role) ? s.role : 'digger';
+      const resident = s.mode !== 'follow' && role === 'digger';
       // Residents back at the base; followers next to the player.
       const x = resident ? base.x + (this.random() - 0.5) * 6 : p.x + (this.random() - 0.5) * 3;
       const z = resident ? base.z + (this.random() - 0.5) * 6 : p.z + (this.random() - 0.5) * 3;
       const c = this.add(new Creature({ speciesId: 'saltador', level, rare, maxHp, hp: maxHp, stunned: false }, x, z, this.world(), this.random));
       c.mode = resident ? 'resident' : 'follow';
+      c.role = role;
       c.home = { x, z };
       c.name = typeof s.name === 'string' && s.name.length > 0 ? s.name.slice(0, 16) : this.pickName();
     }
+  }
+
+  /** Creatures brought home (following or living at the base). */
+  companions(): Creature[] {
+    return this.creatures.filter((c) => c.mode === 'follow' || c.mode === 'resident');
   }
 
   /** New game: everything goes. */
