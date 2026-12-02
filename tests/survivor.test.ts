@@ -131,9 +131,9 @@ test('objective chain: rescue, escort, talk, workshop, upgrade', () => {
   state.setFlag(flags.firstPlanted);
   assert.equal(currentObjective(state).id, 'obj-grow');
   state.setFlag(flags.firstHarvest);
-  // The canteen: Mae asks for it, then pantry and the first breakfast.
+  // The canteen: Peggy asks for it, then pantry and the first breakfast.
   assert.equal(currentObjective(state).id, 'obj-gather-canteen');
-  assert.equal(pendingBuilding(state), null, 'not before Mae hands over the blueprint');
+  assert.equal(pendingBuilding(state), null, 'not before Peggy hands over the blueprint');
   state.setFlag(flags.canteenUnlocked);
   assert.equal(pendingBuilding(state)?.id, 'building-canteen');
   state.inventory.add('item-scrap', 6);

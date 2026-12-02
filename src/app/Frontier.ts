@@ -12,6 +12,8 @@ import { worldData } from '../world/worldData.ts';
 
 /** Hits from the upgraded Pulsador it takes to knock the rockslide loose. */
 export const SLIDE_HITS_NEEDED = 3;
+/** The slide takes hits from farther than the Pulsador's normal reach (it is a wall). */
+const SLIDE_REACH = 1.8;
 
 export interface FrontierHost {
   readonly state: GameState;
@@ -36,6 +38,7 @@ export class Frontier {
   readonly slide = new Rockslide();
   private readonly host: FrontierHost;
   private hits = 0;
+  private farToastAt = -100;
   private briefTimer = -1;
   private heavyToastAt = -99;
 
@@ -63,12 +66,29 @@ export class Frontier {
   onPush(origin: { x: number; z: number }, ax: number, az: number, range: number, coneCos: number, upgraded: boolean, now: number): boolean {
     if (this.open || this.slide.rolling) return false;
     const c = this.slide.center;
-    const dx = c.x - origin.x;
-    const dz = c.z - origin.z;
-    // Measured to the plug's surface (it is big).
-    const d = Math.hypot(dx, dz);
-    if (d - 2.5 > range) return false;
-    if (d > 0.01 && (dx * ax + dz * az) / d < coneCos) return false;
+    // Any boulder of the wall counts, measured to its surface (playtest: the
+    // shot's recoil pushed you back out of range of the plug's centre, so a
+    // second shot from there "did nothing").
+    let gap = Infinity;
+    for (const b of this.slide.boulders) {
+      const p = b.mesh.position;
+      const dx = p.x - origin.x;
+      const dz = p.z - origin.z;
+      const d = Math.hypot(dx, dz);
+      // Cone test against the near edge of the rock, not just its centre.
+      const spread = Math.atan(b.radius / Math.max(d, 0.01));
+      const cos = d > 0.01 ? (dx * ax + dz * az) / d : 1;
+      if (Math.acos(Math.max(-1, Math.min(1, cos))) > Math.acos(coneCos) + spread) continue;
+      gap = Math.min(gap, d - b.radius);
+    }
+    // A whole wall of rock is an easy target: the shot carries farther.
+    if (gap > range * SLIDE_REACH) {
+      if (gap < 18 && upgraded && now - this.farToastAt > 4) {
+        this.host.hud.showToast(t('toastSlideTooFar'));
+        this.farToastAt = now;
+      }
+      return false;
+    }
     const { hud, dust, rings } = this.host;
     dust.burst(c.x, c.y - 1, c.z, 18, 2.2, 0.6);
     rings.spawn(c.x, c.y, c.z, ax, 0, az, 4, 0.35, { color: palette.mustard });
@@ -83,7 +103,7 @@ export class Frontier {
     this.hits += 1;
     this.host.addTrauma(0.25);
     if (this.hits < SLIDE_HITS_NEEDED) {
-      this.slide.shake(1);
+      this.slide.budge(this.hits / SLIDE_HITS_NEEDED);
       hud.showToast(t('toastSlideBudge', { hits: this.hits, need: SLIDE_HITS_NEEDED }));
       return true;
     }

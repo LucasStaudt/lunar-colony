@@ -59,7 +59,7 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
     for (const f of [flags.campFound, flags.reachedChawla, flags.chawlaPowered, flags.crewHome, flags.luna3Heard]) state.setFlag(f);
     for (const c of worldData.chawla.cells) state.setFlag(c.flag);
     if (name === 'estufa' || name === 'refeitorio') {
-      // Mae is home with her seeds; materials for the greenhouse in the cargo.
+      // Peggy is home with her seeds; materials for the greenhouse in the cargo.
       for (const f of [flags.surveyChawla, flags.surveyGlenn, flags.reachedModule, flags.maeFree, flags.maeHome]) state.setFlag(f);
       for (const o of worldData.luna3.oxygen) state.setFlag(o.flag);
       state.inventory.add('item-scrap', 2);
@@ -67,7 +67,7 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
       state.inventory.add('item-alien-gel', 2);
     }
     if (name === 'refeitorio') {
-      // Greenhouse up, first potatoes in the bag, Mae has asked for a canteen.
+      // Greenhouse up, first potatoes in the bag, Peggy has asked for a canteen.
       for (const f of [flags.greenhouseUnlocked, flags.firstPlanted, flags.firstHarvest, flags.canteenUnlocked]) state.setFlag(f);
       state.colony.add({ id: 'chapter-greenhouse', definitionId: 'building-greenhouse', padId: 'pad-colony-03', rotation: 0 });
       state.inventory.add('item-scrap', 2);

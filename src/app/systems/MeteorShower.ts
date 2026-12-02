@@ -2,6 +2,7 @@ import { AdditiveBlending, CircleGeometry, CylinderGeometry, DodecahedronGeometr
 import type { PlayOptions } from '../../audio/AudioEngine.ts';
 import type { SoundCue } from '../../audio/sounds.ts';
 import type { GameState } from '../../core/GameState.ts';
+import { CraterMarks, restoreCraters } from '../../effects/CraterMarks.ts';
 import type { DustSystem } from '../../effects/DustSystem.ts';
 import type { ShockRings } from '../../effects/ShockRings.ts';
 import type { InteractionHandler } from '../../interaction/InteractionSystem.ts';
@@ -21,6 +22,8 @@ import { terrainHeight } from '../../world/terrainHeight.ts';
 import { worldData } from '../../world/worldData.ts';
 
 /** How high (m) a streak starts, along the direction of the Earth. */
+/** Craters kept on the ground (oldest goes first). */
+const CRATER_POOL = 24;
 const STREAK_HEIGHT = 70;
 const MARKER_POOL = 12;
 
@@ -70,6 +73,8 @@ export class MeteorShower implements InteractionHandler {
   private readonly random = Math.random;
   private readonly area: ShowerArea;
   private readonly tmp = new Vector3();
+  /** The holes the impacts leave (saved with the showers). */
+  private readonly craters = new CraterMarks(CRATER_POOL, terrainHeight);
 
   constructor(host: MeteorHost) {
     this.host = host;
@@ -82,6 +87,7 @@ export class MeteorShower implements InteractionHandler {
       isFree: (x, z) => !overlapsAny(x, terrainHeight(x, z) + 0.6, z, 0.9, host.staticColliders),
     };
 
+    host.scene.add(this.craters.floor, this.craters.rim);
     const ringTexture = dashedRingTexture();
     const markerMaterial = new MeshBasicMaterial({ map: ringTexture, color: palette.orange, transparent: true, depthWrite: false, side: DoubleSide });
     const streakMaterial = new MeshBasicMaterial({ color: palette.cream, transparent: true, opacity: 0.85, blending: AdditiveBlending, depthWrite: false });
@@ -180,8 +186,9 @@ export class MeteorShower implements InteractionHandler {
     }
   }
 
-  snapshot(): { untilNext: number; fragments: Omit<Fragment, 'id'>[] } {
+  snapshot(): { untilNext: number; fragments: Omit<Fragment, 'id'>[]; craters: { x: number; z: number; r: number }[] } {
     return {
+      craters: this.craters.craters.map((c) => ({ x: c.x, z: c.z, r: Math.round(c.r * 10) / 10 })),
       untilNext: Math.round(this.state.phase === 'idle' ? this.state.untilNext : meteorConfig.gap[0]),
       fragments: this.state.fragments.map(({ x, z, iron, scrap }) => ({ x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, iron, scrap })),
     };
@@ -189,6 +196,7 @@ export class MeteorShower implements InteractionHandler {
 
   restore(raw: unknown): void {
     this.state = restoreMeteors(raw);
+    this.craters.set(restoreCraters(typeof raw === 'object' && raw !== null ? (raw as { craters?: unknown }).craters : undefined));
     // Developer shortcut: ?chuva starts a shower's warning a few seconds after loading.
     if (new URLSearchParams(window.location.search).has('chuva')) this.state.untilNext = meteorConfig.warning + 3;
   }
@@ -237,6 +245,7 @@ export class MeteorShower implements InteractionHandler {
     if (f) this.hide(f);
     const { dust, rings, player } = this.host;
     const y = terrainHeight(impact.x, impact.z);
+    this.craters.add({ x: Math.round(impact.x * 10) / 10, z: Math.round(impact.z * 10) / 10, r: 2 + Math.random() * 0.8 });
     dust.crown(impact.x, y, impact.z, 9);
     dust.burst(impact.x, y, impact.z, 40, 4.5, 0.7);
     rings.spawn(impact.x, y + 0.1, impact.z, 0, 1, 0, 5, 0.5, { color: palette.orange, travel: 0 });

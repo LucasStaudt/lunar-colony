@@ -29,6 +29,9 @@ const MIN_HEAD_DISTANCE = 2.4;
  * A new game's opening: the crew-name card, the cinematic (Intro.ts), then a
  * smooth camera glide from its last shot to the usual place behind the player.
  */
+/** Camera below the helmet, looking up (CameraRig minPitch is -0.25). */
+const START_PITCH = -0.22;
+
 export class IntroFlow {
   private naming: NameCard | null = null;
   private intro: Intro | null = null;
@@ -108,15 +111,16 @@ export class IntroFlow {
   }
 
   /**
-   * Control handed over: face the base; the camera glides from the last shot
-   * of the opening to its usual place while the HUD fades in (no hard cut).
+   * Control handed over: the astronaut faces the broken Earth and the camera
+   * sits low behind them, looking up at it — the first thing you see when you
+   * can move is what was lost. The objective marker then points to the base.
+   * The camera glides from the opening's last shot (no hard cut).
    */
   private end(completed: boolean, blend = true): void {
     const { player, cameraRig, playerModel, hud, renderer } = this.host;
-    const p = player.position;
-    const b = worldData.base;
-    player.facing = Math.atan2(b.x - p.x, b.z - p.z);
+    player.facing = Math.atan2(EARTH_DIRECTION.x, EARTH_DIRECTION.z);
     cameraRig.placeBehind(player.facing);
+    cameraRig.pitch = START_PITCH;
     playerModel.clearWakePose();
     hud.setIntro(false);
     const cam = renderer.camera;

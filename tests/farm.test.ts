@@ -16,14 +16,17 @@ test('a seed grows into a harvest, and the bed is free again', () => {
   assert.equal(bed.state, 'empty');
 });
 
-test('alien gel halves the growing time', () => {
+test('every bed takes the same time; alien gel gives a bigger harvest', () => {
   const [a, b] = newFarm();
   assert.ok(a && b);
   plant(a, true);
   plant(b, false);
-  tickFarm([a, b], f.growSeconds * f.fertilisedFactor);
+  assert.equal(a.total, b.total);
+  tickFarm([a, b], f.growSeconds);
   assert.equal(a.state, 'ready');
-  assert.equal(b.state, 'growing');
+  assert.equal(b.state, 'ready');
+  assert.equal(harvest(a), f.yield + f.fertilisedBonus);
+  assert.equal(harvest(b), f.yield);
 });
 
 test('saved beds come back; junk becomes empty beds', () => {

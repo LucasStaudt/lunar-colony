@@ -38,6 +38,7 @@ import { LoosePropsView } from '../world/LoosePropsView.ts';
 import { podColliders, podLayout } from '../world/podLayout.ts';
 import { createRocks, rockColliders } from '../world/rockObstacles.ts';
 import { createRocksMesh } from '../world/Rocks.ts';
+import { RockPusher } from '../world/RockPusher.ts';
 import { StarterBase } from '../world/StarterBase.ts';
 import { Storytelling } from '../world/Storytelling.ts';
 import { baseColliders, resolveWreckSections, wreckColliders } from '../world/structureLayout.ts';
@@ -136,6 +137,7 @@ export class Game {
   private readonly expedition: Expedition;
   private readonly luna3: Luna3Search;
   private readonly farming: Farming;
+  private readonly rockPusher: RockPusher;
   private settings: GameSettings = loadSettings();
   private readonly canteen: CanteenSystem;
 
@@ -175,6 +177,8 @@ export class Game {
     const columns = [mesa];
     this.props = new LooseProps([...loosePropDefs(), podLayout().slab], terrainHeight, statics, columns, worldData.boundsRadius);
     this.colliders = new ColliderSet(statics, this.props.colliders(), [mesaCameraCollider(mesa)], columns);
+    const rocksMesh = createRocksMesh(rocks);
+    this.rockPusher = new RockPusher(rocks, rocksMesh, this.colliders, terrainHeight);
 
     this.base = new StarterBase();
     this.wreck = new Wreck(wreckSections);
@@ -184,7 +188,7 @@ export class Game {
     this.dust = new DustSystem(700, terrainHeight);
     const bootPrint = bootPrintTexture();
     const footprints = new Footprints(300, bootPrint, terrainHeight);
-    this.scene.add(createTerrainMesh(), createRocksMesh(rocks), this.base.root, this.wreck.root, this.site.root, this.propsView.root);
+    this.scene.add(createTerrainMesh(), rocksMesh, this.base.root, this.wreck.root, this.site.root, this.propsView.root);
     this.scene.add(this.dust.points, footprints.mesh, new Storytelling(bootPrint, treadTexture()).root);
 
     // --- The player
@@ -321,8 +325,9 @@ export class Game {
       playerModel: this.playerModel,
       cameraRig: this.cameraRig,
       playerColliders: this.colliders.player,
-      isSoft: (c) => this.props.isLight(c) || this.creatures.owns(c),
-      ram: (x, y, z, vx, vz, radius) => this.props.ram(x, y, z, vx, vz, radius) + this.creatures.ram(x, y, z, vx, vz, radius),
+      isSoft: (c) => this.props.isLight(c) || this.creatures.owns(c) || this.rockPusher.isPushable(c),
+      ram: (x, y, z, vx, vz, radius) =>
+        this.props.ram(x, y, z, vx, vz, radius) + this.creatures.ram(x, y, z, vx, vz, radius) + this.rockPusher.ram(x, y, z, vx, vz, radius),
       boundsRadius: () => (this.frontier.open ? worldData.outerBoundsRadius : worldData.boundsRadius),
     });
     this.creatures.addObstacles([this.rover.body]);
@@ -335,6 +340,7 @@ export class Game {
       objectiveTarget: (x, z) => this.objectives.targetPoint(x, z),
       airReturn: (x, z) => (this.suit.needsReturn ? this.suit.returnPoint(x, z) : null),
       locked: () => this.intro.locked || this.dayNight.sleeping || this.suit.blackingOut,
+      solidTopNear: (x, z) => this.colliders.topNear(x, z, 1.2),
     });
     this.intro = new IntroFlow({ container, state: this.state, hud: this.hud, renderer: this.renderer, player: this.player, playerModel: this.playerModel, cameraRig: this.cameraRig });
 

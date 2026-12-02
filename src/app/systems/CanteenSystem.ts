@@ -14,7 +14,7 @@ const POTATO: ItemId = 'item-potato';
 const COUNTER_ID = 'canteen-counter';
 /** The pantry tag shows within this distance of the camera. */
 const TAG_RANGE = 26;
-/** Mae's radio call this long after the first harvest. */
+/** Peggy's radio call this long after the first harvest. */
 const UNLOCK_DELAY = 4;
 
 const residentName: Readonly<Record<ResidentId, StringKey>> = {
@@ -35,7 +35,7 @@ export interface CanteenHost {
 }
 
 /**
- * Card 2 (Dec/2026), the canteen: Mae asks for it after the first harvest;
+ * Card 2 (Dec/2026), the canteen: Peggy asks for it after the first harvest;
  * E at its counter puts the potatoes in the pantry; at every dawn the
  * residents have breakfast (rules in colony/canteen.ts) and the fed ones
  * bring their share. A tag over the canteen shows the food left.
@@ -113,7 +113,7 @@ export class CanteenSystem implements InteractionHandler {
     return true;
   }
 
-  /** Fixed step: Mae asks for the canteen after the first harvest (older saves too). */
+  /** Fixed step: Peggy asks for the canteen after the first harvest (older saves too). */
   fixedUpdate(dt: number): void {
     const { state, hud } = this.host;
     if (state.hasFlag(flags.canteenUnlocked) || !state.hasFlag(flags.firstHarvest)) return;
@@ -139,7 +139,7 @@ export class CanteenSystem implements InteractionHandler {
       const n = this.host.giveItems(s.itemId, s.quantity);
       if (n > 0) given.push(`+${n} ${t(itemDefinitions[s.itemId].nameKey)}`);
     }
-    this.host.state.setFlag(flags.firstBreakfast);
+    const first = this.host.state.setFlag(flags.firstBreakfast);
     const names = (list: readonly ResidentId[]) => list.map((r) => t(residentName[r])).join(', ');
     const description =
       b.hungry.length === 0
@@ -155,6 +155,12 @@ export class CanteenSystem implements InteractionHandler {
     };
     if (delayMs > 0) window.setTimeout(show, delayMs);
     else show();
+    // The last objective of this version: say so (playtest: "fiquei preso").
+    if (first) {
+      const end = () =>
+        this.host.hud.showDiscovery({ stamp: t('endStamp'), name: t('endName'), description: t('endBody'), hints: [t('endHint1'), t('endHint2')] });
+      window.setTimeout(end, delayMs + 500);
+    }
   }
 
   /** Per frame: the pantry tag over the canteen. */
@@ -163,7 +169,7 @@ export class CanteenSystem implements InteractionHandler {
     const p = this.point;
     const tag = this.tag;
     const show = this.placed && camera.position.distanceTo(this.tmp.set(p.x, p.y, p.z)) < TAG_RANGE;
-    if (show) this.tmp.set(p.x, p.y + 2.9, p.z).project(camera);
+    if (show) this.tmp.set(p.x, p.y + 3.9, p.z).project(camera);
     if (!show || this.tmp.z > 1) {
       if (tag.style.display !== 'none') tag.style.display = 'none';
       return;

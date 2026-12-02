@@ -24,6 +24,28 @@ export class ColliderSet {
   }
 
   /** Called with every static batch added later (creatures keep their own obstacle list). */
+  /**
+   * Highest solid top within `reach` of (x, z) (capsules and columns), or
+   * -Infinity if there is nothing: used to float markers over buildings.
+   */
+  topNear(x: number, z: number, reach: number): number {
+    let top = -Infinity;
+    for (const c of this.statics) {
+      if (x < c.minX - reach || x > c.maxX + reach || z < c.minZ - reach || z > c.maxZ + reach) continue;
+      // Closest point of the segment, in plan.
+      const sx = c.bx - c.ax;
+      const sz = c.bz - c.az;
+      const len2 = sx * sx + sz * sz;
+      const k = len2 > 0 ? Math.max(0, Math.min(1, ((x - c.ax) * sx + (z - c.az) * sz) / len2)) : 0;
+      const d = Math.hypot(x - (c.ax + sx * k), z - (c.az + sz * k));
+      if (d <= c.radius + reach) top = Math.max(top, Math.max(c.ay, c.by) + c.radius);
+    }
+    for (const col of this.columns) {
+      if (Math.hypot(x - col.x, z - col.z) <= col.radius + reach) top = Math.max(top, col.top);
+    }
+    return top;
+  }
+
   onSolidAdded(listener: (list: readonly CapsuleCollider[]) => void): void {
     this.solidListeners.push(listener);
   }
@@ -43,6 +65,14 @@ export class ColliderSet {
   }
 
   /** Swaps every collider whose id starts with `prefix` for `replacement` (in the static, player and camera lists). */
+  /** One collider moved (a pushed rock): the new object takes the old one's place in every list. */
+  swap(old: CapsuleCollider, next: CapsuleCollider): void {
+    for (const list of [this.statics, this.player, this.camera]) {
+      const i = list.indexOf(old);
+      if (i >= 0) list[i] = next;
+    }
+  }
+
   replace(prefix: string, replacement: readonly CapsuleCollider[]): void {
     for (const list of [this.statics, this.player, this.camera]) {
       for (let i = list.length - 1; i >= 0; i--) if (list[i]!.id.startsWith(prefix)) list.splice(i, 1);

@@ -73,7 +73,7 @@ export const buildingDefinitions: Readonly<Record<BuildingId, BuildingDefinition
     ],
     requiresUnlock: 'unlock-workshop',
   },
-  /** M12b: Mae's greenhouse. A grow module and four sealed growing pods in front. */
+  /** M12b: Peggy's greenhouse. A grow module and four sealed growing pods in front. */
   'building-greenhouse': {
     id: 'building-greenhouse',
     nameKey: 'buildingGreenhouseName',

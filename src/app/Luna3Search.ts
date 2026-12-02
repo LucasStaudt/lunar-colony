@@ -53,7 +53,7 @@ export interface Luna3Save {
 
 /**
  * M12 — the LUNA-3 signal: Yuri hears your own ship's habitation module;
- * two survey tripods triangulate it; Mae is inside with her suit nearly out
+ * two survey tripods triangulate it; Peggy is inside with her suit nearly out
  * of air; two oxygen cylinders (one on top of a boulder) get her out; she
  * walks home with seeds from the ship's gene bank (the greenhouse hook).
  */
@@ -207,7 +207,7 @@ export class Luna3Search {
     this.maeTalk.z = p.z;
   }
 
-  /** Mae settles beside the greenhouse pad (south of the habitat). */
+  /** Peggy settles beside the greenhouse pad (south of the habitat). */
   private homeSpot(): { x: number; z: number } {
     const pad = worldData.buildPads.find((p) => p.id === 'pad-colony-03') ?? { x: worldData.base.x, z: worldData.base.z - 6, yaw: 0 };
     const fx = Math.sin(pad.yaw);
@@ -216,7 +216,7 @@ export class Luna3Search {
     return { x: pad.x + fx * 0.6 + fz * 3.8, z: pad.z + fz * 0.6 - fx * 3.8 };
   }
 
-  /** Objective marker for "talk to Mae". */
+  /** Objective marker for "talk to Peggy". */
   get maePoint(): { x: number; z: number } {
     const p = this.mae.position;
     return { x: p.x, z: p.z };

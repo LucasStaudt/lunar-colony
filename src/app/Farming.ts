@@ -45,7 +45,7 @@ interface PodView {
 }
 
 /**
- * M12b: the four growing pods of Mae's greenhouse. Plant (E, a seed, plus
+ * M12b: the four growing pods of Peggy's greenhouse. Plant (E, a seed, plus
  * alien gel if you carry some), wait, harvest (E). The plants grow visibly
  * — sprout, leafy, flowering when ready — and the beds are saved.
  */

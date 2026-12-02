@@ -71,7 +71,7 @@ export const worldData = {
   /**
    * M12, the LUNA-3 signal: two high points where the beacon is measured
    * (Chawla's roof and the Glenn crater rim), then the LUNA-3 habitation
-   * module that tore off in the crash, far to the east, with Mae inside and
+   * module that tore off in the crash, far to the east, with Peggy inside and
    * two oxygen cylinders thrown out on the way down (one on a boulder top).
    */
   luna3: {

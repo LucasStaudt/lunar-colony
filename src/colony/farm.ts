@@ -1,19 +1,20 @@
 /**
- * Greenhouse farming (M12b): Mae's seeds in four beds. Pure state + rules
+ * Greenhouse farming (M12b): Peggy's seeds in four beds. Pure state + rules
  * (no Three.js), so growth, fertiliser and harvest are testable and saved.
  *
  * A bed is empty → growing (counts down in game time) → ready → harvested
- * (back to empty). Alien gel as fertiliser halves the growing time — the
- * link between the Saltadores and the colony's food.
+ * (back to empty). Every bed takes the same time (playtest: one timer
+ * twice as long as the others looked like a bug); alien gel as fertiliser
+ * makes it yield more — the link between the Saltadores and the food.
  */
 export const farmConfig = {
   beds: 4,
-  /** Seconds a potato takes from seed to harvest, without fertiliser. */
-  growSeconds: 60,
-  /** Growth time multiplier with alien gel. */
-  fertilisedFactor: 0.5,
-  /** Potatoes per harvested bed (one comes back as seed). */
+  /** Seconds a potato takes from seed to harvest (every bed, gel or not). */
+  growSeconds: 25,
+  /** Potatoes per harvested bed (one seed comes back too). */
   yield: 3,
+  /** Extra potatoes from a bed planted with alien gel. */
+  fertilisedBonus: 2,
   seedsPerBed: 1,
 } as const;
 
@@ -37,7 +38,7 @@ export function plant(bed: Bed, fertilised: boolean): boolean {
   if (bed.state !== 'empty') return false;
   bed.state = 'growing';
   bed.fertilised = fertilised;
-  bed.total = farmConfig.growSeconds * (fertilised ? farmConfig.fertilisedFactor : 1);
+  bed.total = farmConfig.growSeconds;
   bed.remaining = bed.total;
   return true;
 }
@@ -66,11 +67,12 @@ export function tickFarm(beds: Bed[], dt: number): number {
 /** Picks a ready bed. Returns the yield (0 if not ready). */
 export function harvest(bed: Bed): number {
   if (bed.state !== 'ready') return 0;
+  const amount = farmConfig.yield + (bed.fertilised ? farmConfig.fertilisedBonus : 0);
   bed.state = 'empty';
   bed.remaining = 0;
   bed.total = 0;
   bed.fertilised = false;
-  return farmConfig.yield;
+  return amount;
 }
 
 /** Restores saved beds defensively (anything odd becomes an empty bed). */

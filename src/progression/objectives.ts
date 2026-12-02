@@ -45,7 +45,7 @@ export const flags = {
   reachedChawla: 'flag-chawla-reached',
   chawlaPowered: 'flag-chawla-power',
   crewHome: 'flag-crew-home',
-  // M12: the LUNA-3 signal, Mae
+  // M12: the LUNA-3 signal, Peggy
   luna3Heard: 'flag-luna3-heard',
   surveyChawla: 'flag-survey-chawla',
   surveyGlenn: 'flag-survey-glenn',
@@ -62,7 +62,7 @@ export const flags = {
   firstBreakfast: 'flag-first-breakfast',
 } as const;
 
-/** Oxygen cylinders Mae needs to walk out (M12). */
+/** Oxygen cylinders Peggy needs to walk out (M12). */
 export const MAE_OXYGEN = 2;
 
 /**

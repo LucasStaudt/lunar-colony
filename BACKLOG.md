@@ -6,14 +6,13 @@ Legenda: **P1** = agora · **P2** = em seguida · **P3** = depois · ⏳ em anda
 
 ## 🔨 Fazendo
 
-- (nada agora — próximo cartão: **fila de avisos**)
+- (nada agora — próximo cartão: **limpeza do `Game.ts` + contador de FPS**)
 
 ## 📋 A fazer (em ordem)
 
 **Meta: demo no Steam Next Fest de 14 a 21/jun/2027** (inscrição até 25/abr, materiais até 31/mai).
 
 ### Dezembro/2026
-4. **P1 · Fila de avisos.** Toasts sem empilhar sobre os cartões; prioridade (perigo > história > coleta).
 5. **P1 · Limpeza do `Game.ts`** (voltou a 666 linhas) + contador de FPS para medir desempenho.
 
 ### Janeiro/2027
@@ -46,6 +45,8 @@ Legenda: **P1** = agora · **P2** = em seguida · **P3** = depois · ⏳ em anda
 
 ## ✅ Feito (recente)
 
+- ✅ Playtest (01/12, 3ª rodada): marcador volta ao laranja (amarelo só na seta do cartão) e fica **acima** de prédios; começa olhando para a Terra destruída; "(em breve)" removido; **Mae virou Peggy** (Peggy Whitson); meteoros deixam **cratera**; porta da cápsula mostra o interior; rover **empurra pedrinhas** e ficou com cara de **rover lunar Apollo** (com o astronauta no banco); batatas todas em **25 s** (gel = +2 batatas); paredão do passo **cede a cada tiro** e o alcance contra ele é maior; sombras mais suaves; cartão **"Fim desta versão"** depois do primeiro café da manhã.
+- ✅ **Fila de avisos:** no máximo 3 fitas, logo abaixo do cartão Carga; perigo passa na frente; repetidos viram "×2"; cartões grandes um de cada vez, com 4 s mínimos antes de trocar.
 - ✅ **Nome: Moonhold** + logo (lua com uma cúpula laranja no lugar do segundo O; também é o ícone da aba). Falta: busca de marca registrada (INPI/USPTO) antes da página da Steam, e renomear o repositório quando quiser (muda o endereço do Pages).
 - ✅ **Tela de título, pausa de verdade e opções:** Esc congela o mundo e salva; opções de volume (geral/efeitos/música), sensibilidade, inverter câmera e gráficos (Alta/Média/Baixa), salvas no navegador.
 - ✅ **Refeitório:** a Mae pede depois da 1ª colheita; despensa (1 batata = 1 refeição); café da manhã a cada amanhecer; quem come traz ajuda do dia, quem fica com fome não traz nada (sem morte). Atalho `?capitulo=refeitorio`.

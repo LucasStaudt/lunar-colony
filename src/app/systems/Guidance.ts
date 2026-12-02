@@ -37,6 +37,8 @@ export interface GuidanceHost {
   airReturn(x: number, z: number): { x: number; z: number; place: 'base' | 'chawla' } | null;
   /** The opening, naming or a blackout: no markers, no tips. */
   locked(): boolean;
+  /** Top of whatever stands at (x, z) (a building, a tower), or -Infinity. */
+  solidTopNear(x: number, z: number): number;
 }
 
 /**
@@ -50,6 +52,8 @@ export class Guidance {
   private readonly tmp = new Vector3();
   private readonly queue: Tip[] = [];
   private calm = 0;
+  /** Marker heights per target (buildings rarely change; reset when it grows). */
+  private readonly heights = new Map<string, number>();
 
   constructor(host: GuidanceHost) {
     this.host = host;
@@ -82,11 +86,23 @@ export class Guidance {
   }
 
   private place(x: number, z: number, width: number, height: number) {
-    const v = this.tmp.set(x, terrainHeight(x, z) + 1.6, z);
+    const v = this.tmp.set(x, this.markerHeight(x, z), z);
     v.applyMatrix4(this.host.camera.matrixWorldInverse);
     const behind = v.z > 0;
     v.applyMatrix4(this.host.camera.projectionMatrix);
     return placeWaypoint(v.x, v.y, behind, width, height, EDGE_MARGIN);
+  }
+
+  /** Above whatever stands there, not inside it (playtest: the marker sat in the station's wall). */
+  private markerHeight(x: number, z: number): number {
+    const cached = this.heights.get(`${x.toFixed(1)},${z.toFixed(1)}`);
+    if (cached !== undefined) return cached;
+    const ground = terrainHeight(x, z) + 1.6;
+    const top = this.host.solidTopNear(x, z);
+    const y = Math.max(ground, top + 1.1);
+    if (this.heights.size > 64) this.heights.clear();
+    this.heights.set(`${x.toFixed(1)},${z.toFixed(1)}`, y);
+    return y;
   }
 
   private queueTips(hasObjectiveTarget: boolean): void {

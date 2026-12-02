@@ -182,7 +182,7 @@ export class RoverSystem implements InteractionHandler {
     const vz = Math.cos(r.yaw) * r.speed;
     const rammed = this.host.ram(r.x, r.y + roverConfig.radius * 0.7, r.z, vx, vz, roverConfig.radius);
     if (rammed > 0) {
-      r.speed *= 0.9;
+      r.speed *= 0.97; // per step while ploughing: a little drag, never a wall
       if (this.clock - this.ramSoundAt > 0.4 && Math.abs(r.speed) > 1) {
         this.ramSoundAt = this.clock;
         this.host.sound('push-hit', { intensity: 0.6 });
@@ -280,6 +280,7 @@ export class RoverSystem implements InteractionHandler {
 
   private applyMode(): void {
     this.model.setStuck(this.mode === 'stuck');
+    this.model.setDriver(this.mode === 'driving');
     this.point.promptKey = this.mode === 'stuck' ? 'promptRoverRepair' : 'promptRoverDrive';
   }
 }

@@ -51,6 +51,8 @@ export class Luna3Site {
   private readonly hatchHome: { x: number; y: number; z: number };
   private readonly hatchSide: { x: number; z: number };
   private hatchT = 0;
+  /** Warm light from the open airlock (only once the hatch slides away). */
+  private readonly insideGlow: Sprite;
   private opening = false;
 
   constructor() {
@@ -112,6 +114,40 @@ export class Luna3Site {
       plate.rotation.y = (i % 2 ? 0.4 : -0.3);
       module.add(plate);
     }
+    // Doorway behind the hatch (playtest: the hatch slid away and there was
+    // only hull behind it). A metal frame, a dark airlock with a warm strip
+    // light, a seat and a step: the place Peggy climbs out of.
+    const doorY = -0.2;
+    const doorZ = 1.68;
+    const dark = toon(palette.ink);
+    const doorway = new Mesh(new BoxGeometry(1.25, 1.55, 0.3), dark);
+    doorway.position.set(0, doorY, doorZ);
+    module.add(doorway);
+    for (const [w, hgt, x, y] of [
+      [1.55, 0.13, 0, doorY + 0.84],
+      [1.55, 0.13, 0, doorY - 0.84],
+      [0.13, 1.8, -0.72, doorY],
+      [0.13, 1.8, 0.72, doorY],
+    ] as const) {
+      const bar = new Mesh(new BoxGeometry(w, hgt, 0.06), metal);
+      bar.position.set(x, y, 1.865);
+      module.add(bar);
+    }
+    const strip = new Mesh(new BoxGeometry(0.9, 0.06, 0.02), new MeshBasicMaterial({ color: palette.mustard }));
+    strip.position.set(0, doorY + 0.62, 1.84);
+    module.add(strip);
+    const seat = new Mesh(new BoxGeometry(0.55, 0.5, 0.02), toon(palette.petrol));
+    seat.position.set(0.18, doorY - 0.18, 1.84);
+    const back = new Mesh(new BoxGeometry(0.16, 0.7, 0.02), toon(palette.petrol));
+    back.position.set(0.42, doorY + 0.05, 1.841);
+    const step = new Mesh(new BoxGeometry(1.0, 0.1, 0.25), metal);
+    step.position.set(0, doorY - 0.72, 1.92);
+    module.add(seat, back, step);
+    const inside = createGlow(palette.mustard, 1.3);
+    inside.position.set(0, doorY + 0.35, 1.95);
+    inside.material.opacity = 0;
+    module.add(inside);
+    this.insideGlow = inside;
     this.root.add(module);
     // Hatch on the side facing the base.
     const h = moduleHatch();
@@ -186,5 +222,6 @@ export class Luna3Site {
     // Slides along the hull, out of the way (no swing into the player's face).
     const k = this.hatchT * this.hatchT * (3 - 2 * this.hatchT);
     this.hatch.position.set(this.hatchHome.x + this.hatchSide.x * k * 1.5, this.hatchHome.y, this.hatchHome.z + this.hatchSide.z * k * 1.5);
+    this.insideGlow.material.opacity = 0.45 * k;
   }
 }

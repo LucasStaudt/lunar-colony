@@ -58,7 +58,11 @@ export class Lighting {
     cam.far = this.shadowDistance * 2;
     // Toon bands make acne very visible: push the bias further than usual.
     this.sun.shadow.bias = -0.0008;
-    this.sun.shadow.normalBias = 0.06;
+    // Playtest (01/12): stair-step shadow edges on walls lit at a grazing
+    // angle, and streaks on the habitat dome. More normal bias stops the
+    // self-shadowing streaks; a wider PCF radius blurs the stair-steps.
+    this.sun.shadow.normalBias = 0.12;
+    this.sun.shadow.radius = 2;
     scene.add(this.sun, this.sun.target);
   }
 

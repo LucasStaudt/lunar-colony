@@ -60,7 +60,7 @@ export const itemDefinitions: Readonly<Record<ItemId, ItemDefinition>> = {
     stackLimit: 3,
     iconColor: '#e0a83a',
   },
-  /** M12: spare oxygen from the LUNA-3 module (Mae needs two to walk out). */
+  /** M12: spare oxygen from the LUNA-3 module (Peggy needs two to walk out). */
   'item-oxygen': {
     id: 'item-oxygen',
     nameKey: 'itemOxygenName',
@@ -69,7 +69,7 @@ export const itemDefinitions: Readonly<Record<ItemId, ItemDefinition>> = {
     stackLimit: 2,
     iconColor: '#4f8f96',
   },
-  /** M12b: Mae's seed potatoes from the LUNA-3 gene bank. */
+  /** M12b: Peggy's seed potatoes from the LUNA-3 gene bank. */
   'item-seed-potato': {
     id: 'item-seed-potato',
     nameKey: 'itemSeedName',

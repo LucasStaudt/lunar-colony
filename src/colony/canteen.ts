@@ -26,7 +26,7 @@ export const residentShare: Readonly<Record<ResidentId, readonly { itemId: ItemI
     { itemId: 'item-scrap', quantity: 1 },
     { itemId: 'item-regolith', quantity: 1 },
   ],
-  // Mae keeps the gene bank going: one more seed.
+  // Peggy keeps the gene bank going: one more seed.
   mae: [{ itemId: 'item-seed-potato', quantity: 1 }],
 };
 

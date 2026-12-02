@@ -23,7 +23,7 @@ test('breakfast: everyone at home eats, in order, and the fed bring their share'
   const regolith = b.share.find((s) => s.itemId === 'item-regolith')?.quantity;
   assert.equal(scrap, 3, 'Sally 2 + Yuri 1');
   assert.equal(regolith, 3, 'Christina 2 + Yuri 1');
-  assert.equal(b.share.some((s) => s.itemId === 'item-seed-potato'), false, 'hungry Mae brings nothing');
+  assert.equal(b.share.some((s) => s.itemId === 'item-seed-potato'), false, 'hungry Peggy brings nothing');
 });
 
 test('nobody at home: nothing eaten, no breakfast counted', () => {

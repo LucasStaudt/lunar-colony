@@ -1,4 +1,5 @@
 import type { InventorySlot } from '../inventory/Inventory.ts';
+import { CardQueue, ToastQueue } from './noticeQueue.ts';
 import { createLogo } from './logo.ts';
 import { OptionsPanel } from './OptionsPanel.ts';
 import type { GameSettings } from '../settings/settings.ts';
@@ -6,7 +7,6 @@ import { type ItemId, itemDefinitions, itemIds } from '../inventory/itemDefiniti
 import { type StringKey, t } from './strings.ts';
 import type { WaypointPlacement } from './waypoint.ts';
 
-const TOAST_DURATION_MS = 1800;
 const TRANSMISSION_DURATION_MS = 11000;
 const DISCOVERY_DURATION_MS = 7500;
 
@@ -86,10 +86,8 @@ export class HUD {
   private shownDirection = '';
   private readonly buildCard: HTMLDivElement;
   private readonly transmission: HTMLDivElement;
-  private transmissionTimer = 0;
   private readonly controlsList: HTMLUListElement;
   private readonly discovery: HTMLDivElement;
-  private discoveryTimer = 0;
   private readonly tool: HTMLDivElement;
   private readonly airMeter: HTMLDivElement;
   private readonly airFill: HTMLDivElement;
@@ -100,6 +98,12 @@ export class HUD {
   private reportTimer = 0;
   private readonly toolPips: HTMLSpanElement[] = [];
   private toastCount = 0;
+  /** Fila de avisos: toasts (max 3, danger first) and one big card at a time. */
+  private readonly toastQueue = new ToastQueue();
+  private readonly toastEls = new Map<number, { el: HTMLDivElement; count: number }>();
+  private readonly cards = new CardQueue<() => void>();
+  private readonly tickTimer: number;
+  private resourcesCard: HTMLElement | null = null;
   /** Interface sounds: set by the game (the HUD only says what happened). */
   onCue: (cue: HudCue) => void = () => undefined;
 
@@ -148,6 +152,7 @@ export class HUD {
 
     // Resource counters: a cargo tag (top-left).
     const resources = this.el('div', 'hud-resources', this.root);
+    this.resourcesCard = resources;
     this.el('div', 'hud-card-header', resources).textContent = t('cargoTitle');
     for (const id of itemIds) {
       const def = itemDefinitions[id];
@@ -169,6 +174,7 @@ export class HUD {
     this.farmText = this.el('span', 'hud-farm-text', this.farm);
     this.farm.style.display = 'none';
     this.toasts = this.el('div', 'hud-toasts', this.root);
+    this.tickTimer = window.setInterval(this.tick, 100);
     // Full-screen black for sleeping through the night.
     this.sleepVeil = this.el('div', 'hud-sleep', container);
 
@@ -369,7 +375,12 @@ export class HUD {
 
   /** Radio message that types in and fades after a while. */
   showTransmission(header: string, body: string, durationMs = Math.max(TRANSMISSION_DURATION_MS, body.length * 55)): void {
+    this.queueCard(() => this.renderTransmission(header, body), durationMs);
+  }
+
+  private renderTransmission(header: string, body: string): void {
     this.onCue('radio');
+    this.discovery.classList.remove('is-visible');
     this.transmission.replaceChildren();
     this.el('div', 'hud-card-header', this.transmission).textContent = header;
     const p = this.el('p', 'hud-transmission-body', this.transmission);
@@ -378,19 +389,31 @@ export class HUD {
     this.transmission.classList.remove('is-visible');
     void this.transmission.offsetWidth;
     this.transmission.classList.add('is-visible');
-    window.clearTimeout(this.transmissionTimer);
-    this.transmissionTimer = window.setTimeout(() => this.transmission.classList.remove('is-visible'), durationMs);
   }
 
-  hideTransmission(): void {
-    window.clearTimeout(this.transmissionTimer);
-    this.transmission.classList.remove('is-visible');
+  /** One big card at a time; a newer one waits until the current one has been read a little. */
+  private queueCard(render: () => void, durationMs: number): void {
+    const event = this.cards.push(render, durationMs, performance.now());
+    if (event && 'show' in event) event.show();
   }
+
+  /** 10×/s: toasts expire and waiting ones come in; cards end or swap. */
+  private readonly tick = (): void => {
+    const now = performance.now();
+    if (this.toastQueue.update(now)) this.renderToasts();
+    const event = this.cards.update(now);
+    if (!event) return;
+    if ('show' in event) event.show();
+    else {
+      this.transmission.classList.remove('is-visible');
+      this.discovery.classList.remove('is-visible');
+    }
+  };
 
   /** Short ceremony when a new tool/thing is found (GAME_DESIGN: cerimônia). */
   /** True while a discovery/tip card or a radio message is on screen (tips wait for these). */
   get cardBusy(): boolean {
-    return this.discovery.classList.contains('is-visible') || this.transmission.classList.contains('is-visible');
+    return this.cards.busy || this.cards.waiting > 0;
   }
 
   /** How-to card: same place as discoveries, but labelled "Dica" and without the fanfare. */
@@ -417,9 +440,13 @@ export class HUD {
   }
 
   showDiscovery(model: DiscoveryModel, tip = false): void {
+    this.queueCard(() => this.renderDiscovery(model, tip), DISCOVERY_DURATION_MS);
+  }
+
+  private renderDiscovery(model: DiscoveryModel, tip: boolean): void {
     this.onCue(tip ? 'ui-open' : 'discovery');
     this.discovery.classList.toggle('is-tip', tip);
-    this.hideTransmission();
+    this.transmission.classList.remove('is-visible');
     this.discovery.replaceChildren();
     this.el('div', 'hud-discovery-stamp', this.discovery).textContent = model.stamp;
     this.el('h2', 'hud-discovery-name', this.discovery).textContent = model.name;
@@ -427,8 +454,6 @@ export class HUD {
     const hints = this.el('ul', 'hud-discovery-hints', this.discovery);
     for (const hint of model.hints) this.el('li', '', hints).textContent = hint;
     this.restartAnimation(this.discovery, 'is-visible');
-    window.clearTimeout(this.discoveryTimer);
-    this.discoveryTimer = window.setTimeout(() => this.discovery.classList.remove('is-visible'), DISCOVERY_DURATION_MS);
   }
 
   /**
@@ -543,13 +568,42 @@ export class HUD {
     this.airMeter.classList.toggle('is-refilling', refilling);
   }
 
+  /** Small taped strip. Warnings are "danger": they jump the queue. */
   showToast(text: string, variant: 'success' | 'warning' = 'success'): void {
     if (variant === 'warning') this.onCue('warning');
-    const toast = this.el('div', `hud-toast is-${variant}`, this.toasts);
-    toast.textContent = text;
-    // Each strip of tape lands at a slightly different angle.
-    toast.style.setProperty('--tilt', `${((this.toastCount++ % 5) - 2) * 0.6}deg`);
-    window.setTimeout(() => toast.remove(), TOAST_DURATION_MS);
+    if (this.toastQueue.push(text, variant === 'warning' ? 'danger' : 'info', performance.now())) this.renderToasts();
+  }
+
+  /** Syncs the strips with the queue, under the cargo card (it grows and shrinks). */
+  private renderToasts(): void {
+    const visible = this.toastQueue.visible;
+    const keep = new Set(visible.map((t) => t.id));
+    for (const [id, v] of this.toastEls) {
+      if (!keep.has(id)) {
+        v.el.remove();
+        this.toastEls.delete(id);
+      }
+    }
+    for (const t of visible) {
+      let v = this.toastEls.get(t.id);
+      if (!v) {
+        const el = this.el('div', `hud-toast is-${t.kind === 'danger' ? 'warning' : 'success'}`, this.toasts);
+        // Each strip of tape lands at a slightly different angle.
+        el.style.setProperty('--tilt', `${((this.toastCount++ % 5) - 2) * 0.6}deg`);
+        v = { el, count: 0 };
+        this.toastEls.set(t.id, v);
+      }
+      if (v.count !== t.count) {
+        v.el.textContent = t.count > 1 ? `${t.text}  ×${t.count}` : t.text;
+        if (v.count > 0) this.restartAnimation(v.el, 'is-bumped');
+        v.count = t.count;
+      }
+    }
+    const card = this.resourcesCard;
+    if (card && visible.length > 0) {
+      const top = card.getBoundingClientRect().bottom - this.root.getBoundingClientRect().top + 12;
+      this.toasts.style.top = `${Math.max(12, Math.round(top))}px`;
+    }
   }
 
   setInventoryOpen(open: boolean): void {
@@ -562,8 +616,7 @@ export class HUD {
   }
 
   dispose(): void {
-    window.clearTimeout(this.transmissionTimer);
-    window.clearTimeout(this.discoveryTimer);
+    window.clearInterval(this.tickTimer);
     window.clearTimeout(this.reportTimer);
     this.sleepVeil.remove();
     this.root.remove();

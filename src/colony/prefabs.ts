@@ -131,7 +131,7 @@ export const GREENHOUSE_PODS: readonly { x: number; z: number }[] = [
 export const GREENHOUSE_SOIL_Y = 0.32;
 
 /**
- * Mae's greenhouse (M12b): a low grow module with a warm grow-light window
+ * Peggy's greenhouse (M12b): a low grow module with a warm grow-light window
  * and a solar fin, and four sealed glass growing pods in a row in front
  * (the plants themselves are added by the farming code).
  */

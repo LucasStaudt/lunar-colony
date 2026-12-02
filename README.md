@@ -86,6 +86,13 @@ Clique na tela para capturar o mouse.
 - **M** — som: tudo → só efeitos (sem música) → mudo (fica salvo)
 - **Esc** — pausa: o mundo para (ar, relógio, estufa, criaturas) e o jogo salva
 
+### Avisos na tela
+
+- Os avisos pequenos (fitas de papel) aparecem **logo abaixo do cartão Carga**, no máximo **3 de cada vez**; os outros esperam a vez.
+- Avisos de **perigo** (laranja, como ar acabando) passam na frente e tiram o aviso comum mais antigo.
+- O mesmo aviso repetido não empilha: a fita mostra **×2, ×3…** e fica mais tempo.
+- Cartões grandes (rádio, descobertas, dicas, café da manhã) aparecem **um de cada vez**. Um cartão novo espera o atual ficar pelo menos **4 s** na tela antes de trocar, e nenhum rádio some sem ser lido.
+
 ### Tela de título, pausa e opções
 
 - O jogo abre com a capa do **Moonhold** (logo + "A Terra se foi. Nós ainda não.") sobre o diário de campo. O mundo fica parado atrás dela até você clicar.
@@ -136,7 +143,7 @@ Um jogo novo começa pelo **registro de tripulação**: você digita o nome do s
 
 ### Além da cratera (Milestone 10, partes 2–4)
 
-- Depois da melhoria do Pulsador, a Sally fala do **Passo Komarov**, na borda norte. Um deslizamento o fecha de parede a parede (não dá para contornar nem pular por cima): acerte as rochas com o Pulsador (**clique**) três vezes. O passo abre e o mundo cresce para as planícies (165 m de raio).
+- Depois da melhoria do Pulsador, a Sally fala do **Passo Komarov**, na borda norte. Um deslizamento o fecha de parede a parede (não dá para contornar nem pular por cima): acerte as rochas com o Pulsador (**clique**) três vezes. A cada acerto o paredão cede um pouco e tomba (dá para ver o progresso, e o aviso conta 1/3, 2/3); como é um paredão, o tiro alcança mais longe que o normal, então o coice do tiro não te tira do alcance. O passo abre e o mundo cresce para as planícies (165 m de raio).
 - Lá fora: novas crateras, o **acampamento** de Yuri e Christina (com bilhete) e um **esconderijo** de suprimentos.
 - **Saltadores** são pedaços vivos de pedra-da-lua: parados parecem rochas, mas pulam e têm cristais que brilham nas costas (os raros são escuros, com cristais dourados). Vivem só nas planícies e são raros. O primeiro encontro é uma surpresa: enquanto você caminha, o chão treme e eles saem da terra à sua frente, em câmera lenta. Cada um mostra espécie, nível e vida numa etiqueta.
 - O **clique** tira vida e arremessa. Com pouca vida ele fica **atordoado**: **E** captura com 2 sucata de isca, ou outro **clique** derrota (deixa gel alienígena).
@@ -153,7 +160,7 @@ Para testar partes mais adiantadas da história sem jogar tudo de novo, use um *
 - `http://localhost:5173/?capitulo=planicies`: passo aberto, você logo depois dele. Próximo passo: o acampamento.
 - `http://localhost:5173/?capitulo=chawla`: acampamento encontrado, você nele. Próximo passo: a estação Chawla.
 - `http://localhost:5173/?capitulo=luna3`: Yuri e Christina na base e o sinal do LUNA-3 recém-captado. Próximo passo: triangular o sinal.
-- `http://localhost:5173/?capitulo=estufa`: Mae na base, com alguns recursos e gel. Próximo passo: falar com a Mae e construir a estufa.
+- `http://localhost:5173/?capitulo=estufa`: Peggy na base, com alguns recursos e gel. Próximo passo: falar com a Peggy e construir a estufa.
 - `http://localhost:5173/?capitulo=refeitorio`: estufa pronta, 5 batatas na carga e material na mão. Próximo passo: montar o refeitório.
 - Some **`&chuva`** a qualquer atalho (ex.: `?capitulo=estufa&chuva`) para a chuva de meteoros começar uns segundos depois de carregar.
 
@@ -176,25 +183,25 @@ O jogo é publicado em `https://lucasstaudt.github.io/lunar-colony/`.
 
 - Pouco depois de Yuri e Christina chegarem, Yuri capta um bipe na frequência do **LUNA-3**, a sua nave.
 - **Triangule:** meça o sinal (**E**) nos dois tripés, um no teto da estação Chawla e outro na borda da cratera Glenn. Yuri cruza as linhas e o objetivo aponta para o leste.
-- Lá está o **módulo de habitação do LUNA-3**, arrancado na queda. Dentro dele está a **Mae**, piloto e bióloga, com o traje quase sem ar.
+- Lá está o **módulo de habitação do LUNA-3**, arrancado na queda. Dentro dele está a **Peggy**, piloto e bióloga, com o traje quase sem ar.
 - Ache os **2 cilindros de oxigênio**: um no chão e outro em cima da pedra grande (pule e use o Pulsador no ar). Entregue na escotilha.
-- Mae segue você até a base e vira moradora. Ela trouxe **sementes** do LUNA-3.
+- Peggy segue você até a base e vira moradora. Ela trouxe **sementes** do LUNA-3.
 
 ### Estufa (Milestone 12b)
 
-- Fale com a **Mae** (**E**): ela libera a **estufa** e dá **4 sementes de batata**.
+- Fale com a **Peggy** (**E**): ela libera a **estufa** e dá **4 sementes de batata**.
 - Construa a estufa (6 sucata, 6 regolito) no pad ao sul do habitat. Há sucata nova nos destroços do LUNA-3 e perto da Chawla, e regolito nas planícies.
-- A estufa tem **4 canteiros**. Aperte **E** num canteiro vazio para plantar (gasta 1 semente). Se tiver **gel alienígena**, ele vai junto como adubo e a batata cresce na metade do tempo (30 s em vez de 1 min). Dormir também conta: quem dorme acorda com a batata pronta.
+- A estufa tem **4 canteiros**. Aperte **E** num canteiro vazio para plantar (gasta 1 semente). Toda batata fica pronta em **25 s**. Se tiver **gel alienígena**, ele vai junto como adubo e o canteiro dá **2 batatas a mais** (5 em vez de 3). Dormir também conta: quem dorme acorda com a batata pronta.
 - A planta cresce sozinha e floresce quando está pronta. **E** colhe: 3 batatas e 1 semente de volta.
 - **Timers:** no cartão **Carga** aparece a linha "Estufa · 0:42 · pronta · — · —" (um por canteiro), visível de qualquer lugar. Perto da estufa, cada canteiro também mostra o tempo em cima dele.
 - Os canteiros ficam salvos, inclusive o tempo que falta.
 
 ### Refeitório
 
-- Depois da primeira colheita, a Mae pede um **refeitório** pelo rádio. Construa (6 sucata, 4 regolito) na base livre ao norte do habitat.
+- Depois da primeira colheita, a Peggy pede um **refeitório** pelo rádio. Construa (6 sucata, 4 regolito) na base livre ao norte do habitat.
 - **E** no balcão guarda todas as batatas da carga na **despensa**: cada batata vira 1 refeição. Uma etiqueta em cima mostra quantas refeições há e para quantos dias dá.
-- **Café da manhã** a cada amanhecer (passando a noite ou dormindo): cada morador come 1 refeição, nesta ordem: Sally, Christina, Yuri, Mae.
-- Quem comeu ajuda a colônia naquele dia e o que trouxe vai direto para a carga: Sally +2 sucata, Christina +2 regolito, Yuri +1 sucata e +1 regolito, Mae +1 semente de batata.
+- **Café da manhã** a cada amanhecer (passando a noite ou dormindo): cada morador come 1 refeição, nesta ordem: Sally, Christina, Yuri, Peggy.
+- Quem comeu ajuda a colônia naquele dia e o que trouxe vai direto para a carga: Sally +2 sucata, Christina +2 regolito, Yuri +1 sucata e +1 regolito, Peggy +1 semente de batata.
 - Quem ficou **com fome** trabalha devagar e não traz nada (aparece na etiqueta). Ninguém morre nem vai embora.
 - Um cartão "Café da manhã" mostra quem comeu, quem ficou com fome e a ajuda do dia. A despensa fica salva.
 
@@ -202,7 +209,7 @@ Para desenvolver sem ver a abertura toda vez: `http://localhost:5173/?skipintro`
 
 ### Para onde ir
 
-- Um **losango amarelo-farol** pulsando na tela marca o objetivo, com a distância em letras grandes. Fora da vista, ele fica preso na borda com uma seta para o lado certo. A seta do cartão Objetivo (no mesmo amarelo) aponta para o mesmo lugar.
+- Um **losango laranja** na tela marca o objetivo, com a distância, e fica **acima** do que estiver lá (um prédio, uma torre), não dentro. Fora da vista, ele fica preso na borda com uma setinha para o lado certo. A seta do cartão Objetivo, em **amarelo**, aponta para o mesmo lugar.
 - Cartões de **Dica** (uma vez cada) explicam o marcador e o ar do traje quando eles aparecem.
 
 ### Ar do traje
@@ -216,7 +223,7 @@ Para desenvolver sem ver a abertura toda vez: `http://localhost:5173/?skipintro`
 
 - De vez em quando cai uma **chuva de destroços vindos da Terra**. A primeira vem uns 4 minutos depois de você chegar à base; depois, uma a cada 10–15 minutos.
 - O rádio avisa uns 25 segundos antes. Durante a chuva, um **círculo laranja** marca o chão pouco antes de cada impacto: saia de dentro. Um impacto perto te arremessa (sem dano).
-- Cada impacto deixa uma pequena cratera e um **fragmento** que brilha: **E** recolhe **ferro** (às vezes com sucata). A Lua não tem ferro solto: é material da Terra.
+- Cada impacto abre uma **cratera** no chão (fica para sempre e é salva; as 24 mais recentes) e deixa um **fragmento** que brilha: **E** recolhe **ferro** (às vezes com sucata). A Lua não tem ferro solto: é material da Terra.
 - Com **4 ferros**, a Sally monta um **tanque maior** para o traje: o ar passa de ~5 para ~8 minutos.
 - Se você estiver dormindo, a chuva cai mesmo assim perto da base e os fragmentos ficam esperando. Até 14 fragmentos ficam no chão; eles ficam salvos.
 
@@ -225,9 +232,9 @@ Para desenvolver sem ver a abertura toda vez: `http://localhost:5173/?skipintro`
 - Os rastros de pneu que saem da base para o leste terminam fora da cratera, onde o **rover** desceu a encosta e perdeu uma roda. Dá para chegar depois que o Passo Komarov abre (a Sally dá a dica).
 - **E** conserta com **3 ferro** (das chuvas de meteoros) e **4 sucata**.
 - Depois: **E** entra e sai · **W/S** acelera, freia e dá ré · **A/D** vira · o mouse continua girando a câmera.
-- Na gravidade da Lua ele **quica e voa** por cima das lombadas. Batidas em rochas, prédios, mesas de pedra e **pessoas** param o rover (ele não atravessa ninguém).
+- Na gravidade da Lua ele **quica e voa** por cima das lombadas. Batidas em rochas grandes, prédios, mesas de pedra e **pessoas** param o rover (ele não atravessa ninguém). **Pedrinhas** (as rochas pequenas espalhadas) ele empurra para o lado, rolando; elas voltam ao lugar quando o jogo recarrega.
 - **Caixas** leves voam para longe na batida e **Saltadores** são jogados para o lado e fogem (sem dano). Caixas pesadas freiam como rocha.
-- A cabine é pressurizada: dirigindo, o traje **não gasta ar**. O rover fica salvo onde você estacionou.
+- Ele tem a cara do rover lunar das missões Apollo: chassi aberto, dois bancos, rodas de malha, para-lamas laranja e a antena guarda-chuva. No banco, o traje fica ligado aos tanques de oxigênio do rover: dirigindo, **não gasta ar**. O rover fica salvo onde você estacionou.
 
 ### Som
 
@@ -248,7 +255,7 @@ Para desenvolver sem ver a abertura toda vez: `http://localhost:5173/?skipintro`
 
 Como as crateras reais da Lua, os lugares levam nomes de astronautas: a cratera principal é **Gagarin**; as menores, **Armstrong**, **Tereshkova**, **Aldrin**, **Ride**, **Jemison** e **Leonov**; a base é a **Base Collins**, a torre de relé é a **Torre Lovell** e a oficina é a **Oficina Pontes** (Marcos Pontes, o primeiro astronauta brasileiro). Ao entrar numa cratera pela primeira vez, o nome aparece na tela e passa a ficar escrito no mapa do diário.
 
-A tripulação também: **Sally** (Sally Ride), **Yuri** (Yuri Gagarin), **Christina Koch** (recordista de tempo no espaço entre mulheres) e **Mae** (Mae Jemison). No código e no save a Christina ainda usa a chave interna `valentina`, para os saves antigos continuarem valendo.
+A tripulação também: **Sally** (Sally Ride), **Yuri** (Yuri Gagarin), **Christina Koch** (a missão única mais longa de uma mulher no espaço, 328 dias) e **Peggy** (Peggy Whitson, bioquímica, recordista americana de tempo acumulado no espaço). Até 01/12/2026 a Peggy se chamava Mae; no código e no save ela continua com a chave interna `mae`. No código e no save a Christina ainda usa a chave interna `valentina`, para os saves antigos continuarem valendo.
 
 ### Empurrão do Pulsador
 
@@ -302,7 +309,7 @@ src/
   app/        main.ts (bootstrap), Game.ts (só monta e liga os sistemas, na ordem de cada passo e de cada quadro),
               services.ts (o que os sistemas recebem do jogo), Intro.ts (abertura), Anticipation.ts (scanner/diário/relatório/achados),
               Rescue.ts (cápsula, Sally, oficina), Frontier.ts (Passo Komarov), Expedition.ts (Chawla, Yuri e Christina),
-              Luna3Search.ts (LUNA-3, Mae), Farming.ts (estufa), chapters.ts (atalhos), gameConfig.ts
+              Luna3Search.ts (LUNA-3, Peggy), Farming.ts (estufa), chapters.ts (atalhos), gameConfig.ts
     systems/  PulsadorActions.ts (pulso-salto e empurrão), MovementFeedback.ts (pegadas e poeira), Construction.ts (pads e projeto),
               ResourceCollector.ts (coleta), CraterStory.ts (contêiner, gravador, farol, painel), DayNight.ts (relógio, dormir, céu),
               ObjectiveTracker.ts (cartão e seta do objetivo), IntroFlow.ts (nome + abertura), AutoSave.ts, TimeEffects.ts (câmera lenta)

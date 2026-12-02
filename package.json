@@ -8,7 +8,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "typecheck": "tsc",
-    "test": "node --experimental-strip-types --no-warnings --test tests/inventory.test.ts tests/interaction.test.ts tests/build.test.ts tests/pulsador.test.ts tests/anticipation.test.ts tests/slide.test.ts tests/survivor.test.ts tests/save.test.ts tests/playerName.test.ts tests/dayCycle.test.ts tests/creatures.test.ts tests/chapters.test.ts tests/farm.test.ts tests/colliderSet.test.ts tests/looseProps.test.ts tests/lookFilter.test.ts tests/composition.test.ts tests/suitAir.test.ts tests/roles.test.ts tests/meteors.test.ts tests/rover.test.ts tests/standing.test.ts tests/waypoint.test.ts tests/canteen.test.ts tests/settings.test.ts"
+    "test": "node --experimental-strip-types --no-warnings --test tests/inventory.test.ts tests/interaction.test.ts tests/build.test.ts tests/pulsador.test.ts tests/anticipation.test.ts tests/slide.test.ts tests/survivor.test.ts tests/save.test.ts tests/playerName.test.ts tests/dayCycle.test.ts tests/creatures.test.ts tests/chapters.test.ts tests/farm.test.ts tests/colliderSet.test.ts tests/looseProps.test.ts tests/lookFilter.test.ts tests/composition.test.ts tests/suitAir.test.ts tests/roles.test.ts tests/meteors.test.ts tests/rover.test.ts tests/standing.test.ts tests/waypoint.test.ts tests/canteen.test.ts tests/settings.test.ts tests/noticeQueue.test.ts tests/rockPusher.test.ts"
   },
   "dependencies": {
     "three": "^0.187.0"

@@ -493,3 +493,42 @@ Pessoas testaram o jogo; o autor trouxe 4 pontos.
   - Fica salvo em `moonhold.settings`. O volume antigo (`lunar-colony.audio`) vira o volume geral na primeira vez.
 - O rótulo "E — interagir" some enquanto o cartão está aberto (antes ficava por cima das opções).
 
+## Fila de avisos (2026-12-01)
+
+- **Problema:**
+  - Cada `showToast` criava uma fita nova, sem limite. Numa coleta rápida, as fitas desciam por cima dos outros cartões.
+  - As fitas começavam numa altura fixa (120 px), que o cartão Carga cobre quando cresce (estufa, relógio).
+  - Um cartão grande apagava o anterior na hora: um rádio podia sumir antes de ser lido porque uma descoberta chegou logo depois.
+- **Regras** (puras, em `ui/noticeQueue.ts`, testadas):
+  - **Fitas:** no máximo 3 na tela, e a fila guarda no máximo 5. Quando a fila enche, sai primeiro um aviso comum antigo, nunca um de perigo.
+  - **Prioridade:** perigo (os avisos de alerta) passa na frente e tira o comum mais antigo; o resto segue a ordem de chegada. O cartão do backlog pedia "perigo > história > coleta". As histórias, na prática, vêm em cartões grandes (rádio, descobertas), então a prioridade de história virou a regra dos cartões.
+  - **Repetidos:** o mesmo texto vira "×N" e o tempo recomeça.
+  - **Cartões grandes** (rádio, descoberta, dica, café da manhã): um de cada vez. O seguinte espera o atual ficar pelo menos 4 s; só depois troca. A dica do marcador e a do ar também esperam a fila esvaziar.
+- **Posição:** as fitas ficam 12 px abaixo da borda de baixo do cartão Carga, medida a cada mudança, porque o cartão cresce com a estufa e o relógio.
+- O relógio da fila é o real (`performance.now`, 10 vezes por segundo), como antes eram os `setTimeout`. Com o jogo pausado, os avisos terminam de sumir normalmente.
+
+## Playtest, 3ª rodada (2026-12-01)
+
+- **Marcador de objetivo:** o amarelo-farol, com brilho e pulso, ficou feio na tela. O autor pediu para voltar ao losango laranja de antes, já que agora o amarelo está na seta do cartão Objetivo. O amarelo ficou **só** nessa seta.
+- **Marcador dentro dos prédios:** ele ficava a 1,6 m do chão no ponto do objetivo, ou seja, dentro da estação Chawla e da torre do LUNA-3. Agora sobe para 1,1 m acima do topo do que estiver ali, medido pelos colisores num raio de 1,2 m (`ColliderSet.topNear`). O resultado fica em cache por ponto.
+- **Primeira cena:** ao ganhar o controle (fim da abertura ou `?skipintro`), o astronauta está de frente para a Terra quebrada e a câmera fica baixa, olhando para cima. A primeira coisa que se vê é o que foi perdido. O marcador laranja aponta para a base logo em seguida.
+- **"(em breve)":** dois objetivos ainda tinham esse texto. O "Ainda há gente lá fora" é uma espera de ~20 s até o Yuri captar o sinal; o texto agora diz isso.
+- **Mae → Peggy** (Peggy Whitson: bioquímica, recordista americana de tempo acumulado no espaço), combinando com a personagem piloto e bióloga. Só o nome mostrado mudou: a chave interna `mae` continua, para os saves antigos valerem. A cratera Jemison continua homenageando a Mae Jemison.
+- **Crateras dos meteoros:** são pintadas no chão como as pegadas: um fundo escuro e uma borda clara com raios de material jogado para fora, inclinados conforme a encosta. Saem dois draw calls. Não deformam o terreno, porque o colisor do terreno é uma função de altura e um buraco de verdade exigiria mudá-la. Ficam salvas com a chuva (as 24 mais recentes).
+- **Porta da cápsula da Peggy:** atrás da escotilha não havia nada, só o casco. Agora há um batente de metal, uma câmara escura com uma faixa de luz quente, um banco e um degrau, e uma luz que acende quando a escotilha corre.
+- **Rover e pedras:** 114 das 139 pedras têm raio de até 0,85 m e paravam o rover. Essas pedrinhas agora são empurradas para o lado, rolando, e o colisor e a instância da malha vão junto (`world/RockPusher.ts`, testado). As grandes continuam parando o rover. As pedras empurradas voltam ao lugar ao recarregar, porque são cenário.
+  - O rover perdia 10% da velocidade a cada passo em contato com algo empurrável, o que travava quem atravessava um monte de pedras. Agora perde 3%.
+- **Rover com cara de rover lunar:** o modelo segue o rover das missões Apollo:
+  - chassi aberto, dois bancos lado a lado, console com o manche em T;
+  - rodas de malha com bandas de rodagem, para-lamas laranja;
+  - antena guarda-chuva, câmera de TV, palete de ferramentas atrás;
+  - dois faróis, que o rover original não tinha, mas aqui há noite.
+  - Dirigindo, aparece um astronauta sentado no banco esquerdo.
+  - Como não há mais cabine, o texto passou a dizer que o traje fica ligado aos tanques de oxigênio do rover. A regra continua: dirigindo, o traje não gasta ar.
+- **Batatas:** o timer maior era a batata **sem** gel, porque o gel cortava o tempo pela metade, e um timer diferente parecia defeito. Agora toda batata leva **25 s**, e o gel passa a dar **+2 batatas** (5 em vez de 3). Continua valendo capturar ou derrotar Saltadores pelo gel.
+- **Rochas do passo:** os dois primeiros acertos só tremiam as pedras 6 cm, e no terceiro tudo rolava "do nada". Agora:
+  - cada acerto empurra o paredão um passo para o outro lado e o inclina (meio metro no 1º, quase um no 2º), com um tremor maior;
+  - **causa escondida:** o coice do tiro jogava o jogador ~1 m para trás e o tiro seguinte errava (5,5 m de alcance). Contra o paredão, o alcance agora é 1,8× o normal e conta a pedra mais próxima dentro do cone, não o centro do paredão. Se ainda assim estiver longe, aparece o aviso "Longe demais: chegue mais perto".
+- **Sombras:** apareciam degraus nas paredes iluminadas de lado e listras na cúpula do habitat. O `normalBias` foi de 0,06 para 0,12, contra as listras, e o raio do PCF de 1 para 2, contra os degraus.
+- **"Fiquei preso nesse objetivo":** o "Mantenha a despensa cheia" é o fim da história desta versão, mas nada dizia isso. Agora o texto diz que é o último objetivo, e depois do primeiro café da manhã aparece um cartão **"Continua… Fim desta versão"**.
+

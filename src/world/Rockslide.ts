@@ -12,6 +12,10 @@ interface Boulder {
   readonly home: { x: number; y: number; z: number };
   /** Where it ends up after the slide clears (down the outer ramp). */
   readonly rest: { x: number; z: number };
+  /** How far the hits so far have shoved it toward `rest`. */
+  readonly shift: { x: number; z: number };
+  /** And how much it has tipped. */
+  tilt: number;
 }
 
 /**
@@ -69,6 +73,8 @@ export class Rockslide {
         radius: part.radius,
         home: { x, y, z },
         rest: { x: x + p.dirX * out + sx * part.side * 0.6, z: z + p.dirZ * out + sz * part.side * 0.6 },
+        shift: { x: 0, z: 0 },
+        tilt: 0,
       });
     });
   }
@@ -80,6 +86,25 @@ export class Rockslide {
   /** A hit that is not enough: the plug shudders. */
   shake(strength: number): void {
     this.wobble = Math.max(this.wobble, strength);
+  }
+
+  /**
+   * A hit that counts (playtest: two hits did "nothing", then the third
+   * suddenly rolled everything): the whole plug gives way a step toward the
+   * far side and tips a little, so each hit shows progress. `fraction` is
+   * the share of the needed hits landed so far (1/3, 2/3).
+   */
+  budge(fraction: number): void {
+    for (const [i, b] of this.boulders.entries()) {
+      const k = 0.07 * fraction * (1 + (i % 3) * 0.25);
+      b.shift.x = (b.rest.x - b.home.x) * k;
+      b.shift.z = (b.rest.z - b.home.z) * k;
+      b.tilt = 0.18 * fraction * (i % 2 ? 1 : -1);
+      const x = b.home.x + b.shift.x;
+      const z = b.home.z + b.shift.z;
+      moveSphereCollider(b.collider, x, terrainHeight(x, z) + b.radius * 0.55, z);
+    }
+    this.wobble = Math.max(this.wobble, 1.4);
   }
 
   /** Starts the boulders rolling out; their colliders leave until they settle. */
@@ -102,8 +127,11 @@ export class Rockslide {
     if (this.roll >= 0) return;
     this.wobble = Math.max(0, this.wobble - dt * 1.8);
     for (const [i, b] of this.boulders.entries()) {
-      const w = this.wobble * Math.sin(elapsed * 40 + i) * 0.06;
-      b.mesh.position.set(b.home.x + w, b.home.y + Math.abs(w) * 0.5, b.home.z - w);
+      const w = this.wobble * Math.sin(elapsed * 40 + i) * 0.14;
+      const x = b.home.x + b.shift.x;
+      const z = b.home.z + b.shift.z;
+      b.mesh.position.set(x + w, terrainHeight(x, z) + b.radius * 0.55 + Math.abs(w) * 0.5, z - w);
+      b.mesh.rotation.set(i * 1.3 + b.tilt, i * 2.1, i * 0.7);
     }
   }
 
@@ -112,8 +140,8 @@ export class Rockslide {
     for (const [i, b] of this.boulders.entries()) {
       const local = Math.min(1, Math.max(0, k * 1.25 - i * 0.08));
       const e = 1 - (1 - local) ** 3;
-      const x = b.home.x + (b.rest.x - b.home.x) * e;
-      const z = b.home.z + (b.rest.z - b.home.z) * e;
+      const x = b.home.x + b.shift.x * (1 - e) + (b.rest.x - b.home.x) * e;
+      const z = b.home.z + b.shift.z * (1 - e) + (b.rest.z - b.home.z) * e;
       const bounce = Math.abs(Math.sin(local * Math.PI * 3)) * (1 - local) * 0.8;
       b.mesh.position.set(x, terrainHeight(x, z) + b.radius * 0.55 + bounce, z);
       // Rolls forward: rotation about the axis across the pass.
