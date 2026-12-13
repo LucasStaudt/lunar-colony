@@ -1,4 +1,4 @@
-import { AdditiveBlending, CircleGeometry, CylinderGeometry, DodecahedronGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, type Scene, type Sprite, Vector3 } from 'three';
+import { AdditiveBlending, BoxGeometry, CylinderGeometry, DoubleSide, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, PlaneGeometry, type Scene, type Sprite, TetrahedronGeometry, Vector3 } from 'three';
 import type { PlayOptions } from '../../audio/AudioEngine.ts';
 import type { SoundCue } from '../../audio/sounds.ts';
 import type { GameState } from '../../core/GameState.ts';
@@ -52,7 +52,8 @@ interface FallingView {
 interface FragmentView {
   readonly root: Group;
   readonly glow: Sprite;
-  readonly crater: Mesh;
+  readonly core: MeshBasicMaterial;
+  readonly embers: Sprite[];
   readonly point: { readonly id: string; x: number; y: number; z: number; readonly range: number; readonly promptKey: StringKey };
   fragment: Fragment | null;
 }
@@ -74,7 +75,7 @@ export class MeteorShower implements InteractionHandler {
   private readonly area: ShowerArea;
   private readonly tmp = new Vector3();
   /** The holes the impacts leave (saved with the showers). */
-  private readonly craters = new CraterMarks(CRATER_POOL, terrainHeight);
+  private readonly craters = new CraterMarks(CRATER_POOL);
 
   constructor(host: MeteorHost) {
     this.host = host;
@@ -87,7 +88,6 @@ export class MeteorShower implements InteractionHandler {
       isFree: (x, z) => !overlapsAny(x, terrainHeight(x, z) + 0.6, z, 0.9, host.staticColliders),
     };
 
-    host.scene.add(this.craters.floor, this.craters.rim);
     const ringTexture = dashedRingTexture();
     const markerMaterial = new MeshBasicMaterial({ map: ringTexture, color: palette.orange, transparent: true, depthWrite: false, side: DoubleSide });
     const streakMaterial = new MeshBasicMaterial({ color: palette.cream, transparent: true, opacity: 0.85, blending: AdditiveBlending, depthWrite: false });
@@ -105,23 +105,50 @@ export class MeteorShower implements InteractionHandler {
       this.falling.push({ marker, streak, impact: null });
     }
 
-    const rock = toon(palette.inkSoft);
-    const craterMaterial = new MeshBasicMaterial({ color: palette.ink, transparent: true, opacity: 0.28, depthWrite: false });
+    // Playtest 13/12 ("os destroços são muito feios"): a piece of the Earth
+    // still hot from the fall. A glowing core showing through cracked dark
+    // shards, a bright lump of iron sticking out, embers drifting up and a
+    // heat glow. Sits in the bottom of its crater.
+    const shardMaterial = toon(palette.ink);
+    const crustMaterial = toon(palette.inkSoft);
+    const ironMaterial = toon(palette.metal);
+    const shardGeometry = new TetrahedronGeometry(0.26, 0);
+    const coreGeometry = new IcosahedronGeometry(0.24, 0);
+    const ironGeometry = new BoxGeometry(0.22, 0.16, 0.18);
     for (let i = 0; i < meteorConfig.fragmentsMax; i++) {
       const root = new Group();
-      const chunk = new Mesh(new DodecahedronGeometry(0.32, 0), rock);
-      chunk.scale.set(1.2, 0.75, 1);
-      chunk.position.y = 0.18;
-      chunk.rotation.set(i, i * 1.7, 0.3);
-      chunk.castShadow = true;
-      const glow = createGlow(palette.orange, 1.6);
+      const core = new MeshBasicMaterial({ color: palette.orange });
+      const heart = new Mesh(coreGeometry, core);
+      heart.position.y = 0.24;
+      root.add(heart);
+      // Dark shards around the core, leaving glowing gaps between them.
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2 + i;
+        const shard = new Mesh(shardGeometry, k % 2 ? shardMaterial : crustMaterial);
+        shard.position.set(Math.cos(a) * 0.2, 0.18 + (k % 3) * 0.08, Math.sin(a) * 0.2);
+        shard.rotation.set(a * 1.3, a, a * 0.7);
+        shard.scale.set(1.1, 0.8 + (k % 2) * 0.5, 1);
+        shard.castShadow = true;
+        root.add(shard);
+      }
+      const iron = new Mesh(ironGeometry, ironMaterial);
+      iron.position.set(0.24, 0.32, -0.08);
+      iron.rotation.set(0.4, i, 0.6);
+      iron.castShadow = true;
+      root.add(iron);
+      const glow = createGlow(palette.orange, 1.8);
       glow.position.y = 0.35;
-      const crater = new Mesh(new CircleGeometry(1.5, 20).rotateX(-Math.PI / 2), craterMaterial);
-      crater.position.y = 0.03;
-      root.add(crater, chunk, glow);
+      root.add(glow);
+      const embers: Sprite[] = [];
+      for (let k = 0; k < 4; k++) {
+        const ember = createGlow(palette.mustard, 0.16);
+        root.add(ember);
+        embers.push(ember);
+      }
+      root.scale.setScalar(1.4);
       root.visible = false;
       host.scene.add(root);
-      this.fragments.push({ root, glow, crater, point: { id: `meteor-fragment-${i}`, x: 0, y: -1000, z: 0, range: 2.2, promptKey: 'promptFragment' }, fragment: null });
+      this.fragments.push({ root, glow, core, embers, point: { id: `meteor-fragment-${i}`, x: 0, y: -1000, z: 0, range: 2.2, promptKey: 'promptFragment' }, fragment: null });
     }
     for (let i = 0; i < 4; i++) {
       const flash = createGlow(palette.cream, 1);
@@ -169,6 +196,11 @@ export class MeteorShower implements InteractionHandler {
     for (const f of this.falling) {
       const impact = f.impact;
       if (!impact) continue;
+      // A streak whose shower is gone (loaded a save, slept) never hangs in the sky.
+      if (s.phase !== 'falling' || !s.impacts.includes(impact)) {
+        this.hide(f);
+        continue;
+      }
       const left = Math.max(0, impact.at - s.phaseTime);
       const k = 1 - left / meteorConfig.markerLead; // 0 → 1 as it comes down
       const pulse = 1 + Math.sin(elapsed * 14) * 0.08;
@@ -245,7 +277,7 @@ export class MeteorShower implements InteractionHandler {
     if (f) this.hide(f);
     const { dust, rings, player } = this.host;
     const y = terrainHeight(impact.x, impact.z);
-    this.craters.add({ x: Math.round(impact.x * 10) / 10, z: Math.round(impact.z * 10) / 10, r: 2 + Math.random() * 0.8 });
+    this.craters.add({ x: Math.round(impact.x * 10) / 10, z: Math.round(impact.z * 10) / 10, r: 2.6 + Math.random() * 0.9 });
     dust.crown(impact.x, y, impact.z, 9);
     dust.burst(impact.x, y, impact.z, 40, 4.5, 0.7);
     rings.spawn(impact.x, y + 0.1, impact.z, 0, 1, 0, 5, 0.5, { color: palette.orange, travel: 0 });
@@ -288,7 +320,17 @@ export class MeteorShower implements InteractionHandler {
           view.point.z = fragment.z;
         } else view.point.y = -1000;
       }
-      if (fragment) view.glow.material.opacity = 0.55 + Math.sin(elapsed * 2.4 + i) * 0.25;
+      if (!fragment) return;
+      const pulse = Math.sin(elapsed * 2.4 + i);
+      view.glow.material.opacity = 0.55 + pulse * 0.25;
+      view.core.color.setHex(pulse > 0.6 ? palette.mustard : palette.orange);
+      // Embers: rise, drift, fade, start again (each on its own phase).
+      view.embers.forEach((e, k) => {
+        const life = (elapsed * 0.45 + k * 0.25 + i * 0.13) % 1;
+        const a = k * 1.7 + i;
+        e.position.set(Math.cos(a) * (0.12 + life * 0.25), 0.3 + life * 1.3, Math.sin(a) * (0.12 + life * 0.25));
+        e.material.opacity = Math.sin(life * Math.PI) * 0.9;
+      });
     });
   }
 

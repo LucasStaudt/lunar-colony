@@ -1,3 +1,4 @@
+import { mergeOwnedStatic } from '../rendering/mergeStatic.ts';
 import {
   BoxGeometry,
   ConeGeometry,
@@ -54,6 +55,8 @@ export class Wreck {
     this.root.add(this.beaconGlow, this.beaconHalo);
 
     this.buildDebris();
+    // US-03: fewer draw calls (parts kept in fields stay separate).
+    mergeOwnedStatic(this, this.root);
   }
 
   update(elapsed: number): void {

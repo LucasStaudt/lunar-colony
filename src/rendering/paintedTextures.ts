@@ -458,47 +458,42 @@ export function disposePaintedTextures(): void {
 }
 
 /**
- * Meteor crater, as two alpha maps over the regolith: `floor` darkens the bowl
- * (deeper toward the middle, a shadowed inner wall), `rim` is the bright lip of
- * thrown-out regolith with a few short ejecta rays.
+ * Scorch on the regolith (alpha map): dark and patchy in the middle, ragged
+ * soft edges, a few burnt streaks thrown outwards. No hard outline, so it
+ * reads as burnt dust and not as a flat shadow.
  */
-export function craterTextures(): { floor: CanvasTexture; rim: CanvasTexture } {
+export function scorchTexture(seed: number): CanvasTexture {
   const s = 128;
   const c = s / 2;
   const a = canvas(s, s);
-  a.ctx.clearRect(0, 0, s, s);
-  const g = a.ctx.createRadialGradient(c, c, 0, c, c, c * 0.66);
-  g.addColorStop(0, 'rgba(255,255,255,0.55)');
-  g.addColorStop(0.7, 'rgba(255,255,255,0.8)');
-  g.addColorStop(0.92, 'rgba(255,255,255,0.35)');
-  g.addColorStop(1, 'rgba(255,255,255,0)');
-  a.ctx.fillStyle = g;
-  a.ctx.fillRect(0, 0, s, s);
-  const floor = a.tex();
-  floor.colorSpace = NoColorSpace;
-
-  const b = canvas(s, s);
-  b.ctx.clearRect(0, 0, s, s);
-  const r = b.ctx.createRadialGradient(c, c, c * 0.56, c, c, c * 0.92);
-  r.addColorStop(0, 'rgba(255,255,255,0)');
-  r.addColorStop(0.3, 'rgba(255,255,255,0.9)');
-  r.addColorStop(0.55, 'rgba(255,255,255,0.5)');
-  r.addColorStop(1, 'rgba(255,255,255,0)');
-  b.ctx.fillStyle = r;
-  b.ctx.fillRect(0, 0, s, s);
-  // Ejecta rays: short, uneven streaks out of the lip.
-  b.ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-  b.ctx.lineCap = 'round';
-  for (let i = 0; i < 9; i++) {
-    const ang = (i / 9) * Math.PI * 2 + (i % 3) * 0.21;
-    const len = c * (0.86 + ((i * 37) % 10) / 80);
-    b.ctx.lineWidth = 2 + (i % 3);
-    b.ctx.beginPath();
-    b.ctx.moveTo(c + Math.cos(ang) * c * 0.7, c + Math.sin(ang) * c * 0.7);
-    b.ctx.lineTo(c + Math.cos(ang) * len, c + Math.sin(ang) * len);
-    b.ctx.stroke();
+  const ctx = a.ctx;
+  ctx.clearRect(0, 0, s, s);
+  const random = createRandom(seed);
+  for (let i = 0; i < 26; i++) {
+    const ang = random() * Math.PI * 2;
+    const d = random() * c * 0.45;
+    const x = c + Math.cos(ang) * d;
+    const y = c + Math.sin(ang) * d;
+    const r = c * (0.18 + random() * 0.32);
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(255,255,255,${0.22 + random() * 0.2})`);
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, s, s);
   }
-  const rim = b.tex();
-  rim.colorSpace = NoColorSpace;
-  return { floor, rim };
+  ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 12; i++) {
+    const ang = random() * Math.PI * 2;
+    const from = c * (0.3 + random() * 0.2);
+    const to = c * (0.7 + random() * 0.25);
+    ctx.lineWidth = 2 + random() * 4;
+    ctx.beginPath();
+    ctx.moveTo(c + Math.cos(ang) * from, c + Math.sin(ang) * from);
+    ctx.lineTo(c + Math.cos(ang) * to, c + Math.sin(ang) * to);
+    ctx.stroke();
+  }
+  const tex = a.tex();
+  tex.colorSpace = NoColorSpace;
+  return tex;
 }

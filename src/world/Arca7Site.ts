@@ -1,3 +1,4 @@
+import { mergeOwnedStatic } from '../rendering/mergeStatic.ts';
 import {
   AdditiveBlending,
   BoxGeometry,
@@ -86,6 +87,8 @@ export class Arca7Site {
     this.podBeam = new Mesh(beamGeometry, beamMaterial);
     this.podBeam.position.y = 4.2;
     this.podBeacon.add(this.podGlow, this.podHalo, this.podBeam);
+    // US-03: fewer draw calls (parts kept in fields stay separate).
+    mergeOwnedStatic(this, this.root);
   }
 
   /** Starts the door animation (or snaps it open, e.g. when loading). */

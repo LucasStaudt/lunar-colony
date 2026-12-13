@@ -1,6 +1,7 @@
 import type { SoundCue } from '../../audio/sounds.ts';
 import type { DustSystem } from '../../effects/DustSystem.ts';
 import type { Footprints } from '../../effects/Footprints.ts';
+import { playerConfig } from '../../player/PlayerConfig.ts';
 import type { PlayerController } from '../../player/PlayerController.ts';
 import type { CameraRig } from '../../rendering/CameraRig.ts';
 
@@ -84,5 +85,14 @@ export class MovementFeedback {
   private stampPair(): void {
     this.stamp(true);
     this.stamp(false);
+  }
+
+  /** Wider view when running or sliding fast (narrower in the air). */
+  updateFovKick(kick: number): void {
+    const player = this.player;
+    const speed = Math.hypot(player.velocity.x, player.velocity.z);
+    const run = Math.max(0, Math.min(1, (speed - playerConfig.walkSpeed) / (playerConfig.runSpeed - playerConfig.walkSpeed)));
+    const slideKick = player.sliding ? Math.min(1, speed / playerConfig.slideMaxSpeed) * kick * 1.5 : 0;
+    this.cameraRig.setFovKick(Math.max(slideKick, player.grounded ? run * kick : kick * 0.5 * run));
   }
 }

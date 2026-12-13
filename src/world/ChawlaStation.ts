@@ -1,4 +1,5 @@
-import { BoxGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, type MeshToonMaterial, OctahedronGeometry, type Sprite } from 'three';
+import { AdditiveBlending, BoxGeometry, BufferAttribute, CylinderGeometry, Group, Mesh, MeshBasicMaterial, type MeshToonMaterial, type Sprite } from 'three';
+import { mergeStaticMeshes } from '../rendering/mergeStatic.ts';
 import { palette } from '../rendering/palette.ts';
 import { toon } from '../rendering/toon.ts';
 import { createGlow } from '../utils/glowTexture.ts';
@@ -41,7 +42,29 @@ export function chawlaLayout(): ChawlaLayout {
 export function cellPosition(cell: (typeof worldData.chawla.cells)[number]): { x: number; y: number; z: number } {
   const l = chawlaLayout();
   if ('onRoof' in cell && cell.onRoof) return { x: cell.x, y: l.y + l.height, z: cell.z };
-  return { x: cell.x, y: terrainHeight(cell.x, cell.z), z: cell.z };
+  let y = terrainHeight(cell.x, cell.z);
+  for (const [dx, dz] of [[0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]] as const) y = Math.min(y, terrainHeight(cell.x + dx, cell.z + dz));
+  return { x: cell.x, y, z: cell.z };
+}
+
+/** A fixed turn per cell, from its id (same every game). */
+function hashAngle(id: string): number {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 997;
+  return (h / 997) * Math.PI * 2;
+}
+
+/** Open tube for the light beam, bright at the bottom and fading to nothing at the top. */
+function beamCylinder(): CylinderGeometry {
+  const geometry = new CylinderGeometry(0.12, 0.22, 3.2, 8, 4, true);
+  const pos = geometry.getAttribute('position');
+  const colors = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const k = 1 - (pos.getY(i) + 1.6) / 3.2; // 1 at the bottom, 0 at the top
+    colors[i * 3] = colors[i * 3 + 1] = colors[i * 3 + 2] = k * k;
+  }
+  geometry.setAttribute('color', new BufferAttribute(colors, 3));
+  return geometry;
 }
 
 /**
@@ -56,6 +79,7 @@ export class ChawlaStation {
   private readonly door: Mesh;
   private readonly windows: MeshToonMaterial;
   private readonly beacon: Sprite;
+  private readonly beamMaterial = new MeshBasicMaterial({ color: palette.mustard, vertexColors: true, transparent: true, opacity: 0.3, blending: AdditiveBlending, depthWrite: false });
   private readonly cells = new Map<string, Group>();
   private doorT = 0;
   private opening = false;
@@ -124,20 +148,58 @@ export class ChawlaStation {
     this.beacon.position.set(1.4, l.height + 1.3, -1);
     this.root.add(this.beacon);
 
-    // Power cells: small glowing canisters.
+    // Power cells (playtest 13/12: "não sei direito o que é isso"): a fat
+    // battery lying where it landed, half in the dust: metal caps, a glowing
+    // charge window with three bars, a dust mound and a pale beam straight
+    // up, so it reads as "a thing to pick up" from far away and is clearly
+    // on the ground.
+    const capMaterial = toon(palette.metal);
+    const bodyMaterial = toon(palette.cream);
+    const charge = new MeshBasicMaterial({ color: palette.mustard });
+    const mound = toon(palette.regolithMid);
+    const beamGeometry = beamCylinder();
     for (const cell of worldData.chawla.cells) {
       const g = new Group();
-      const can = new Mesh(new CylinderGeometry(0.16, 0.16, 0.5, 10), toon(palette.metal));
-      can.position.y = 0.25;
-      g.add(can);
-      const core = new Mesh(new OctahedronGeometry(0.14, 0), new MeshBasicMaterial({ color: palette.mustard }));
-      core.position.y = 0.62;
-      g.add(core);
-      const glow = createGlow(palette.mustard, 1.3);
-      glow.position.y = 0.5;
+      const onRoof = 'onRoof' in cell && cell.onRoof;
+      const battery = new Group();
+      const body = new Mesh(new CylinderGeometry(0.2, 0.2, 0.62, 12), bodyMaterial);
+      battery.add(body);
+      for (const end of [-1, 1]) {
+        const cap = new Mesh(new CylinderGeometry(0.21, 0.21, 0.08, 12), capMaterial);
+        cap.position.y = end * 0.33;
+        battery.add(cap);
+      }
+      const terminal = new Mesh(new CylinderGeometry(0.07, 0.07, 0.08, 8), capMaterial);
+      terminal.position.y = 0.4;
+      battery.add(terminal);
+      // Charge window: three glowing bars on the side facing up.
+      for (let b = 0; b < 3; b++) {
+        const bar = new Mesh(new BoxGeometry(0.08, 0.1, 0.05), charge);
+        bar.position.set(0, -0.14 + b * 0.14, 0.19);
+        battery.add(bar);
+      }
+      for (const part of battery.children as Mesh[]) part.castShadow = true;
+      mergeStaticMeshes(battery); // US-03: one or two draws per battery
+      // Lying on its side, nose a little down into the dust.
+      battery.rotation.set(-Math.PI / 2, 0, Math.PI / 2 - 0.18);
+      battery.position.y = onRoof ? 0.21 : 0.13;
+      g.add(battery);
+      if (!onRoof) {
+        const heap = new Mesh(new CylinderGeometry(0.32, 0.55, 0.12, 9), mound);
+        heap.position.set(0.28, 0.03, 0);
+        heap.receiveShadow = true;
+        g.add(heap);
+      }
+      const beam = new Mesh(beamGeometry, this.beamMaterial);
+      beam.position.y = 1.6;
+      beam.userData.noMerge = true;
+      g.add(beam);
+      const glow = createGlow(palette.mustard, 0.9);
+      glow.position.y = 0.35;
       g.add(glow);
       const p = cellPosition(cell);
       g.position.set(p.x, p.y, p.z);
+      g.rotation.y = hashAngle(cell.id);
       this.cells.set(cell.id, g);
     }
   }
@@ -182,11 +244,10 @@ export class ChawlaStation {
   update(dt: number, elapsed: number): void {
     const blink = Math.sin(elapsed * (this.powered ? 3 : 1.6)) > 0.3;
     this.beacon.material.opacity = blink ? 1 : 0.15;
-    for (const g of this.cells.values()) {
-      if (!g.visible) continue;
-      g.rotation.y = elapsed * 1.2;
-      g.position.y += Math.sin(elapsed * 2) * 0.0015;
-    }
+    // Playtest 13/12: the cells used to bob by adding to their height every
+    // frame; with the game paused that never stopped and they floated off.
+    // Now only the beam breathes; the cells stay put.
+    this.beamMaterial.opacity = 0.28 + Math.sin(elapsed * 2.2) * 0.1;
     if (this.opening && this.doorT < 1) this.doorT = Math.min(1, this.doorT + dt / 1.6);
     // Slides sideways into the wall.
     const k = this.doorT * this.doorT * (3 - 2 * this.doorT);

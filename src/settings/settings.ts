@@ -17,6 +17,10 @@ export interface GameSettings {
   /** Mouse up looks down (flight-sim style). */
   invertY: boolean;
   graphics: GraphicsQuality;
+  /** US-01: the FPS panel (also F3). */
+  showFps: boolean;
+  /** US-03: draw fewer pixels by itself when the frames get slow. */
+  autoResolution: boolean;
 }
 
 export const defaultSettings: Readonly<GameSettings> = {
@@ -26,6 +30,8 @@ export const defaultSettings: Readonly<GameSettings> = {
   sensitivity: 1,
   invertY: false,
   graphics: 'high',
+  showFps: false,
+  autoResolution: true,
 };
 
 export const sensitivityRange = { min: 0.25, max: 2 } as const;
@@ -70,6 +76,8 @@ export function restoreSettings(raw: unknown, legacyAudio?: unknown): GameSettin
   }
   if (typeof r.invertY === 'boolean') s.invertY = r.invertY;
   if (r.graphics === 'high' || r.graphics === 'medium' || r.graphics === 'low') s.graphics = r.graphics;
+  if (typeof r.showFps === 'boolean') s.showFps = r.showFps;
+  if (typeof r.autoResolution === 'boolean') s.autoResolution = r.autoResolution;
   return s;
 }
 

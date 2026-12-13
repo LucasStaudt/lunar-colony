@@ -1,10 +1,10 @@
-import { BoxGeometry, CircleGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, SphereGeometry, TorusGeometry } from 'three';
+import { BoxGeometry, CircleGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, RingGeometry, SphereGeometry, TorusGeometry } from 'three';
 import { palette } from '../rendering/palette.ts';
 import { toon } from '../rendering/toon.ts';
 import { createGlow } from '../utils/glowTexture.ts';
 import { clamp } from '../utils/math.ts';
+import { drapeOnGround } from './groundDecal.ts';
 import type { PodLayout } from './podLayout.ts';
-import { terrainHeight } from './terrainHeight.ts';
 
 /**
  * Escape pod visual: a stubby capsule on its side, charred heat shield, a
@@ -20,9 +20,11 @@ export class EscapePodView {
   constructor(l: PodLayout) {
     this.root.name = 'escape-pod';
     // Scorch mark under it.
-    const scorch = new Mesh(new CircleGeometry(3.2, 20), new MeshBasicMaterial({ color: palette.inkSoft, transparent: true, opacity: 0.22, depthWrite: false }));
-    scorch.rotation.x = -Math.PI / 2;
-    scorch.position.set(l.x, terrainHeight(l.x, l.z) + 0.04, l.z);
+    // Follows the ground (a flat disc floated over dips; see groundDecal.ts).
+    const scorchGeometry = new RingGeometry(0, 3.2, 20, 5);
+    scorchGeometry.rotateX(-Math.PI / 2);
+    drapeOnGround(scorchGeometry, l.x, l.z, 0, 0.05);
+    const scorch = new Mesh(scorchGeometry, new MeshBasicMaterial({ color: palette.inkSoft, transparent: true, opacity: 0.22, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
     this.root.add(scorch);
 
     const body = new Group();

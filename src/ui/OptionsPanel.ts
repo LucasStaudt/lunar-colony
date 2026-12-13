@@ -46,6 +46,8 @@ export class OptionsPanel {
       () => this.settings.graphics,
       (v) => (this.settings.graphics = v),
     );
+    this.toggle('optionsAutoResolution', () => this.settings.autoResolution, (v) => (this.settings.autoResolution = v));
+    this.toggle('optionsShowFps', () => this.settings.showFps, (v) => (this.settings.showFps = v));
     const hint = document.createElement('p');
     hint.className = 'hud-options-hint';
     hint.textContent = t('optionsGraphicsHint');

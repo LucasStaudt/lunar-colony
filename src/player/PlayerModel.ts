@@ -1,3 +1,4 @@
+import { mergeStaticMeshes } from '../rendering/mergeStatic.ts';
 import {
   BoxGeometry,
   type BufferGeometry,
@@ -162,6 +163,11 @@ export class PlayerModel {
     this.pulsador.root.scale.setScalar(0.85);
     this.pulsador.root.visible = false;
     this.armR.lower.add(this.pulsador.root);
+
+    // US-03: one draw call per material per joint instead of one per part
+    // (the Pulsador shows and hides on its own, so it stays as it is).
+    this.pulsador.root.userData.noMerge = true;
+    mergeStaticMeshes(this.root);
   }
 
   /**

@@ -193,7 +193,9 @@ export const worldData = {
    * The player's own lander, LUNA-3, crashed south-east of the abandoned
    * Collins base. New games start here (opening sequence).
    */
-  crashSite: { x: 16, z: 34, yaw: 2.4, wakeX: 13.6, wakeZ: 31.4 },
+  // Playtest 13/12: the player wakes beside the wreck, not with it between
+  // them and the Earth (it hid the Earth and pushed the camera in).
+  crashSite: { x: 16, z: 34, yaw: 2.4, wakeX: 19.9, wakeZ: 31.6 },
 
   /** M7: escape pod next to the red beacon on the east plateau. */
   pod: { id: 'escape-pod', x: 47.2, z: -3.6 },

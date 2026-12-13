@@ -20,6 +20,8 @@ export const keyBindings = {
   slide: ['KeyC'],
   /** Sound on/off. */
   mute: ['KeyM'],
+  /** US-01: FPS panel. */
+  perf: ['F3'],
   page1: ['Digit1'],
   page2: ['Digit2'],
   page3: ['Digit3'],

@@ -1,3 +1,4 @@
+import { mergeStaticMeshes } from '../rendering/mergeStatic.ts';
 import {
   BoxGeometry,
   CylinderGeometry,
@@ -140,6 +141,7 @@ export class ResourceNodeView {
     root.add(ring);
 
     const model = node.kind === 'resource-scrap' ? this.scrapModel() : this.regolithModel();
+    mergeStaticMeshes(model); // US-03: one draw per node, not one per plate and pipe
     root.add(model);
     this.root.add(root);
     this.visuals.set(node.id, { root, model, ring, popTime: -1, hideAfterPop: false });

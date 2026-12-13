@@ -90,7 +90,8 @@ export class InputManager {
   private readonly onKeyDown = (e: KeyboardEvent): void => {
     // Typing in a text field (crew name) is not playing.
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-    if (e.code === 'Space' || e.code === 'Tab') e.preventDefault();
+    // F3 is "find again" in some browsers: the game uses it for the FPS panel.
+    if (e.code === 'Space' || e.code === 'Tab' || e.code === 'F3') e.preventDefault();
     if (!e.repeat) {
       for (const action of Object.keys(keyBindings) as InputAction[]) {
         if ((keyBindings[action] as readonly string[]).includes(e.code)) this.queued.add(action);

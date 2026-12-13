@@ -532,3 +532,50 @@ Pessoas testaram o jogo; o autor trouxe 4 pontos.
 - **Sombras:** apareciam degraus nas paredes iluminadas de lado e listras na cúpula do habitat. O `normalBias` foi de 0,06 para 0,12, contra as listras, e o raio do PCF de 1 para 2, contra os degraus.
 - **"Fiquei preso nesse objetivo":** o "Mantenha a despensa cheia" é o fim da história desta versão, mas nada dizia isso. Agora o texto diz que é o último objetivo, e depois do primeiro café da manhã aparece um cartão **"Continua… Fim desta versão"**.
 
+## Histórias de usuário, FPS e `Game.ts` enxuto (2026-12-13)
+
+- **`USER_STORIES.md`:** o autor pediu o que falta separado em US. Cada cartão do BACKLOG virou 1 a 7 histórias, com:
+  - o formato "Como… quero… para…";
+  - critérios de aceite;
+  - prioridade e tamanho.
+  - O 👤 marca o que depende do autor (marca registrada, Steam, compositor, playtests).
+  - O BACKLOG continua sendo o quadro por mês e aponta para as US.
+- **US-01, contador de FPS:** **F3** ou Opções → Gráficos → "Mostrar FPS".
+  - Mostra FPS e tempo de quadro (média e pior caso) do último segundo, mais os desenhos e triângulos do quadro. A contagem soma todos os passes (cena, contorno, saída), por isso a contagem automática do three foi desligada e é zerada à mão a cada quadro.
+  - A conta é pura (`ui/frameStats.ts`), testada. Desligado, não mede nada.
+  - Primeira leitura: ~690 desenhos por quadro na base. Esse é o ponto de partida da US-03.
+- **US-02, `Game.ts` enxuto:** de 726 para 478 linhas, só mudando código de lugar, sem mudar regra:
+  - `CraterWorld` monta o cenário e os colisores;
+  - `GameSaves` cuida de carregar, restaurar e montar o save;
+  - `InteractionFlow` cuida do E, do inventário, do som e do modo construção;
+  - `OptionsSystem` cuida das opções e do painel de FPS;
+  - `moveInput` lê as teclas de movimento;
+  - `inventoryOps` dá e gasta itens;
+  - o ajuste de FOV foi para `MovementFeedback`.
+  - Conferência: os 133 testes passam e o roteiro de regressão no navegador dá o mesmo resultado. A única diferença foi a distância de uma caminhada cronometrada, que já variava entre execuções iguais.
+
+## US-03: menos desenhos por quadro (2026-12-13)
+
+- **O problema que o F3 mostrou:** ~690 desenhos por quadro na base. Todo modelo do jogo é montado com primitivas (o traje tem ~60 caixas, esferas e cápsulas; o rover lunar tinha ~145, só os blocos dos pneus eram 96). Cada peça custava um desenho, e as que fazem sombra custavam dois.
+- **Solução (`rendering/mergeStatic.ts`, testada):** no fim da montagem de cada modelo, as peças paradas que estão na mesma articulação viram uma malha só.
+  - **Cores diferentes também se juntam:** a cor de cada peça vai para os vértices, e a malha usa um único material toon branco com cor por vértice. As mesmas faixas de luz, o mesmo visual.
+  - **Ficam separadas:** peças com brilho próprio (emissivas), transparentes (vidro, brilho do capacete), com textura, e qualquer coisa que o código guarda num campo para mexer depois (braços do Saltador, escotilha, bandeira, luzes). `mergeOwnedStatic` marca esses campos sozinho.
+  - **As articulações continuam:** braço, perna e roda ainda giram; só o que está dentro delas foi juntado.
+- **Onde foi aplicado:** astronautas (jogador e moradores), Saltadores, rover, nós de coleta, base inicial, nave ARCA-7, sítio da ARCA-7 e destroços do LUNA-3.
+- **As construções (relé, oficina, estufa, refeitório) ficaram de fora por enquanto:** a animação delas usa variáveis locais (vapor, antena, luzes) que a marcação automática não enxerga. Juntar exige revisar cada uma, e fica para a próxima etapa se ainda faltar desempenho.
+- **Resultado:** base **695 → 389** desenhos (−44%); perto do rover **521 → 287** (−45%). Os triângulos são os mesmos; o ganho está nas trocas de estado da placa de vídeo, que costumam ser o gargalo em gráfico integrado.
+- **Conferência:** foto antes e depois lado a lado (iguais), 135 testes, regressão no navegador igual (só as duas leituras que já variam com o tempo).
+- **Sombras (US-04):** 24 fotos em 6 horas do dia, perto do refeitório e do habitat. Não apareceu degrau nem listra no navegador de teste. Como ele desenha por software, sem placa de vídeo, o defeito pode depender da placa: segue pendente de um print do autor.
+
+
+## Playtest 13/12, 2ª parte: desempenho, começo, células e crateras (2026-12-13)
+
+- **Medição do autor (F3, Alta):** 46 FPS no início e 43 FPS depois de 1 minuto; pior quadro 28 ms; 140–192 desenhos; ~260–268 mil triângulos. O teste no navegador sem placa de vídeo mostrou que **231 mil desses triângulos eram o terreno**, desenhado inteiro em todo quadro, inclusive atrás da câmera.
+- **Terreno em blocos (`world/Terrain.ts`):** 8 × 8 blocos de 55 m. A câmera descarta os que estão fora da tela. Os blocos além do raio jogável usam metade dos vértices; uma "saia" de 1,5 m para baixo em volta de cada bloco esconde frestas entre blocos com detalhe diferente. As normais vêm da própria função de altura, então não aparece costura nas faixas de luz. Início do jogo: **268 mil → 149 mil triângulos**. Os desenhos sobem ~60 (mesmo material; troca de estado mínima). 10 × 10 blocos davam só 6% a menos de triângulos e 30 desenhos a mais; 6 × 6 cortava menos.
+- **Resolução automática (`rendering/dynamicResolution.ts`, testada):** mede 1,5 s de quadros. Média acima de 18,5 ms → 10% menos pixels (mínimo 60%); abaixo de 13,5 ms → 5% a mais (até 100%). Espera 2,5 s entre mudanças para a imagem não "respirar". Quadros acima de 120 ms (pausa, troca de aba) são ignorados. Ligada por padrão, pode desligar em Opções. Motivo: num gráfico integrado o custo maior costuma ser pintar pixels (MSAA 4× em meia precisão + passe de contorno + sombra PCF), e isso não cai juntando malhas.
+- **Começo:** o ponto onde o astronauta acorda foi para o lado do LUNA-3. Antes a nave ficava entre a câmera e a Terra: escondia a Terra e a câmera batia no casco. Destroços novos com semente fixa, longe do caminho até a base; só o tanque tem colisor (peças baixas não atrapalham a câmera). A marca de queimado virou textura macia (`scorchTexture`).
+- **"Velas" no ar:** eram as células de energia da estação Chawla. A flutuação fazia `y += sin(t)·k` a cada quadro; com o jogo pausado o tempo não anda, o seno fica constante e a soma nunca para: as células subiam ~5 m por minuto de pausa. Agora não há flutuação (só o feixe de luz pulsa), a altura é o ponto mais baixo do chão embaixo da bateria e o desenho é de bateria deitada na poeira.
+- **Crateras de meteoro de verdade:** a cratera entra em `terrainHeight` (`setImpactCraters`), então jogador, rover, câmera e pegadas sentem o buraco. `reshapeTerrain` recalcula só os vértices dentro do alcance da cratera, sem refazer o bloco inteiro. O fundo queimado e a borda clara são pintados na cor dos vértices. O decalque antigo (`CraterMarks` com dois planos) saiu. Fragmento redesenhado.
+- **Rastro de meteoro preso no céu:** se a chuva acabar sem o impacto (carregar save, apagão do traje), o rastro agora some.
+- **Skills `modular-habitat-kit` e `lunar-terrain-and-props`:** escritas para este projeto em `docs/skills/` (a pasta `.claude` é protegida para o Claude). As duas descrições sugeridas foram adaptadas: sem "pivô no pad" (a US-05 acaba com os pads fixos) e com as regras que já valem aqui (`mergeStatic`, `terrainHeight` como fonte única, nada de animação que soma posição).
+- **Sombra "acima do chão" na nave inicial (2º print do autor):** era a própria marca de queimado. Ela era um plano reto na altura do centro da nave, e o chão em volta do LUNA-3 varia de −0,9 m a +1,3 m nessa área: onde o chão desce, a marca escura ficava até 0,9 m acima dele e parecia uma sombra no ar. Agora as marcas no chão são subdivididas (~0,7 m) e cada vértice segue `terrainHeight` (`world/groundDecal.ts`, `drapeOnGround`). Aplicado às duas marcas do LUNA-3 e à marca da cápsula de fuga.

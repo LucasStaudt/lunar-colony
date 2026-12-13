@@ -1,3 +1,4 @@
+import { mergeStaticMeshes } from '../rendering/mergeStatic.ts';
 import { DodecahedronGeometry, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, type MeshToonMaterial, OctahedronGeometry, SphereGeometry } from 'three';
 import { palette } from '../rendering/palette.ts';
 import { toon } from '../rendering/toon.ts';
@@ -133,6 +134,11 @@ export class SaltadorModel {
     this.stars.position.y = 0.55;
     this.stars.visible = false;
     this.body.add(this.stars);
+
+    // US-03: merge the stone and crystal parts per joint (the arms move on their own).
+    this.armL.userData.noMerge = true;
+    this.armR.userData.noMerge = true;
+    mergeStaticMeshes(this.root);
   }
 
   /** Stunned: wobbling on the spot, stars round the head, eyes shut, crystals dim. */

@@ -1722,3 +1722,24 @@ body {
   78% { opacity: 1; }
   100% { opacity: 0; }
 }
+
+/* ---- US-01: FPS panel (F3) ---- */
+.perf-overlay {
+  position: absolute;
+  font-family: 'Barlow Condensed', system-ui, sans-serif;
+  right: 12px;
+  bottom: 52px;
+  z-index: 40;
+  padding: 3px 8px;
+  background: var(--ink);
+  color: var(--cream);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.perf-overlay.is-slow {
+  color: var(--mustard);
+}

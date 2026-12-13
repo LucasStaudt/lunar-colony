@@ -1,3 +1,4 @@
+import { mergeStaticMeshes } from '../rendering/mergeStatic.ts';
 import { BoxGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, SphereGeometry, type Sprite } from 'three';
 import { palette } from '../rendering/palette.ts';
 import { toon } from '../rendering/toon.ts';
@@ -160,6 +161,9 @@ export class RoverModel {
     this.driver.position.set(-0.42, 1.08, -0.05);
     this.driver.visible = false;
     this.body.add(this.driver);
+
+    // US-03: was ~145 draw calls (each tread block its own); merge per joint.
+    mergeStaticMeshes(this.root);
   }
 
   /** Show the astronaut in the seat (driving) or not (parked, stuck). */

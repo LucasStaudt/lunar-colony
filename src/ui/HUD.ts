@@ -252,8 +252,8 @@ export class HUD {
   }
 
   /** The options page of the card (one per game). Changes apply at once. */
-  attachOptions(settings: GameSettings, onChange: (s: GameSettings) => void): void {
-    new OptionsPanel(this.startCard, settings, onChange, () => {
+  attachOptions(settings: GameSettings, onChange: (s: GameSettings) => void): (s: GameSettings) => void {
+    const panel = new OptionsPanel(this.startCard, settings, onChange, () => {
       this.startCard.classList.remove('is-options');
       this.onCue('ui-close');
     });
@@ -262,6 +262,8 @@ export class HUD {
       this.startCard.classList.add('is-options');
       this.onCue('ui-open');
     });
+    // A change made elsewhere (F3) shows on the panel too.
+    return (s) => panel.set(s);
   }
 
   /** Shows/hides the interaction prompt. Cheap to call repeatedly. */

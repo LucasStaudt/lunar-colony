@@ -1,19 +1,21 @@
 # BACKLOG — quadro de tarefas
 
-Quadro no estilo Trello, mantido no repositório para ficar versionado junto com o código. Claude atualiza este arquivo a cada rodada: move cartões entre colunas e marca o que foi feito. Prioridade de cima para baixo. Detalhes do porquê de cada item em `ANALISE_CRITICA.md` (v2, 30/11/2026), seção 9 = calendário até a demo.
+Quadro no estilo Trello, mantido no repositório para ficar versionado junto com o código. **Cada cartão está quebrado em histórias de usuário (US) com critérios de aceite em `USER_STORIES.md`.** Claude atualiza este arquivo a cada rodada: move cartões entre colunas e marca o que foi feito. Prioridade de cima para baixo. Detalhes do porquê de cada item em `ANALISE_CRITICA.md` (v2, 30/11/2026), seção 9 = calendário até a demo.
 
 Legenda: **P1** = agora · **P2** = em seguida · **P3** = depois · ⏳ em andamento · ✅ feito
 
 ## 🔨 Fazendo
 
-- (nada agora — próximo cartão: **limpeza do `Game.ts` + contador de FPS**)
+- ⏳ **US-03 desempenho:** desenhos −44% (13/12); depois da 1ª medição do autor (46 FPS), terreno em blocos (−44% de triângulos) e resolução automática. Falta medir de novo.
+- ✅ **Playtest 13/12 (US-43 a US-45):** começo ao lado do LUNA-3 com mais destroços, células de energia corrigidas e redesenhadas, meteoro que abre buraco de verdade e fragmento novo.
+- Próximas, nesta ordem: **US-47 monstros novos depois de cada objetivo**, **US-46 mapa maior**, **US-05 construção livre**.
 
 ## 📋 A fazer (em ordem)
 
 **Meta: demo no Steam Next Fest de 14 a 21/jun/2027** (inscrição até 25/abr, materiais até 31/mai).
 
 ### Dezembro/2026
-5. **P1 · Limpeza do `Game.ts`** (voltou a 666 linhas) + contador de FPS para medir desempenho.
+5. **P1 · Orçamento de desempenho** (US-03) e sombras (US-04, falta print do autor).
 
 ### Janeiro/2027
 6. **P1 · Construção livre** (sem pads fixos) + 4 módulos novos (dormitório, reciclador de O₂, depósito, holofote).
@@ -45,6 +47,7 @@ Legenda: **P1** = agora · **P2** = em seguida · **P3** = depois · ⏳ em anda
 
 ## ✅ Feito (recente)
 
+- ✅ **US-01 Contador de FPS** (F3 ou Opções) e **US-02 `Game.ts` enxuto** (726 → 478 linhas; cenário, save, interação, opções e entrada em arquivos próprios). Lista de US em `USER_STORIES.md`.
 - ✅ Playtest (01/12, 3ª rodada): marcador volta ao laranja (amarelo só na seta do cartão) e fica **acima** de prédios; começa olhando para a Terra destruída; "(em breve)" removido; **Mae virou Peggy** (Peggy Whitson); meteoros deixam **cratera**; porta da cápsula mostra o interior; rover **empurra pedrinhas** e ficou com cara de **rover lunar Apollo** (com o astronauta no banco); batatas todas em **25 s** (gel = +2 batatas); paredão do passo **cede a cada tiro** e o alcance contra ele é maior; sombras mais suaves; cartão **"Fim desta versão"** depois do primeiro café da manhã.
 - ✅ **Fila de avisos:** no máximo 3 fitas, logo abaixo do cartão Carga; perigo passa na frente; repetidos viram "×2"; cartões grandes um de cada vez, com 4 s mínimos antes de trocar.
 - ✅ **Nome: Moonhold** + logo (lua com uma cúpula laranja no lugar do segundo O; também é o ícone da aba). Falta: busca de marca registrada (INPI/USPTO) antes da página da Steam, e renomear o repositório quando quiser (muda o endereço do Pages).

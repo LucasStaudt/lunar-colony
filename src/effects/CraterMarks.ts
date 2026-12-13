@@ -1,8 +1,5 @@
-import { InstancedMesh, MeshBasicMaterial, Object3D, PlaneGeometry, Quaternion, Vector3 } from 'three';
-import { palette } from '../rendering/palette.ts';
-import { craterTextures } from '../rendering/paintedTextures.ts';
-
-const UP = new Vector3(0, 1, 0);
+import { reshapeTerrain } from '../world/Terrain.ts';
+import { setImpactCraters } from '../world/terrainHeight.ts';
 
 export interface Crater {
   x: number;
@@ -12,69 +9,37 @@ export interface Crater {
 }
 
 /**
- * Craters left by meteor impacts (playtest: "poderia deixar um buraco no
- * chão"). Painted onto the ground like the footprints: a dark bowl and a
- * bright lip, tilted with the slope. Two draw calls. The oldest goes when the
- * pool is full; the list is saved with the meteor showers.
+ * Craters left by meteor impacts. Playtest 01/12 asked for a hole; the first
+ * version painted one on (a flat decal with a hard white lip). Playtest 13/12
+ * ("o chão ficar com um buraco"): now the ground itself dips — the crater
+ * goes into the shared height function (so you walk, drive and bounce in
+ * it) and the terrain tiles around it are reshaped and repainted (scorched
+ * bowl, pale thrown-out lip). The oldest goes when the pool is full; the
+ * list is saved with the meteor showers.
  */
 export class CraterMarks {
-  readonly floor: InstancedMesh;
-  readonly rim: InstancedMesh;
   readonly craters: Crater[] = [];
   private readonly capacity: number;
-  private readonly heightAt: (x: number, z: number) => number;
-  private readonly dummy = new Object3D();
-  private readonly normal = new Vector3();
 
-  constructor(capacity: number, heightAt: (x: number, z: number) => number) {
+  constructor(capacity: number) {
     this.capacity = capacity;
-    this.heightAt = heightAt;
-    const tex = craterTextures();
-    const geometry = new PlaneGeometry(2, 2);
-    geometry.rotateX(-Math.PI / 2);
-    const layer = (color: number, alphaMap: typeof tex.floor, opacity: number, offset: number) =>
-      new MeshBasicMaterial({ color, alphaMap, transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: offset, polygonOffsetUnits: offset });
-    this.floor = new InstancedMesh(geometry, layer(palette.regolithShadow, tex.floor, 0.85, -4), capacity);
-    this.rim = new InstancedMesh(geometry, layer(palette.regolithLight, tex.rim, 0.9, -5), capacity);
-    for (const m of [this.floor, this.rim]) {
-      m.count = 0;
-      m.frustumCulled = false;
-      m.name = 'craters';
-    }
   }
 
   add(crater: Crater): void {
     this.craters.push(crater);
-    if (this.craters.length > this.capacity) this.craters.shift();
-    this.rebuild();
+    const dropped = this.craters.length > this.capacity ? this.craters.shift() : undefined;
+    setImpactCraters(this.craters);
+    reshapeTerrain(crater.x, crater.z, crater.r);
+    if (dropped) reshapeTerrain(dropped.x, dropped.z, dropped.r);
   }
 
-  /** From a save: replaces the list. */
+  /** From a save: replaces the list (and the ground under old and new). */
   set(list: readonly Crater[]): void {
+    const before = [...this.craters];
     this.craters.length = 0;
     for (const c of list.slice(-this.capacity)) this.craters.push(c);
-    this.rebuild();
-  }
-
-  private rebuild(): void {
-    const tilt = new Quaternion();
-    this.craters.forEach((c, i) => {
-      const e = c.r * 0.5;
-      this.normal.set(this.heightAt(c.x - e, c.z) - this.heightAt(c.x + e, c.z), 2 * e, this.heightAt(c.x, c.z - e) - this.heightAt(c.x, c.z + e)).normalize();
-      tilt.setFromUnitVectors(UP, this.normal);
-      this.dummy.quaternion.copy(tilt);
-      this.dummy.position.set(c.x, this.heightAt(c.x, c.z) + 0.03, c.z);
-      // Slight turn per crater so the ejecta rays do not all line up.
-      this.dummy.rotateY((c.x * 12.9898 + c.z * 78.233) % (Math.PI * 2));
-      this.dummy.scale.set(c.r, 1, c.r);
-      this.dummy.updateMatrix();
-      this.floor.setMatrixAt(i, this.dummy.matrix);
-      this.rim.setMatrixAt(i, this.dummy.matrix);
-    });
-    for (const m of [this.floor, this.rim]) {
-      m.count = this.craters.length;
-      m.instanceMatrix.needsUpdate = true;
-    }
+    setImpactCraters(this.craters);
+    for (const c of [...before, ...this.craters]) reshapeTerrain(c.x, c.z, c.r);
   }
 }
 

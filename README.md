@@ -85,6 +85,7 @@ Clique na tela para capturar o mouse.
 - **Mouse** — girar a câmera · **roda** — zoom
 - **M** — som: tudo → só efeitos (sem música) → mudo (fica salvo)
 - **Esc** — pausa: o mundo para (ar, relógio, estufa, criaturas) e o jogo salva
+- **F3** — painel de desempenho: FPS, tempo de quadro (média e pior), desenhos e triângulos por quadro (também em Opções → Gráficos → Mostrar FPS)
 
 ### Avisos na tela
 
@@ -97,7 +98,7 @@ Clique na tela para capturar o mouse.
 
 - O jogo abre com a capa do **Moonhold** (logo + "A Terra se foi. Nós ainda não.") sobre o diário de campo. O mundo fica parado atrás dela até você clicar.
 - **Esc** no meio do jogo mostra o mesmo cartão como **Pausado**, com o objetivo atual. Nada anda enquanto ele estiver aberto, e o jogo salva na hora.
-- **Opções** (no cartão): volume geral, efeitos e música; sensibilidade do mouse (o meio é o padrão); inverter câmera vertical; gráficos **Alta / Média / Baixa** (Média e Baixa desenham menos pixels, Baixa também tira as sombras). Tudo vale na hora e fica salvo neste navegador.
+- **Opções** (no cartão): volume geral, efeitos e música; sensibilidade do mouse (o meio é o padrão); inverter câmera vertical; gráficos **Alta / Média / Baixa** (Média e Baixa desenham menos pixels, Baixa também tira as sombras); **resolução automática** (ligada: se o jogo ficar lento, desenha um pouco menos pixels sozinho e volta quando der); **Mostrar FPS** (ou F3). Tudo vale na hora e fica salvo neste navegador.
 
 Se o navegador bloquear a captura do mouse, arrastar com o botão esquerdo também gira a câmera.
 
@@ -223,7 +224,7 @@ Para desenvolver sem ver a abertura toda vez: `http://localhost:5173/?skipintro`
 
 - De vez em quando cai uma **chuva de destroços vindos da Terra**. A primeira vem uns 4 minutos depois de você chegar à base; depois, uma a cada 10–15 minutos.
 - O rádio avisa uns 25 segundos antes. Durante a chuva, um **círculo laranja** marca o chão pouco antes de cada impacto: saia de dentro. Um impacto perto te arremessa (sem dano).
-- Cada impacto abre uma **cratera** no chão (fica para sempre e é salva; as 24 mais recentes) e deixa um **fragmento** que brilha: **E** recolhe **ferro** (às vezes com sucata). A Lua não tem ferro solto: é material da Terra.
+- Cada impacto **afunda o chão** de verdade: uma cratera com borda levantada onde dá para andar e dirigir (fica salva; as 24 mais recentes). No fundo fica um **fragmento** em brasa: **E** recolhe **ferro** (às vezes com sucata). A Lua não tem ferro solto: é material da Terra.
 - Com **4 ferros**, a Sally monta um **tanque maior** para o traje: o ar passa de ~5 para ~8 minutos.
 - Se você estiver dormindo, a chuva cai mesmo assim perto da base e os fragmentos ficam esperando. Até 14 fragmentos ficam no chão; eles ficam salvos.
 

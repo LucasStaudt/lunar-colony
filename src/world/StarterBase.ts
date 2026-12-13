@@ -1,3 +1,4 @@
+import { mergeOwnedStatic } from '../rendering/mergeStatic.ts';
 import {
   BoxGeometry,
   CatmullRomCurve3,
@@ -164,6 +165,8 @@ export class StarterBase {
     this.doorGlow = createGlow(palette.mustard, 1.0);
     this.doorGlow.position.set(0.48, 1.25, h.radius + 0.28);
     this.root.add(this.doorGlow);
+    // US-03: fewer draw calls (parts kept in fields stay separate).
+    mergeOwnedStatic(this, this.root);
   }
 
   /** M7: Sally stands the fallen panel back up; the pad lamps come on after. */

@@ -27,6 +27,8 @@ export class Renderer {
   private readonly renderPass: RenderPass;
   private readonly container: HTMLElement;
   private maxPixelRatio: number;
+  /** US-03: automatic resolution scale (1 = full). */
+  private renderScale = 1;
   private readonly resizeObserver: ResizeObserver;
 
   constructor(container: HTMLElement, scene: Scene, config: GameConfig) {
@@ -34,13 +36,15 @@ export class Renderer {
     this.maxPixelRatio = config.render.maxPixelRatio;
 
     this.webgl = new WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-    this.webgl.setPixelRatio(Math.min(window.devicePixelRatio, this.maxPixelRatio));
+    this.webgl.setPixelRatio(this.pixelRatio());
     this.webgl.setClearColor(config.render.clearColor);
     // Neutral keeps the palette's hues; ACES would shift oranges and creams.
     this.webgl.toneMapping = NeutralToneMapping;
     this.webgl.toneMappingExposure = config.render.exposure;
     this.webgl.shadowMap.enabled = true;
     this.webgl.shadowMap.type = PCFShadowMap;
+    // The FPS panel counts every pass of a frame, so reset per frame by hand.
+    this.webgl.info.autoReset = false;
     container.appendChild(this.webgl.domElement);
 
     const { fov, near, far } = config.camera;
@@ -67,16 +71,38 @@ export class Renderer {
   }
 
   render(elapsed: number): void {
+    this.webgl.info.reset();
     this.stylize.setTime(elapsed);
     this.composer.render();
+  }
+
+  /** Draw calls and triangles of the last frame (all passes), for the FPS panel. */
+  get frameInfo(): { calls: number; triangles: number } {
+    return this.webgl.info.render;
   }
 
   /** Options → graphics: fewer pixels on slower machines. */
   setMaxPixelRatio(max: number): void {
     if (max === this.maxPixelRatio) return;
     this.maxPixelRatio = max;
-    this.webgl.setPixelRatio(Math.min(window.devicePixelRatio, max));
+    this.webgl.setPixelRatio(this.pixelRatio());
     this.resize();
+  }
+
+  /** US-03: automatic resolution, a fraction of the preset's pixels. */
+  setRenderScale(scale: number): void {
+    if (scale === this.renderScale) return;
+    this.renderScale = scale;
+    this.webgl.setPixelRatio(this.pixelRatio());
+    this.resize();
+  }
+
+  get scale(): number {
+    return this.renderScale;
+  }
+
+  private pixelRatio(): number {
+    return Math.min(window.devicePixelRatio, this.maxPixelRatio) * this.renderScale;
   }
 
   /** Background behind the sky (changes with day and night). */

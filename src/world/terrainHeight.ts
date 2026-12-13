@@ -100,7 +100,63 @@ export function terrainHeight(x: number, z: number): number {
   for (const { pad, height } of buildPadLevels) {
     h = flatten(h, x, z, pad.x, pad.z, BUILD_PAD_FLAT_RADIUS, BUILD_PAD_BLEND, height);
   }
+  return impacts.length > 0 ? h + impactOffset(x, z) : h;
+}
+
+/** A meteor crater dug into the ground (playtest 13/12: "o chão ficar com um buraco"). */
+export interface ImpactCrater {
+  readonly x: number;
+  readonly z: number;
+  /** Bowl radius, metres. */
+  readonly r: number;
+}
+
+/** How far out (in radii) a crater still changes the ground: bowl + thrown-out rim. */
+export const IMPACT_REACH = 1.7;
+const impacts: ImpactCrater[] = [];
+
+/** The meteor craters in the world (replaces the list). Rebuild the terrain mesh around changes. */
+export function setImpactCraters(list: readonly ImpactCrater[]): void {
+  impacts.length = 0;
+  for (const c of list) impacts.push({ x: c.x, z: c.z, r: c.r });
+}
+
+/** Bowl (deepest in the middle) with a raised lip that falls off outside. */
+export function impactProfile(t: number, r: number): number {
+  const depth = r * 0.3;
+  const rim = r * 0.09;
+  if (t < 1) return -depth + (depth + rim) * t * t;
+  const k = (t - 1) / 0.35;
+  return rim * Math.exp(-k * k);
+}
+
+function impactOffset(x: number, z: number): number {
+  let h = 0;
+  for (const c of impacts) {
+    const dx = x - c.x;
+    const dz = z - c.z;
+    const reach = c.r * IMPACT_REACH;
+    if (dx > reach || dx < -reach || dz > reach || dz < -reach) continue;
+    const t = Math.sqrt(dx * dx + dz * dz) / c.r;
+    if (t < IMPACT_REACH) h += impactProfile(t, c.r);
+  }
   return h;
+}
+
+/**
+ * Paint for the craters, for the terrain colours: `burn` darkens the bowl
+ * (scorched, fresh), `lip` lightens the thrown-out rim. Both 0..1.
+ */
+export function impactPaint(x: number, z: number): { burn: number; lip: number } {
+  let burn = 0;
+  let lip = 0;
+  for (const c of impacts) {
+    const t = Math.hypot(x - c.x, z - c.z) / c.r;
+    if (t >= IMPACT_REACH) continue;
+    burn = Math.max(burn, t < 1 ? 1 - t * t * 0.6 : 0);
+    lip = Math.max(lip, t >= 0.85 ? Math.exp(-(((t - 1.15) / 0.3) ** 2)) : 0);
+  }
+  return { burn, lip };
 }
 
 /** Height of the flat base pad. */
