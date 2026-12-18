@@ -9,7 +9,7 @@ import type { ItemId } from '../inventory/itemDefinitions.ts';
 import type { PlayerController } from '../player/PlayerController.ts';
 import { palette } from '../rendering/palette.ts';
 import type { DiscoveryModel, HUD } from '../ui/HUD.ts';
-import { t } from '../ui/strings.ts';
+import { t, type StringKey } from '../ui/strings.ts';
 import { type CompanionRole, isRole } from './roles.ts';
 import { createRandom } from '../utils/math.ts';
 import type { CapsuleCollider, ColumnCollider } from '../world/collision.ts';
@@ -18,10 +18,12 @@ import { terrainHeight } from '../world/terrainHeight.ts';
 import { worldData } from '../world/worldData.ts';
 import { Creature } from './Creature.ts';
 import { encounterConfig, type EncounterState, newEncounterState, tickEncounters } from './encounters.ts';
-import { applyHit, dropAmount, maxHpFor, rollCreature, type SpeciesId, species } from './species.ts';
+import { awakeningConfig, planWakeUp } from './awakening.ts';
+import { applyHit, dropAmount, isSpeciesId, maxHpFor, rollCreature, type SpeciesId, species } from './species.ts';
+import { itemDefinitions } from '../inventory/itemDefinitions.ts';
 
 /** Story flag: the player has met the species (journal page). */
-export const speciesFlags: Readonly<Record<SpeciesId, string>> = { saltador: 'flag-species-saltador' };
+export const speciesFlags: Readonly<Record<SpeciesId, string>> = { saltador: 'flag-species-saltador', pedrisco: 'flag-species-pedrisco' };
 
 export const CAPTURE_ID = 'creature-capture';
 
@@ -87,8 +89,9 @@ export class CreatureSystem {
   private readonly tags = new Map<Creature, Tag>();
   private readonly playerCollider = movingSphereCollider('player-body', 0.42);
   private readonly obstacles: CapsuleCollider[];
-  /** The E target: moved onto the nearest stunned creature each step. */
+  /** The E target: tracks the nearest stunned or trusting creature each step. */
   readonly captureTarget = { id: CAPTURE_ID, x: 0, y: -1000, z: 0, range: 2.6, promptKey: 'promptCapture' as const };
+  private quietSeconds = 0;
   private captureCreature: Creature | null = null;
   private readonly tmp = new Vector3();
 
@@ -106,7 +109,13 @@ export class CreatureSystem {
     return this.captureCreature !== null;
   }
 
-  /** InteractionHandler: the floating "capture" point over a stunned creature. */
+  promptFor(id: string): StringKey | undefined {
+    if (id !== CAPTURE_ID || !this.captureCreature) return undefined;
+    if (this.captureCreature.acceptsOffer) return 'promptOfferRegolith';
+    return this.captureCreature.stats.speciesId === 'pedrisco' ? 'promptCapturePedrisco' : 'promptCapture';
+  }
+
+  /** InteractionHandler: the floating "capture" point over a stunned or trusting creature. */
   isAvailable(id: string): boolean | undefined {
     return id === CAPTURE_ID ? this.captureAvailable : undefined;
   }
@@ -171,10 +180,12 @@ export class CreatureSystem {
       const r = Math.hypot(x - center.x, z - center.z);
       if (r < c.plainsFrom - 4 || r > worldData.outerBoundsRadius - 4) continue;
       const farness = (r - c.plainsFrom) / (worldData.outerBoundsRadius - c.plainsFrom);
+      const id = !first && this.host.state.hasFlag(speciesFlags.pedrisco) && this.random() < 0.38 ? 'pedrisco' : 'saltador';
+      this.quietSeconds = awakeningConfig.restSeconds;
       for (let i = 0; i < count; i++) {
         const ox = x + (this.random() - 0.5) * 4;
         const oz = z + (this.random() - 0.5) * 4;
-        const critter = this.add(new Creature(rollCreature('saltador', this.random, farness), ox, oz, this.world(), this.random));
+        const critter = this.add(new Creature(rollCreature(id, this.random, farness), ox, oz, this.world(), this.random));
         critter.startEmerging(first ? 0.5 + i * 0.45 : i * 0.3);
       }
       this.host.sound('emerge', { at: { x, z } });
@@ -182,6 +193,79 @@ export class CreatureSystem {
       if (first) this.firstSighting();
       return;
     }
+  }
+
+  /**
+   * US-47: an objective was just finished — the Moon wakes up a little.
+   * A small group digs out ahead of the player (a new species first, with
+   * its card). Inside the crater they are guests: they go back underground
+   * after a while.
+   */
+  wakeUp(forwardX: number, forwardZ: number): void {
+    const { state } = this.host;
+    const wild = this.creatures.filter((c) => c.mode === 'wild' || c.mode === 'stunned').length;
+    const plan = planWakeUp((f) => state.hasFlag(f), (id) => state.hasFlag(speciesFlags[id]), wild, this.random);
+    if (!plan) return;
+    const a = awakeningConfig;
+    const p = this.host.player.position;
+    const base = worldData.base;
+    if (Math.hypot(p.x - base.x, p.z - base.z) < a.quietRadius) return;
+    // Preserve story introductions. Routine objectives rarely disturb the crater.
+    if (!plan.isNew) {
+      const inside = Math.hypot(p.x, p.z) < encounterConfig.plainsFrom;
+      if (this.quietSeconds > 0 || this.random() >= (inside ? a.craterChance : a.plainsChance)) return;
+    }
+    for (let tries = 0; tries < 16; tries++) {
+      const ang = Math.atan2(forwardX, forwardZ) + (this.random() - 0.5) * (tries < 8 ? 1.2 : Math.PI * 2);
+      const d = a.spawnMin + this.random() * (a.spawnMax - a.spawnMin);
+      const x = p.x + Math.sin(ang) * d;
+      const z = p.z + Math.cos(ang) * d;
+      if (Math.hypot(x, z) > worldData.outerBoundsRadius - 4 || !this.clearGround(x, z)) continue;
+      const r = Math.hypot(x, z);
+      const farness = Math.max(0, (r - encounterConfig.plainsFrom) / (worldData.outerBoundsRadius - encounterConfig.plainsFrom));
+      const inCrater = r < encounterConfig.plainsFrom;
+      this.quietSeconds = a.restSeconds;
+      const count = inCrater && !plan.isNew ? 1 : plan.count;
+      for (let i = 0; i < count; i++) {
+        const ox = x + (this.random() - 0.5) * 3;
+        const oz = z + (this.random() - 0.5) * 3;
+        const critter = this.add(new Creature(rollCreature(plan.speciesId, this.random, farness), ox, oz, this.world(), this.random));
+        critter.startEmerging(0.4 + i * 0.4);
+        if (inCrater) critter.visitTimer = a.visitSeconds;
+      }
+      this.host.sound('emerge', { at: { x, z } });
+      this.host.addTrauma(0.25);
+      if (plan.isNew) this.meet(plan.speciesId);
+      else this.host.hud.showToast(t('toastWakeUp', { species: t(species[plan.speciesId].nameKey) }));
+      return;
+    }
+  }
+
+  /** Far enough from buildings, crates and rocks to dig out without getting stuck. */
+  private clearGround(x: number, z: number): boolean {
+    const b = worldData.base;
+    if (Math.hypot(x - b.x, z - b.z) < awakeningConfig.quietRadius + 2.2) return false;
+    for (const c of this.host.staticColliders) {
+      const cx = (c.ax + c.bx) / 2;
+      const cz = (c.az + c.bz) / 2;
+      const half = Math.hypot(c.bx - c.ax, c.bz - c.az) / 2;
+      if (Math.hypot(x - cx, z - cz) < half + c.radius + 2.5) return false;
+    }
+    return true;
+  }
+
+  /** First meeting with a later species: its discovery card (the Saltadores have their own story beat). */
+  private meet(id: SpeciesId): void {
+    if (id === 'saltador') {
+      // Never had the first sighting on the plains: this is it.
+      this.encounters.firstDone = true;
+      this.firstSighting();
+      return;
+    }
+    const def = species[id];
+    this.host.state.setFlag(speciesFlags[id]);
+    const hint = t('wakeUpBaitHint', { item: t(itemDefinitions[def.bait.itemId].nameKey), quantity: def.bait.quantity });
+    window.setTimeout(() => this.host.celebrate({ stamp: t('newSpeciesStamp'), name: t(def.nameKey), description: t(def.descriptionKey), hints: [hint] }), 1500);
   }
 
   private firstSighting(): void {
@@ -244,7 +328,7 @@ export class CreatureSystem {
         const given = this.host.giveItems(species[c.stats.speciesId].drop.itemId, amount);
         for (let i = 0; i < 3; i++) dust.burst(p.x, p.y + 0.4, p.z, 16, 1.6, 0.9);
         rings.spawn(p.x, p.y + 0.4, p.z, 0, 1, 0, 1.6, 0.4, { color: palette.cream });
-        hud.showToast(t('toastDefeated', { species: t(species[c.stats.speciesId].nameKey), amount: given }));
+        hud.showToast(t('toastDefeated', { species: t(species[c.stats.speciesId].nameKey), amount: given, item: t(itemDefinitions[species[c.stats.speciesId].drop.itemId].nameKey) }));
         this.host.sound('creature-defeat', { at: p });
         this.drop(c);
         continue;
@@ -262,16 +346,17 @@ export class CreatureSystem {
     return hits;
   }
 
-  /** E on a stunned creature: spend the bait, it becomes a companion. */
+  /** Both a calm offer and a stun use the species' normal bait. */
   capture(): void {
     const c = this.captureCreature;
-    if (!c) return;
+    if (!c || (c.mode !== 'stunned' && !c.acceptsOffer)) return;
     const { hud } = this.host;
     const bait = species[c.stats.speciesId].bait;
     if (!this.host.spendItems(bait.itemId, bait.quantity)) {
-      hud.showToast(t('toastNeedBait'), 'warning');
+      hud.showToast(t('toastNeedBait', { quantity: bait.quantity, item: t(itemDefinitions[bait.itemId].nameKey) }), 'warning');
       return;
     }
+    c.welcome();
     c.mode = 'follow';
     c.stats.stunned = false;
     c.stats.hp = c.stats.maxHp;
@@ -298,7 +383,8 @@ export class CreatureSystem {
     moveSphereCollider(this.playerCollider, p.x, p.y + 0.6, p.z);
     const fromCenter = Math.hypot(p.x, p.z);
     const wild = this.creatures.filter((c) => c.mode === 'wild' || c.mode === 'stunned').length;
-    const order = tickEncounters(this.encounters, dt, fromCenter, wild, this.host.isNight(), this.host.passOpen(), this.random, this.host.firstSightingReady());
+    this.quietSeconds = Math.max(0, this.quietSeconds - dt);
+    const order = this.quietSeconds > 0 ? null : tickEncounters(this.encounters, dt, fromCenter, wild, this.host.isNight(), this.host.passOpen(), this.random, this.host.firstSightingReady());
     if (order) this.spawnWild(order.count, order.first, forwardX, forwardZ);
 
     const base = worldData.base;
@@ -319,6 +405,18 @@ export class CreatureSystem {
         this.drop(c);
         continue;
       }
+      // Wake-up guests in the crater dig back down when their visit is over (and nobody is next to them).
+      if (c.visitTimer > 0 && c.mode === 'wild') {
+        c.visitTimer -= dt;
+        if (c.visitTimer <= 0) {
+          if (d > 10) {
+            this.host.dust.burst(cp.x, cp.y + 0.2, cp.z, 14, 1.2, 0.6);
+            this.drop(c);
+            continue;
+          }
+          c.visitTimer = 5;
+        }
+      }
       if (c.mode === 'follow') {
         // Never lose a companion: catch up if it fell far behind.
         if (d > 40) {
@@ -331,14 +429,16 @@ export class CreatureSystem {
           this.host.hud.showToast(t('toastCompanionHome', { name: c.name }));
         }
       }
-      if (c.mode === 'stunned' && d < bestD) {
+      const canOffer = c.acceptsOffer && d >= 2.5 && d <= 4.5 && !running;
+      if ((canOffer || (c.mode === 'stunned' && d <= 2.6)) && Math.abs(cp.y - p.y) <= 2.2 && d < bestD) {
         bestD = d;
         best = c;
       }
     }
-    this.captureCreature = best && bestD < 3 ? best : null;
+    this.captureCreature = best;
     const target = this.captureTarget;
     if (this.captureCreature) {
+      target.range = this.captureCreature.acceptsOffer ? 4.5 : 2.6;
       const cp = this.captureCreature.position;
       target.x = cp.x;
       target.y = cp.y;
@@ -376,7 +476,7 @@ export class CreatureSystem {
       tag.root.classList.toggle('is-companion', companion);
       tag.root.classList.toggle('is-rare', s.rare);
       tag.bar.style.width = `${Math.round((s.hp / s.maxHp) * 100)}%`;
-      const status = c.mode === 'stunned' ? t('creatureStunned') : companion ? t(c.role === 'digger' ? 'roleDigger' : 'roleCarrier') : '';
+      const status = c.mode === 'stunned' ? t('creatureStunned') : c.acceptsOffer ? t('creatureTrust') : companion ? t(c.role === 'digger' ? 'roleDigger' : 'roleCarrier') : '';
       if (tag.status.textContent !== status) tag.status.textContent = status;
     }
   }
@@ -394,6 +494,7 @@ export class CreatureSystem {
 
   restore(raw: unknown): void {
     for (const c of [...this.creatures]) this.drop(c);
+    this.quietSeconds = 0;
     this.encounters = newEncounterState();
     if (typeof raw !== 'object' || raw === null) return;
     const r = raw as { firstDone?: unknown; companions?: unknown };
@@ -404,16 +505,17 @@ export class CreatureSystem {
     for (const item of r.companions.slice(0, 20)) {
       if (typeof item !== 'object' || item === null) continue;
       const s = item as Partial<CompanionSave>;
-      if (s.speciesId !== 'saltador') continue;
+      if (!isSpeciesId(s.speciesId)) continue;
+      const speciesId = s.speciesId;
       const level = typeof s.level === 'number' && Number.isFinite(s.level) ? Math.min(5, Math.max(1, Math.round(s.level))) : 1;
       const rare = s.rare === true;
-      const maxHp = maxHpFor(species.saltador, level, rare);
+      const maxHp = maxHpFor(species[speciesId], level, rare);
       const role: CompanionRole = isRole(s.role) ? s.role : 'digger';
       const resident = s.mode !== 'follow' && role === 'digger';
       // Residents back at the base; followers next to the player.
       const x = resident ? base.x + (this.random() - 0.5) * 6 : p.x + (this.random() - 0.5) * 3;
       const z = resident ? base.z + (this.random() - 0.5) * 6 : p.z + (this.random() - 0.5) * 3;
-      const c = this.add(new Creature({ speciesId: 'saltador', level, rare, maxHp, hp: maxHp, stunned: false }, x, z, this.world(), this.random));
+      const c = this.add(new Creature({ speciesId, level, rare, maxHp, hp: maxHp, stunned: false }, x, z, this.world(), this.random));
       c.mode = resident ? 'resident' : 'follow';
       c.role = role;
       c.home = { x, z };

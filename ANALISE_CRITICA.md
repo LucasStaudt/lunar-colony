@@ -22,7 +22,7 @@ Marcadores: **[fato]** = medido no código ou testado · **[opinião]** = julgam
 | Área | Estado |
 |---|---|
 | Código | ~18.300 linhas de TypeScript em 118 arquivos, 105 testes automáticos, build de produção ~0,9 MB de JS |
-| História | 27 objetivos em cadeia: queda → base → ARCA-7 → Pulsador → Sally → oficina → Passo Komarov → acampamento → Chawla (Yuri e Christina) → LUNA-3 (Mae) → estufa |
+| História | 27 objetivos em cadeia: queda → base → ARCA-7 → Pulsador → Sally → oficina → Passo Komarov → acampamento → Chawla (Guga e Lucia) → LUNA-3 (Anne) → estufa |
 | Duração estimada | **1 a 1,5 h** para a história atual (estimativa minha, sem playtest cronometrado) |
 | Construções | 3 (torre de rádio, oficina, estufa), em pads fixos |
 | Itens | 9 (sucata, regolito, ferro, gel, batata, semente, célula, oxigênio…) |
@@ -43,16 +43,6 @@ Marcadores: **[fato]** = medido no código ou testado · **[opinião]** = julgam
 ---
 
 ## 4. Onde melhorar, do mais grave para o menos grave
-
-### 4.1 O ciclo de jogo ainda não fecha [opinião, baseado nos fatos acima]
-
-- **Recursos sem destino.** A batata não é comida de ninguém. O regolito do garimpo acumula. Ferro só tem dois usos (tanque e rover). Tudo que o jogador junta precisa virar algo que ele **quer**.
-- **A colônia não precisa de nada.** Sally, Yuri, Christina e Mae não comem, não respiram e não pedem nada. Depois de resgatados, viram enfeite. O GDD fala de comida, ar, descanso e humor; é o "Stardew" do pitch, e ainda não existe.
-- **A base não cresce.** São só 3 construções em pads fixos. O momento "olha o que eu construí", que gera print e post, quase não acontece.
-- **Proposta concreta:**
-  1. **Refeitório**: batata vira refeição; os moradores comem uma por dia ou ficam mais lentos.
-  2. **Construção livre** com 6 a 10 módulos (dormitório, reciclador de O₂, depósito, holofote, painel solar, fabricador).
-  3. **Pedidos dos moradores**: cada um com um projeto pessoal que dá uma melhoria. A Sally já faz isso (Pulsador, tanque); o modelo funciona, só falta repetir com os outros.
 
 ### 4.2 A noite e as criaturas não cumprem a promessa
 

@@ -51,6 +51,25 @@ const MIN_REPEAT_SECONDS = 0.03;
  * created on the first click or key press.
  */
 export class AudioEngine {
+  private score?: OpeningScore;
+  private ambience?: GainNode;
+
+  opening(time: number): void {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running' || !this.musicBus || !this.sfxBus) return;
+    if (!this.score) {
+      this.ambience?.gain.setTargetAtTime(0, ctx.currentTime, .12);
+      this.score = new OpeningScore(ctx, this.musicBus, this.sfxBus);
+    }
+    this.score.update(time);
+  }
+
+  endOpening(): void {
+    this.score?.stop();
+    this.score = undefined;
+    if (this.ctx) this.ambience?.gain.setTargetAtTime(1,this.ctx.currentTime,.8);
+  }
+
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private sfxBus: GainNode | null = null;
@@ -140,6 +159,7 @@ export class AudioEngine {
   }
 
   dispose(): void {
+    this.endOpening();
     window.removeEventListener('pointerdown', this.unlock);
     window.removeEventListener('keydown', this.unlock);
     void this.ctx?.close();
@@ -179,7 +199,9 @@ export class AudioEngine {
       // The score has its own bus, so "effects only" can silence just the music.
       this.musicBus = ctx.createGain();
       this.musicBus.connect(this.master);
-      this.music = new AmbientMusic(ctx, this.musicBus);
+      this.ambience = ctx.createGain();
+      this.ambience.connect(this.musicBus);
+      this.music = new AmbientMusic(ctx, this.ambience);
       this.music.update(this.daylight);
       this.applyVolume();
     }
@@ -225,3 +247,5 @@ function saveSettings(s: Settings): void {
     // Storage off (private mode): the setting lasts for this session only.
   }
 }
+
+import { OpeningScore } from './OpeningScore.ts';

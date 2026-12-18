@@ -1,4 +1,9 @@
-import { BoxGeometry, type BufferGeometry, CylinderGeometry, Group, type Material, Mesh, type Object3D, type Sprite, TorusGeometry } from 'three';
+import { PlaneGeometry } from 'three';
+import { drapeOnGround } from './groundDecal.ts';
+import type { GameState } from '../core/GameState.ts';
+import { glyphs } from '../progression/objectives.ts';
+import { drawGlyph } from '../rendering/glyph.ts';
+import { CanvasTexture, MeshBasicMaterial, SRGBColorSpace, BoxGeometry, type BufferGeometry, CylinderGeometry, Group, type Material, Mesh, type Object3D, type Sprite, TorusGeometry } from 'three';
 import { crateTexture } from '../rendering/paintedTextures.ts';
 import { palette } from '../rendering/palette.ts';
 import { toon } from '../rendering/toon.ts';
@@ -16,6 +21,34 @@ export type FindDef = (typeof worldData.finds)[number];
  */
 export class FindsView {
   readonly root = new Group();
+  private readonly glyphMaterials = glyphs.map((g, i) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 512;
+    const c = canvas.getContext('2d')!;
+    c.translate(256,256);
+    c.scale(2,2);
+    drawGlyph(c, i, true);
+    const map = new CanvasTexture(canvas);
+    map.colorSpace = SRGBColorSpace;
+    const material = new MeshBasicMaterial({ map, transparent:true, depthWrite:false,
+      polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-2 });
+    const field = new PlaneGeometry(7,7,18,18).rotateX(-Math.PI/2);
+    this.root.add(new Mesh(drapeOnGround(field,g.x,g.z,0,.035),material));
+    return material;
+  });
+
+  lightGlyphs(time: number, active: string | undefined, state: GameState): void {
+    glyphs.forEach((g,i) => {
+      const mat = this.glyphMaterials[i]!;
+      mat.opacity = state.hasFlag(g.id) ? .68 : .96;
+      mat.color.setRGB(1,1,1);
+      if(active === g.id) {
+        const pulse = .5+.5*Math.sin(time*3);
+        mat.color.setRGB(.48,1.8+2*pulse,2.1+2*pulse);
+      }
+    });
+  }
+
   private readonly lids = new Map<string, { pivot: Group; t: number; opening: boolean }>();
   private readonly lights: { sprite: Sprite; findId: string }[] = [];
   private readonly found = new Set<string>();

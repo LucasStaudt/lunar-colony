@@ -30,13 +30,13 @@ export class Renderer {
   /** US-03: automatic resolution scale (1 = full). */
   private renderScale = 1;
   private readonly resizeObserver: ResizeObserver;
+  private resizePending = true;
 
   constructor(container: HTMLElement, scene: Scene, config: GameConfig) {
     this.container = container;
     this.maxPixelRatio = config.render.maxPixelRatio;
 
     this.webgl = new WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-    this.webgl.setPixelRatio(this.pixelRatio());
     this.webgl.setClearColor(config.render.clearColor);
     // Neutral keeps the palette's hues; ACES would shift oranges and creams.
     this.webgl.toneMapping = NeutralToneMapping;
@@ -61,7 +61,7 @@ export class Renderer {
     this.composer.addPass(this.stylize);
     this.composer.addPass(new OutputPass());
 
-    this.resizeObserver = new ResizeObserver(this.resize);
+    this.resizeObserver = new ResizeObserver(() => { this.resizePending = true; });
     this.resizeObserver.observe(container);
     this.resize();
   }
@@ -70,10 +70,18 @@ export class Renderer {
     return this.webgl.domElement;
   }
 
-  render(elapsed: number): void {
+  render(elapsed: number, cutaway?: Scene): void {
+    // Resizing clears the drawing buffer. Only do it immediately before drawing.
+    if (this.resizePending) this.resize();
     this.webgl.info.reset();
     this.stylize.setTime(elapsed);
-    this.composer.render();
+    const world = this.renderPass.scene;
+    if (cutaway) this.renderPass.scene = cutaway;
+    try {
+      this.composer.render();
+    } finally {
+      this.renderPass.scene = world;
+    }
   }
 
   /** Draw calls and triangles of the last frame (all passes), for the FPS panel. */
@@ -85,16 +93,14 @@ export class Renderer {
   setMaxPixelRatio(max: number): void {
     if (max === this.maxPixelRatio) return;
     this.maxPixelRatio = max;
-    this.webgl.setPixelRatio(this.pixelRatio());
-    this.resize();
+    this.resizePending = true;
   }
 
   /** US-03: automatic resolution, a fraction of the preset's pixels. */
   setRenderScale(scale: number): void {
     if (scale === this.renderScale) return;
     this.renderScale = scale;
-    this.webgl.setPixelRatio(this.pixelRatio());
-    this.resize();
+    this.resizePending = true;
   }
 
   get scale(): number {
@@ -120,8 +126,17 @@ export class Renderer {
   private readonly resize = (): void => {
     const width = Math.max(1, this.container.clientWidth);
     const height = Math.max(1, this.container.clientHeight);
-    this.webgl.setSize(width, height, false);
-    this.composer.setSize(width, height);
+    this.resizePending = false;
+    // The canvas fills the viewport via CSS. Both passes use actual pixels at DPR 1.
+    const ratio = this.pixelRatio();
+    const w = Math.max(1, Math.floor(width * ratio));
+    const h = Math.max(1, Math.floor(height * ratio));
+    if (this.canvas.width !== w || this.canvas.height !== h) this.webgl.setSize(w, h, false);
+    // Only the scene pass uses geometry and depth. Avoid multisampling the
+    // full-screen ink pass, and release MSAA when adaptive resolution drops.
+    this.composer.renderTarget1.samples = 0;
+    this.composer.renderTarget2.samples = this.renderScale < 0.9 ? 0 : 4;
+    this.composer.setSize(w, h);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
   };

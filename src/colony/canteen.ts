@@ -10,24 +10,24 @@
  */
 import type { ItemId } from '../inventory/itemDefinitions.ts';
 
-export type ResidentId = 'sally' | 'christina' | 'yuri' | 'mae';
+export type ResidentId = 'sally' | 'Lucia' | 'Guga' | 'Anne';
 
 /** Who is at home, and in which order they are served. */
-export const residentOrder: readonly ResidentId[] = ['sally', 'christina', 'yuri', 'mae'];
+export const residentOrder: readonly ResidentId[] = ['sally', 'Lucia', 'Guga', 'Anne'];
 
 /** What each fed resident brings in at dawn. */
 export const residentShare: Readonly<Record<ResidentId, readonly { itemId: ItemId; quantity: number }[]>> = {
   // The engineer fixes salvage overnight.
   sally: [{ itemId: 'item-scrap', quantity: 2 }],
-  // Christina sieves regolith while her ankle heals.
-  christina: [{ itemId: 'item-regolith', quantity: 2 }],
-  // Yuri goes over the crater edge and brings a bit of everything.
-  yuri: [
+  // Lucia sieves regolith while her ankle heals.
+  Lucia: [{ itemId: 'item-regolith', quantity: 2 }],
+  // Guga goes over the crater edge and brings a bit of everything.
+  Guga: [
     { itemId: 'item-scrap', quantity: 1 },
     { itemId: 'item-regolith', quantity: 1 },
   ],
-  // Peggy keeps the gene bank going: one more seed.
-  mae: [{ itemId: 'item-seed-potato', quantity: 1 }],
+  // Anne keeps the gene bank going: one more seed.
+  Anne: [{ itemId: 'item-seed-potato', quantity: 1 }],
 };
 
 export const canteenConfig = {

@@ -107,6 +107,14 @@ export class Lighting {
     this.fill.groundColor.copy(this.c.nightGround).lerp(this.c.dayGround, k);
   }
 
+  // Called after setDay, which restores the normal key light every frame.
+  impactFlash(strength: number): void {
+    this.keyDirection.lerp(this.earthDirection, strength).normalize();
+    this.sun.color.lerp(new Color(0xffda98), strength);
+    this.sun.intensity += strength * 6;
+    this.fill.intensity += strength * 1.2;
+  }
+
   /** Re-centres the shadow box on the given point. */
   follow(x: number, y: number, z: number): void {
     const d = this.keyDirection;

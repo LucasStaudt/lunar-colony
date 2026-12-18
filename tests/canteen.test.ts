@@ -14,16 +14,16 @@ test('potatoes become meals, up to the pantry limit', () => {
 test('breakfast: everyone at home eats, in order, and the fed bring their share', () => {
   const p = newPantry();
   stock(p, 3);
-  const b = serveBreakfast(p, ['mae', 'sally', 'christina', 'yuri']);
-  assert.deepEqual(b.fed, ['sally', 'christina', 'yuri']);
-  assert.deepEqual(b.hungry, ['mae']);
+  const b = serveBreakfast(p, ['Anne', 'sally', 'Lucia', 'Guga']);
+  assert.deepEqual(b.fed, ['sally', 'Lucia', 'Guga']);
+  assert.deepEqual(b.hungry, ['Anne']);
   assert.equal(p.meals, 0);
-  assert.deepEqual(p.hungry, ['mae']);
+  assert.deepEqual(p.hungry, ['Anne']);
   const scrap = b.share.find((s) => s.itemId === 'item-scrap')?.quantity;
   const regolith = b.share.find((s) => s.itemId === 'item-regolith')?.quantity;
-  assert.equal(scrap, 3, 'Sally 2 + Yuri 1');
-  assert.equal(regolith, 3, 'Christina 2 + Yuri 1');
-  assert.equal(b.share.some((s) => s.itemId === 'item-seed-potato'), false, 'hungry Peggy brings nothing');
+  assert.equal(scrap, 3, 'Sally 2 + Guga 1');
+  assert.equal(regolith, 3, 'Lucia 2 + Guga 1');
+  assert.equal(b.share.some((s) => s.itemId === 'item-seed-potato'), false, 'hungry Anne brings nothing');
 });
 
 test('nobody at home: nothing eaten, no breakfast counted', () => {
@@ -40,7 +40,7 @@ test('days of food and a defensive restore', () => {
   stock(p, 9);
   assert.equal(daysOfFood(p, 4), 2);
   assert.equal(daysOfFood(p, 0), 0);
-  assert.deepEqual(restorePantry({ meals: 7, hungry: ['mae', 'nobody'], served: 3 }), { meals: 7, hungry: ['mae'], served: 3 });
+  assert.deepEqual(restorePantry({ meals: 7, hungry: ['Anne', 'nobody'], served: 3 }), { meals: 7, hungry: ['Anne'], served: 3 });
   assert.deepEqual(restorePantry('junk'), newPantry());
   assert.equal(restorePantry({ meals: -4 }).meals, 0);
 });

@@ -20,8 +20,6 @@ export interface ObjectiveCardModel {
 export interface ReportModel {
   readonly title: string;
   readonly rows: readonly { readonly label: string; readonly value: string }[];
-  readonly clueLabel: string;
-  readonly clue: string;
 }
 
 export interface DiscoveryModel {
@@ -83,6 +81,7 @@ export class HUD {
   private readonly objectiveDist: HTMLSpanElement;
   private objectiveId = '';
   private objectiveKey = '';
+  private needleAngle = 0;
   private shownDirection = '';
   private readonly buildCard: HTMLDivElement;
   private readonly transmission: HTMLDivElement;
@@ -94,8 +93,16 @@ export class HUD {
   private readonly airText: HTMLSpanElement;
   private readonly waypoints: Record<'objective' | 'air', { root: HTMLDivElement; label: HTMLSpanElement; arrow: HTMLSpanElement; shown: boolean }>;
   private readonly journalNote: HTMLDivElement;
-  private readonly report: HTMLDivElement;
-  private reportTimer = 0;
+  private readonly report: HTMLDetailsElement;
+  private pausedAt: number | null = performance.now();
+  private pausedMs = 0;
+
+  private noticeNow(): number {
+    return (this.pausedAt ?? performance.now()) - this.pausedMs;
+  }
+  private readonly chargeText: HTMLSpanElement;
+  private readonly chargeNotice: HTMLSpanElement;
+  private previousCharge: number | null = null;
   private readonly toolPips: HTMLSpanElement[] = [];
   private toastCount = 0;
   /** Fila de avisos: toasts (max 3, danger first) and one big card at a time. */
@@ -138,8 +145,9 @@ export class HUD {
     this.savedTag = this.el('div', 'hud-saved', this.root);
     this.savedTag.textContent = `✓ ${t('savedTag')}`;
 
-    const controls = this.el('div', 'hud-controls', this.root);
-    this.el('div', 'hud-card-header', controls).textContent = t('controlsTitle');
+    const controls = this.el('details', 'hud-controls', page);
+    controls.addEventListener('click', e => e.stopPropagation());
+    this.el('summary', '', controls).textContent = t('controlsTitle');
     const list = this.el('ul', '', controls);
     this.controlsList = list;
     const keys = ['controlsMove', 'controlsJump', 'controlsRun', 'controlsSlide', 'controlsInteract', 'controlsScan', 'controlsJournal', 'controlsInventory', 'controlsRotate', 'controlsCamera', 'controlsMute', 'controlsRelease'] as const;
@@ -189,12 +197,14 @@ export class HUD {
     this.objectiveList = this.el('ul', 'hud-objective-list', this.objective);
     this.objectiveDir = this.el('div', 'hud-objective-dir', this.objective);
     this.objectiveArrow = this.el('span', 'hud-objective-arrow', this.objectiveDir);
-    this.objectiveArrow.textContent = '➤';
+    this.objectiveArrow.setAttribute('aria-hidden', 'true');
     this.objectiveDist = this.el('span', 'hud-objective-dist', this.objectiveDir);
     this.journalNote = this.el('div', 'hud-objective-note', this.objective);
 
     // Expedition report (on return to base).
-    this.report = this.el('div', 'hud-report', this.root);
+    this.report = this.el('details', 'hud-report', page);
+    this.report.hidden = true;
+    this.report.addEventListener('click', e => e.stopPropagation());
 
     // Blueprint card shown while standing at a build pad.
     this.buildCard = this.el('div', 'hud-build', this.root);
@@ -227,6 +237,9 @@ export class HUD {
     this.el('span', 'hud-tool-name', this.tool).textContent = t('pulsadorCharges');
     for (let i = 0; i < 3; i++) this.toolPips.push(this.el('span', 'hud-tool-pip', this.tool));
 
+    this.chargeText = this.el('span', 'hud-charge-text', this.tool);
+    this.chargeNotice = this.el('span', 'hud-charge-notice', this.root);
+    this.chargeNotice.setAttribute('role', 'status');
     // Inventory panel
     this.panel = this.el('div', 'hud-panel', this.root);
     const header = this.el('div', 'hud-card-header', this.panel);
@@ -237,6 +250,11 @@ export class HUD {
   }
 
   setPointerLocked(locked: boolean): void {
+    if (locked && this.pausedAt !== null) {
+      this.pausedMs += performance.now() - this.pausedAt;
+      this.pausedAt = null;
+      this.startCard.querySelectorAll('details').forEach(panel => { panel.open = false; });
+    } else if (!locked && this.pausedAt === null) this.pausedAt = performance.now();
     this.root.classList.toggle('is-playing', locked);
     if (locked) {
       this.hasPlayed = true;
@@ -341,8 +359,9 @@ export class HUD {
     if (state === this.shownDirection) return;
     this.shownDirection = state;
     this.objectiveDir.classList.add('is-visible');
-    // The glyph points right (east); -90° makes 0 point up (= ahead).
-    this.objectiveArrow.style.transform = `rotate(${deg - 90}deg)`;
+    // The dial stays fixed. Unwrap the angle across the +/-180 degree seam.
+    this.needleAngle += ((deg - this.needleAngle) % 360 + 540) % 360 - 180;
+    this.objectiveArrow.style.setProperty('--bearing', this.needleAngle + 'deg');
     this.objectiveDist.textContent = `${meters} m`;
   }
 
@@ -395,13 +414,14 @@ export class HUD {
 
   /** One big card at a time; a newer one waits until the current one has been read a little. */
   private queueCard(render: () => void, durationMs: number): void {
-    const event = this.cards.push(render, durationMs, performance.now());
+    const event = this.cards.push(render, durationMs, this.noticeNow());
     if (event && 'show' in event) event.show();
   }
 
   /** 10×/s: toasts expire and waiting ones come in; cards end or swap. */
   private readonly tick = (): void => {
-    const now = performance.now();
+    if (this.pausedAt !== null) return;
+    const now = this.noticeNow();
     if (this.toastQueue.update(now)) this.renderToasts();
     const event = this.cards.update(now);
     if (!event) return;
@@ -531,18 +551,13 @@ export class HUD {
 
   showReport(model: ReportModel): void {
     this.report.replaceChildren();
-    this.el('div', 'hud-card-header', this.report).textContent = model.title;
+    this.el('summary', '', this.report).textContent = model.title;
     const table = this.el('dl', 'hud-report-rows', this.report);
     for (const row of model.rows) {
       this.el('dt', '', table).textContent = row.label;
       this.el('dd', '', table).textContent = row.value;
     }
-    const clue = this.el('div', 'hud-report-clue', this.report);
-    this.el('span', 'hud-report-clue-label', clue).textContent = model.clueLabel;
-    this.el('p', '', clue).textContent = model.clue;
-    this.restartAnimation(this.report, 'is-visible');
-    window.clearTimeout(this.reportTimer);
-    this.reportTimer = window.setTimeout(() => this.report.classList.remove('is-visible'), 12000);
+    this.report.hidden = false;
   }
 
   /** Adds a line to the controls checklist (new verbs appear as they unlock). */
@@ -552,11 +567,34 @@ export class HUD {
 
   /** Shows the tool tag with `charges` lit pips, or hides it with `null`. */
   setToolCharges(charges: number | null, max = 2): void {
+    const last = this.previousCharge;
+    this.previousCharge = charges;
     this.tool.classList.toggle('is-visible', charges !== null);
+    this.tool.classList.toggle('is-dry', charges === 0);
+    this.chargeText.textContent = charges === null ? '' : charges + '/' + max;
     this.toolPips.forEach((pip, i) => {
       pip.style.display = i < max ? '' : 'none';
-      pip.classList.toggle('is-lit', charges !== null && i < charges);
+      const lit = charges !== null && i < charges;
+      const changed = lit !== pip.classList.contains('is-lit');
+      pip.classList.toggle('is-lit', lit);
+      if (last !== null && charges !== null && changed) {
+        pip.getAnimations().forEach(a => a.cancel());
+        pip.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.27)', background: 'var(--cream)' }, { transform: 'scale(1)' }], 300);
+      }
     });
+    if (last === null || charges === null || charges === last) return;
+    const gained = charges > last;
+    const tag = this.chargeNotice;
+    tag.textContent = t(gained ? 'chargeRefill' : 'chargeSpend') + '  ·  ' + charges + '/' + max;
+    tag.classList.toggle('is-refill', gained);
+    tag.getAnimations().forEach(a => a.cancel());
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    tag.animate([
+      { opacity: 0, transform: still ? 'none' : 'translateY(8px)' },
+      { opacity: 1, transform: 'none', offset: 0.1 },
+      { opacity: 1, transform: 'none', offset: 0.74 },
+      { opacity: 0, transform: still ? 'none' : 'translateY(-8px)' },
+    ], 850);
   }
 
   /** Suit air gauge: percent (null hides it), alarm level, refilling, and roughly how many minutes are left. */
@@ -573,7 +611,7 @@ export class HUD {
   /** Small taped strip. Warnings are "danger": they jump the queue. */
   showToast(text: string, variant: 'success' | 'warning' = 'success'): void {
     if (variant === 'warning') this.onCue('warning');
-    if (this.toastQueue.push(text, variant === 'warning' ? 'danger' : 'info', performance.now())) this.renderToasts();
+    if (this.toastQueue.push(text, variant === 'warning' ? 'danger' : 'info', this.noticeNow())) this.renderToasts();
   }
 
   /** Syncs the strips with the queue, under the cargo card (it grows and shrinks). */
@@ -619,7 +657,6 @@ export class HUD {
 
   dispose(): void {
     window.clearInterval(this.tickTimer);
-    window.clearTimeout(this.reportTimer);
     this.sleepVeil.remove();
     this.root.remove();
   }

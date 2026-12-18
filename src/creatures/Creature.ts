@@ -2,7 +2,8 @@ import type { CompanionRole } from './roles.ts';
 import { type CollisionWorld, type MoveIntent, PlayerController } from '../player/PlayerController.ts';
 import { type PlayerConfig, playerConfig } from '../player/PlayerConfig.ts';
 import { type MovingSphereCollider, moveSphereCollider, movingSphereCollider } from '../world/collision.ts';
-import { SaltadorModel } from './SaltadorModel.ts';
+import { PedriscoModel } from './PedriscoModel.ts';
+import { type CreatureModel, SaltadorModel } from './SaltadorModel.ts';
 import { combatConfig, type CreatureStats, recover, species } from './species.ts';
 
 /**
@@ -27,7 +28,7 @@ const LAND = 0.18;
 
 export class Creature {
   readonly stats: CreatureStats;
-  readonly model: SaltadorModel;
+  readonly model: CreatureModel;
   readonly controller: PlayerController;
   readonly collider: MovingSphereCollider;
   mode: CreatureMode = 'wild';
@@ -36,10 +37,25 @@ export class Creature {
   home = { x: 0, z: 0 };
   /** Job once brought home (creatures/roles.ts). */
   role: CompanionRole = 'digger';
+  /** US-47 wake-up guest: seconds before it goes back underground (0 = stays). */
+  visitTimer = 0;
   /** Seconds left of the stun. */
   stunTimer = 0;
   /** Seconds left of running away. */
   private fleeTimer = 0;
+  private calmTime = 0;
+  private greeting = 0;
+  private away = false;
+
+  get acceptsOffer(): boolean {
+    return this.mode === 'wild' && this.calmTime >= 1.2 && this.fleeTimer <= 0 && this.phase === 'rest';
+  }
+
+  welcome(): void {
+    this.fleeTimer = 0;
+    this.calmTime = 0;
+    this.greeting = 1.1;
+  }
   private phase: 'rest' | 'crouch' | 'air' | 'land' = 'rest';
   /** Hops started so far (sounds watch it; no gameplay meaning). */
   hops = 0;
@@ -72,8 +88,8 @@ export class Creature {
     this.home = { x, z };
     const config: PlayerConfig = {
       ...playerConfig,
-      radius: 0.36,
-      height: 0.8,
+      radius: stats.speciesId === 'pedrisco' ? 0.42 : 0.36,
+      height: stats.speciesId === 'pedrisco' ? 0.9 : 0.8,
       walkSpeed: def.hopSpeed,
       runSpeed: def.hopSpeed * 1.7,
       jumpSpeed: def.hopLift,
@@ -86,7 +102,7 @@ export class Creature {
     const g = playerConfig.gravity;
     const up = def.hopLift / g;
     this.expectedAir = up + Math.sqrt((def.hopLift * def.hopLift) / (g * g * playerConfig.fallGravityMultiplier));
-    this.model = new SaltadorModel(stats.rare);
+    this.model = stats.speciesId === 'pedrisco' ? new PedriscoModel(stats.rare) : new SaltadorModel(stats.rare);
     this.collider = movingSphereCollider(`creature-${Math.floor(random() * 1e9)}`, 0.42);
     this.syncCollider();
   }
@@ -112,6 +128,7 @@ export class Creature {
   }
 
   scare(seconds = 4): void {
+    this.calmTime = 0;
     this.fleeTimer = Math.max(this.fleeTimer, seconds);
   }
 
@@ -143,10 +160,27 @@ export class Creature {
       return;
     }
 
+    // Stop just outside a timid creature's flight zone to earn its trust.
+    const patient = this.mode === 'wild' && this.stats.speciesId === 'pedrisco' && this.phase === 'rest'
+      && !playerRunning && toPlayer >= 2.5 && toPlayer <= 4.5 && this.fleeTimer <= 0;
+    this.calmTime = patient ? Math.min(1.3, this.calmTime + dt) : 0;
+    if (patient) this.phaseTimer = 0.35;
+    if (this.mode === 'resident') {
+      if (toPlayer > 14) this.away = true;
+      if (this.away && toPlayer < 6) {
+        this.away = false;
+        this.welcome();
+      }
+    }
+    this.greeting = Math.max(0, this.greeting - dt);
+
     // Brain only decides at the start of a hop.
     if (this.phase === 'rest') {
       this.phaseTimer -= dt;
       if (this.mode === 'wild' && playerRunning && toPlayer < 3.5) this.scare(2.5);
+      // Timid ones (US-47 Pedrisco): running at them from farther off, or
+      // walking right up to them, sends them rolling away. Walk up slowly.
+      if (this.mode === 'wild' && species[this.stats.speciesId].temperament === 'timid' && ((playerRunning && toPlayer < species[this.stats.speciesId].sight) || toPlayer < 2.5)) this.scare(3);
       if (this.phaseTimer <= 0) this.chooseHop(toPlayerX, toPlayerZ, toPlayer);
     }
     this.fleeTimer = Math.max(0, this.fleeTimer - dt);
@@ -208,7 +242,12 @@ export class Creature {
     let dirX = 0;
     let dirZ = 0;
     this.hopRun = false;
-    if (this.fleeTimer > 0 && toPlayer > 0.01) {
+    const homeward = this.mode === 'wild' && Math.hypot(p.x - this.home.x, p.z - this.home.z) > 12;
+    if (homeward) {
+      const a = Math.atan2(this.home.x - p.x, this.home.z - p.z);
+      dirX = Math.sin(a);
+      dirZ = Math.cos(a);
+    } else if (this.fleeTimer > 0 && toPlayer > 0.01) {
       // Away from the player, a little zig-zag.
       const a = Math.atan2(-tx, -tz) + (this.random() - 0.5) * 0.9;
       dirX = Math.sin(a);
@@ -285,7 +324,10 @@ export class Creature {
     const z = c.previousPosition.z + (c.position.z - c.previousPosition.z) * k;
     this.model.root.position.set(x, y, z);
     this.model.root.rotation.y = c.facing;
-    this.model.root.rotation.z = 0;
+    const hello = Math.sin(this.greeting * Math.PI / 1.1);
+    this.model.root.rotation.z = hello * Math.sin(this.greeting * 13) * 0.18;
+    this.model.root.position.y += hello * Math.abs(Math.sin(this.greeting * 7)) * 0.105;
+    if (this.acceptsOffer) this.model.root.rotation.z = Math.sin(elapsed * 3) * 0.09;
     if (this.emerge > 0) {
       // Still in the ground for the delay, then rising with a wriggle.
       const k = Math.min(1, this.emerge / EMERGE_SECONDS);
@@ -297,6 +339,8 @@ export class Creature {
     if (this.phase === 'crouch') hop = (1 - this.phaseTimer / CROUCH) * 0.2;
     else if (this.phase === 'air') hop = 0.2 + 0.6 * Math.min(1, this.airTime / this.expectedAir);
     else if (this.phase === 'land') hop = 0.8 + (1 - this.phaseTimer / LAND) * 0.2;
+    this.model.setFleeing?.(this.fleeTimer > 0 && this.mode === 'wild');
+    this.model.roll?.(Math.hypot(c.position.x - c.previousPosition.x, c.position.z - c.previousPosition.z) * (dt * 60));
     this.model.pose(hop, elapsed, dt);
     this.model.setStunned(this.mode === 'stunned', elapsed);
     this.hitPop = Math.max(0, this.hitPop - dt * 4);

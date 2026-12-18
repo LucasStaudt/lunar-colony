@@ -28,7 +28,6 @@
   --orange: #d4622a;
   --petrol: #2f5d62;
   --mustard: #e0a83a;
-  --beacon: #ffd23f; /* the objective card's direction arrow only (ART_BIBLE 4) */
   --ink: #2a2622;
   --signal-red: #c8382b; /* danger only (ART_BIBLE): used for "erase progress" */
   --sky: #0e1424;
@@ -75,7 +74,6 @@ body {
 
 /* Shared paper card */
 .hud-prompt,
-.hud-controls,
 .hud-resources,
 .hud-panel,
 .hud-interact {
@@ -130,7 +128,7 @@ body {
 }
 .hud-stamp {
   display: inline-block;
-  margin-left: 20px;
+  margin-left: 0;
   padding: 6px 12px;
   border: 3px solid var(--orange);
   color: var(--orange);
@@ -146,16 +144,21 @@ body {
 }
 
 /* ---- Controls checklist ---- */
-.hud-controls {
-  position: absolute;
-  left: 16px;
-  bottom: 16px;
-  padding: 0 0 8px;
-  font-size: 14px;
-  line-height: 1.55;
-  transform: rotate(0.4deg);
-  transition: opacity 0.4s;
+.hud-controls, .hud-report {
+  margin: 12px 18px 0;
+  border-top: 1px dashed var(--ink);
+  font-size: 15px;
+  line-height: 1.45;
+  cursor: default;
 }
+.hud-prompt summary {
+  padding: 7px 0 2px;
+  cursor: pointer;
+  color: var(--petrol);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.hud-prompt summary:hover { color: var(--orange); }
 .hud-controls ul {
   margin: 0;
   padding: 0 14px 0 30px;
@@ -179,9 +182,17 @@ body {
   pointer-events: none;
   transform: translate(-50%, -46%) rotate(-0.8deg);
 }
-.hud.is-playing .hud-controls {
-  opacity: 0;
+.hud.is-playing .hud-prompt { visibility: hidden; }
+.hud:not(.is-playing) > :not(.hud-prompt),
+#app:has(> .hud:not(.is-playing)) > :is(.perf-overlay, .creature-tag, .hud-compass, .hud-journal) {
+  visibility: hidden;
 }
+.hud:not(.is-playing) > :not(.hud-prompt),
+.hud:not(.is-playing) > :not(.hud-prompt) * { animation-play-state: paused; }
+.hud:has(.hud-prompt.is-paused):not(.is-playing) { background: rgb(8 17 28 / 32%); }
+.hud-prompt.is-paused .hud-cover { display: none; }
+.hud-prompt.is-paused { width: min(390px, 90vw); }
+.hud-prompt.is-paused .hud-mission-title { font-size: 26px; }
 
 /* ---- Interaction prompt: a label with a stamped key ---- */
 .hud-interact {
@@ -219,7 +230,7 @@ body {
   position: absolute;
   top: 16px;
   left: 16px;
-  min-width: 190px;
+  min-width: 166px;
   padding: 0 0 6px;
   transform: rotate(-0.5deg);
 }
@@ -363,7 +374,7 @@ body {
   position: absolute;
   top: 16px;
   right: 16px;
-  width: min(300px, 40vw);
+  width: min(265px, 40vw);
   padding: 0 0 8px;
   background: var(--cream);
   border: 2px solid var(--ink);
@@ -463,16 +474,27 @@ body {
   display: flex;
 }
 .hud-objective-arrow {
-  display: inline-block;
-  color: var(--ink);
-  background: var(--beacon);
-  border: 2px solid var(--ink);
-  padding: 0 3px;
-  font-size: 20px;
-  line-height: 1;
-  transition: transform 0.12s linear;
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border: 2px solid var(--petrol);
+  border-radius: 50%;
+  background: var(--petrol);
+  box-shadow: inset 0 0 0 1px var(--cream);
+}
+.hud-objective-arrow::before {
+  content: '';
+  width: 13px;
+  height: 16px;
+  background: var(--cream);
+  clip-path: polygon(50% 0, 100% 100%, 50% 76%, 0 100%);
+  transform: rotate(var(--bearing, 0deg));
+  transition: transform 85ms linear;
 }
 .hud-objective-dist {
+  color: var(--petrol);
+  font-size: 20px;
   font-variant-numeric: tabular-nums;
 }
 .hud-objective.is-updated {
@@ -562,7 +584,7 @@ body {
   left: 50%;
   bottom: 5%;
   z-index: 15;
-  width: min(620px, 80vw);
+  width: min(520px, 80vw);
   padding: 0 0 12px;
   background: var(--cream);
   border: 2px solid var(--ink);
@@ -580,8 +602,8 @@ body {
 }
 .hud-transmission-body {
   margin: 0 16px;
-  font-size: 19px;
-  line-height: 1.35;
+  font-size: 17px;
+  line-height: 1.3;
   font-style: italic;
 }
 .hud-transmission.is-visible .hud-transmission-body {
@@ -818,18 +840,46 @@ body {
   opacity: 1;
 }
 .hud-tool-name {
-  margin-right: 4px;
+  margin-right: 3px;
 }
 .hud-tool-pip {
-  width: 11px;
-  height: 11px;
+  width: 20px;
+  height: 14px;
   border: 2px solid var(--ink);
-  transform: rotate(45deg);
-  background: transparent;
-  transition: background 0.12s;
+  background: var(--cream-shade);
+  transform: skew(-12deg);
 }
 .hud-tool-pip.is-lit {
-  background: var(--mustard);
+  background: var(--petrol);
+  box-shadow: inset 0 0 0 1.5px var(--cream);
+}
+.hud-charge-text {
+  min-width: 24px;
+  margin-left: 3px;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.hud-tool.is-dry .hud-charge-text { color: #a5461c; }
+.hud-charge-notice {
+  position: absolute;
+  left: calc(50% + min(8vw, 85px));
+  top: 57%;
+  opacity: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: .055em;
+  text-transform: uppercase;
+  color: var(--cream);
+  background: #a5461c;
+  border: 2px solid var(--cream);
+  box-shadow: var(--paper-shadow);
+  padding: 4px 9px;
+  pointer-events: none;
+}
+.hud-charge-notice.is-refill { background: var(--petrol); }
+.hud:not(.is-playing) .hud-charge-notice { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .hud-objective-arrow::before { transition: none; }
 }
 .hud-controls li.is-new {
   color: var(--orange);
@@ -1094,24 +1144,6 @@ body {
 }
 
 /* ---- Expedition report ---- */
-.hud-report {
-  /* Left side, under the cargo panel: never collides with the centre cards. */
-  position: absolute;
-  left: 16px;
-  top: 140px;
-  width: min(400px, 44vw);
-  background: var(--cream);
-  border: 2px solid var(--ink);
-  box-shadow: var(--paper-shadow);
-  transform: translateX(-12px) rotate(-0.5deg);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.45s, transform 0.45s;
-}
-.hud-report.is-visible {
-  opacity: 1;
-  transform: rotate(-0.5deg);
-}
 .hud-report-rows {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -1128,26 +1160,9 @@ body {
 .hud-report-rows dd {
   margin: 0;
 }
-.hud-report-clue {
-  margin: 6px 16px 14px;
-  padding: 8px 12px;
-  border: 2px dashed var(--orange);
-}
-.hud-report-clue-label {
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--orange);
-}
-.hud-report-clue p {
-  margin: 2px 0 0;
-  font-size: 17px;
-  font-style: italic;
-}
-
 /* ---- Start card actions + saved tag ---- */
 .hud-start-actions {
+  padding: 0 16px;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -1236,33 +1251,52 @@ body {
   display: grid;
   place-items: center;
 }
-.intro-log {
-  /* Wide enough for the longest line with a 16-letter crew name. */
-  width: min(1040px, 92vw);
-  display: grid;
-  gap: 14px;
-  font-size: clamp(15px, 1.75vw, 22px);
-  letter-spacing: 0.04em;
+.intro-shot:not(:empty) {
+  position: absolute;
+  top: 8%;
+  left: 6%;
   color: var(--cream);
-}
-.intro-black.hide-log .intro-log {
-  display: none;
-}
-.intro-line {
-  opacity: 0;
-  white-space: nowrap;
-  overflow: hidden;
-}
-.intro-line:first-child {
-  color: var(--mustard);
   font-weight: 700;
-  letter-spacing: 0.14em;
+  font-size: clamp(15px,1.6vw,22px);
+  letter-spacing: .11em;
+  border-left: 4px solid var(--mustard);
+  padding: 4px 12px;
+  text-shadow: 0 1px 5px #071524;
+  background: #091422a6;
 }
-.intro-line.is-alarm {
-  color: var(--signal-red);
-  font-weight: 700;
-  font-size: 26px;
-  letter-spacing: 0.1em;
+.intro.is-scope::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse, transparent 43%, #041325a3 100%);
+}
+.intro.is-scope::after {
+  content: '';
+  position: absolute;
+  inset: 19% 12% 24%;
+  background:
+    linear-gradient(#c0fff1a1,#c0fff1a1) left top / 4% 2px,
+    linear-gradient(#c0fff1a1,#c0fff1a1) right top / 4% 2px,
+    linear-gradient(#c0fff1a1,#c0fff1a1) left bottom / 4% 2px,
+    linear-gradient(#c0fff1a1,#c0fff1a1) right bottom / 4% 2px,
+    linear-gradient(#c0fff1a1,#c0fff1a1) left top / 2px 9%,
+    linear-gradient(#c0fff1a1,#c0fff1a1) right top / 2px 9%,
+    linear-gradient(#c0fff1a1,#c0fff1a1) left bottom / 2px 9%,
+    linear-gradient(#c0fff1a1,#c0fff1a1) right bottom / 2px 9%;
+  background-repeat: no-repeat;
+}
+.intro-radio:not(:empty) {
+  position: absolute;
+  bottom: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 84vw;
+  padding: 9px 18px;
+  background: rgba(9, 17, 31, .83);
+  border-left: 3px solid #5de0d5;
+  color: var(--cream);
+  font-size: clamp(18px, 2vw, 26px);
 }
 .intro-alarm {
   position: absolute;
@@ -1705,6 +1739,7 @@ body {
 .hud-prompt {
   max-height: 94vh;
   overflow-y: auto;
+  overflow-x: hidden;
 }
 /* The title/pause card is up: no "press E" label on top of it. */
 .hud:not(.is-playing) .hud-interact {

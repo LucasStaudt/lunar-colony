@@ -14,14 +14,14 @@ const POTATO: ItemId = 'item-potato';
 const COUNTER_ID = 'canteen-counter';
 /** The pantry tag shows within this distance of the camera. */
 const TAG_RANGE = 26;
-/** Peggy's radio call this long after the first harvest. */
+/** Anne's radio call this long after the first harvest. */
 const UNLOCK_DELAY = 4;
 
 const residentName: Readonly<Record<ResidentId, StringKey>> = {
   sally: 'sallyName',
-  christina: 'valentinaName',
-  yuri: 'yuriName',
-  mae: 'maeName',
+  Lucia: 'LuciaName',
+  Guga: 'GugaName',
+  Anne: 'AnneName',
 };
 
 export interface CanteenHost {
@@ -35,7 +35,7 @@ export interface CanteenHost {
 }
 
 /**
- * Card 2 (Dec/2026), the canteen: Peggy asks for it after the first harvest;
+ * Card 2 (Dec/2026), the canteen: Anne asks for it after the first harvest;
  * E at its counter puts the potatoes in the pantry; at every dawn the
  * residents have breakfast (rules in colony/canteen.ts) and the fed ones
  * bring their share. A tag over the canteen shows the food left.
@@ -62,8 +62,8 @@ export class CanteenSystem implements InteractionHandler {
     const has = (f: string) => this.host.state.hasFlag(f);
     const list: ResidentId[] = [];
     if (has(flags.survivorHome)) list.push('sally');
-    if (has(flags.crewHome)) list.push('christina', 'yuri');
-    if (has(flags.maeHome)) list.push('mae');
+    if (has(flags.crewHome)) list.push('Lucia', 'Guga');
+    if (has(flags.AnneHome)) list.push('Anne');
     return list;
   }
 
@@ -113,7 +113,7 @@ export class CanteenSystem implements InteractionHandler {
     return true;
   }
 
-  /** Fixed step: Peggy asks for the canteen after the first harvest (older saves too). */
+  /** Fixed step: Anne asks for the canteen after the first harvest (older saves too). */
   fixedUpdate(dt: number): void {
     const { state, hud } = this.host;
     if (state.hasFlag(flags.canteenUnlocked) || !state.hasFlag(flags.firstHarvest)) return;
@@ -121,7 +121,7 @@ export class CanteenSystem implements InteractionHandler {
     this.unlockTimer -= dt;
     if (this.unlockTimer > 0) return;
     state.setFlag(flags.canteenUnlocked);
-    hud.showTransmission(`${t('maeName')} · ${t('maeRole')}`, t('maeCanteen'));
+    hud.showTransmission(`${t('AnneName')} · ${t('AnneRole')}`, t('AnneCanteen'));
   }
 
   /**
@@ -139,7 +139,8 @@ export class CanteenSystem implements InteractionHandler {
       const n = this.host.giveItems(s.itemId, s.quantity);
       if (n > 0) given.push(`+${n} ${t(itemDefinitions[s.itemId].nameKey)}`);
     }
-    const first = this.host.state.setFlag(flags.firstBreakfast);
+    // An empty pantry at dawn is not the colony's first shared meal.
+    const first = b.fed.length > 0 && this.host.state.setFlag(flags.firstBreakfast);
     const names = (list: readonly ResidentId[]) => list.map((r) => t(residentName[r])).join(', ');
     const description =
       b.hungry.length === 0
@@ -151,6 +152,7 @@ export class CanteenSystem implements InteractionHandler {
     if (given.length > 0) hints.push(t('breakfastShare', { items: given.join(' · ') }));
     hints.push(t(b.hungry.length > 0 ? 'breakfastHungryHint' : 'breakfastStockHint'));
     const show = () => {
+      if (first) this.host.sound('luna-mugs');
       this.host.hud.showDiscovery({ stamp: t('breakfastStamp'), name: t('breakfastName', { day }), description, hints });
     };
     if (delayMs > 0) window.setTimeout(show, delayMs);

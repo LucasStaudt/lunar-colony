@@ -82,7 +82,7 @@ test('first sighting is guaranteed once, far enough out, and only when the story
   assert.equal(s.firstDone, true);
 });
 
-test('encounters are rare: about one group every ~3 minutes on the plains, capped', () => {
+test('encounters are rare: about one group every ~5 minutes on the plains, capped', () => {
   const s = newEncounterState();
   s.firstDone = true;
   const random = createRandom(11);
@@ -96,7 +96,7 @@ test('encounters are rare: about one group every ~3 minutes on the plains, cappe
     }
   }
   const perGroup = minutes / groups;
-  assert.ok(perGroup > 2 && perGroup < 4, `one group every ${perGroup.toFixed(2)} min`);
+  assert.ok(perGroup > 4 && perGroup < 6, `one group every ${perGroup.toFixed(2)} min`);
   // Full house: no more spawns.
   s.timer = 0;
   for (let i = 0; i < 200; i++) assert.equal(tickEncounters(s, e.rollEvery, 120, e.maxWild, true, true, random), null);

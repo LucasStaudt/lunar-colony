@@ -1,10 +1,12 @@
+import { RimStorm } from '../effects/RimStorm.ts';
+import type { SoundCue } from '../audio/sounds.ts';
 import type { Scene } from 'three';
 import type { GameState } from '../core/GameState.ts';
 import type { DustSystem } from '../effects/DustSystem.ts';
 import type { ShockRings } from '../effects/ShockRings.ts';
 import { flags } from '../progression/objectives.ts';
 import { palette } from '../rendering/palette.ts';
-import type { DiscoveryModel, HUD } from '../ui/HUD.ts';
+import type { HUD } from '../ui/HUD.ts';
 import { t } from '../ui/strings.ts';
 import type { CapsuleCollider } from '../world/collision.ts';
 import { Rockslide } from '../world/Rockslide.ts';
@@ -25,8 +27,8 @@ export interface FrontierHost {
   addColliders(list: readonly CapsuleCollider[]): void;
   /** Widen the walkable world (player, props, Sally). */
   setBounds(radius: number): void;
+  sound(cue: SoundCue, options?: { intensity?: number }): void;
   addTrauma(amount: number): void;
-  celebrate(model: DiscoveryModel): void;
 }
 
 /**
@@ -37,6 +39,10 @@ export interface FrontierHost {
 export class Frontier {
   readonly slide = new Rockslide();
   private readonly host: FrontierHost;
+  private readonly storm = new RimStorm();
+  private nextStatic = 0;
+  private nextWarning = 0;
+  private nearRim = false;
   private hits = 0;
   private farToastAt = -100;
   private briefTimer = -1;
@@ -44,7 +50,7 @@ export class Frontier {
 
   constructor(host: FrontierHost) {
     this.host = host;
-    host.scene.add(this.slide.root);
+    host.scene.add(this.slide.root, this.storm.root);
     host.addColliders(this.slide.colliders);
   }
 
@@ -52,8 +58,25 @@ export class Frontier {
     return this.host.state.hasFlag(flags.passOpened);
   }
 
+  private get tuned(): boolean {
+    return this.host.state.hasFlag(flags.pulsadorUpgraded);
+  }
+
+  private get stormPower(): number {
+    if (this.open) return 0;
+    if (this.tuned) return 0.72 - this.hits * 0.13;
+    return this.host.state.colony.has('building-workshop') ? 0.8 : 1;
+  }
+
+  startCoil(): void {
+    if (this.open) return;
+    this.host.sound('coil-on');
+    this.host.hud.showToast(t('coilStarted'));
+  }
+
   /** Loading a save: an open pass is simply open (boulders at rest, wide bounds). */
   restore(): void {
+    this.storm.update(0, 0, this.stormPower, this.tuned, true);
     if (!this.open) return;
     this.slide.clear(true);
     this.host.setBounds(worldData.outerBoundsRadius);
@@ -101,6 +124,7 @@ export class Frontier {
       return true;
     }
     this.hits += 1;
+    this.host.sound('rock-crack', { intensity: this.hits / SLIDE_HITS_NEEDED });
     this.host.addTrauma(0.25);
     if (this.hits < SLIDE_HITS_NEEDED) {
       this.slide.budge(this.hits / SLIDE_HITS_NEEDED);
@@ -115,19 +139,36 @@ export class Frontier {
     const { state, hud, dust } = this.host;
     state.setFlag(flags.passOpened);
     this.slide.clear();
+    this.host.sound('pass-clear');
     this.host.setBounds(worldData.outerBoundsRadius);
-    this.host.addTrauma(0.6);
+    this.host.addTrauma(0.32);
     const c = this.slide.center;
-    for (let i = 0; i < 4; i++) dust.burst(c.x + (i - 1.5) * 2, c.y - 1.2, c.z, 26, 3.2, 0.8);
-    this.host.celebrate({ stamp: t('discoveredStamp'), name: t('passName'), description: t('passDescription'), hints: [t('discoveryJournalHint')] });
+    for (let i = 0; i < 4; i++) dust.burst(c.x + (i - 1.5) * 2, c.y - 1.2, c.z, 12, 3.2, 0.8);
+    hud.showToast(t('passDescription'));
     window.setTimeout(() => hud.showTransmission(`${t('sallyName')} · ${t('sallyRole')}`, t('sallyPassOpen')), 3500);
   }
 
-  update(dt: number, elapsed: number): void {
+  update(dt: number, elapsed: number, x: number, z: number, playing: boolean): void {
+    const power = this.stormPower;
+    this.storm.update(elapsed, dt, power, this.tuned);
+    if (!this.open && playing && dt > 0) {
+      const margin = worldData.boundsRadius - Math.hypot(x, z);
+      if (margin < 14 && elapsed >= this.nextStatic) {
+        this.host.sound('rim-static', { intensity: Math.max(0.03, (1 - margin / 14) * power) });
+        this.nextStatic = elapsed + 0.54 + Math.random() * 0.19;
+      }
+      if (margin > 9) this.nearRim = false;
+      if (margin < 4 && !this.nearRim && elapsed >= this.nextWarning) {
+        this.nearRim = true;
+        this.nextWarning = elapsed + 14;
+        const prompt = this.tuned ? 'stormPass' : this.host.state.colony.has('building-workshop') ? 'stormTune' : 'stormStop';
+        this.host.hud.showToast(t(prompt), 'warning');
+      }
+    }
     this.slide.update(dt, elapsed);
     const { state, hud } = this.host;
     // Sally's briefing a few seconds after the upgrade (once).
-    if (state.hasFlag(flags.pulsadorUpgraded) && !state.hasFlag(flags.passBriefed)) {
+    if (!this.open && this.tuned && !state.hasFlag(flags.passBriefed)) {
       if (this.briefTimer < 0) this.briefTimer = 6;
       this.briefTimer -= dt;
       if (this.briefTimer <= 0) {

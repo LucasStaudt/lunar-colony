@@ -75,6 +75,11 @@ export class GameSaves {
     const { hud, state, player, objectives } = this.p;
     // Developer shortcut: ?capitulo=oficina|planicies|chawla|luna3|estufa|refeitorio (never saved).
     const chapter = new URLSearchParams(window.location.search).get('capitulo');
+    if (chapter === 'abertura') {
+      this.auto.disabled = true;
+      hud.setStartNotice(t('chapterNotice'));
+      return false;
+    }
     if (isChapter(chapter)) {
       this.auto.disabled = true;
       // Keep the crew name from the real save, if there is one (read only).
@@ -140,6 +145,7 @@ export class GameSaves {
     p.rover.restore(data.rover);
     p.expedition.restore(data.expedition);
     p.luna3.restore(data.expedition);
+    p.objectives.forget();
   }
 
   snapshot(): SaveData {

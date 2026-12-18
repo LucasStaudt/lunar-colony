@@ -1,3 +1,6 @@
+import type { SoundCue } from '../../audio/sounds.ts';
+import type { BrokenEarth } from '../../rendering/BrokenEarth.ts';
+import type { Lighting } from '../../rendering/Lighting.ts';
 import type { Quaternion, Vector3 } from 'three';
 import type { GameState } from '../../core/GameState.ts';
 import type { PlayerController } from '../../player/PlayerController.ts';
@@ -13,6 +16,10 @@ import { worldData } from '../../world/worldData.ts';
 import { Intro } from '../Intro.ts';
 
 export interface IntroHost {
+  readonly audio: import('../../audio/AudioEngine.ts').AudioEngine;
+  readonly earth: BrokenEarth;
+  readonly lighting: Lighting;
+  sound(cue: SoundCue): void;
   readonly container: HTMLElement;
   readonly state: GameState;
   readonly hud: HUD;
@@ -44,6 +51,8 @@ export class IntroFlow {
   }
 
   /** The player cannot move or act while naming or watching. */
+  get cutaway() { return this.intro?.cutaway; }
+
   get locked(): boolean {
     return this.intro !== null || this.naming !== null;
   }
@@ -55,7 +64,7 @@ export class IntroFlow {
     player.teleport(c.wakeX, c.wakeZ);
     player.facing = Math.atan2(EARTH_DIRECTION.x, EARTH_DIRECTION.z);
     if (new URLSearchParams(window.location.search).has('skipintro')) {
-      this.end(false, false);
+      this.end(false);
       return;
     }
     hud.setIntro(true);
@@ -76,8 +85,18 @@ export class IntroFlow {
     if (!this.intro) return false;
     // The astronaut lies on the regolith, then gets up.
     const frame = this.intro.update(realDelta, this.host.player.facing);
+    const age = this.intro.impactAge;
+    this.host.earth.stageImpact(age);
+    const flash = age < 0 ? 0 : Math.min(1, age * 8) * Math.exp(-Math.max(0, age - .13)*2.8);
+    if (flash > .001) this.host.lighting.impactFlash(flash);
+    this.host.playerModel.reflectImpact(flash);
     this.host.playerModel.applyWakePose(frame.getUp, elapsed);
-    if (!this.intro.active) this.end(this.intro.completed);
+    if (!this.intro.active) {
+      // A skipped shot may still be in Houston's coordinate system.
+      const completed = this.intro.completed;
+      this.end(completed);
+      return completed;
+    }
     return true;
   }
 
@@ -107,7 +126,7 @@ export class IntroFlow {
     const { container, renderer, player } = this.host;
     const c = worldData.crashSite;
     const p = player.position;
-    this.intro = new Intro(container, renderer.camera, renderer.canvas, { x: p.x, y: p.y, z: p.z }, { x: c.x, y: terrainHeight(c.x, c.z), z: c.z });
+    this.intro = new Intro(container, renderer.camera, renderer.canvas, { x: p.x, y: p.y, z: p.z }, { x: c.x, y: terrainHeight(c.x, c.z), z: c.z }, this.host.sound, this.host.audio);
   }
 
   /**
@@ -116,15 +135,17 @@ export class IntroFlow {
    * can move is what was lost. The objective marker then points to the base.
    * The camera glides from the opening's last shot (no hard cut).
    */
-  private end(completed: boolean, blend = true): void {
+  private end(completed: boolean): void {
     const { player, cameraRig, playerModel, hud, renderer } = this.host;
     player.facing = Math.atan2(EARTH_DIRECTION.x, EARTH_DIRECTION.z);
     cameraRig.placeBehind(player.facing);
     cameraRig.pitch = START_PITCH;
+    playerModel.reflectImpact(0);
+    this.host.earth.stageImpact(12);
     playerModel.clearWakePose();
     hud.setIntro(false);
     const cam = renderer.camera;
-    this.exit = blend ? { from: cam.position.clone(), fromQ: cam.quaternion.clone(), t: 0, duration: completed ? 2.4 : 1.2 } : null;
+    this.exit = completed ? { from: cam.position.clone(), fromQ: cam.quaternion.clone(), t: 0, duration: 2.4 } : null;
     this.intro = null;
   }
 }

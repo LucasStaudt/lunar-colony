@@ -31,10 +31,14 @@ export class PulsadorModel {
     barrel.position.set(0, -0.2, 0.035);
     barrel.castShadow = true;
     this.root.add(barrel);
-    const muzzle = new Mesh(new TorusGeometry(0.062, 0.02, 6, 14), toon(palette.petrol));
+    const muzzle = new Mesh(new TorusGeometry(0.088, 0.025, 6, 14), toon(palette.petrol));
     muzzle.rotation.x = Math.PI / 2;
     muzzle.position.set(0, -0.31, 0.035);
     this.root.add(muzzle);
+    const collar = new Mesh(new TorusGeometry(0.077, 0.019, 6, 14), toon(palette.mustard));
+    collar.rotation.x = Math.PI / 2;
+    collar.position.set(0, -0.257, 0.035);
+    this.root.add(collar);
 
     // Two charge bulbs on the outer face (ART_BIBLE: state is shown on the object).
     for (const y of [0.06, -0.04, -0.14]) {

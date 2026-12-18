@@ -46,7 +46,11 @@ export class OptionsSystem {
     }
     const ms = realDelta * 1000;
     const { renderer } = this.host;
-    if (this.settings.autoResolution && this.resolution.update(ms)) renderer.setRenderScale(this.resolution.scale);
+    if (this.settings.autoResolution && this.resolution.update(ms)) {
+      renderer.setRenderScale(this.resolution.scale);
+      const g = graphicsPreset(this.settings.graphics);
+      this.host.lighting.setShadowQuality(g.shadows, this.resolution.scale <= 0.8 ? 1024 : g.shadowMapSize);
+    }
     this.perf.frame(ms, renderer.frameInfo, renderer.scale);
   }
 
@@ -55,12 +59,13 @@ export class OptionsSystem {
   }
 
   private change(s: GameSettings): void {
+    const reset = s.graphics !== this.settings.graphics || s.autoResolution !== this.settings.autoResolution;
     this.settings = s;
-    this.apply();
+    this.apply(reset);
     saveSettings(s);
   }
 
-  private apply(): void {
+  private apply(reset = true): void {
     const { audio, cameraRig, renderer, lighting } = this.host;
     const s = this.settings;
     audio.setLevels(s.master, s.sfx, s.music);
@@ -69,9 +74,11 @@ export class OptionsSystem {
     const g = graphicsPreset(s.graphics);
     renderer.setMaxPixelRatio(g.maxPixelRatio);
     // New quality or the option turned off: start again from full resolution.
-    this.resolution.reset();
-    renderer.setRenderScale(1);
-    lighting.setShadowQuality(g.shadows, g.shadowMapSize);
+    if (reset) {
+      this.resolution.reset();
+      renderer.setRenderScale(1);
+    }
+    if (reset) lighting.setShadowQuality(g.shadows, g.shadowMapSize);
     if (this.perf.shown !== s.showFps) this.perf.setVisible(s.showFps);
   }
 }

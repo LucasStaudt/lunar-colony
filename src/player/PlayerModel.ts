@@ -17,6 +17,7 @@ import { toon } from '../rendering/toon.ts';
 import { PulsadorModel } from '../tools/PulsadorModel.ts';
 import { clamp, dampFactor, lerpAngle } from '../utils/math.ts';
 import type { PlayerState } from './PlayerController.ts';
+import { equipSuit, type SuitRole } from './SuitGear.ts';
 import { playerConfig } from './PlayerConfig.ts';
 
 /** A two-segment limb: root joint → middle joint (knee/elbow). */
@@ -29,23 +30,8 @@ interface Limb {
  * Stylised placeholder astronaut built from primitives. Origin at the feet,
  * facing +Z. Purely visual: reads PlayerState, never writes it.
  */
-interface WakePose {
-  readonly at: number;
-  readonly rootX: number;
-  readonly bodyY: number;
-  readonly torsoX: number;
-  readonly torsoZ: number;
-  readonly lU: number;
-  readonly lL: number;
-  readonly rU: number;
-  readonly rL: number;
-  readonly aLx: number;
-  readonly aLz: number;
-  readonly aLl: number;
-  readonly aRx: number;
-  readonly aRz: number;
-  readonly aRl: number;
-  readonly head: number;
+interface Leg extends Limb {
+  readonly boot: Group;
 }
 
 export class PlayerModel {
@@ -53,15 +39,16 @@ export class PlayerModel {
   private readonly body = new Group();
   private readonly torso = new Group();
   private readonly helmet = new Group();
-  private readonly legL: Limb;
-  private readonly legR: Limb;
+  private readonly legL: Leg;
+  private readonly legR: Leg;
   private readonly armL: Limb;
   private readonly armR: Limb;
+  private readonly rescueMarks: Group;
   private readonly statusLight: MeshToonMaterial;
 
   private time = 0;
   private walkPhase = 0;
-  /** 0 = normal gait, 1 = a strong limp on the right leg (Christina's twisted ankle). */
+  /** 0 = normal gait, 1 = a strong limp on the right leg (Lucia's twisted ankle). */
   private readonly limp: number;
   private airBlend = 0;
   private runBlend = 0;
@@ -81,11 +68,15 @@ export class PlayerModel {
   private readonly dark = toon(palette.inkSoft);
   private readonly metal = toon(palette.metal);
   /** Gold-film visor, a nod to real EVA helmets. */
+  reflectImpact(strength: number): void {
+    this.visor.emissiveIntensity = 1 + 14 * strength;
+  }
+
   private readonly visor = toon(palette.visorGold, { emissive: 0x3a2a10, emissiveIntensity: 1 });
   private readonly gloss = toon(palette.cream, { emissive: palette.cream, emissiveIntensity: 0.5, transparent: true, opacity: 0.6 });
 
   /** `accent` tints stripes/patches: orange for the player, other colours for NPCs. */
-  constructor(options: { accent?: number; limp?: number } = {}) {
+  constructor(options: { role?: SuitRole; accent?: number; limp?: number } = {}) {
     this.limp = clamp(options.limp ?? 0, 0, 1);
     this.accent = toon(options.accent ?? palette.orange);
     this.root.name = 'player';
@@ -159,10 +150,12 @@ export class PlayerModel {
     this.armR = this.createArm(0.37);
 
     // Pulsador strapped to the outside of the right forearm (hidden until found).
-    this.pulsador.root.position.set(0.075, -0.13, 0.01);
-    this.pulsador.root.scale.setScalar(0.85);
+    this.pulsador.root.position.set(0.109, -0.13, 0.01);
+    this.pulsador.root.scale.set(1.12, 0.94, 1.12);
     this.pulsador.root.visible = false;
     this.armR.lower.add(this.pulsador.root);
+
+    this.rescueMarks = equipSuit(options.role ?? 'explorer', this.torso, this.helmet, this.legR.lower);
 
     // US-03: one draw call per material per joint instead of one per part
     // (the Pulsador shows and hides on its own, so it stays as it is).
@@ -170,54 +163,84 @@ export class PlayerModel {
     mergeStaticMeshes(this.root);
   }
 
+  setRescues(count: number): void {
+    for (let i = 0; i < this.rescueMarks.children.length; i++) this.rescueMarks.children[i]!.visible = i < count;
+  }
+
+  /** The seated suit shares the helmet, life support pack and segmented limbs. */
+  seat(): void {
+    for (const leg of [this.legL, this.legR]) {
+      leg.upper.rotation.x = -1.5;
+      leg.lower.rotation.x = 1.15;
+    }
+    this.armR.upper.rotation.set(-0.71, 0, 0.084);
+    this.armR.lower.rotation.x = -0.68;
+    this.armL.upper.rotation.set(-0.51, 0, 0.38);
+    this.armL.lower.rotation.x = -0.97;
+  }
+
   /**
    * Opening only: getting up after the crash. `k` 0 = flat on the back,
-   * 1 = standing. Goes through sitting up (leaning on the arms), kneeling on
-   * one knee (hand on the knee), then a wobbly stand — overrides the gait
-   * pose, so call it after update(). `time` adds the dazed sway.
+   * 1 = standing. Override the gait after update() until the opening ends.
    */
   applyWakePose(k: number, time: number): void {
-    const poses: readonly WakePose[] = [
-      // flat on the back, limbs loose
-      { at: 0, rootX: -1.5, bodyY: 0.12, torsoX: 0, torsoZ: 0, lU: 0.05, lL: 0.1, rU: -0.1, rL: 0.25, aLx: 0.1, aLz: -0.35, aLl: 0.2, aRx: -0.15, aRz: 0.45, aRl: 0.3, head: 0 },
-      // sitting up, propped on both hands behind
-      { at: 0.32, rootX: 0, bodyY: -0.6, torsoX: -0.35, torsoZ: 0.05, lU: -1.45, lL: 0.35, rU: -1.25, rL: 0.9, aLx: 0.85, aLz: -0.35, aLl: -0.1, aRx: 0.85, aRz: 0.35, aRl: -0.1, head: 0.25 },
-      // one knee down, right hand on the raised knee
-      { at: 0.62, rootX: 0, bodyY: -0.4, torsoX: 0.4, torsoZ: -0.08, lU: -1.5, lL: 1.55, rU: 0.35, rL: 1.6, aLx: 0.2, aLz: -0.25, aLl: 0.3, aRx: -0.9, aRz: 0.05, aRl: 0.9, head: -0.15 },
-      // up, knees still soft
-      { at: 0.85, rootX: 0, bodyY: -0.08, torsoX: 0.18, torsoZ: 0.06, lU: -0.3, lL: 0.4, rU: -0.2, rL: 0.35, aLx: 0.1, aLz: -0.3, aLl: 0.4, aRx: 0.1, aRz: 0.3, aRl: 0.4, head: 0.1 },
-      { at: 1, rootX: 0, bodyY: 0, torsoX: 0, torsoZ: 0, lU: 0, lL: 0, rU: 0, rL: 0, aLx: 0, aLz: -0.12, aLl: 0.15, aRx: 0, aRz: 0.12, aRl: 0.15, head: 0 },
-    ];
-    let i = 0;
-    while (i < poses.length - 2 && k > poses[i + 1]!.at) i++;
-    const a = poses[i]!;
-    const b = poses[i + 1]!;
-    const x = Math.min(1, Math.max(0, (k - a.at) / (b.at - a.at)));
-    const e = x * x * (3 - 2 * x);
-    const m = (key: keyof Omit<WakePose, 'at'>): number => a[key] + (b[key] - a[key]) * e;
-    // Dazed: a slow sway that fades once standing.
-    const daze = (1 - Math.max(0, (k - 0.3) / 0.7) * 0.6) * (k > 0.05 ? 1 : 0);
-    this.root.rotation.order = 'YXZ';
-    this.root.rotation.x = m('rootX');
-    this.body.position.y = m('bodyY');
-    this.torso.rotation.x = m('torsoX') + Math.sin(time * 1.7) * 0.05 * daze;
-    this.torso.rotation.z = m('torsoZ') + Math.sin(time * 1.1) * 0.08 * daze;
-    this.legL.upper.rotation.x = m('lU');
-    this.legL.lower.rotation.x = m('lL');
-    this.legR.upper.rotation.x = m('rU');
-    this.legR.lower.rotation.x = m('rL');
-    this.armL.upper.rotation.set(m('aLx'), 0, m('aLz'));
-    this.armL.lower.rotation.x = m('aLl');
-    this.armR.upper.rotation.set(m('aRx'), 0, m('aRz'));
-    this.armR.lower.rotation.x = m('aRl');
-    this.helmet.rotation.x = m('head') + Math.sin(time * 2.3) * 0.06 * daze;
+    const phase = (a: number, b: number) => {
+      const v = clamp((k-a)/(b-a),0,1);
+      return v*v*(3-2*v);
+    };
+    const stir = phase(.01,.14);
+    const sit = phase(.12,.42);
+    const tuck = phase(.35,.61);
+    const brace = phase(.45,.65);
+    const stand = phase(.64,.93);
+    const settle = phase(.88,1);
+    const sway = Math.sin(time*2.6)*.025*(1-stand);
+    // The pack supports the shoulders at first. Shift the pelvis forward
+    // over the planted boots before extending the knees.
+    const hip = .445-.19*sit+.129*brace+.396*stand;
+    const travel = -.59+.085*sit+.34*brace+.165*stand;
+    this.body.position.set(0,hip-.78,travel);
+    this.body.rotation.z = 0;
+    this.torso.position.y = .84;
+    const pitch = -1.48+.08*stir+1.05*sit+.95*brace-.48*stand-.12*settle+sway;
+    this.torso.rotation.set(pitch,.13*(sit-stand),-.11*(sit-brace)+.07*(brace-settle));
+    this.helmet.rotation.set(.14+.43*stir-.45*sit-.38*brace+.37*stand-.46*settle,
+      .36*(stir-sit)-.16*(tuck-stand),sway);
+
+    // Solve knee flexion from each ankle target in the sagittal plane.
+    // Keep soles level independently of shin angle as weight transfers.
+    const plant = (leg: Leg, z: number, lift: number, heel: number) => {
+      const dz = z-travel;
+      const down = hip-.09-lift;
+      const d = clamp(Math.hypot(down,dz),.041,.68);
+      const knee = Math.acos(clamp((d*d-.36*.36-.32*.32)/(2*.36*.32),-1,1));
+      const thigh = -Math.atan2(dz,down)-Math.atan2(.32*Math.sin(knee),.36+.32*Math.cos(knee));
+      leg.upper.rotation.x = thigh;
+      leg.lower.rotation.x = knee;
+      leg.boot.rotation.x = heel-thigh-knee;
+    };
+    const left = phase(.28,.51);
+    const right = phase(.14,.38);
+    plant(this.legL, .06*(1-left), .09*(1-left)+.06*Math.sin(left*Math.PI), -1.16*(1-left));
+    plant(this.legR, -.04-.05*right+.09*phase(.71,.89), .075*(1-right)+.08*Math.sin(right*Math.PI)+.07*Math.sin(phase(.71,.89)*Math.PI), -.91*(1-right));
+
+    // Left glove braces behind the hip. The other checks the radio,
+    // reaches forward for balance and settles by the side.
+    const release = phase(.4,.57);
+    const check = phase(.03,.18)-phase(.23,.44);
+    const leftWorld = -1.02+.76*sit+.36*phase(.18,.36)-.23*release+.17*stand;
+    this.armL.upper.rotation.set(leftWorld-pitch,0,-.5+.37*sit+.03*stand);
+    this.armL.lower.rotation.x = -.26+.22*sit-.4*release+.19*stand;
+    this.armR.upper.rotation.set(-1.03-.56*check+.64*sit-.21*tuck+.6*stand-pitch,0,.57-.36*sit-.11*settle);
+    this.armR.lower.rotation.x = -.39-1.46*check-.56*brace+.7*stand;
   }
 
   /** Back to the normal (gait-driven) pose after the opening. */
   clearWakePose(): void {
-    this.root.rotation.x = 0;
-    this.torso.rotation.z = 0;
-    this.helmet.rotation.x = 0;
+    this.body.position.set(0,0,0);
+    this.legL.boot.rotation.x = this.legR.boot.rotation.x = 0;
+    this.torso.rotation.set(0,0,0);
+    this.helmet.rotation.set(0,0,0);
   }
 
   setPulsadorVisible(visible: boolean): void {
@@ -346,7 +369,7 @@ export class PlayerModel {
     this.statusLight.emissiveIntensity = (this.time % 2.4) < 0.15 ? 3 : 0.6;
   }
 
-  private createLeg(x: number): Limb {
+  private createLeg(x: number): Leg {
     const upper = new Group();
     upper.position.set(x, 0.78, 0);
     this.body.add(upper);
@@ -358,11 +381,13 @@ export class PlayerModel {
     upper.add(lower);
     this.part(new SphereGeometry(0.11, 10, 8), this.suitShade, 0, 0, 0, lower); // knee
     this.part(new CapsuleGeometry(0.11, 0.18, 4, 10), this.suit, 0, -0.17, 0, lower);
-    // Boot: chunky body + dark sole, slightly forward.
-    this.part(new BoxGeometry(0.22, 0.13, 0.3), this.suitShade, 0, -0.32, 0.04, lower);
-    this.part(new BoxGeometry(0.23, 0.04, 0.32), this.dark, 0, -0.39, 0.04, lower);
-    this.part(new BoxGeometry(0.2, 0.04, 0.05), this.accent, 0, -0.3, 0.19, lower, false);
-    return { upper, lower };
+    const boot = new Group();
+    boot.position.y = -.32;
+    lower.add(boot);
+    this.part(new BoxGeometry(.22,.13,.3), this.suitShade, 0,0,.04,boot);
+    this.part(new BoxGeometry(.23,.04,.32), this.dark, 0,-.07,.04,boot);
+    this.part(new BoxGeometry(.2,.04,.05), this.accent, 0,.02,.19,boot,false);
+    return { upper, lower, boot };
   }
 
   private createArm(x: number): Limb {

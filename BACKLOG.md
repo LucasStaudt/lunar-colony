@@ -8,7 +8,8 @@ Legenda: **P1** = agora · **P2** = em seguida · **P3** = depois · ⏳ em anda
 
 - ⏳ **US-03 desempenho:** desenhos −44% (13/12); depois da 1ª medição do autor (46 FPS), terreno em blocos (−44% de triângulos) e resolução automática. Falta medir de novo.
 - ✅ **Playtest 13/12 (US-43 a US-45):** começo ao lado do LUNA-3 com mais destroços, células de energia corrigidas e redesenhadas, meteoro que abre buraco de verdade e fragmento novo.
-- Próximas, nesta ordem: **US-47 monstros novos depois de cada objetivo**, **US-46 mapa maior**, **US-05 construção livre**.
+- ⏳ **US-47 a Lua acorda (17/12):** cada objetivo concluído traz um grupo de criaturas; espécie nova **Pedrisco**. Falta a 2ª espécie (Fole, US-11).
+- Próximas, nesta ordem: **US-46 mapa maior**, **US-11 Fole**, **US-05 construção livre**.
 
 ## 📋 A fazer (em ordem)
 
@@ -48,11 +49,10 @@ Legenda: **P1** = agora · **P2** = em seguida · **P3** = depois · ⏳ em anda
 ## ✅ Feito (recente)
 
 - ✅ **US-01 Contador de FPS** (F3 ou Opções) e **US-02 `Game.ts` enxuto** (726 → 478 linhas; cenário, save, interação, opções e entrada em arquivos próprios). Lista de US em `USER_STORIES.md`.
-- ✅ Playtest (01/12, 3ª rodada): marcador volta ao laranja (amarelo só na seta do cartão) e fica **acima** de prédios; começa olhando para a Terra destruída; "(em breve)" removido; **Mae virou Peggy** (Peggy Whitson); meteoros deixam **cratera**; porta da cápsula mostra o interior; rover **empurra pedrinhas** e ficou com cara de **rover lunar Apollo** (com o astronauta no banco); batatas todas em **25 s** (gel = +2 batatas); paredão do passo **cede a cada tiro** e o alcance contra ele é maior; sombras mais suaves; cartão **"Fim desta versão"** depois do primeiro café da manhã.
 - ✅ **Fila de avisos:** no máximo 3 fitas, logo abaixo do cartão Carga; perigo passa na frente; repetidos viram "×2"; cartões grandes um de cada vez, com 4 s mínimos antes de trocar.
 - ✅ **Nome: Moonhold** + logo (lua com uma cúpula laranja no lugar do segundo O; também é o ícone da aba). Falta: busca de marca registrada (INPI/USPTO) antes da página da Steam, e renomear o repositório quando quiser (muda o endereço do Pages).
 - ✅ **Tela de título, pausa de verdade e opções:** Esc congela o mundo e salva; opções de volume (geral/efeitos/música), sensibilidade, inverter câmera e gráficos (Alta/Média/Baixa), salvas no navegador.
-- ✅ **Refeitório:** a Mae pede depois da 1ª colheita; despensa (1 batata = 1 refeição); café da manhã a cada amanhecer; quem come traz ajuda do dia, quem fica com fome não traz nada (sem morte). Atalho `?capitulo=refeitorio`.
+- ✅ **Refeitório:** a Anne pede depois da 1ª colheita; despensa (1 batata = 1 refeição); café da manhã a cada amanhecer; quem come traz ajuda do dia, quem fica com fome não traz nada (sem morte). Atalho `?capitulo=refeitorio`.
 - ✅ Playtest (01/12, 2ª rodada): rover bate em pessoas, caixas, criaturas e mesas de pedra; marcador de objetivo em amarelo-farol, maior e pulsando; o deslizamento do Passo Komarov fecha de parede a parede (não dá para passar antes de empurrar).
 - ✅ Playtest (01/12): pulo duplo/triplo em cima de estruturas; A/D do rover invertidos; rover deixa rastro; **marcador de objetivo na tela**, **marcador de volta para o ar**, medidor com minutos restantes e **cartões de Dica** (marcador e ar).
 - ✅ O tiro é só no clique do mouse (o F saiu, pedido do autor).
@@ -65,15 +65,12 @@ Legenda: **P1** = agora · **P2** = em seguida · **P3** = depois · ⏳ em anda
 - ✅ Áudio — trilha ambiente gerada por código (clara de dia, menor e escura à noite). **M** alterna: tudo / só efeitos / mudo.
 - ✅ Recuo do tiro (ideia do autor): na Lua, o Pulsador também te empurra para trás no chão, não só no ar.
 - ✅ Saltadores redesenhados como criaturas de pedra-da-lua com cristais.
-- ✅ Christina Koch (antes Valentina) agora manca de verdade.
-- ✅ Câmera não gira mais sozinha com o mouse rápido.
-- ✅ Caixa no painel solar corrigida também para saves antigos.
 - ✅ Batata em 1 min, dormir faz crescer, timers da estufa na tela.
 - ✅ Áudio — efeitos sonoros: 22 sons sintetizados no código (sem arquivos de terceiros), som com direção para criaturas, **M** liga/desliga.
 - ✅ Clean code do `Game.ts`: de 1.349 para 592 linhas, regras em `src/app/systems/`, colisão e "E" centralizados. Comportamento conferido no navegador antes e depois.
-- ✅ M12b — Estufa da Mae (plantar, gel como adubo, colher).
+- ✅ M12b — Estufa da Anne (plantar, gel como adubo, colher).
 - ✅ Painel solar com caixa em cima; Sally não fica presa andando.
 - ✅ Pulsador começa com 1 carga; Sally melhora para 2.
 - ✅ Saltadores saem da terra no primeiro encontro.
-- ✅ M12a — Sinal do LUNA-3 e resgate da Mae.
+- ✅ M12a — Sinal do LUNA-3 e resgate da Anne.
 - ✅ Publicação no GitHub Pages.

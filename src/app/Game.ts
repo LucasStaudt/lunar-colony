@@ -5,7 +5,7 @@ import type { BuildPad } from '../colony/placement.ts';
 import { GameLoop } from '../core/GameLoop.ts';
 import { GameState } from '../core/GameState.ts';
 import { InputManager } from '../input/InputManager.ts';
-import { playerConfig } from '../player/PlayerConfig.ts';
+import { astronautConfig, playerConfig } from '../player/PlayerConfig.ts';
 import { type MoveIntent, PlayerController } from '../player/PlayerController.ts';
 import { PlayerModel } from '../player/PlayerModel.ts';
 import { flags } from '../progression/objectives.ts';
@@ -129,7 +129,7 @@ export class Game {
     this.world = world;
 
     // --- The player
-    this.player = new PlayerController(playerConfig, {
+    this.player = new PlayerController(astronautConfig, {
       heightAt: terrainHeight,
       obstacles: this.world.colliders.player,
       columns: this.world.colliders.columns,
@@ -162,6 +162,7 @@ export class Game {
     // --- Gameplay systems (story order)
     this.resources = new ResourceCollector(this.state, this.hud, this.scene, (x, z) => this.jobs.carrierBonusAt(x, z));
     this.anticipation = new Anticipation({
+      scanWithGuga: (x, z) => this.luna3.scanWithGuga(x, z),
       ...services,
       input: this.input,
       objectiveTarget: () => this.objectives.targetPoint(this.player.position.x, this.player.position.z),
@@ -241,6 +242,8 @@ export class Game {
     this.canteen = new CanteenSystem({ ...services, camera: this.renderer.camera, labelParent: container });
     this.objectives = new ObjectiveTracker({
       ...services,
+      // US-47: a finished objective can wake a small group beyond the base perimeter.
+      onObjectiveDone: () => window.setTimeout(() => this.creatures.wakeUp(this.cameraRig.forwardX, this.cameraRig.forwardZ), 2500),
       locate: {
         pod: () => ({ x: this.rescue.pod.hatchX, z: this.rescue.pod.hatchZ }),
         survivor: () => ({ x: this.rescue.survivor.position.x, z: this.rescue.survivor.position.z }),
@@ -250,7 +253,7 @@ export class Game {
         survey: (x, z) => this.luna3.nearestSurvey(x, z),
         oxygen: (x, z) => this.luna3.nearestOxygen(x, z),
         luna3: () => this.luna3.modulePoint,
-        mae: () => this.luna3.maePoint,
+        Anne: () => this.luna3.AnnePoint,
         greenhouse: () => this.farming.point,
         canteen: () => this.canteen.counterPoint,
         resource: (items, x, z) => this.resources.nearest(items, x, z),
@@ -279,7 +282,7 @@ export class Game {
       locked: () => this.intro.locked || this.dayNight.sleeping || this.suit.blackingOut,
       solidTopNear: (x, z) => this.world.colliders.topNear(x, z, 1.2),
     });
-    this.intro = new IntroFlow({ container, state: this.state, hud: this.hud, renderer: this.renderer, player: this.player, playerModel: this.playerModel, cameraRig: this.cameraRig });
+    this.intro = new IntroFlow({ audio:this.audio, earth: world.earth, lighting: world.lighting, sound: services.sound, container, state: this.state, hud: this.hud, renderer: this.renderer, player: this.player, playerModel: this.playerModel, cameraRig: this.cameraRig });
 
     // --- What "E" can reach (first owner of an id wins)
     this.interaction = new InteractionFlow(
@@ -414,11 +417,14 @@ export class Game {
     this.objectives.update(pp.x, pp.z);
     this.world.dust.update(frameDelta);
     this.world.dust.setViewportHeight(this.renderer.canvas.height);
+    const rescues = Number(this.state.hasFlag(flags.survivorHome)) + Number(this.state.hasFlag(flags.crewHome)) + Number(this.state.hasFlag(flags.AnneHome));
+    this.playerModel.setRescues(rescues);
+    this.rover.setRescues(rescues);
     this.playerModel.update(this.player, alpha, frameDelta);
     const head = this.playerModel.root.position;
     this.world.crashSite.update(frameDelta);
     this.world.earth.update(elapsed, frameDelta);
-    this.frontier.update(frameDelta, elapsed);
+    this.frontier.update(frameDelta, elapsed, pp.x, pp.z, this.input.pointerLocked && !this.intro.locked);
     this.expedition.update(alpha, frameDelta, elapsed);
     this.luna3.update(alpha, frameDelta, elapsed);
     this.farming.update(elapsed, this.container.clientWidth, this.container.clientHeight);
@@ -446,7 +452,7 @@ export class Game {
     this.renderer.camera.updateMatrixWorld();
     this.guidance.update(realDelta, this.container.clientWidth, this.container.clientHeight);
 
-    this.renderer.render(elapsed);
+    this.renderer.render(elapsed, this.intro.cutaway);
     this.options.update(realDelta);
   };
 
@@ -471,7 +477,10 @@ export class Game {
   /** Story hooks when a building finishes rising. */
   private onBuildingRaised(id: BuildingId, pad: BuildPad, rotation: 0 | 1 | 2 | 3): void {
     if (id === 'building-relay-tower' && this.state.setFlag(flags.signalReceived)) this.hud.showTransmission(t('transmissionHeader'), t('transmissionBody'));
-    if (id === 'building-workshop') this.rescue.onWorkshopBuilt(pad, rotation);
+    if (id === 'building-workshop') {
+      this.rescue.onWorkshopBuilt(pad, rotation);
+      this.frontier.startCoil();
+    }
     if (id === 'building-greenhouse') this.farming.attach(pad, rotation);
     if (id === 'building-canteen') this.canteen.attach(pad, rotation);
   }

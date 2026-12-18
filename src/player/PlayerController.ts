@@ -28,6 +28,9 @@ export interface MoveIntent {
   jumpHeld: boolean;
   /** Held: slide on slopes (optional so older callers keep working). */
   slide?: boolean;
+  /** One key-down. Releasing the key keeps coasting, pressing again brakes. */
+  slidePressed?: boolean;
+  blockSlide?: boolean;
 }
 
 export interface Vec3 {
@@ -65,6 +68,7 @@ export class PlayerController implements PlayerState {
   landingSpeed = 0;
   /** True while sliding down a slope. */
   sliding = false;
+  private slideBuffer = 0;
   /** Left the ground from a slide: keep the momentum in the air (long jump). */
   private carryMomentum = false;
   private standingOnObstacle = false;
@@ -100,6 +104,9 @@ export class PlayerController implements PlayerState {
   }
 
   teleport(x: number, z: number): void {
+    this.sliding = false;
+    this.slideBuffer = 0;
+    this.carryMomentum = false;
     const y = this.world.heightAt(x, z);
     for (const p of [this.position, this.previousPosition]) {
       p.x = x;
@@ -177,7 +184,7 @@ export class PlayerController implements PlayerState {
     const speed = intent.run ? c.runSpeed : c.walkSpeed;
     const targetX = intent.moveX * speed;
     const targetZ = intent.moveZ * speed;
-    this.updateSlide(intent, wasGrounded);
+    this.updateSlide(dt, intent, wasGrounded);
     if (this.sliding) this.slideHorizontal(dt, intent);
     else if (!wasGrounded && this.carryMomentum) this.steerKeepingSpeed(dt, intent, targetX, targetZ);
     else {
@@ -245,25 +252,39 @@ export class PlayerController implements PlayerState {
     return { gx: (h(x + e, z) - h(x - e, z)) / (2 * e), gz: (h(x, z + e) - h(x, z - e)) / (2 * e) };
   }
 
-  /** Starts/stops sliding. Only on terrain (not on rocks), only while held. */
-  private updateSlide(intent: MoveIntent, wasGrounded: boolean): void {
+  /** A single tap can also be queued just before landing or reaching a lip. */
+  private updateSlide(dt: number, intent: MoveIntent, wasGrounded: boolean): void {
     const c = this.config;
-    if (!intent.slide || !wasGrounded || this.standingOnObstacle) {
+    if (intent.blockSlide || (this.sliding && intent.slidePressed)) {
+      this.sliding = false;
+      this.slideBuffer = 0;
+      return;
+    }
+    this.slideBuffer = intent.slidePressed ? 0.24 : Math.max(0, this.slideBuffer - dt);
+    if (!wasGrounded || this.standingOnObstacle) {
       this.sliding = false;
       return;
     }
+    if (!this.sliding && !intent.slide && !this.slideBuffer) return;
     const v = this.velocity;
     const speed = Math.hypot(v.x, v.z);
     const { gx, gz } = this.slopeAt(this.position.x, this.position.z);
     const steep = Math.hypot(gx, gz);
-    if (!this.sliding) {
-      // Start on a real slope, moving (or about to move) downhill.
-      const downhill = steep > 0 ? -(v.x * gx + v.z * gz) / steep : 0;
-      if (steep >= c.slideMinSlope && (downhill > 0.5 || speed > 3)) this.sliding = true;
-    } else if (speed < c.slideMinSpeed || (steep < c.slideMinSlope && speed <= c.runSpeed)) {
-      // Levelled out and slowed to running pace: hand back to normal control.
-      this.sliding = false;
+    if (this.sliding) {
+      if (speed < c.slideMinSpeed || (steep < c.slideMinSlope && speed <= Math.min(c.runSpeed, c.walkSpeed + 3))) this.sliding = false;
+      return;
     }
+    if (steep < c.slideMinSlope || intent.jumpPressed) return;
+    const downhill = -(v.x * gx + v.z * gz) / steep;
+    if (downhill < -0.5) return;
+    // Lean into gravity even when starting from rest. No repeat boost while moving.
+    if (speed < c.slideMinSpeed + 0.4) {
+      const launch = c.slideMinSpeed + 0.4;
+      v.x = -gx / steep * launch;
+      v.z = -gz / steep * launch;
+    }
+    this.sliding = true;
+    this.slideBuffer = 0;
   }
 
   private slideHorizontal(dt: number, intent: MoveIntent): void {
@@ -278,8 +299,10 @@ export class PlayerController implements PlayerState {
       v.x += (-gx / steep) * a * dt;
       v.z += (-gz / steep) * a * dt;
     }
-    v.x += intent.moveX * c.slideSteer * dt;
-    v.z += intent.moveZ * c.slideSteer * dt;
+    // On level ground only steer across the glide. Holding W must not prolong it.
+    const along = steep < c.slideMinSlope ? Math.max(0, (v.x * intent.moveX + v.z * intent.moveZ) / Math.max(0.01, v.x*v.x + v.z*v.z)) : 0;
+    v.x += (intent.moveX - v.x * along) * c.slideSteer * dt;
+    v.z += (intent.moveZ - v.z * along) * c.slideSteer * dt;
     const speed = Math.hypot(v.x, v.z);
     if (speed > 0) {
       const friction = steep >= c.slideMinSlope ? c.slideFriction : c.slideFlatFriction;

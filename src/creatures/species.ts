@@ -5,7 +5,7 @@ import type { StringKey } from '../ui/strings.ts';
  * Creature species and their stats (GAME_DESIGN §13). Pure data + rules, no
  * Three.js, so the numbers are testable and tunable in one place.
  */
-export type SpeciesId = 'saltador';
+export type SpeciesId = 'saltador' | 'pedrisco';
 export type Temperament = 'curious' | 'timid';
 
 export interface SpeciesDef {
@@ -49,7 +49,33 @@ export const species: Readonly<Record<SpeciesId, SpeciesDef>> = {
     drop: { itemId: 'item-alien-gel', min: 1, max: 2, rareBonus: 2 },
     bait: { itemId: 'item-scrap', quantity: 2 },
   },
+  // US-47: a round pebble of moonstone with a shell of plates. Timid: if you
+  // run at it (or get right next to it) it curls into a ball and rolls away.
+  // Eats regolith, so a handful of it wins one over.
+  pedrisco: {
+    id: 'pedrisco',
+    nameKey: 'speciesPedrisco',
+    descriptionKey: 'speciesPedriscoDescription',
+    temperament: 'timid',
+    baseHp: 30,
+    hpPerLevel: 8,
+    hopSpeed: 2.4,
+    hopLift: 0.9,
+    sight: 12,
+    levels: [1, 4],
+    rareChance: 0.1,
+    rareHpScale: 1.5,
+    drop: { itemId: 'item-alien-gel', min: 1, max: 2, rareBonus: 2 },
+    bait: { itemId: 'item-regolith', quantity: 3 },
+  },
 };
+
+/** Every species, in the order the story meets them. */
+export const speciesIds: readonly SpeciesId[] = ['saltador', 'pedrisco'];
+
+export function isSpeciesId(value: unknown): value is SpeciesId {
+  return typeof value === 'string' && (speciesIds as readonly string[]).includes(value);
+}
 
 export const combatConfig = {
   /** Damage of one Pulsador push. */

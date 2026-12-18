@@ -138,7 +138,7 @@ export class Rockslide {
   /** k: 0 at home → 1 at rest, rolling (eased, with small bounces). */
   private place(k: number): void {
     for (const [i, b] of this.boulders.entries()) {
-      const local = Math.min(1, Math.max(0, k * 1.25 - i * 0.08));
+      const local = Math.min(1, Math.max(0, (k - i * 0.055) / (1 - i * 0.055)));
       const e = 1 - (1 - local) ** 3;
       const x = b.home.x + b.shift.x * (1 - e) + (b.rest.x - b.home.x) * e;
       const z = b.home.z + b.shift.z * (1 - e) + (b.rest.z - b.home.z) * e;

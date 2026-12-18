@@ -116,7 +116,7 @@ export class Luna3Site {
     }
     // Doorway behind the hatch (playtest: the hatch slid away and there was
     // only hull behind it). A metal frame, a dark airlock with a warm strip
-    // light, a seat and a step: the place Peggy climbs out of.
+    // light, a seat and a step: the place Anne climbs out of.
     const doorY = -0.2;
     const doorZ = 1.68;
     const dark = toon(palette.ink);

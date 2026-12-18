@@ -117,12 +117,12 @@ test('objective chain: rescue, escort, talk, workshop, upgrade', () => {
   state.setFlag(flags.reachedModule);
   assert.equal(currentObjective(state).id, 'obj-oxygen');
   state.inventory.add('item-oxygen', 2);
-  assert.equal(currentObjective(state).id, 'obj-mae-hatch');
-  state.setFlag(flags.maeFree);
-  assert.equal(currentObjective(state).id, 'obj-escort-mae');
-  state.setFlag(flags.maeHome);
-  assert.equal(currentObjective(state).id, 'obj-talk-mae');
-  assert.equal(currentObjective(state).target, 'mae');
+  assert.equal(currentObjective(state).id, 'obj-Anne-hatch');
+  state.setFlag(flags.AnneFree);
+  assert.equal(currentObjective(state).id, 'obj-escort-Anne');
+  state.setFlag(flags.AnneHome);
+  assert.equal(currentObjective(state).id, 'obj-talk-Anne');
+  assert.equal(currentObjective(state).target, 'Anne');
   state.setFlag(flags.greenhouseUnlocked);
   assert.equal(currentObjective(state).id, 'obj-gather-greenhouse');
   assert.equal(pendingBuilding(state)?.id, 'building-greenhouse');
@@ -131,9 +131,9 @@ test('objective chain: rescue, escort, talk, workshop, upgrade', () => {
   state.setFlag(flags.firstPlanted);
   assert.equal(currentObjective(state).id, 'obj-grow');
   state.setFlag(flags.firstHarvest);
-  // The canteen: Peggy asks for it, then pantry and the first breakfast.
+  // The canteen: Anne asks for it, then pantry and the first breakfast.
   assert.equal(currentObjective(state).id, 'obj-gather-canteen');
-  assert.equal(pendingBuilding(state), null, 'not before Peggy hands over the blueprint');
+  assert.equal(pendingBuilding(state), null, 'not before Anne hands over the blueprint');
   state.setFlag(flags.canteenUnlocked);
   assert.equal(pendingBuilding(state)?.id, 'building-canteen');
   state.inventory.add('item-scrap', 6);
@@ -149,7 +149,7 @@ test('objective chain: rescue, escort, talk, workshop, upgrade', () => {
   state.setFlag(flags.pantryStocked);
   assert.equal(currentObjective(state).id, 'obj-breakfast');
   state.setFlag(flags.firstBreakfast);
-  assert.equal(currentObjective(state).id, 'obj-food-soon');
+  assert.equal(currentObjective(state).id, 'glyph-arc');
   assert.equal(pendingBuilding(state), null);
   assert.deepEqual(ids, ['obj-find-pod', 'obj-free-hatch', 'obj-open-pod', 'obj-escort', 'obj-talk-ines', 'obj-upgrade']);
   assert.ok(buildingDefinitions['building-workshop'].requiresUnlock === flags.workshopUnlocked);

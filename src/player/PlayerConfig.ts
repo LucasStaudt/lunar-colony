@@ -33,7 +33,7 @@ export const playerConfig = {
   turnSharpness: 12,
 
   /**
-   * Sliding (hold C while moving on a slope): low friction, gravity pulls you
+   * Sliding (tap C on a slope): low friction, gravity pulls you
    * downhill, a jump keeps the speed (long jump).
    */
   slideMinSlope: 0.25, // tan(~14°) to start
@@ -52,3 +52,11 @@ export const playerConfig = {
 
 /** Same knobs as `playerConfig`, as plain numbers (NPCs and creatures tune their own). */
 export type PlayerConfig = { readonly [K in keyof Omit<typeof playerConfig, 'spawn'>]: number } & { readonly spawn: { readonly x: number; readonly z: number; readonly facing: number } };
+
+// Only the astronaut uses the playtest boost. Set to 1 for standard traversal.
+const sprintMultiplier = 2;
+export const astronautConfig: PlayerConfig = {
+  ...playerConfig,
+  runSpeed: playerConfig.runSpeed * sprintMultiplier,
+  slideMaxSpeed: playerConfig.slideMaxSpeed + playerConfig.runSpeed * (sprintMultiplier - 1),
+};

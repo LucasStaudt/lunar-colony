@@ -23,6 +23,11 @@ export const palette = {
   starWarm: 0xf3e9d2,
   /** Living green, muted to sit in the palette: the Earth's land and the greenhouse plants. */
   leaf: 0x7b8350,
+  sprout: 0x91be48,
+  basalt: 0x344750,
+  moonGlass: 0x9fd8cf,
+  mineral: 0x318f89,
+  amber: 0xedab42,
 } as const;
 
 /** CSS versions for canvas-drawn textures. */
@@ -40,6 +45,13 @@ export const css = {
   ember: '#ffd27a',
   emberCore: '#ffe2a0',
   // Earth's surface on the poster: muted olive land and ochre deserts.
-  earthLand: '#7b8350',
+  earthLand: '#739453',
+  atlantic: '#155398',
+  deepOcean: '#092b63',
+  shelf: '#3498b4',
+  rainforest: '#367b54',
+  desert: '#e7bd79',
+  ice: '#e0f5ff',
+  ash: '#322737',
   earthDry: '#b08a52',
 } as const;

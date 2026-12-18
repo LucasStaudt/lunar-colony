@@ -75,7 +75,13 @@ export class PulsadorActions {
 
   /** Fixed step, after the player moved: charges refill on the ground. */
   afterStep(step: number): void {
+    const before = this.pulsador.charges;
     this.pulsador.update(step, this.host.player.grounded);
+    if (this.owned && this.pulsador.charges > before) {
+      const p = this.host.player.position;
+      this.host.rings.spawn(p.x, p.y + 0.22, p.z, 0, 1, 0, 0.72, 0.39, { color: palette.moonGlass, travel: 4.6 });
+      this.host.sound('pulse-ready', { intensity: this.pulsador.charges / this.pulsador.maxCharges });
+    }
   }
 
   /** Per frame: muzzle flash fade and charge pips (DOM only on change). */
@@ -123,7 +129,7 @@ export class PulsadorActions {
     player.pulseJump(c.pulseJumpSpeed, c.keepUpward, moveX * c.pulseJumpHorizontal, moveZ * c.pulseJumpHorizontal, c.maxHorizontalAfterPulse);
     const p = player.position;
     // One pressure ring under the boots.
-    rings.spawn(p.x, p.y + 0.05, p.z, 0, 1, 0, 2.0, 0.4, { travel: -2, opacity: 0.8 });
+    rings.spawn(p.x, p.y + 0.05, p.z, 0, 1, 0, 2.0, 0.4, { color: palette.amber, travel: -2, opacity: 0.88 });
     dust.burst(p.x, p.y, p.z, 14, 1.6, 0.1);
     dust.jet(p.x, p.y, p.z, 12, 4, 0, -1, 0, 1.2);
     cameraRig.punchFov(3);

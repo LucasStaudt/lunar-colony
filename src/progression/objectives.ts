@@ -6,6 +6,25 @@ import type { StringKey } from '../ui/strings.ts';
 /** Power cells Chawla station needs (M11). */
 export const CHAWLA_CELLS = 3;
 
+// Same coordinates for the relief, the objective arrow and the scanner.
+export const glyphs = [
+  { id: 'glyph-arc', x: 22, z: -18, title: 'sigilOne', body: 'signalOne' },
+  { id: 'glyph-line', x: -42, z: 30, title: 'sigilTwo', body: 'signalTwo' },
+  { id: 'glyph-orbit', x: -14, z: -98, title: 'sigilThree', body: 'signalThree' },
+] as const;
+
+export function nextGlyph(state: GameState) {
+  if (!state.hasFlag(flags.firstBreakfast)) return undefined;
+  return glyphs.find(g => !state.hasFlag(g.id));
+}
+
+export function scanGlyph(state: GameState, x: number, z: number) {
+  const g = nextGlyph(state);
+  if (!g || Math.hypot(x - g.x, z - g.z) > 6) return undefined;
+  state.setFlag(g.id);
+  return g;
+}
+
 /** Story flags set by gameplay (stable ids, saved later). */
 export const flags = {
   /** Opening: walked from the LUNA-3 crash to the abandoned base. */
@@ -39,19 +58,19 @@ export const flags = {
   /** Sally has told the player about the Komarov Pass. */
   passBriefed: 'flag-pass-briefed',
   passOpened: 'flag-pass-open',
-  /** Yuri and Christina's camp on the plains (a find). */
+  /** Guga and Lucia's camp on the plains (a find). */
   campFound: 'flag-find-camp',
-  // M11: Chawla station, Yuri and Christina
+  // M11: Chawla station, Guga and Lucia
   reachedChawla: 'flag-chawla-reached',
   chawlaPowered: 'flag-chawla-power',
   crewHome: 'flag-crew-home',
-  // M12: the LUNA-3 signal, Peggy
+  // M12: the LUNA-3 signal, Anne
   luna3Heard: 'flag-luna3-heard',
   surveyChawla: 'flag-survey-chawla',
   surveyGlenn: 'flag-survey-glenn',
   reachedModule: 'flag-luna3-reached',
-  maeFree: 'flag-mae-free',
-  maeHome: 'flag-mae-home',
+  AnneFree: 'flag-Anne-free',
+  AnneHome: 'flag-Anne-home',
   // M12b: greenhouse
   greenhouseUnlocked: 'unlock-greenhouse',
   firstPlanted: 'flag-first-planted',
@@ -62,14 +81,14 @@ export const flags = {
   firstBreakfast: 'flag-first-breakfast',
 } as const;
 
-/** Oxygen cylinders Peggy needs to walk out (M12). */
-export const MAE_OXYGEN = 2;
+/** Oxygen cylinders Anne needs to walk out (M12). */
+export const Anne_OXYGEN = 2;
 
 /**
  * Where an objective points. Game turns this into coordinates (some targets,
  * like "nearest resource I still need", depend on the live world).
  */
-export type ObjectiveTarget = 'wreck' | 'resources' | 'free-pad' | 'cargo' | 'mesa' | 'pod' | 'base' | 'survivor' | 'pass' | 'camp' | 'chawla' | 'cell' | 'crew' | 'survey' | 'luna3' | 'oxygen' | 'mae' | 'greenhouse' | 'canteen';
+export type ObjectiveTarget = 'glyph' | 'wreck' | 'resources' | 'free-pad' | 'cargo' | 'mesa' | 'pod' | 'base' | 'survivor' | 'pass' | 'camp' | 'chawla' | 'cell' | 'crew' | 'survey' | 'luna3' | 'oxygen' | 'Anne' | 'greenhouse' | 'canteen';
 
 export interface ChecklistRow {
   readonly itemId: ItemId;
@@ -165,15 +184,15 @@ export function currentObjective(state: GameState): ObjectiveView {
     return { id: `obj-triangulate-${done}`, titleKey: 'objTriangulateTitle', detailKey: done === 0 ? 'objTriangulateDetail' : 'objTriangulateDetailOne', target: 'survey' };
   }
   if (!has(flags.reachedModule)) return { id: 'obj-reach-module', titleKey: 'objReachModuleTitle', detailKey: 'objReachModuleDetail', target: 'luna3' };
-  if (!has(flags.maeFree)) {
+  if (!has(flags.AnneFree)) {
     const tanks = state.inventory.count('item-oxygen');
-    const checklist = [{ itemId: 'item-oxygen' as const, have: tanks, need: MAE_OXYGEN }];
-    if (tanks < MAE_OXYGEN) return { id: 'obj-oxygen', titleKey: 'objOxygenTitle', detailKey: 'objOxygenDetail', checklist, target: 'oxygen' };
-    return { id: 'obj-mae-hatch', titleKey: 'objMaeHatchTitle', detailKey: 'objMaeHatchDetail', checklist, target: 'luna3' };
+    const checklist = [{ itemId: 'item-oxygen' as const, have: tanks, need: Anne_OXYGEN }];
+    if (tanks < Anne_OXYGEN) return { id: 'obj-oxygen', titleKey: 'objOxygenTitle', detailKey: 'objOxygenDetail', checklist, target: 'oxygen' };
+    return { id: 'obj-Anne-hatch', titleKey: 'objAnneHatchTitle', detailKey: 'objAnneHatchDetail', checklist, target: 'luna3' };
   }
-  if (!has(flags.maeHome)) return { id: 'obj-escort-mae', titleKey: 'objEscortMaeTitle', detailKey: 'objEscortMaeDetail', target: 'base' };
+  if (!has(flags.AnneHome)) return { id: 'obj-escort-Anne', titleKey: 'objEscortAnneTitle', detailKey: 'objEscortAnneDetail', target: 'base' };
   // ---- M12b: the greenhouse
-  if (!has(flags.greenhouseUnlocked)) return { id: 'obj-talk-mae', titleKey: 'objTalkMaeTitle', detailKey: 'objTalkMaeDetail', target: 'mae' };
+  if (!has(flags.greenhouseUnlocked)) return { id: 'obj-talk-Anne', titleKey: 'objTalkAnneTitle', detailKey: 'objTalkAnneDetail', target: 'Anne' };
   const greenhouse = buildingDefinitions['building-greenhouse'];
   if (!state.colony.has(greenhouse.id)) {
     return buildStep(state, greenhouse, { gather: 'obj-gather-greenhouse', build: 'obj-build-greenhouse' }, {
@@ -201,6 +220,8 @@ export function currentObjective(state: GameState): ObjectiveView {
     return { id: 'obj-stock-pantry', titleKey: 'objStockPantryTitle', detailKey: 'objStockPantryDetail', target: 'canteen' };
   }
   if (!has(flags.firstBreakfast)) return { id: 'obj-breakfast', titleKey: 'objBreakfastTitle', detailKey: 'objBreakfastDetail' };
+  const glyph = nextGlyph(state);
+  if (glyph) return { id: glyph.id, titleKey: glyph.title, detailKey: 'sigilDetail', target: 'glyph' };
   return { id: 'obj-food-soon', titleKey: 'objFoodSoonTitle', detailKey: 'objFoodSoonDetail' };
 }
 

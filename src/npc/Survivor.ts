@@ -42,7 +42,7 @@ export class Survivor {
   private readonly lastPos = { x: 0, z: 0 };
   private readonly intent: MoveIntent = { moveX: 0, moveZ: 0, run: false, jumpPressed: false, jumpHeld: false };
 
-  /** `speedScale` < 1 for someone hurt (Christina's ankle). */
+  /** `speedScale` < 1 for someone hurt (Lucia's ankle). */
   constructor(x: number, z: number, facing: number, world: CollisionWorld, speedScale = 1) {
     this.controller = new PlayerController(
       { ...playerConfig, walkSpeed: playerConfig.walkSpeed * speedScale, runSpeed: playerConfig.runSpeed * speedScale, spawn: { x, z, facing } },

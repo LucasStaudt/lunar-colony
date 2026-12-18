@@ -1,6 +1,6 @@
 import type { GameState } from '../../core/GameState.ts';
 import { type ItemId, itemDefinitions } from '../../inventory/itemDefinitions.ts';
-import { currentObjective, flags, type ObjectiveTarget, type ObjectiveView } from '../../progression/objectives.ts';
+import { currentObjective, flags, nextGlyph, type ObjectiveTarget, type ObjectiveView } from '../../progression/objectives.ts';
 import { relativeBearing } from '../../progression/signals.ts';
 import type { DiscoveryModel, HUD } from '../../ui/HUD.ts';
 import { t } from '../../ui/strings.ts';
@@ -19,7 +19,7 @@ export interface ObjectiveLocator {
   survey(x: number, z: number): Point | null;
   oxygen(x: number, z: number): Point | null;
   luna3(): Point;
-  mae(): Point;
+  Anne(): Point;
   greenhouse(): Point | null;
   canteen(): Point | null;
   /** Nearest untouched node of any of these items. */
@@ -31,6 +31,8 @@ export interface ObjectiveHost {
   readonly hud: HUD;
   readonly locate: ObjectiveLocator;
   celebrate(model: DiscoveryModel): void;
+  /** US-47: an objective was just finished (not on loading a save). */
+  onObjectiveDone?(id: string): void;
 }
 
 /** Distance under which the arrow hides ("you are there"). */
@@ -50,6 +52,11 @@ export class ObjectiveTracker {
     this.host = host;
   }
 
+  /** After loading a save: the next objective seen is not a "just finished" one. */
+  forget(): void {
+    this.objective = null;
+  }
+
   get current(): ObjectiveView | null {
     return this.objective;
   }
@@ -67,7 +74,9 @@ export class ObjectiveTracker {
       this.host.celebrate({ stamp: t('discoveredStamp'), name: t('arca7Name'), description: t('arca7Description'), hints: [t('discoveryJournalHint')] });
     }
     const objective = currentObjective(state);
+    const before = this.objective;
     this.objective = objective;
+    if (before && before.id !== objective.id) this.host.onObjectiveDone?.(before.id);
     hud.setObjective({
       id: objective.id,
       title: t(objective.titleKey),
@@ -102,6 +111,7 @@ export class ObjectiveTracker {
   private locateTarget(target: ObjectiveTarget, o: ObjectiveView, px: number, pz: number): Point | null {
     const locate = this.host.locate;
     switch (target) {
+      case 'glyph': return nextGlyph(this.host.state) ?? null;
       case 'wreck':
         return { x: worldData.wreck.x, z: worldData.wreck.z };
       case 'cargo': {
@@ -136,8 +146,8 @@ export class ObjectiveTracker {
         return locate.oxygen(px, pz);
       case 'luna3':
         return locate.luna3();
-      case 'mae':
-        return locate.mae();
+      case 'Anne':
+        return locate.Anne();
       case 'greenhouse':
         return locate.greenhouse();
       case 'canteen':

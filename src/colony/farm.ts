@@ -1,5 +1,5 @@
 /**
- * Greenhouse farming (M12b): Peggy's seeds in four beds. Pure state + rules
+ * Greenhouse farming (M12b): Anne's seeds in four beds. Pure state + rules
  * (no Three.js), so growth, fertiliser and harvest are testable and saved.
  *
  * A bed is empty → growing (counts down in game time) → ready → harvested

@@ -56,7 +56,7 @@ export const worldData = {
 
   /**
    * Komarov Pass (M10): a notch in the north rim of the home crater, the way
-   * Yuri and Christina left. A rockslide plugs it until the upgraded Pulsador
+   * Guga and Lucia left. A rockslide plugs it until the upgraded Pulsador
    * knocks it loose. `dirX/dirZ` point from the crater centre outwards.
    * The slide sits just past `boundsRadius` and fills the groove wall to
    * wall: closed, you can touch its face but there is no way round or over.
@@ -65,13 +65,13 @@ export const worldData = {
 
   /**
    * Chawla station (M11): a small survey outpost north of the pass, where
-   * Yuri and Christina are shut in. Its three power cells were thrown out
+   * Guga and Lucia are shut in. Its three power cells were thrown out
    * when the antenna fell; `onRoof` sits on the module's flat roof.
    */
   /**
    * M12, the LUNA-3 signal: two high points where the beacon is measured
    * (Chawla's roof and the Glenn crater rim), then the LUNA-3 habitation
-   * module that tore off in the crash, far to the east, with Peggy inside and
+   * module that tore off in the crash, far to the east, with Anne inside and
    * two oxygen cylinders thrown out on the way down (one on a boulder top).
    */
   luna3: {
@@ -208,7 +208,7 @@ export const worldData = {
     { id: 'find-probe', kind: 'probe', x: 24, z: -20, yaw: 0.7, flag: 'flag-find-probe' },
     { id: 'find-supply', kind: 'supply', x: -29, z: 21, yaw: -0.4, flag: 'flag-find-supply', reward: { itemId: 'item-scrap', quantity: 3 } },
     { id: 'find-marker', kind: 'marker', x: -44, z: 32, yaw: 2.2, flag: 'flag-find-marker' },
-    // Beyond the Komarov Pass: Yuri and Christina's trail (M10).
+    // Beyond the Komarov Pass: Guga and Lucia's trail (M10).
     { id: 'find-camp', kind: 'marker', text: 'camp', x: -16, z: -100, yaw: 0.4, flag: 'flag-find-camp' },
     { id: 'find-cache', kind: 'supply', text: 'cache', x: 22, z: -128, yaw: -0.8, flag: 'flag-find-cache', reward: { itemId: 'item-scrap', quantity: 4 } },
   ],

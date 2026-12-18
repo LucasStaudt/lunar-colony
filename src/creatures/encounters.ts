@@ -1,7 +1,7 @@
 /**
  * Encounter director: decides when wild creatures appear (GAME_DESIGN §13).
  * Creatures live only on the plains beyond the crater and are rare: on
- * average one group every ~3 minutes spent out there (a bit more at night),
+ * average one group every ~5 minutes spent out there (a bit more at night),
  * never more than a handful at once, plus one guaranteed first sighting so
  * the player learns they exist. Pure: Game supplies time, place and dice.
  */
@@ -9,16 +9,16 @@ export const encounterConfig = {
   /** Distance from the crater centre where the plains begin. */
   plainsFrom: 72,
   /** A roll every this many seconds while on the plains… */
-  rollEvery: 20,
-  /** …succeeds this often by day (≈ one group per 2.8 min)… */
-  dayChance: 0.12,
+  rollEvery: 25,
+  /** …succeeds this often by day (≈ one group per 5.2 min)… */
+  dayChance: 0.08,
   /** …and this often at night (they are drawn out by the dark). */
-  nightChance: 0.18,
+  nightChance: 0.12,
   /** Group size. */
   groupMin: 1,
-  groupMax: 3,
+  groupMax: 2,
   /** Never more wild creatures than this around. */
-  maxWild: 4,
+  maxWild: 3,
   /** Spawn ring around the player (m): out of reach, inside the view. */
   spawnMin: 24,
   spawnMax: 38,
@@ -26,7 +26,7 @@ export const encounterConfig = {
   despawnDistance: 70,
   /**
    * First sighting: guaranteed this far out (m from the crater centre), once
-   * the camp has been found — Yuri's note about the vanished scrap is the
+   * the camp has been found — Guga's note about the vanished scrap is the
    * set-up, the Saltadores are the punchline. Nothing appears before that.
    */
   firstSightingAt: 110,

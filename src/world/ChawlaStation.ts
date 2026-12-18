@@ -140,7 +140,7 @@ export class ChawlaStation {
     dish.position.set(-l.radius - 6, 0.5, -3.2);
     this.root.add(dish);
 
-    // Beacon stub on the roof: the "signal" Yuri followed, still blinking.
+    // Beacon stub on the roof: the "signal" Guga followed, still blinking.
     const stub = new Mesh(new CylinderGeometry(0.06, 0.08, 1.2, 6), metal);
     stub.position.set(1.4, l.height + 0.6, -1);
     this.root.add(stub);

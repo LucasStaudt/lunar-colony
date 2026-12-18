@@ -21,8 +21,8 @@ import { worldData } from '../world/worldData.ts';
 
 export const expeditionPoi = {
   door: 'poi-chawla-door',
-  yuri: 'npc-yuri',
-  valentina: 'npc-valentina',
+  Guga: 'npc-Guga',
+  Lucia: 'npc-Lucia',
 } as const;
 
 const CELL_ITEM: ItemId = 'item-power-cell';
@@ -57,20 +57,20 @@ interface CrewMember {
 }
 
 export interface ExpeditionSave {
-  yuri: { x: number; z: number };
-  valentina: { x: number; z: number };
+  Guga: { x: number; z: number };
+  Lucia: { x: number; z: number };
 }
 
 /**
- * M11 — the search for Yuri and Christina: Chawla station, its three power
- * cells, the door, the two of them walking back to the base (Christina
+ * M11 — the search for Guga and Lucia: Chawla station, its three power
+ * cells, the door, the two of them walking back to the base (Lucia
  * limping), and their life there afterwards.
  */
 export class Expedition {
   readonly station = new ChawlaStation();
   private readonly host: ExpeditionHost;
-  private readonly yuri: CrewMember;
-  private readonly valentina: CrewMember;
+  private readonly Guga: CrewMember;
+  private readonly Lucia: CrewMember;
   private readonly cellPoints: Interactable[];
   private readonly doorPoint: Interactable;
   private waitToastCooldown = 0;
@@ -90,7 +90,7 @@ export class Expedition {
     });
     const member = (id: string, accent: number, speed: number, promptKey: StringKey, limp = 0): CrewMember => {
       const survivor = new Survivor(l.doorX, l.doorZ, l.facing, world(), speed);
-      const model = new PlayerModel({ accent, limp });
+      const model = new PlayerModel({ role: id === expeditionPoi.Guga ? 'radio' : 'medic', accent, limp });
       model.root.visible = false;
       host.scene.add(model.root);
       const collider = movingSphereCollider(id, 0.45);
@@ -98,9 +98,9 @@ export class Expedition {
       host.addMoving(collider);
       return { survivor, model, collider, talk: { id, x: 0, y: -100, z: 0, range: 2.6, promptKey } };
     };
-    this.yuri = member(expeditionPoi.yuri, palette.mustard, 1, 'promptTalkYuri');
+    this.Guga = member(expeditionPoi.Guga, palette.mustard, 1, 'promptTalkGuga');
     // Twisted ankle: slower, so the player has to wait for her.
-    this.valentina = member(expeditionPoi.valentina, palette.inkSoft, 0.62, 'promptTalkChristina', 1);
+    this.Lucia = member(expeditionPoi.Lucia, palette.inkSoft, 0.62, 'promptTalkLucia', 1);
 
     this.cellPoints = worldData.chawla.cells.map((c) => {
       const p = cellPosition(c);
@@ -110,7 +110,7 @@ export class Expedition {
   }
 
   interactables(): Interactable[] {
-    return [...this.cellPoints, this.doorPoint, this.yuri.talk, this.valentina.talk];
+    return [...this.cellPoints, this.doorPoint, this.Guga.talk, this.Lucia.talk];
   }
 
   private get crewOut(): boolean {
@@ -123,8 +123,8 @@ export class Expedition {
     const cell = worldData.chawla.cells.find((c) => c.id === id);
     if (cell) return s.hasFlag(flags.reachedChawla) && !s.hasFlag(cell.flag);
     if (id === expeditionPoi.door) return s.hasFlag(flags.reachedChawla) && !s.hasFlag(flags.chawlaPowered);
-    if (id === expeditionPoi.yuri) return s.hasFlag(flags.crewHome) && this.yuri.survivor.mode === 'idle';
-    if (id === expeditionPoi.valentina) return s.hasFlag(flags.crewHome) && this.valentina.survivor.mode === 'idle';
+    if (id === expeditionPoi.Guga) return s.hasFlag(flags.crewHome) && this.Guga.survivor.mode === 'idle';
+    if (id === expeditionPoi.Lucia) return s.hasFlag(flags.crewHome) && this.Lucia.survivor.mode === 'idle';
     return undefined;
   }
 
@@ -151,12 +151,12 @@ export class Expedition {
       this.powerUp();
       return true;
     }
-    if (id === expeditionPoi.yuri) {
-      hud.showTransmission(`${t('yuriName')} · ${t('yuriRole')}`, t('yuriTalk'));
+    if (id === expeditionPoi.Guga) {
+      hud.showTransmission(`${t('GugaName')} · ${t('GugaRole')}`, t(state.hasFlag(flags.AnneHome) ? 'GugaAfterAnne' : 'GugaTalk'));
       return true;
     }
-    if (id === expeditionPoi.valentina) {
-      hud.showTransmission(`${t('valentinaName')} · ${t('valentinaRole')}`, t('valentinaTalk'));
+    if (id === expeditionPoi.Lucia) {
+      hud.showTransmission(`${t('LuciaName')} · ${t('LuciaRole')}`, t('LuciaTalk'));
       return true;
     }
     return false;
@@ -178,11 +178,11 @@ export class Expedition {
     window.setTimeout(() => {
       const sx = Math.sin(l.facing + Math.PI / 2) * 0.9;
       const sz = Math.cos(l.facing + Math.PI / 2) * 0.9;
-      this.yuri.survivor.release(l.doorX + sx, l.doorZ + sz, l.facing);
-      this.valentina.survivor.release(l.doorX - sx, l.doorZ - sz, l.facing);
+      this.Guga.survivor.release(l.doorX + sx, l.doorZ + sz, l.facing);
+      this.Lucia.survivor.release(l.doorX - sx, l.doorZ - sz, l.facing);
       this.host.dust.burst(l.doorX, terrainHeight(l.doorX, l.doorZ), l.doorZ, 20, 1.4, 0.4);
       this.host.celebrate({ stamp: t('rescuedPairStamp'), name: t('crewPairName'), description: t('crewRescuedDescription'), hints: [t('objEscortCrewDetail')] });
-      window.setTimeout(() => hud.showTransmission(`${t('valentinaName')} · ${t('valentinaRole')}`, t('valentinaThanks')), 4500);
+      window.setTimeout(() => hud.showTransmission(`${t('LuciaName')} · ${t('LuciaRole')}`, t('LuciaThanks')), 4500);
     }, 1700);
   }
 
@@ -192,15 +192,15 @@ export class Expedition {
     if (state.hasFlag(flags.campFound) && !state.hasFlag(flags.reachedChawla) && Math.hypot(playerX - l.x, playerZ - l.z) < ARRIVE_RADIUS) {
       state.setFlag(flags.reachedChawla);
       this.host.celebrate({ stamp: t('discoveredStamp'), name: t('chawlaName'), description: t('chawlaDescription'), hints: [t('discoveryJournalHint')] });
-      window.setTimeout(() => hud.showTransmission(`${t('yuriName')} · ${t('yuriRole')}`, t('yuriIntercom')), 3500);
+      window.setTimeout(() => hud.showTransmission(`${t('GugaName')} · ${t('GugaRole')}`, t('GugaIntercom')), 3500);
     }
     if (!this.crewOut) return;
 
     this.waitToastCooldown = Math.max(0, this.waitToastCooldown - dt);
     const base = worldData.base;
-    for (const m of [this.yuri, this.valentina]) {
+    for (const m of [this.Guga, this.Lucia]) {
       const events = m.survivor.fixedUpdate(dt, playerX, playerZ);
-      if (events.startedWaiting && m === this.valentina && this.waitToastCooldown === 0 && !state.hasFlag(flags.crewHome)) {
+      if (events.startedWaiting && m === this.Lucia && this.waitToastCooldown === 0 && !state.hasFlag(flags.crewHome)) {
         hud.showToast(t('toastCrewWait'), 'warning');
         this.waitToastCooldown = 10;
       }
@@ -213,13 +213,13 @@ export class Expedition {
     }
     // Home: both close to the base.
     if (!state.hasFlag(flags.crewHome)) {
-      const yp = this.yuri.survivor.position;
-      const vp = this.valentina.survivor.position;
+      const yp = this.Guga.survivor.position;
+      const vp = this.Lucia.survivor.position;
       if (Math.hypot(yp.x - base.x, yp.z - base.z) < HOME_RADIUS && Math.hypot(vp.x - base.x, vp.z - base.z) < HOME_RADIUS) {
         state.setFlag(flags.crewHome);
         const spots = this.homeSpots();
-        this.yuri.survivor.walkTo(spots.yuri.x, spots.yuri.z);
-        this.valentina.survivor.walkTo(spots.valentina.x, spots.valentina.z);
+        this.Guga.survivor.walkTo(spots.Guga.x, spots.Guga.z);
+        this.Lucia.survivor.walkTo(spots.Lucia.x, spots.Lucia.z);
         this.host.celebrate({ stamp: t('newResidentsStamp'), name: t('crewPairName'), description: t('crewHomeDescription'), hints: [t('crewHomeHint')] });
       }
     }
@@ -227,7 +227,7 @@ export class Expedition {
 
   update(alpha: number, dt: number, elapsed: number): void {
     this.station.update(dt, elapsed);
-    for (const m of [this.yuri, this.valentina]) {
+    for (const m of [this.Guga, this.Lucia]) {
       if (m.survivor.mode === 'trapped') continue;
       m.model.root.visible = true;
       m.model.update(m.survivor.controller, alpha, dt);
@@ -238,13 +238,13 @@ export class Expedition {
     }
   }
 
-  /** Where they settle at the base: Yuri by the relay tower, Christina by the habitat door. */
-  private homeSpots(): { yuri: { x: number; z: number }; valentina: { x: number; z: number } } {
+  /** Where they settle at the base: Guga by the relay tower, Lucia by the habitat door. */
+  private homeSpots(): { Guga: { x: number; z: number }; Lucia: { x: number; z: number } } {
     const relay = worldData.buildPads.find((p) => p.id === 'pad-relay-01') ?? { x: worldData.base.x + 6, z: worldData.base.z };
     const b = worldData.base;
     return {
-      yuri: { x: relay.x - 1.5, z: relay.z + 1.5 },
-      valentina: { x: b.x + Math.sin(b.yaw) * 5.2 - Math.cos(b.yaw) * 1.6, z: b.z + Math.cos(b.yaw) * 5.2 + Math.sin(b.yaw) * 1.6 },
+      Guga: { x: relay.x - 1.5, z: relay.z + 1.5 },
+      Lucia: { x: b.x + Math.sin(b.yaw) * 5.2 - Math.cos(b.yaw) * 1.6, z: b.z + Math.cos(b.yaw) * 5.2 + Math.sin(b.yaw) * 1.6 },
     };
   }
 
@@ -256,8 +256,8 @@ export class Expedition {
     this.station.powerUp(true);
     if (s.hasFlag(flags.crewHome)) {
       const spots = this.homeSpots();
-      this.yuri.survivor.place(spots.yuri.x, spots.yuri.z, 'idle');
-      this.valentina.survivor.place(spots.valentina.x, spots.valentina.z, 'idle');
+      this.Guga.survivor.place(spots.Guga.x, spots.Guga.z, 'idle');
+      this.Lucia.survivor.place(spots.Lucia.x, spots.Lucia.z, 'idle');
     } else {
       const r = (typeof saved === 'object' && saved !== null ? saved : {}) as Partial<ExpeditionSave>;
       const l = this.station.layout;
@@ -265,17 +265,17 @@ export class Expedition {
         const o = v as { x?: unknown; z?: unknown } | undefined;
         return typeof o?.x === 'number' && typeof o.z === 'number' && Number.isFinite(o.x) && Number.isFinite(o.z) ? { x: o.x, z: o.z } : { x: l.doorX, z: l.doorZ };
       };
-      const y = pos(r.yuri);
-      const v = pos(r.valentina);
-      this.yuri.survivor.place(y.x, y.z, 'following');
-      this.valentina.survivor.place(v.x, v.z, 'following');
+      const y = pos(r.Guga);
+      const v = pos(r.Lucia);
+      this.Guga.survivor.place(y.x, y.z, 'following');
+      this.Lucia.survivor.place(v.x, v.z, 'following');
     }
   }
 
   snapshot(): ExpeditionSave {
-    const y = this.yuri.survivor.position;
-    const v = this.valentina.survivor.position;
-    return { yuri: { x: y.x, z: y.z }, valentina: { x: v.x, z: v.z } };
+    const y = this.Guga.survivor.position;
+    const v = this.Lucia.survivor.position;
+    return { Guga: { x: y.x, z: y.z }, Lucia: { x: v.x, z: v.z } };
   }
 
   /** Objective marker for "find the cells": the nearest one still out there. */

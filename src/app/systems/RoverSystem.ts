@@ -278,6 +278,10 @@ export class RoverSystem implements InteractionHandler {
     this.applyMode();
   }
 
+  setRescues(count: number): void {
+    this.model.pilot.setRescues(count);
+  }
+
   private applyMode(): void {
     this.model.setStuck(this.mode === 'stuck');
     this.model.setDriver(this.mode === 'driving');

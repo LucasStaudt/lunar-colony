@@ -1,4 +1,4 @@
-import { AdditiveBlending, BoxGeometry, CylinderGeometry, DoubleSide, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, PlaneGeometry, type Scene, type Sprite, TetrahedronGeometry, Vector3 } from 'three';
+import { DoubleSide, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, PlaneGeometry, type Scene, type Sprite, TetrahedronGeometry, Vector3 } from 'three';
 import type { PlayOptions } from '../../audio/AudioEngine.ts';
 import type { SoundCue } from '../../audio/sounds.ts';
 import type { GameState } from '../../core/GameState.ts';
@@ -9,7 +9,7 @@ import type { InteractionHandler } from '../../interaction/InteractionSystem.ts'
 import type { ItemId } from '../../inventory/itemDefinitions.ts';
 import type { PlayerController } from '../../player/PlayerController.ts';
 import { flags } from '../../progression/objectives.ts';
-import { EARTH_DIRECTION } from '../../rendering/BrokenEarth.ts';
+import { Fireball } from '../../effects/Fireball.ts';
 import { dashedRingTexture } from '../../rendering/paintedTextures.ts';
 import { palette } from '../../rendering/palette.ts';
 import { toon } from '../../rendering/toon.ts';
@@ -45,7 +45,7 @@ export interface MeteorHost {
 
 interface FallingView {
   readonly marker: Mesh;
-  readonly streak: Group;
+  readonly streak: Fireball;
   impact: Impact | null;
 }
 
@@ -90,16 +90,10 @@ export class MeteorShower implements InteractionHandler {
 
     const ringTexture = dashedRingTexture();
     const markerMaterial = new MeshBasicMaterial({ map: ringTexture, color: palette.orange, transparent: true, depthWrite: false, side: DoubleSide });
-    const streakMaterial = new MeshBasicMaterial({ color: palette.cream, transparent: true, opacity: 0.85, blending: AdditiveBlending, depthWrite: false });
     for (let i = 0; i < MARKER_POOL; i++) {
-      const marker = new Mesh(new PlaneGeometry(3.2, 3.2).rotateX(-Math.PI / 2), markerMaterial);
+      const marker = new Mesh(new PlaneGeometry(3.2, 3.2).rotateX(-Math.PI / 2), markerMaterial.clone());
       marker.visible = false;
-      const streak = new Group();
-      // A long thin tail behind a hot head, aligned with the fall direction.
-      const tail = new Mesh(new CylinderGeometry(0.05, 0.28, 9, 6, 1, true), streakMaterial);
-      tail.position.y = 4.5;
-      streak.add(tail, createGlow(palette.mustard, 3.2));
-      streak.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), EARTH_DIRECTION);
+      const streak = new Fireball();
       streak.visible = false;
       host.scene.add(marker, streak);
       this.falling.push({ marker, streak, impact: null });
@@ -114,7 +108,7 @@ export class MeteorShower implements InteractionHandler {
     const ironMaterial = toon(palette.metal);
     const shardGeometry = new TetrahedronGeometry(0.26, 0);
     const coreGeometry = new IcosahedronGeometry(0.24, 0);
-    const ironGeometry = new BoxGeometry(0.22, 0.16, 0.18);
+    const ironGeometry = new IcosahedronGeometry(0.155, 0);
     for (let i = 0; i < meteorConfig.fragmentsMax; i++) {
       const root = new Group();
       const core = new MeshBasicMaterial({ color: palette.orange });
@@ -207,7 +201,8 @@ export class MeteorShower implements InteractionHandler {
       f.marker.scale.setScalar((1.25 - k * 0.45) * pulse);
       (f.marker.material as MeshBasicMaterial).opacity = 0.55 + k * 0.4;
       const h = STREAK_HEIGHT * (1 - k);
-      this.tmp.copy(EARTH_DIRECTION).multiplyScalar(h);
+      f.streak.fly(k, elapsed);
+      this.tmp.copy(f.streak.approach).multiplyScalar(h);
       f.streak.position.set(impact.x + this.tmp.x, terrainHeight(impact.x, impact.z) + this.tmp.y, impact.z + this.tmp.z);
     }
     this.syncFragments(elapsed);
@@ -266,6 +261,7 @@ export class MeteorShower implements InteractionHandler {
     const f = this.falling.find((v) => v.impact === null);
     if (!f) return;
     f.impact = impact;
+    f.streak.aim(impact.x + impact.z);
     f.marker.position.set(impact.x, terrainHeight(impact.x, impact.z) + 0.06, impact.z);
     f.marker.visible = true;
     f.streak.visible = true;
@@ -276,8 +272,8 @@ export class MeteorShower implements InteractionHandler {
     const f = this.falling.find((v) => v.impact === impact);
     if (f) this.hide(f);
     const { dust, rings, player } = this.host;
-    const y = terrainHeight(impact.x, impact.z);
     this.craters.add({ x: Math.round(impact.x * 10) / 10, z: Math.round(impact.z * 10) / 10, r: 2.6 + Math.random() * 0.9 });
+    const y = terrainHeight(impact.x, impact.z);
     dust.crown(impact.x, y, impact.z, 9);
     dust.burst(impact.x, y, impact.z, 40, 4.5, 0.7);
     rings.spawn(impact.x, y + 0.1, impact.z, 0, 1, 0, 5, 0.5, { color: palette.orange, travel: 0 });

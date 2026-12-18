@@ -12,12 +12,22 @@ export type SoundCue =
   | 'step'
   | 'takeoff'
   | 'land'
+  | 'pulse-ready'
   | 'pulse-jump'
   | 'push'
   | 'push-hit'
   | 'pickup'
   | 'warning'
   | 'radio'
+  | 'helmet'
+  | 'descent'
+  | 'lost-link'
+  | 'return-one' | 'return-two' | 'return-three'
+  | 'separate' | 'hull' | 'burn'
+  | 'uplink'
+  | 'glyph'
+  | 'luna-call'
+  | 'luna-mugs'
   | 'discovery'
   | 'ui-open'
   | 'ui-close'
@@ -29,6 +39,11 @@ export type SoundCue =
   | 'air-alarm'
   | 'air-refill'
   | 'blackout'
+  | 'slide-grit'
+  | 'rim-static'
+  | 'coil-on'
+  | 'rock-crack'
+  | 'pass-clear'
   | 'meteor-rumble'
   | 'meteor-incoming'
   | 'meteor-impact'
@@ -98,6 +113,8 @@ function noise(kit: SoundKit, s: NoiseSpec): void {
   const attack = s.attack ?? 0.005;
   const src = kit.ctx.createBufferSource();
   src.buffer = kit.noise;
+  // Long filter sweeps must outlast even the latest random sample offset.
+  src.loop = true;
   // Start somewhere random in the buffer so repeats never sound identical.
   const offset = kit.random() * (kit.noise.duration - 1);
   const filter = kit.ctx.createBiquadFilter();
@@ -131,10 +148,15 @@ export const soundRecipes: Record<SoundCue, Recipe> = {
   },
 
   // --- Pulsador
+  'pulse-ready': (kit, k) => {
+    const pitch = k < 1 ? 440 : 587;
+    tone(kit, { type: 'triangle', freq: pitch, at: 0, decay: 0.16, gain: 0.075 });
+    tone(kit, { freq: pitch * 1.5, at: 0.075, decay: 0.24, gain: 0.063, echo: 0.1 });
+  },
   'pulse-jump': (kit) => {
     tone(kit, { freq: 150, to: 44, decay: 0.38, gain: 0.42 });
     noise(kit, { filter: 'bandpass', freq: 900, to: 180, q: 1.4, decay: 0.32, gain: 0.22 });
-    tone(kit, { type: 'triangle', freq: 420, to: 640, decay: 0.12, gain: 0.04, echo: 0.3 });
+    tone(kit, { type: 'triangle', freq: 690, to: 315, decay: 0.22, gain: 0.08, echo: 0.3 });
   },
   push: (kit) => {
     noise(kit, { filter: 'bandpass', freq: 1700, to: 260, q: 1.1, decay: 0.38, gain: 0.36 });
@@ -155,6 +177,46 @@ export const soundRecipes: Record<SoundCue, Recipe> = {
   warning: (kit) => {
     tone(kit, { type: 'triangle', freq: 330, decay: 0.16, gain: 0.09 });
     tone(kit, { type: 'triangle', freq: 247, at: 0.14, decay: 0.22, gain: 0.09 });
+  },
+  helmet: (kit) => {
+    noise(kit, { filter: 'bandpass', freq: 550, to: 1250, q: 1.6, attack: .44, decay: .49, gain: .095 });
+    noise(kit, { filter: 'bandpass', freq: 940, to: 300, q: .8, at: 1.05, attack: .22, decay: .96, gain: .066 });
+  },
+  descent: (kit) => {
+    for (const at of [0, .68, 1.36]) tone(kit, { type: 'triangle', freq: 540, at, decay: .31, gain: .095 });
+    noise(kit, { filter: 'lowpass', freq: 130, to: 820, attack: 1.75, decay: .52, gain: .29 });
+  },
+  'lost-link': (kit) => {
+    noise(kit, { filter: 'bandpass', freq: 2500, to: 420, q: 1, attack: .035, decay: .29, gain: .155 });
+    tone(kit, { freq: 1050, to: 150, decay: .21, gain: .046 });
+  },
+  'return-one': kit => tone(kit, { freq: 392, decay: .92, gain: .086, echo: .37 }),
+  'return-two': kit => tone(kit, { freq: 588, decay: .92, gain: .086, echo: .37 }),
+  'return-three': kit => tone(kit, { freq: 523.25, decay: 1.32, gain: .098, echo: .42 }),
+  burn: kit => {
+    noise(kit, {filter:'lowpass',freq:330,to:140,attack:.38,decay:1.84,gain:.22});
+    tone(kit, {type:'triangle',freq:82,to:58,decay:1.56,gain:.072});
+  },
+  separate: kit => {
+    for(const at of [0,.11]) noise(kit,{filter:'bandpass',freq:1900,to:250,q:.8,at,decay:.26,gain:.19});
+    tone(kit,{freq:155,to:49,decay:.51,gain:.18});
+  },
+  hull: kit => {
+    noise(kit,{filter:'lowpass',freq:980,to:85,decay:.75,gain:.4});
+    tone(kit,{freq:110,to:35,decay:.88,gain:.22});
+  },
+  uplink: (kit) => {
+    for (const at of [0,.42,.84]) tone(kit, { type: 'triangle', freq: 784, at, decay: .15, gain: .065 });
+  },
+  glyph: (kit) => {
+    [392, 588, 523.25].forEach((freq,i) => tone(kit, { freq, at: .24*i, decay: .65, gain: .08, echo: .36 }));
+  },
+  'luna-call': (kit) => {
+    for (const at of [0.45, 0.66, 0.92]) tone(kit, { freq: 840, at, decay: at > 0.9 ? 0.42 : 0.1, gain: 0.07 });
+  },
+  'luna-mugs': (kit) => {
+    for (const at of [0.65, 0.86, 1.12]) tone(kit, { type: 'triangle', freq: 840, at, decay: at > 1 ? 0.52 : 0.14, gain: 0.09 });
+    [630, 756, 945, 1260].forEach((freq, i) => tone(kit, { type: 'triangle', freq, at: 1.85 + i * 0.11, decay: 0.42, gain: 0.055 }));
   },
   radio: (kit) => {
     noise(kit, { filter: 'bandpass', freq: 2600, q: 2.5, attack: 0.01, decay: 0.28, gain: 0.1 });
@@ -208,16 +270,45 @@ export const soundRecipes: Record<SoundCue, Recipe> = {
     noise(kit, { filter: 'lowpass', freq: 400, to: 60, decay: 1.4, gain: 0.08 });
   },
 
+  'slide-grit': (kit, k) => {
+    const v = vary(kit, 0.14);
+    noise(kit, { filter: 'bandpass', freq: (390 + k * 560) * v, to: 270, q: 0.8, attack: 0.055, decay: 0.34, gain: 0.045 + k * 0.085 });
+    noise(kit, { filter: 'highpass', freq: 2100 * v, at: kit.random() * 0.08, decay: 0.075, gain: 0.008 + 0.012 * k });
+  },
+  'rim-static': (kit, k) => {
+    // Charge striking the suit, heard inside the helmet.
+    noise(kit, { filter: 'bandpass', freq: 280, to: 580, q: 0.9, attack: 0.28, decay: 1.25, gain: 0.13 * k });
+    for (let i = 0; i < 5; i++) {
+      noise(kit, { filter: 'highpass', freq: 2400, at: kit.random() * 0.62, decay: 0.035, gain: 0.033 * k });
+    }
+  },
+  'coil-on': (kit) => {
+    tone(kit, { freq: 78, to: 310, attack: 0.32, decay: 1.2, gain: 0.083 });
+    for (const [i, freq] of [392, 587, 784].entries()) tone(kit, { freq, at: 0.5 + 0.12 * i, decay: 0.42, gain: 0.05, echo: 0.16 });
+  },
+  'rock-crack': (kit, k) => {
+    noise(kit, { filter: 'bandpass', freq: 1250, to: 130, q: 0.65, decay: 0.38, gain: 0.27 });
+    tone(kit, { type: 'triangle', freq: 96 + k * 90, to: 47, decay: 0.52, gain: 0.17 });
+    for (let i = 0; i < 4; ++i) noise(kit, { filter: 'lowpass', freq: vary(kit, 0.45) * 760, at: 0.11 + kit.random() * 0.38, decay: 0.14, gain: 0.15 });
+  },
+  'pass-clear': (kit) => {
+    noise(kit, { filter: 'lowpass', freq: 540, to: 58, attack: 0.12, decay: 2, gain: 0.36 });
+    for (const [i, freq] of [196, 294, 392, 494].entries()) tone(kit, { freq, at: 0.48 + 0.17 * i, attack: 0.085, decay: 1.45, gain: 0.063, echo: 0.18 });
+  },
+
   // --- Meteor showers (felt through the ground more than heard)
   'meteor-rumble': (kit) => {
     noise(kit, { filter: 'lowpass', freq: 160, to: 60, attack: 0.8, decay: 2.5, gain: 0.25 });
     tone(kit, { freq: 41, to: 33, attack: 0.8, decay: 2.4, gain: 0.18 });
   },
   'meteor-incoming': (kit) => {
-    noise(kit, { filter: 'bandpass', freq: 2400, to: 300, q: 2, attack: 0.3, decay: 1.4, gain: 0.08 });
+    tone(kit, { freq: 960, to: 210, attack: 1.37, decay: 0.41, gain: 0.066 });
+    noise(kit, { filter: 'bandpass', freq: 1940, to: 320, q: 2.2, attack: 1.48, decay: 0.34, gain: 0.26 });
   },
   'meteor-impact': (kit) => {
-    tone(kit, { freq: 110, to: 30, decay: 0.9, gain: 0.5 });
+    tone(kit, { freq: 138, to: 36, decay: 0.94, gain: 0.46 });
+    tone(kit, { type: 'triangle', freq: 81, to: 46, at: 0.095, decay: 1.38, gain: 0.21 });
+    for (let i = 0; i < 6; i++) noise(kit, { filter: 'bandpass', freq: 1100 * vary(kit, 0.65), at: 0.18 + kit.random() * 0.62, decay: 0.12, gain: 0.16 });
     noise(kit, { filter: 'lowpass', freq: 1200, to: 80, decay: 1.1, gain: 0.45 });
     noise(kit, { filter: 'bandpass', freq: 3000, to: 900, q: 1, at: 0.05, decay: 0.5, gain: 0.08, echo: 0.3 });
   },

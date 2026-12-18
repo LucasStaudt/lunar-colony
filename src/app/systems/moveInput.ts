@@ -38,7 +38,8 @@ export function readMoveInput(input: InputManager, forwardX: number, forwardZ: n
   intent.moveX = still ? 0 : mx;
   intent.moveZ = still ? 0 : mz;
   intent.run = input.isDown('run');
-  intent.slide = input.isDown('slide');
+  intent.slidePressed = input.consumePress('slide') && !still;
+  intent.blockSlide = still;
   intent.jumpPressed = input.consumePress('jump') && !reading && !locked;
   intent.jumpHeld = input.isDown('jump');
   return { forward, strafe };

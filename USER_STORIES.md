@@ -9,7 +9,7 @@ Tudo o que falta até a demo do **Steam Next Fest (14 a 21/jun/2027)**, e o que 
 - **Ligação com o quadro:** o `BACKLOG.md` continua sendo o quadro por mês. Este arquivo detalha cada cartão em US. Os números entre colchetes, como [cartão 6], são os do BACKLOG.
 - **Quem faz:** marcadas com 👤 são do autor (decisões, contas, pessoas). As demais, Claude implementa.
 
-Última atualização: 13/12/2026.
+Última atualização: 17/12/2026.
 
 ---
 
@@ -335,11 +335,14 @@ Tudo o que falta até a demo do **Steam Next Fest (14 a 21/jun/2027)**, e o que 
 - A fronteira invisível cresce junto; rover continua sendo o jeito rápido de atravessar.
 - P1 · G
 
-### US-47 · Monstros novos depois de cada objetivo ⬜
+### US-47 · Monstros novos depois de cada objetivo ⏳
 *Como jogador, quero que apareçam criaturas diferentes quando termino um objetivo, para a Lua parecer viva e o progresso trazer surpresas.*
-- Ao concluir cada objetivo principal, a Lua "acorda" um pouco mais: um bando novo ou uma espécie nova aparece perto de onde você está ou na próxima região (com o cartão "Nova espécie").
-- Pelo menos **2 espécies novas** além do Saltador, com comportamento diferente (ex.: o Fole da US-11, uma criatura de cristal que foge da luz, uma que segue o rover).
-- Quantidade limitada para não pesar: no máximo ~12 criaturas ativas por vez.
+- **Feito (17/12):** "a Lua acorda". Cada objetivo concluído, depois que você acha o acampamento do Guga, faz um grupo de 2–3 criaturas sair do chão uns 15 m à sua frente.
+  - Quando a história libera uma espécie nova, ela vem primeiro, com o cartão "Nova espécie" e página no diário.
+  - Dentro da cratera elas são visita: voltam para baixo da terra depois de ~2,5 min, quando você não está perto.
+  - No máximo 6 criaturas soltas por perto; nunca em cima da base ou de construções.
+- **Feito:** espécie nova **Pedrisco** (liberada ao chegar à estação Chawla). Pedrinha redonda com casco de placas, olhos enormes e cristais no casco. Tímido: correr na direção dele (ou chegar colado) faz ele se fechar numa bola e sair rolando. Captura com 3 regolito; derrotado, deixa gel.
+- **Falta:** a 2ª espécie nova (o **Fole**, US-11, que já está planejado) e mais uma depois da estufa.
 - P1 · M
 
 ---

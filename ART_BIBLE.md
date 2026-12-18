@@ -94,3 +94,15 @@ Energia geral: **contemplativa**, com picos curtos de alegria física (pulos, po
 | Manuais de campo e etiquetas industriais | fichas, carimbos, números de série, tipografia condensada | ruído excessivo que prejudique leitura |
 | Quadrinhos europeus de linha clara | contorno uniforme, cores planas, sombras simples | hachuras pesadas; estilo de personagem de qualquer obra específica |
 | Fotos reais da superfície lunar (domínio público) | sombras duras, pegadas, poeira em arco, horizonte curto | realismo fotográfico; tons totalmente neutros |
+
+## Aplicação das seções 3 a 6 · A Lua acorda
+
+- **Criaturas e cor.** Reserve verde mineral para as faces dos cristais e menta para luz interna. Basalto azulado, poeira cinza e cavidades escuras unem a fauna ao chão. A variedade rara usa âmbar e outra formação mineral. Teste de descoberta: distinguir salto e defesa em silhueta a 20 m.
+- **Tripulação.** Preserve o traje de missão e recorte cada mochila com uma peça de trabalho. Teste de comunidade: identificar a tripulação de costas sem etiqueta. O jogador ganha marcas de resgate e a mesma roupa no veículo.
+- **Base.** A bancada, os arcos de cultivo e o toldo devem ser reconhecíveis antes de ler a placa. Teste de progressão: a pé, aproximar-se pelo pátio e reconhecer cada atividade.
+- **Arte, leitura e custo.** Mantenha a forma mineral ao fechar o geodo. Combine forma com cor, preserve o vermelho para alerta e use materiais compartilhados e grupos rígidos, sem luzes dinâmicas adicionais.
+
+## Céu, tempestade e instrumentos
+- O impacto do 2061 QK atingiu o interior do Brasil. Na abertura, a borda de rocha fundida deve ser reconhecível à distância. O Atlântico ainda azul separa as silhuetas queimadas da América do Sul e da África. Cinzas cruzam os oceanos. Detritos escapam pela borda do disco.
+- A tempestade de Gagarin combina regolito, âmbar e descargas em verde mineral. A bobina da oficina e os disparos reduzem a poeira até revelar as planícies.
+- O mostrador de direção é uma bússola em azul-petróleo sobre papel creme. Só a agulha gira. O Pulsador informa o saldo em números e barras. Gasto e recarga têm sinais, sons e cores próprios.

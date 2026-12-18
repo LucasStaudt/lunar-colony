@@ -41,7 +41,7 @@ export interface SaveData {
   clock?: { time: number; nights: number };
   /** Creatures (added after v1; optional, checked by CreatureSystem.restore). */
   creatures?: unknown;
-  /** Yuri and Christina mid-escort (added after v1; optional). */
+  /** Guga and Lucia mid-escort (added after v1; optional). */
   expedition?: unknown;
   /** Greenhouse beds (added after v1; optional, checked by restoreFarm). */
   farm?: unknown;

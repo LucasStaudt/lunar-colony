@@ -6,7 +6,7 @@ import { type ItemId, itemDefinitions, itemIds } from '../inventory/itemDefiniti
 import { baseZone, buildReport, type ExpeditionSnapshot, type ReportUnlock } from '../progression/expeditionReport.ts';
 import { unlockedEntries, unseenCount } from '../progression/journal.ts';
 import { findFlags, journalEntries } from '../progression/journalEntries.ts';
-import { currentObjective, flags } from '../progression/objectives.ts';
+import { flags, nextGlyph, scanGlyph } from '../progression/objectives.ts';
 import { mapHint, scan, scannerConfig, type SignalSource } from '../progression/signals.ts';
 import { Compass } from '../ui/Compass.ts';
 import { cellKey, type FieldMapModel, MAP_CELL, type MapPlace } from '../ui/fieldMap.ts';
@@ -49,6 +49,8 @@ export interface AnticipationHost {
   giveItems(itemId: ItemId, quantity: number): number;
   addTrauma(amount: number): void;
   /** Where the current objective points (drawn as a flag on the map). */
+  sound(cue: 'glyph'): void;
+  scanWithGuga(x: number, z: number): { x: number; z: number } | null;
   objectiveTarget(): { x: number; z: number } | null;
   /** Sally on the map once rescued (null before). */
   survivorPosition(): { x: number; z: number } | null;
@@ -140,6 +142,8 @@ export class Anticipation {
   update(dt: number, elapsed: number, now: number, px: number, pz: number, facing: number, forwardX: number, forwardZ: number): void {
     const { input, state, hud } = this.host;
     this.finds.update(dt, elapsed);
+    const target = nextGlyph(state);
+    this.finds.lightGlyphs(elapsed, target?.id, state);
 
     if (input.consumePress('journal')) this.toggleJournal(px, pz, facing);
     if (this.journal.open) {
@@ -153,7 +157,11 @@ export class Anticipation {
       input.consumePress('page3');
     }
 
-    if (input.consumePress('scan') && now >= this.scanCooldownUntil) this.scan(now, px, pz);
+    const tutorial = state.hasFlag(flags.crewHome) && !state.hasFlag(flags.luna3Heard);
+    const inRange = target && Math.hypot(target.x-px, target.z-pz) <= 6;
+    if (input.consumePress('scan') && input.pointerLocked && !this.journal.open && (tutorial || inRange || now >= this.scanCooldownUntil)) {
+      this.scan(now, px, pz);
+    }
     if (this.pendingNothingAt > 0 && now >= this.pendingNothingAt) {
       this.pendingNothingAt = 0;
       this.compass.showNothing(now);
@@ -195,6 +203,19 @@ export class Anticipation {
     this.compass.startScan(now);
     this.host.rings.spawn(px, terrainHeight(px, pz) + 0.15, pz, 0, 1, 0, 9, 1.1);
     this.host.addTrauma(0.05);
+    this.pendingNothingAt = 0;
+    const mark = scanGlyph(this.host.state, px, pz);
+    if (mark) {
+      this.host.sound('glyph');
+      this.host.hud.showDiscovery({ stamp: t('signalStamp'), name: t(mark.title), description: t(mark.body), hints: [t('discoveryJournalHint')] });
+      return;
+    }
+    const tripod = this.host.scanWithGuga(px, pz);
+    if (tripod) {
+      const dx = tripod.x - px, dz = tripod.z - pz;
+      this.compass.addEcho('survey', Math.atan2(dx, dz), Math.round(Math.hypot(dx, dz)), now, 350, scannerConfig.echoLifetime * 1000);
+      return;
+    }
     const echoes = scan(this.sources, (f) => state.hasFlag(f), px, pz);
     for (const e of echoes) {
       this.compass.addEcho(e.id, e.bearing, e.distance, now, e.delay * 1000, scannerConfig.echoLifetime * 1000);
@@ -308,8 +329,7 @@ export class Anticipation {
     if (report && report.discovered.length > 0) rows.push({ label: t('reportDiscovered'), value: report.discovered.join(', ') });
     if (newLogs > 0) rows.push({ label: t('reportLogs'), value: t('reportLogsValue', { n: newLogs }) });
     if (report && report.unlocked.length > 0) rows.push({ label: t('reportUnlocked'), value: report.unlocked.join(', ') });
-    const objective = currentObjective(this.host.state);
-    this.host.hud.showReport({ title: t('reportHeader', { n: this.reports }), rows, clueLabel: t('reportClue'), clue: `${t(objective.titleKey)}. ${t(objective.detailKey)}` });
+    this.host.hud.showReport({ title: t('reportHeader', { n: this.reports }), rows });
   }
 }
 

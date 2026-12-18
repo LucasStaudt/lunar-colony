@@ -1,7 +1,7 @@
 import type { SoundCue } from '../../audio/sounds.ts';
 import type { DustSystem } from '../../effects/DustSystem.ts';
 import type { Footprints } from '../../effects/Footprints.ts';
-import { playerConfig } from '../../player/PlayerConfig.ts';
+import { astronautConfig as playerConfig } from '../../player/PlayerConfig.ts';
 import type { PlayerController } from '../../player/PlayerController.ts';
 import type { CameraRig } from '../../rendering/CameraRig.ts';
 
@@ -12,6 +12,7 @@ import type { CameraRig } from '../../rendering/CameraRig.ts';
  */
 export class MovementFeedback {
   private strideDistance = 0;
+  private slideSoundTime = 0;
   private leftFoot = true;
   private slideDustTimer = 0;
 
@@ -65,7 +66,17 @@ export class MovementFeedback {
   /** Per frame: a dust wake behind the boots while sliding. */
   update(dt: number): void {
     const player = this.player;
-    if (!player.sliding) return;
+    if (!player.sliding) {
+      this.slideSoundTime = 0;
+      return;
+    }
+    if (dt <= 0) return;
+    const ratio = Math.hypot(player.velocity.x, player.velocity.z) / playerConfig.slideMaxSpeed;
+    this.slideSoundTime -= dt;
+    if (this.slideSoundTime <= 0) {
+      this.sound('slide-grit', { intensity: ratio });
+      this.slideSoundTime = 0.16 - 0.05 * ratio;
+    }
     this.slideDustTimer -= dt;
     if (this.slideDustTimer > 0) return;
     this.slideDustTimer = 0.05;
