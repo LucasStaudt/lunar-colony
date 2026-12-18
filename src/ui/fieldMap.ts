@@ -20,6 +20,7 @@ export interface MapPlace {
 }
 
 export interface FieldMapModel {
+  readonly expanded: boolean;
   readonly surveyed: boolean;
   readonly visited: ReadonlySet<number>;
   readonly places: readonly MapPlace[];
@@ -35,7 +36,7 @@ export interface FieldMapModel {
   readonly craterLabels?: readonly { x: number; z: number; radius: number; label: string }[];
 }
 
-const WORLD_HALF = 64;
+
 
 /**
  * Hand-drawn style map on a canvas. North (up) is world -Z, east is +X.
@@ -45,6 +46,7 @@ export function drawFieldMap(canvas: HTMLCanvasElement, m: FieldMapModel): void 
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const size = canvas.width;
+  const WORLD_HALF = m.expanded ? worldData.outerBoundsRadius + 15 : 64;
   const s = size / (WORLD_HALF * 2);
   const px = (x: number): number => (x + WORLD_HALF) * s;
   const pz = (z: number): number => (z + WORLD_HALF) * s;
@@ -57,7 +59,7 @@ export function drawFieldMap(canvas: HTMLCanvasElement, m: FieldMapModel): void 
   // Faint 10 m grid, like graph paper.
   ctx.strokeStyle = 'rgba(42,38,34,0.08)';
   ctx.lineWidth = 1;
-  for (let v = -WORLD_HALF; v <= WORLD_HALF; v += 10) {
+  for (let v = -WORLD_HALF; v <= WORLD_HALF; v += m.expanded ? 50 : 10) {
     ctx.beginPath();
     ctx.moveTo(px(v), 0);
     ctx.lineTo(px(v), size);
@@ -209,7 +211,10 @@ export function drawFieldMap(canvas: HTMLCanvasElement, m: FieldMapModel): void 
       ctx.fillStyle = css.orange;
       ctx.textAlign = 'left';
       ctx.font = `700 ${Math.round(size * 0.028)}px ${font}`;
-      ctx.fillText(m.objectiveLabel.toUpperCase(), ox + 16, oy - 15);
+      const label = m.objectiveLabel.toUpperCase();
+      const flip = ox + ctx.measureText(label).width + 18 > size;
+      ctx.textAlign = flip ? 'right' : 'left';
+      ctx.fillText(label, ox + (flip ? -10 : 16), Math.max(15, oy - 15));
     }
   }
 

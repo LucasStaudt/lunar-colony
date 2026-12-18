@@ -1,6 +1,7 @@
 import { PlaneGeometry } from 'three';
 import { drapeOnGround } from './groundDecal.ts';
 import type { GameState } from '../core/GameState.ts';
+import { garden } from '../progression/garden.ts';
 import { glyphs } from '../progression/objectives.ts';
 import { drawGlyph } from '../rendering/glyph.ts';
 import { CanvasTexture, MeshBasicMaterial, SRGBColorSpace, BoxGeometry, type BufferGeometry, CylinderGeometry, Group, type Material, Mesh, type Object3D, type Sprite, TorusGeometry } from 'three';
@@ -42,7 +43,10 @@ export class FindsView {
       const mat = this.glyphMaterials[i]!;
       mat.opacity = state.hasFlag(g.id) ? .68 : .96;
       mat.color.setRGB(1,1,1);
-      if(active === g.id) {
+      if(state.hasFlag(garden.open)) {
+        mat.opacity=.95;
+        mat.color.setRGB(.35,6+Math.sin(time*2),4);
+      } else if(active === g.id) {
         const pulse = .5+.5*Math.sin(time*3);
         mat.color.setRGB(.48,1.8+2*pulse,2.1+2*pulse);
       }

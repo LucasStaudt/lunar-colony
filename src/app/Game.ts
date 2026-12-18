@@ -1,8 +1,10 @@
+import { Hollow } from './Hollow.ts';
 import { Scene } from 'three';
 import { AudioEngine } from '../audio/AudioEngine.ts';
 import type { BuildingId } from '../colony/buildingDefinitions.ts';
 import type { BuildPad } from '../colony/placement.ts';
 import { GameLoop } from '../core/GameLoop.ts';
+import { updateTerrainDetail } from '../world/Terrain.ts';
 import { GameState } from '../core/GameState.ts';
 import { InputManager } from '../input/InputManager.ts';
 import { astronautConfig, playerConfig } from '../player/PlayerConfig.ts';
@@ -102,8 +104,12 @@ export class Game {
   private readonly jobs: CompanionJobs;
   private readonly expedition: Expedition;
   private readonly luna3: Luna3Search;
+  private readonly residents:Residents;
   private readonly farming: Farming;
   private readonly options: OptionsSystem;
+  private readonly landing:Landing;
+  private readonly orbit:OrbitalSearch;
+  private readonly hollow:Hollow;
   private readonly canteen: CanteenSystem;
 
   // Reused per frame to avoid allocations.
@@ -112,6 +118,7 @@ export class Game {
 
   constructor(container: HTMLElement) {
     this.container = container;
+    this.hollow=new Hollow(container);
     this.renderer = new Renderer(container, this.scene, gameConfig);
     this.input = new InputManager(this.renderer.canvas);
     this.hud = new HUD(container, () => this.input.requestPointerLock());
@@ -162,13 +169,15 @@ export class Game {
     // --- Gameplay systems (story order)
     this.resources = new ResourceCollector(this.state, this.hud, this.scene, (x, z) => this.jobs.carrierBonusAt(x, z));
     this.anticipation = new Anticipation({
+      onScan:()=>this.playerModel.scanPulse(),
+      enterHollow:()=>this.hollow.enter(),
       scanWithGuga: (x, z) => this.luna3.scanWithGuga(x, z),
       ...services,
       input: this.input,
       objectiveTarget: () => this.objectives.targetPoint(this.player.position.x, this.player.position.z),
       survivorPosition: () => (this.state.hasFlag(flags.rescued) ? this.rescue.survivor.position : null),
     });
-    this.scene.add(this.anticipation.finds.root);
+    this.scene.add(this.anticipation.finds.root,this.anticipation.gardenView.root);
     this.tool = new PulsadorActions({
       ...services,
       player: this.player,
@@ -193,13 +202,16 @@ export class Game {
       replaceColliders: (prefix, list) => this.world.colliders.replace(prefix, list),
       onPulsadorTaken: () => this.tool.onPickedUp(),
     });
-    this.dayNight = new DayNight({ ...services, lighting: this.world.lighting, sky: this.world.sky, renderer: this.renderer, base: this.world.base, saveNow: () => this.saves.saveNow(), onTimeSkipped: (seconds) => {
-        this.farming.fixedUpdate(seconds);
+    this.dayNight = new DayNight({ ...services, faceBed:yaw=>this.cameraRig.placeBehind(yaw), lighting: this.world.lighting, sky: this.world.sky, renderer: this.renderer, base: this.world.base, saveNow: () => this.saves.saveNow(), onTimeSkipped: (seconds) => {
+        this.landing.generate(seconds,this.dayNight.isNight?1:0);
+        this.farming.fixedUpdate(seconds,this.dayNight.isNight);
         this.jobs.skipTime(seconds);
         this.meteors.skipTime(seconds);
       },
       onDawn: (day, afterSleep) => this.canteen.onDawn(day, afterSleep ? 3200 : 0),
     });
+    this.landing=new Landing(container,services,this.audio);
+    this.orbit=new OrbitalSearch(container,services,this.dayNight,this.audio);
     this.construction = new Construction({
       ...services,
       input: this.input,
@@ -225,6 +237,12 @@ export class Game {
       playerColliders: this.world.colliders.player,
       passOpen: () => this.frontier.open,
       // On the move after the camp: the first ones burst out of the ground ahead of you.
+      startled:()=>{
+        this.playerModel.startle();
+        this.audio.radio('fright');
+        this.cameraRig.punchFov(6);
+        this.time.slowMo(.65);
+      },
       firstSightingReady: () => this.state.hasFlag(flags.campFound) && Math.hypot(this.player.velocity.x, this.player.velocity.z) > 1.5,
       isNight: () => this.dayNight.isNight,
     });
@@ -238,6 +256,8 @@ export class Game {
     });
     this.expedition = new Expedition(services);
     this.luna3 = new Luna3Search(services);
+    this.residents=new Residents(services,[this.rescue,this.expedition.Guga,this.expedition.Lucia,
+      {survivor:this.luna3.Anne,model:this.luna3.AnneModel}]);
     this.farming = new Farming({ ...services, camera: this.renderer.camera, labelParent: container });
     this.canteen = new CanteenSystem({ ...services, camera: this.renderer.camera, labelParent: container });
     this.objectives = new ObjectiveTracker({
@@ -303,7 +323,7 @@ export class Game {
         journalOpen: () => this.anticipation.journalOpen,
         setFocusedResource: (id) => this.resources.setFocused(id),
       },
-      [this.resources, this.construction, this.dayNight, this.creatures, this.jobs, this.rescue, this.expedition, this.luna3, this.farming, this.canteen, this.meteors, this.rover, this.anticipation, this.crater],
+      [this.resources, this.construction, this.dayNight, this.creatures, this.jobs, this.rescue, this.expedition, this.luna3, this.farming, this.canteen, this.meteors, this.rover, this.landing, this.residents, this.orbit, this.anticipation, this.crater],
     );
     this.hud.setInventory(this.state.inventory.getSlots());
 
@@ -316,6 +336,8 @@ export class Game {
     });
     this.saves = this.persistence.auto;
     if (!this.persistence.load()) this.intro.start();
+    this.landing.sync();
+    this.orbit.restore();
     this.saves.markSaved();
 
     // --- Options (title/pause card) and the FPS panel
@@ -337,6 +359,10 @@ export class Game {
     this.audio.dispose();
     this.loop.stop();
     this.input.dispose();
+    this.landing.dispose();
+    this.orbit.dispose();
+    this.anticipation.gardenView.dispose();
+    this.hollow.dispose();
     this.hud.dispose();
     this.resources.dispose();
     this.construction.dispose();
@@ -350,6 +376,13 @@ export class Game {
   // ------------------------------------------------------------ simulation (fixed step)
 
   private readonly fixedUpdate = (step: number): void => {
+    if(this.hollow.active){
+      this.dayNight.tick(step);
+      this.farming.fixedUpdate(step,!this.dayNight.isNight);
+      this.landing.generate(step,this.dayNight.daylight);
+      return;
+    }
+    if(this.orbit.active||this.landing.active)return;
     const input = this.input;
     const fx = this.cameraRig.forwardX;
     const fz = this.cameraRig.forwardZ;
@@ -358,7 +391,10 @@ export class Game {
     const driving = this.rover.driving;
     const intent = this.intent;
     const { forward, strafe } = readMoveInput(input, fx, fz, { locked, reading, driving }, intent);
-    if (!locked) this.dayNight.tick(step);
+    if (!locked){
+      this.dayNight.tick(step);
+      this.landing.generate(step,this.dayNight.daylight);
+    }
     this.tool.handleInput(intent, input.consumePress('tool'), this.construction.active);
 
     const player = this.player;
@@ -380,7 +416,7 @@ export class Game {
     this.creatures.fixedUpdate(step, intent.run, fx, fz);
     this.expedition.fixedUpdate(step, px, pz, fx, fz);
     this.luna3.fixedUpdate(step, px, pz, fx, fz);
-    this.farming.fixedUpdate(step);
+    if(!locked)this.farming.fixedUpdate(step,!this.dayNight.isNight);
     this.canteen.fixedUpdate(step);
     this.jobs.fixedUpdate(step);
     if (!locked) this.meteors.fixedUpdate(step);
@@ -398,8 +434,43 @@ export class Game {
     const elapsed = this.elapsed;
     this.time.update(realDelta);
     this.saves.update(realDelta);
-    this.interaction.update();
+    if(!this.hollow.active&&!this.orbit.active&&!this.landing.active)this.interaction.update();
+    if(this.landing.active){
+      this.hud.setIntro(this.input.pointerLocked);
+      this.landing.frame(Math.min(realDelta,.08),this.input,this.renderer.camera);
+      if(this.landing.active){
+        this.world.sky.position.copy(this.renderer.camera.position);
+        this.world.dust.update(frameDelta);
+        this.renderer.render(elapsed);
+        this.options.update(realDelta);
+        return;
+      }
+      this.hud.setIntro(false);
+      this.saves.saveNow();
+    }
+    if(this.orbit.active){
+      this.hud.setIntro(this.input.pointerLocked);
+      this.orbit.frame(Math.min(frameDelta,.06),this.input,this.renderer);
+      if(this.orbit.active){
+        this.options.update(realDelta);
+        return;
+      }
+      this.hud.setIntro(false);
+      this.saves.saveNow();
+    }
+    if(this.hollow.active){
+      this.hud.setIntro(this.input.pointerLocked);
+      this.hollow.frame(Math.min(frameDelta,.06),this.input,this.state,this.renderer,this.audio);
+      if(this.hollow.active){
+        this.options.update(realDelta);
+        return;
+      }
+      this.hud.setIntro(false);
+      this.saves.saveNow();
+    }
     const pp = this.player.position;
+    this.landing.update(pp.x,pp.z,this.dayNight.daylight,this.dayNight.clock.time);
+    this.orbit.update(frameDelta,elapsed,pp.x,pp.z);
     this.anticipation.update(frameDelta, elapsed, performance.now(), pp.x, pp.z, this.player.facing, this.cameraRig.forwardX, this.cameraRig.forwardZ);
     this.movement.update(frameDelta);
     const cam = this.renderer.camera.position;
@@ -427,6 +498,7 @@ export class Game {
     this.frontier.update(frameDelta, elapsed, pp.x, pp.z, this.input.pointerLocked && !this.intro.locked);
     this.expedition.update(alpha, frameDelta, elapsed);
     this.luna3.update(alpha, frameDelta, elapsed);
+    this.residents.update(this.dayNight.clock.time,pp.x,pp.z);
     this.farming.update(elapsed, this.container.clientWidth, this.container.clientHeight);
     this.canteen.update(this.container.clientWidth, this.container.clientHeight);
     this.creatures.render(alpha, frameDelta, elapsed, this.container.clientWidth, this.container.clientHeight);
@@ -452,6 +524,7 @@ export class Game {
     this.renderer.camera.updateMatrixWorld();
     this.guidance.update(realDelta, this.container.clientWidth, this.container.clientHeight);
 
+    updateTerrainDetail(ears.x,ears.z);
     this.renderer.render(elapsed, this.intro.cutaway);
     this.options.update(realDelta);
   };
@@ -485,3 +558,9 @@ export class Game {
     if (id === 'building-canteen') this.canteen.attach(pad, rotation);
   }
 }
+
+import {OrbitalSearch} from './OrbitalSearch.ts';
+
+import {Landing} from './Landing.ts';
+
+import {Residents} from './Residents.ts';

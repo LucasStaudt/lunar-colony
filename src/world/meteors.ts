@@ -89,7 +89,7 @@ export function planShower(px: number, pz: number, area: ShowerArea, random: () 
     const r = between(random, c.ring);
     const x = px + Math.sin(a) * r;
     const z = pz + Math.cos(a) * r;
-    if (Math.hypot(x - area.baseX, z - area.baseZ) < c.baseClear) continue;
+    if (Math.hypot(x - area.baseX, z - area.baseZ) < c.baseClear || Math.hypot(x+15,z-24)<19) continue;
     if (Math.hypot(x, z) > area.boundsRadius - 3) continue;
     if (!area.isFree(x, z)) continue;
     impacts.push({ x, z, at: c.markerLead + random() * c.duration, marked: false });

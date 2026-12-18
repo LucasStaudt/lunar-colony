@@ -37,8 +37,10 @@ export interface SaveData {
   visitedCells: number[];
   /** Added after v1 shipped; optional so older v1 saves still load. */
   playerName?: string;
+  gridCharge?:number;
+  stores?:unknown;
   /** Day clock (added after v1; optional, checked by restoreClock). */
-  clock?: { time: number; nights: number };
+  clock?: { time: number; nights: number; lightSeconds?: number };
   /** Creatures (added after v1; optional, checked by CreatureSystem.restore). */
   creatures?: unknown;
   /** Guga and Lucia mid-escort (added after v1; optional). */
@@ -60,7 +62,7 @@ export interface SaveData {
 
 /** The optional parts of a save, each owned and validated by its system. */
 export interface SaveExtras {
-  clock?: { time: number; nights: number };
+  clock?: { time: number; nights: number; lightSeconds?: number };
   creatures?: unknown;
   expedition?: unknown;
   farm?: unknown;
@@ -84,7 +86,9 @@ export function createSave(state: GameState, world: WorldSnapshot, now = new Dat
     journalSeen: [...state.journalSeen],
     visitedCells: [...state.visitedCells],
     playerName: state.playerName,
-    ...(clock ? { clock: { time: clock.time, nights: clock.nights } } : {}),
+    gridCharge:state.gridCharge,
+    stores:{...state.stores},
+    ...(clock ? { clock: { time: clock.time, nights: clock.nights, ...(clock.lightSeconds ? { lightSeconds:clock.lightSeconds } : {}) } } : {}),
     ...(creatures !== undefined ? { creatures } : {}),
     ...(expedition !== undefined ? { expedition } : {}),
     ...(farm !== undefined ? { farm } : {}),
@@ -167,5 +171,9 @@ export function applySave(state: GameState, data: SaveData): void {
   }
   for (const id of data.journalSeen) if (isStr(id)) state.journalSeen.add(id);
   for (const c of data.visitedCells) if (isNum(c)) state.visitedCells.add(c);
+  state.stores=readStores(data.stores);
+  if(isNum(data.gridCharge))state.gridCharge=Math.min(6,Math.max(0,data.gridCharge));
   if (isStr(data.playerName)) state.playerName = sanitizePlayerName(data.playerName);
 }
+
+import {readStores} from '../colony/shifts.ts';

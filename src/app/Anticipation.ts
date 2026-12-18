@@ -1,3 +1,5 @@
+import { chimes, garden, playNote, bloom, tunedNotes } from '../progression/garden.ts';
+import { GardenView } from '../world/GardenView.ts';
 import type { GameState } from '../core/GameState.ts';
 import type { ShockRings } from '../effects/ShockRings.ts';
 import type { InputManager } from '../input/InputManager.ts';
@@ -6,7 +8,7 @@ import { type ItemId, itemDefinitions, itemIds } from '../inventory/itemDefiniti
 import { baseZone, buildReport, type ExpeditionSnapshot, type ReportUnlock } from '../progression/expeditionReport.ts';
 import { unlockedEntries, unseenCount } from '../progression/journal.ts';
 import { findFlags, journalEntries } from '../progression/journalEntries.ts';
-import { flags, nextGlyph, scanGlyph } from '../progression/objectives.ts';
+import { flags, glyphs, nextGlyph, scanGlyph, canAnswer } from '../progression/objectives.ts';
 import { mapHint, scan, scannerConfig, type SignalSource } from '../progression/signals.ts';
 import { Compass } from '../ui/Compass.ts';
 import { cellKey, type FieldMapModel, MAP_CELL, type MapPlace } from '../ui/fieldMap.ts';
@@ -49,7 +51,9 @@ export interface AnticipationHost {
   giveItems(itemId: ItemId, quantity: number): number;
   addTrauma(amount: number): void;
   /** Where the current objective points (drawn as a flag on the map). */
-  sound(cue: 'glyph'): void;
+  sound(cue: import('../audio/sounds.ts').SoundCue): void;
+  onScan():{x:number;y:number;z:number};
+  enterHollow():void;
   scanWithGuga(x: number, z: number): { x: number; z: number } | null;
   objectiveTarget(): { x: number; z: number } | null;
   /** Sally on the map once rescued (null before). */
@@ -63,6 +67,8 @@ export interface AnticipationHost {
  */
 export class Anticipation {
   readonly finds = new FindsView();
+  readonly gardenView = new GardenView();
+  private gardenTime=0;
   private readonly compass: Compass;
   private readonly journal: JournalView;
   private readonly sources: SignalSource[];
@@ -101,7 +107,12 @@ export class Anticipation {
 
   /** "E — Examinar" points for the finds. */
   interactables(): Interactable[] {
-    return worldData.finds.map((f) => ({ id: f.id, ...FindsView.anchor(f), range: 3, promptKey: 'promptExamine' }));
+    return [
+      ...worldData.finds.map(f=>({id:f.id,...FindsView.anchor(f), range:3, promptKey:'promptExamine' as const})),
+      ...chimes.map(p=>({...p,y:terrainHeight(p.x,p.z)+.9,range:2.8})),
+      {id:'below-door',x:garden.x,z:garden.z,y:terrainHeight(garden.x,garden.z)+.8,range:3,promptKey:'enterHollow'},
+      {id:'garden-seed',x:garden.x,z:garden.z,y:terrainHeight(garden.x,garden.z)+.8,range:3,promptKey:'touchSeed'}
+    ];
   }
 
   isFindAvailable(id: string): boolean | undefined {
@@ -111,10 +122,35 @@ export class Anticipation {
 
   /** InteractionHandler: the finds. */
   isAvailable(id: string): boolean | undefined {
+    const s=this.host.state;
+    if(id==='below-door')return s.hasFlag(garden.open);
+    if(id==='garden-seed')return s.hasFlag(garden.tuned)&&!s.hasFlag(garden.open);
+    if(chimes.some(p=>p.id===id))return s.hasFlag(garden.traced)&&!s.hasFlag(garden.tuned)&&!s.hasFlag(id);
     return this.isFindAvailable(id);
   }
 
   use(id: string): boolean {
+    const {state,hud}=this.host;
+    const bell=chimes.find(c=>c.id===id);
+    if(bell){
+      const result=playNote(state,id);
+      if(result==='inactive')return true;
+      this.host.sound(bell.cue);
+      if(result==='miss') hud.showToast(t('wrongNote'),'warning');
+      else {
+        this.host.rings.spawn(bell.x,terrainHeight(bell.x,bell.z)+1,bell.z,0,1,0,3,.8);
+        hud.showToast(result==='complete'?t('bloomDetail'):t('rightNote',{n:tunedNotes(state)}));
+      }
+      return true;
+    }
+    if(id==='below-door' && state.hasFlag(garden.open)){this.host.enterHollow();return true;}
+    if(id==='garden-seed'){
+      if(bloom(state)){
+        this.host.sound('reply');
+        this.host.celebrate({stamp:t('signalStamp'),name:t('havenTitle'),description:t('havenBody'),hints:[t('havenDetail')]});
+      }
+      return true;
+    }
     return this.examine(id);
   }
 
@@ -141,6 +177,8 @@ export class Anticipation {
   /** Discrete input + per-frame upkeep. `now` is wall-clock ms. */
   update(dt: number, elapsed: number, now: number, px: number, pz: number, facing: number, forwardX: number, forwardZ: number): void {
     const { input, state, hud } = this.host;
+    this.gardenTime=elapsed;
+    this.gardenView.update(state,elapsed,dt,px,pz);
     this.finds.update(dt, elapsed);
     const target = nextGlyph(state);
     this.finds.lightGlyphs(elapsed, target?.id, state);
@@ -158,7 +196,9 @@ export class Anticipation {
     }
 
     const tutorial = state.hasFlag(flags.crewHome) && !state.hasFlag(flags.luna3Heard);
-    const inRange = target && Math.hypot(target.x-px, target.z-pz) <= 6;
+    const gardenScan=state.hasFlag(flags.firstBreakfast) && state.hasFlag(flags.answered) && !state.hasFlag(garden.tuned)
+      && (state.hasFlag(garden.traced) ? Math.hypot(px-garden.x,pz-garden.z)<15 : Math.hypot(px-worldData.base.x,pz-worldData.base.z)<=10);
+    const inRange = gardenScan || canAnswer(state, Math.hypot(px-worldData.base.x,pz-worldData.base.z)) || target && Math.hypot(target.x-px, target.z-pz) <= 6;
     if (input.consumePress('scan') && input.pointerLocked && !this.journal.open && (tutorial || inRange || now >= this.scanCooldownUntil)) {
       this.scan(now, px, pz);
     }
@@ -201,13 +241,51 @@ export class Anticipation {
     const { state } = this.host;
     this.scanCooldownUntil = now + scannerConfig.cooldown * 1000;
     this.compass.startScan(now);
-    this.host.rings.spawn(px, terrainHeight(px, pz) + 0.15, pz, 0, 1, 0, 9, 1.1);
+    this.host.sound('radar');
+    const emit=this.host.onScan();
+    this.host.rings.spawn(emit.x,emit.y,emit.z,0,1,0,1.45,.34,{color:0x70ffe1});
+    this.host.rings.spawn(px,terrainHeight(px,pz)+.17,pz,0,1,0,9,1.1,{delay:.14,color:0x70ffe1});
     this.host.addTrauma(0.05);
     this.pendingNothingAt = 0;
+    const orbital=orbitTarget(state)??landingTarget(state);
+    if(orbital){
+      const dx=orbital.x-px,dz=orbital.z-pz;
+      this.compass.addEcho(orbital.id,Math.atan2(dx,dz),Math.round(Math.hypot(dx,dz)),now,350,scannerConfig.echoLifetime*1000);
+      return;
+    }
+    if(state.hasFlag(flags.firstBreakfast) && state.hasFlag(flags.answered) && !state.hasFlag(garden.tuned)){
+      if(!state.hasFlag(garden.traced) && Math.hypot(px-worldData.base.x,pz-worldData.base.z)<=10){
+        state.setFlag(garden.traced);
+        this.host.sound('gardenSong');
+        this.host.hud.showDiscovery({stamp:t('signalStamp'),name:t('traceTitle'),description:t('traceBody'),hints:[t('discoveryJournalHint')]});
+        return;
+      }
+      if(state.hasFlag(garden.traced)){
+        const dx=garden.x-px,dz=garden.z-pz,d=Math.hypot(dx,dz);
+        if(d<15){
+          this.gardenView.play(this.gardenTime);
+          this.host.sound('gardenSong');
+          this.host.hud.showToast(t('songHelp'));
+        } else this.compass.addEcho('garden',Math.atan2(dx,dz),Math.round(d),now,350,scannerConfig.echoLifetime*1000);
+        return;
+      }
+    }
     const mark = scanGlyph(this.host.state, px, pz);
     if (mark) {
       this.host.sound('glyph');
       this.host.hud.showDiscovery({ stamp: t('signalStamp'), name: t(mark.title), description: t(mark.body), hints: [t('discoveryJournalHint')] });
+      return;
+    }
+    if (canAnswer(state, Math.hypot(px-worldData.base.x,pz-worldData.base.z))) {
+      state.setFlag(flags.answered);
+      this.host.sound('reply');
+      this.host.hud.showDiscovery({stamp:t('signalStamp'), name:t('replyTitle'), description:t('replyBody'), hints:[t('discoveryJournalHint')]});
+      return;
+    }
+    const next = nextGlyph(state);
+    if (next) {
+      const dx=next.x-px, dz=next.z-pz;
+      this.compass.addEcho(next.id, Math.atan2(dx,dz), Math.round(Math.hypot(dx,dz)), now, 350, scannerConfig.echoLifetime*1000);
       return;
     }
     const tripod = this.host.scanWithGuga(px, pz);
@@ -257,6 +335,10 @@ export class Anticipation {
     const has = (f: string): boolean => state.hasFlag(f);
     const w = worldData.wreck;
     const places: MapPlace[] = [{ x: worldData.base.x, z: worldData.base.z, label: t('baseName'), kind: 'base' }];
+    for(const p of Object.values(lots))if(has(p.id))places.push({...p,label:t(p===lots.port?'mapPort':p===lots.solar?'mapGrid':'mapHomes'),kind:'base'});
+    if(has(flags.survivorHome))places.push({x:-4,z:14,label:t('crewLog'),kind:'base'});
+    if(has(orbitSites.recorder.id))places.push({...orbitSites.recorder,label:'LUNA-2',kind:'wreck'});
+    if(has(orbitSites.dish.id))places.push({...orbitSites.dish,label:'LUNA-1',kind:'beacon'});
     if (has(flags.reachedWreck)) places.push({ x: w.x, z: w.z, label: t('mapArca'), kind: 'wreck' });
     const mesa = mesaLayout();
     if (has(flags.heardLog) || has(flags.reachedWreck)) places.push({ x: mesa.x, z: mesa.z, label: t('mapMesa'), kind: 'rock' });
@@ -271,8 +353,13 @@ export class Anticipation {
     }
     for (const f of worldData.finds) if (has(f.flag)) places.push({ x: f.x, z: f.z, label: t(findText(f).map), kind: 'find' });
     const ines = this.host.survivorPosition();
+    if(has(garden.open)){
+      places.push({...garden,label:t('mapAir'),kind:'beacon'});
+      for(const g of glyphs)places.push({...g,label:t('mapAir'),kind:'beacon'});
+    }
     if (ines) places.push({ x: ines.x, z: ines.z, label: t('mapSally'), kind: 'person' });
     return {
+      expanded: has(flags.passOpened),
       surveyed: has(findFlags.marker),
       visited: state.visitedCells,
       places,
@@ -333,3 +420,7 @@ export class Anticipation {
   }
 }
 
+
+import {orbitTarget,orbitSites} from '../progression/orbit.ts';
+
+import {landingTarget,lots} from '../progression/landing.ts';

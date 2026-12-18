@@ -12,6 +12,7 @@ export type SoundCue =
   | 'step'
   | 'takeoff'
   | 'land'
+  | 'radar'
   | 'pulse-ready'
   | 'pulse-jump'
   | 'push'
@@ -25,6 +26,8 @@ export type SoundCue =
   | 'return-one' | 'return-two' | 'return-three'
   | 'separate' | 'hull' | 'burn'
   | 'uplink'
+  | 'bellOne' | 'bellTwo' | 'bellThree' | 'gardenSong'
+  | 'reply'
   | 'glyph'
   | 'luna-call'
   | 'luna-mugs'
@@ -170,6 +173,10 @@ export const soundRecipes: Record<SoundCue, Recipe> = {
   },
 
   // --- Helmet electronics and interface
+  radar:kit=>{
+    tone(kit,{freq:420,to:1060,decay:.16,gain:.085});
+    tone(kit,{freq:1170,to:930,at:.16,decay:.25,gain:.05,echo:.15});
+  },
   pickup: (kit) => {
     tone(kit, { type: 'triangle', freq: 660, decay: 0.12, gain: 0.09 });
     tone(kit, { type: 'triangle', freq: 990, at: 0.07, decay: 0.18, gain: 0.08 });
@@ -202,11 +209,19 @@ export const soundRecipes: Record<SoundCue, Recipe> = {
     tone(kit,{freq:155,to:49,decay:.51,gain:.18});
   },
   hull: kit => {
-    noise(kit,{filter:'lowpass',freq:980,to:85,decay:.75,gain:.4});
-    tone(kit,{freq:110,to:35,decay:.88,gain:.22});
+    for (const at of [.06,.19,.37]) noise(kit,{at,filter:'bandpass',freq:2600,to:360,q:.7,decay:.36,gain:.32});
+    noise(kit,{filter:'lowpass',freq:1850,to:85,decay:1.15,gain:.68});
+    tone(kit,{freq:148,to:42,decay:1.32,gain:.38});
   },
   uplink: (kit) => {
     for (const at of [0,.42,.84]) tone(kit, { type: 'triangle', freq: 784, at, decay: .15, gain: .065 });
+  },
+  bellOne: kit=>tone(kit,{freq:392,decay:1,gain:.18,echo:.25}),
+  bellTwo: kit=>tone(kit,{freq:523.25,decay:1,gain:.18,echo:.25}),
+  bellThree: kit=>tone(kit,{freq:659.25,decay:1,gain:.18,echo:.25}),
+  gardenSong: kit=>[523.25,392,659.25].forEach((freq,i)=>tone(kit,{freq,at:i*.68,decay:.88,gain:.18,echo:.18})),
+  reply: kit => {
+    [392,588,523.25,392,588,523.25,784].forEach((freq,i) => tone(kit,{freq,at:[0,.29,.58,1.55,1.84,2.13,2.68][i]!,decay:i===6?2:.6,gain:.14,echo:.28}));
   },
   glyph: (kit) => {
     [392, 588, 523.25].forEach((freq,i) => tone(kit, { freq, at: .24*i, decay: .65, gain: .08, echo: .36 }));

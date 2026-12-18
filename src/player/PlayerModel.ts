@@ -10,7 +10,7 @@ import {
   type MeshToonMaterial,
   type Object3D,
   SphereGeometry,
-  TorusGeometry,
+  TorusGeometry,Vector3,MeshBasicMaterial,
 } from 'three';
 import { palette } from '../rendering/palette.ts';
 import { toon } from '../rendering/toon.ts';
@@ -44,6 +44,14 @@ export class PlayerModel {
   private readonly armL: Limb;
   private readonly armR: Limb;
   private readonly rescueMarks: Group;
+  private readonly disk=new Group();
+  private wave=0;
+  private shock=0;
+  startle(){this.shock=.88;}
+  scanPulse(){
+    this.wave=1;
+    return this.disk.getWorldPosition(new Vector3());
+  }
   private readonly statusLight: MeshToonMaterial;
 
   private time = 0;
@@ -128,6 +136,17 @@ export class PlayerModel {
     this.statusLight = toon(palette.mustard, { emissive: palette.mustard, emissiveIntensity: 2, opacity: 0.999 }).clone();
     this.part(new SphereGeometry(0.03, 8, 6), this.statusLight, 0.17, 0.25, -0.05, pack, false);
     this.part(new CylinderGeometry(0.012, 0.012, 0.3, 4), this.metal, -0.17, 0.4, -0.04, pack, false);
+
+    if(!options.role||options.role==='explorer'){
+      this.disk.position.set(0,.035,-.245);
+      this.disk.userData.noMerge=true;
+      pack.add(this.disk);
+      this.part(new CylinderGeometry(.165,.165,.085,16),this.dark,0,0,0,this.disk).rotation.x=Math.PI/2;
+      const lens=new MeshBasicMaterial({color:0x76ffe0});
+      this.part(new TorusGeometry(.132,.015,6,24),lens,0,0,-.052,this.disk,false);
+      this.part(new BoxGeometry(.018,.123,.013),lens,0,.06,-.062,this.disk,false);
+      this.part(new SphereGeometry(.03,8,6),lens,0,0,-.068,this.disk,false);
+    }
 
     // Helmet: shell, wide front visor with a gloss streak, side lamp
     this.helmet.position.y = 0.76;
@@ -365,8 +384,34 @@ export class PlayerModel {
     const stretch = this.pulseBlend * 0.08;
     this.body.scale.set(1 + this.squash * 0.35 - stretch * 0.5, 1 - this.squash + stretch, 1 + this.squash * 0.35 - stretch * 0.5);
 
+    this.wave=Math.max(0,this.wave-dt);
+    this.disk.rotation.z=this.wave*Math.PI*3;
+    this.disk.scale.setScalar(1+this.wave*.26);
+    if(this.shock>0){
+      this.shock=Math.max(0,this.shock-dt);
+      const k=Math.min(1,(.88-this.shock)*14)*Math.min(1,this.shock*1.9);
+      this.torso.rotation.x-=.44*k;
+      this.helmet.rotation.x+=.31*k;
+      this.armL.upper.rotation.x-=1.32*k;
+      this.armR.upper.rotation.x-=1.08*k;
+      this.armL.upper.rotation.z-=.62*k;
+      this.armR.upper.rotation.z+=.68*k;
+      this.body.position.y+=.13*Math.sin(this.shock/.88*Math.PI);
+    }
     // Backpack status light: slow heartbeat blink.
     this.statusLight.emissiveIntensity = (this.time % 2.4) < 0.15 ? 3 : 0.6;
+  }
+
+  dutyPose(time:number,rest:boolean,scout:boolean){
+    const beat=Math.sin(time*(scout?1.7:4.1));
+    this.helmet.rotation.x+=rest?.33:scout?-.12:.42;
+    this.torso.rotation.x+=rest?.08:scout?0:.24;
+    this.torso.rotation.y+=scout&&!rest?beat*.54:0;
+    if(rest)return;
+    this.armR.upper.rotation.x=scout?-1.28:-1.05+beat*.38;
+    this.armR.lower.rotation.x=scout?-1.44:-.7;
+    this.armL.upper.rotation.x=-.89;
+    this.armL.lower.rotation.x=-.76;
   }
 
   private createLeg(x: number): Leg {

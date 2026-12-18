@@ -23,6 +23,8 @@ export class GameState {
   readonly visitedCells = new Set<number>();
   /** The name the player chose on the crew registry ('' = not chosen yet). */
   playerName = '';
+  gridCharge=0;
+  stores=newStores();
 
   /** All node ids with a remaining amount (for saving). */
   nodeEntries(): [string, number][] {
@@ -57,3 +59,5 @@ export class GameState {
     return true;
   }
 }
+
+import {newStores} from '../colony/shifts.ts';

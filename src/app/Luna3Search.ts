@@ -57,8 +57,8 @@ export interface Luna3Save {
 export class Luna3Search {
   readonly site = new Luna3Site();
   private readonly host: Luna3Host;
-  private readonly Anne: Survivor;
-  private readonly AnneModel = new PlayerModel({ role: 'botanist', accent: palette.orangeDark });
+  readonly Anne: Survivor;
+  readonly AnneModel = new PlayerModel({ role: 'botanist', accent: palette.orangeDark });
   private readonly AnneCollider: MovingSphereCollider;
   private readonly AnneTalk: { id: string; x: number; y: number; z: number; range: number; promptKey: StringKey };
   private readonly surveyPoints: Interactable[];

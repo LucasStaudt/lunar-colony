@@ -123,7 +123,27 @@ function buildTile(x0: number, z0: number, size: number, segments: number, palet
   geometry.setAttribute('position', new BufferAttribute(positions, 3));
   geometry.setAttribute('normal', new BufferAttribute(normals, 3));
   geometry.setAttribute('color', new BufferAttribute(colors, 3));
+  // Two index ranges use the same vertex buffers, including meteor edits.
+  const full = indices.length;
+  for (let j=0;j<segments;j+=3) {
+    const row=Math.min(j+3,segments)*n;
+    for(let i=0;i<segments;i+=3) {
+      const next=Math.min(i+3,segments);
+      indices.push(j*n+i,row+i,j*n+next,j*n+next,row+i,row+next);
+    }
+  }
+  // Include every corner even when the side length isn't divisible by three.
+  for (let side=0;side<4;side++) {
+    for(let k=0;k<segments;k+=3) {
+      const a=side*segments+k;
+      const b=(side*segments+Math.min(k+3,segments))%ring;
+      const u=edge[a]!,v=edge[b]!,l=n*n+a,r=n*n+b;
+      indices.push(u,l,v,v,l,r,u,v,l,v,r,l);
+    }
+  }
   geometry.setIndex(indices);
+  geometry.userData.fullCount=full;
+  geometry.setDrawRange(0,full);
   geometry.computeBoundingSphere();
   geometry.computeBoundingBox();
   return geometry;
@@ -189,5 +209,19 @@ export function reshapeTerrain(x: number, z: number, radius: number): void {
     color.needsUpdate = true;
     geometry.computeBoundingSphere();
     geometry.computeBoundingBox();
+  }
+}
+
+// Switch only outside the play space around the viewer. Hysteresis avoids
+// alternating geometry when a player stands close to a distance threshold.
+export function updateTerrainDetail(x:number,z:number):void {
+  for(const tile of tiles) {
+    const dx=Math.max(tile.x0-x,0,x-tile.x0-tile.size);
+    const dz=Math.max(tile.z0-z,0,z-tile.z0-tile.size);
+    const distance2=dx*dx+dz*dz;
+    const geo=tile.mesh.geometry;
+    const full=geo.userData.fullCount as number;
+    if(distance2>110*110 && geo.drawRange.start===0) geo.setDrawRange(full,geo.index!.count-full);
+    else if(distance2<98*98 && geo.drawRange.start!==0) geo.setDrawRange(0,full);
   }
 }

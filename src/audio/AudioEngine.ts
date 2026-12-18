@@ -50,7 +50,34 @@ const MIN_REPEAT_SECONDS = 0.03;
  * The browser only allows audio after a user gesture, so the context is
  * created on the first click or key press.
  */
+import {orbitRadio} from './orbitRadio.ts';
+import {landingRadio} from './landingRadio.ts';
+const radioClips={...orbitRadio,...landingRadio};
+import {currentLocale} from '../ui/strings.ts';
 export class AudioEngine {
+  private transmission?:AudioBufferSourceNode;
+  stopRadio(){this.transmission?.stop();this.transmission=undefined;}
+  radio(key:keyof typeof radioClips){
+    this.stopRadio();
+    const ctx=this.ctx;
+    if(!ctx||ctx.state!=='running'||!this.sfxBus||this.mode==='off'||currentLocale!=='pt-BR')return;
+    const bytes=atob(radioClips[key]);
+    const buf=ctx.createBuffer(1,bytes.length,24000);
+    const pcm=buf.getChannelData(0);
+    for(let i=0;i<bytes.length;i++){
+      const v=bytes.charCodeAt(i)-128;
+      pcm[i]=Math.sign(v)*(256**(Math.abs(v)/127)-1)/255;
+    }
+    const source=ctx.createBufferSource();
+    source.buffer=buf;
+    const low=ctx.createBiquadFilter();
+    low.frequency.value=4200;
+    const volume=ctx.createGain();
+    volume.gain.value=.8;
+    source.connect(low).connect(volume).connect(this.sfxBus);
+    this.transmission=source;
+    source.start();
+  }
   private score?: OpeningScore;
   private ambience?: GainNode;
 

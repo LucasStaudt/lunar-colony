@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { GameState } from '../src/core/GameState.ts';
 import { Survivor, survivorConfig } from '../src/npc/Survivor.ts';
-import { currentObjective, flags, pendingBuilding } from '../src/progression/objectives.ts';
+import { currentObjective, flags, glyphs, pendingBuilding } from '../src/progression/objectives.ts';
 import { buildingDefinitions } from '../src/colony/buildingDefinitions.ts';
 import { build } from '../src/colony/buildCommands.ts';
 import { LooseProps } from '../src/world/LooseProps.ts';
@@ -129,6 +129,10 @@ test('objective chain: rescue, escort, talk, workshop, upgrade', () => {
   state.colony.add({ id: 'gh', definitionId: 'building-greenhouse', padId: 'pad-colony-03', rotation: 0 });
   assert.equal(currentObjective(state).id, 'obj-plant');
   state.setFlag(flags.firstPlanted);
+  assert.equal(currentObjective(state).id,'glyph-arc');
+  for (const g of glyphs) state.setFlag(g.id);
+  assert.equal(currentObjective(state).id,'obj-reply');
+  state.setFlag(flags.answered);
   assert.equal(currentObjective(state).id, 'obj-grow');
   state.setFlag(flags.firstHarvest);
   // The canteen: Anne asks for it, then pantry and the first breakfast.
@@ -149,7 +153,7 @@ test('objective chain: rescue, escort, talk, workshop, upgrade', () => {
   state.setFlag(flags.pantryStocked);
   assert.equal(currentObjective(state).id, 'obj-breakfast');
   state.setFlag(flags.firstBreakfast);
-  assert.equal(currentObjective(state).id, 'glyph-arc');
+  assert.equal(currentObjective(state).id, 'trace');
   assert.equal(pendingBuilding(state), null);
   assert.deepEqual(ids, ['obj-find-pod', 'obj-free-hatch', 'obj-open-pod', 'obj-escort', 'obj-talk-ines', 'obj-upgrade']);
   assert.ok(buildingDefinitions['building-workshop'].requiresUnlock === flags.workshopUnlocked);

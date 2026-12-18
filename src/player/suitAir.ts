@@ -52,7 +52,7 @@ export function airLevel(s: Readonly<SuitAir>): AirLevel {
 }
 
 /** One step. `safe` = inside a pressurised zone. Returns what just happened. */
-export function tickAir(s: SuitAir, dt: number, safe: boolean, running: boolean): AirEvent[] {
+export function tickAir(s: SuitAir, dt: number, safe: boolean, running: boolean, recycler=false): AirEvent[] {
   const c = suitAirConfig;
   const events: AirEvent[] = [];
   if (safe) {
@@ -65,7 +65,7 @@ export function tickAir(s: SuitAir, dt: number, safe: boolean, running: boolean)
     return events;
   }
   if (s.air <= 0) return events;
-  s.air = Math.max(0, s.air - dt * (running ? c.runDrain : 1));
+  s.air = Math.max(0, s.air - dt * (running ? c.runDrain*(recycler ? .8 : 1) : 1));
   const f = airFraction(s);
   if (f <= c.low && !s.warnedLow) {
     s.warnedLow = true;

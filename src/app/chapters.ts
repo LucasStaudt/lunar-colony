@@ -1,6 +1,6 @@
 import { GameState } from '../core/GameState.ts';
 import { createSave, type SaveData } from '../persistence/SaveSchema.ts';
-import { flags } from '../progression/objectives.ts';
+import { glyphs, flags } from '../progression/objectives.ts';
 import { worldData } from '../world/worldData.ts';
 
 /**
@@ -9,7 +9,7 @@ import { worldData } from '../world/worldData.ts';
  * The progress is built as an ordinary save (same restore path as a real
  * one) and is never written to storage, so the player's own save is safe.
  */
-export const chapterNames = ['oficina', 'planicies', 'chawla', 'luna3', 'estufa', 'refeitorio', 'sinais'] as const;
+export const chapterNames = ['oficina', 'planicies', 'chawla', 'luna3', 'estufa', 'refeitorio', 'sinais', 'jardim', 'subsolo','orbita','pouso','colonia'] as const;
 export type ChapterName = (typeof chapterNames)[number];
 
 /** Everything up to and including the workshop and the upgraded Pulsador. */
@@ -36,6 +36,11 @@ export function isChapter(name: string | null): name is ChapterName {
 }
 
 export function chapterSave(name: ChapterName, playerName = ''): SaveData {
+  const settled=name==='colonia';
+  const arrival=name==='pouso'||settled;
+  const orbital=name==='orbita'||arrival;
+  const underground=name==='subsolo'||orbital;
+  if(underground)name='jardim';
   const state = new GameState();
   state.playerName = playerName;
   for (const f of workshopFlags) state.setFlag(f);
@@ -48,19 +53,19 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
   const p = worldData.pass;
   // In the open just north of the base (clear of the buildings), facing the pass.
   let player = { x: base.x - 4, z: base.z - 11, facing: Math.atan2(p.dirX, p.dirZ) };
-  if (name === 'planicies' || name === 'chawla' || name === 'luna3' || name === 'estufa' || name === 'refeitorio' || name === 'sinais') {
+  if (name === 'planicies' || name === 'chawla' || name === 'luna3' || name === 'estufa' || (name === 'refeitorio' || name === 'jardim') || name === 'sinais') {
     state.setFlag(flags.passBriefed);
     state.setFlag(flags.passOpened);
     // Just through the pass, looking out over the plains.
     player = { x: p.dirX * 80, z: p.dirZ * 80, facing: Math.atan2(p.dirX, p.dirZ) };
   }
-  if (name === 'luna3' || name === 'estufa' || name === 'refeitorio' || name === 'sinais') {
+  if (name === 'luna3' || name === 'estufa' || (name === 'refeitorio' || name === 'jardim') || name === 'sinais') {
     // Guga and Lucia are home and Guga has just heard the beep.
     for (const f of [flags.campFound, flags.reachedChawla, flags.chawlaPowered, flags.crewHome, flags.luna3Heard]) state.setFlag(f);
     for (const c of worldData.chawla.cells) state.setFlag(c.flag);
     // Met the Saltadores on the way (their journal page; US-47 wake-ups pick up from here).
     state.setFlag('flag-species-saltador');
-    if (name === 'estufa' || name === 'refeitorio' || name === 'sinais') {
+    if (name === 'estufa' || (name === 'refeitorio' || name === 'jardim') || name === 'sinais') {
       // Anne is home with her seeds; materials for the greenhouse in the cargo.
       for (const f of [flags.surveyChawla, flags.surveyGlenn, flags.reachedModule, flags.AnneFree, flags.AnneHome]) state.setFlag(f);
       for (const o of worldData.luna3.oxygen) state.setFlag(o.flag);
@@ -68,15 +73,21 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
       state.inventory.add('item-regolith', 4);
       state.inventory.add('item-alien-gel', 2);
     }
-    if (name === 'refeitorio' || name === 'sinais') {
+    if ((name === 'refeitorio' || name === 'jardim') || name === 'sinais') {
       // Greenhouse up, first potatoes in the bag, Anne has asked for a canteen.
-      for (const f of [flags.greenhouseUnlocked, flags.firstPlanted, flags.firstHarvest, flags.canteenUnlocked]) state.setFlag(f);
+      for (const f of [flags.greenhouseUnlocked, flags.firstPlanted]) state.setFlag(f);
       state.colony.add({ id: 'chapter-greenhouse', definitionId: 'building-greenhouse', padId: 'pad-colony-03', rotation: 0 });
       state.inventory.add('item-scrap', 2);
-      state.inventory.add('item-potato', 5);
+      if ((name === 'refeitorio' || name === 'jardim')) state.inventory.add('item-potato', 5);
     }
-    if (name === 'sinais') {
-      state.colony.add({ id: 'chapter-canteen', definitionId: 'building-canteen', padId: 'pad-colony-04', rotation: 0 });
+    if ((name === 'refeitorio' || name === 'jardim')) {
+      state.setFlag(flags.firstHarvest);
+      state.setFlag(flags.canteenUnlocked);
+      for (const g of glyphs) state.setFlag(g.id);
+      state.setFlag(flags.answered);
+    }
+    if (name==='jardim') {
+      state.colony.add({id:'chapter-canteen',definitionId:'building-canteen',padId:'pad-colony-04',rotation:0});
       state.setFlag(flags.pantryStocked);
       state.setFlag(flags.firstBreakfast);
     }
@@ -90,6 +101,23 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
     const cz = camp?.z ?? -100;
     player = { x: cx, z: cz - 3, facing: Math.atan2(st.x - cx, st.z - cz) };
   }
+  if(underground){
+    for(const key of [garden.traced,...chimes.map(c=>c.id),garden.tuned,garden.open])state.setFlag(key);
+    player={x:garden.x,z:garden.z+2.35,facing:Math.PI};
+  }
+  if(orbital){
+    for(const p of Object.values(hollow))state.setFlag(p.flag);
+    player={x:-141,z:88,facing:Math.atan2(-6,6)};
+  }
+  if(arrival){
+    for(const p of Object.values(orbitSites))state.setFlag(p.id);
+    player={x:-8,z:21.4,facing:0};
+  }
+  if(settled){
+    for(const p of [...Object.values(lots),terminals.battery,terminals.tower])state.setFlag(p.id);
+    state.gridCharge=6;
+    player={x:-15.5,z:24.3,facing:Math.PI};
+  }
   return createSave(
     state,
     {
@@ -101,10 +129,19 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
     new Date(),
     {
       // Mid-morning, so there is daylight to test in.
-      clock: { time: 240, nights: 0 },
+      clock: { time: 240, nights: 0, lightSeconds:660 },
+      farm: name === 'sinais' ? [{state:'growing',remaining:25,total:25,fertilised:false}] : [],
       // The first creature meeting stays a surprise (not pre-seen), except
       // once you have been as far as Chawla.
-      creatures: { firstDone: name === 'luna3' || name === 'estufa' || name === 'refeitorio' || name === 'sinais', companions: [] },
+      creatures: { firstDone: name === 'luna3' || name === 'estufa' || (name === 'refeitorio' || name === 'jardim') || name === 'sinais', companions: [] },
     },
   );
 }
+
+import { garden, chimes } from '../progression/garden.ts';
+
+import {hollow} from '../progression/hollow.ts';
+
+import {orbitSites} from '../progression/orbit.ts';
+
+import {lots,terminals} from '../progression/landing.ts';

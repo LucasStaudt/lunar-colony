@@ -75,7 +75,7 @@ export class Rescue {
   readonly collider: MovingSphereCollider = movingSphereCollider('npc-ines', 0.45);
   private readonly host: RescueHost;
   private readonly podView: EscapePodView;
-  private readonly model = new PlayerModel({ role: 'engineer', accent: palette.petrol });
+  readonly model = new PlayerModel({ role: 'engineer', accent: palette.petrol });
   private readonly talkPoint = { id: rescuePoi.ines as string, x: 0, y: 0, z: 0, range: 2.6, promptKey: 'promptTalk' as StringKey };
   private slab: Prop | null = null;
   private slabStart = { x: 0, z: 0 };

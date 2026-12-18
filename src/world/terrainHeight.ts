@@ -89,6 +89,8 @@ function heightWithBase(x: number, z: number): number {
 /** Build pads sit on levelled ground, like the base pad (no floating slabs). */
 const BUILD_PAD_FLAT_RADIUS = 2.6;
 const BUILD_PAD_BLEND = 2.5;
+import {lots} from '../progression/landing.ts';
+const expansion=Object.values(lots).map(p=>({...p,height:heightWithBase(p.x,p.z)}));
 const buildPadLevels = worldData.buildPads.map((pad) => ({ pad, height: heightWithBase(pad.x, pad.z) }));
 
 /**
@@ -100,6 +102,7 @@ export function terrainHeight(x: number, z: number): number {
   for (const { pad, height } of buildPadLevels) {
     h = flatten(h, x, z, pad.x, pad.z, BUILD_PAD_FLAT_RADIUS, BUILD_PAD_BLEND, height);
   }
+  for(const p of expansion)h=flatten(h,x,z,p.x,p.z,p.radius,2,p.height);
   return impacts.length > 0 ? h + impactOffset(x, z) : h;
 }
 

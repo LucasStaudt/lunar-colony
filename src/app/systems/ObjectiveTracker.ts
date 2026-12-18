@@ -111,6 +111,9 @@ export class ObjectiveTracker {
   private locateTarget(target: ObjectiveTarget, o: ObjectiveView, px: number, pz: number): Point | null {
     const locate = this.host.locate;
     switch (target) {
+      case 'landing':return landingTarget(this.host.state)??null;
+      case 'orbit': return orbitTarget(this.host.state)??null;
+      case 'garden': return garden;
       case 'glyph': return nextGlyph(this.host.state) ?? null;
       case 'wreck':
         return { x: worldData.wreck.x, z: worldData.wreck.z };
@@ -176,3 +179,9 @@ export class ObjectiveTracker {
     return best;
   }
 }
+
+import { garden } from '../../progression/garden.ts';
+
+import {orbitTarget} from '../../progression/orbit.ts';
+
+import {landingTarget} from '../../progression/landing.ts';

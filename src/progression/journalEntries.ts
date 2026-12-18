@@ -29,6 +29,19 @@ export const journalEntries: readonly JournalEntry[] = [
   { id: 'log-Anne', tab: 'logs', flag: flags.reachedModule, titleKey: 'logAnneTitle', bodyKey: 'AnneIntercom' },
   { id: 'log-seeds', tab: 'logs', flag: flags.AnneHome, titleKey: 'seedLogTitle', bodyKey: 'seedLogBody' },
   { id: 'log-table', tab: 'logs', flag: flags.firstBreakfast, titleKey: 'endName', bodyKey: 'endBody' },
+  { id:'log-reply', tab:'logs', flag:flags.answered, titleKey:'replyTitle', bodyKey:'replyBody' },
+  {id:'log-trace',tab:'logs',flag:garden.traced,titleKey:'traceTitle',bodyKey:'traceBody'},
+  {id:'log-haven',tab:'logs',flag:garden.open,titleKey:'havenTitle',bodyKey:'havenBody'},
+  ...([['henrique','henriqueTitle','henriqueBody'],['shoal','sporeTitle','sporeBody'],['gabriel','gabrielTitle','gabrielBody'],['keeper','keeperTitle','keeperBody']] as const)
+    .map(([site,titleKey,bodyKey])=>({id:'log-'+site,tab:'logs' as const,flag:hollow[site].flag,titleKey,bodyKey})),
+  {id:'log-power',tab:'logs',flag:terminals.battery.id,titleKey:'gridOnline',bodyKey:'gridBody'},
+  {id:'log-homes',tab:'logs',flag:lots.west.id,titleKey:'mapHomes',bodyKey:'airHomes'},
+  {id:'log-welcome',tab:'logs',flag:terminals.tower.id,titleKey:'welcomeTitle',bodyKey:'welcomeStory'},
+  {id:'log-shifts',tab:'logs',flag:flags.survivorHome,titleKey:'crewLog',bodyKey:'crewBody'},
+  {id:'log-lift',tab:'logs',flag:hollow.lift.flag,titleKey:'belowDone',bodyKey:'belowReward'},
+  {id:'log-luna2',tab:'logs',flag:orbitSites.recorder.id,titleKey:'wreckLog',bodyKey:'wreckBody'},
+  {id:'log-luna1',tab:'logs',flag:orbitSites.dish.id,titleKey:'orbitDone',bodyKey:'orbitReply'},
+  {id:'log-recycler',tab:'logs',flag:orbitSites.cargo.id,titleKey:'airGift',bodyKey:'airGiftBody'},
   ...glyphs.map(g => ({ id: g.id, tab: 'logs' as const, flag: g.id, titleKey: g.title, bodyKey: g.body })),
   // Finds (places and things)
   { id: 'find-arca7', tab: 'finds', flag: flags.reachedWreck, titleKey: 'arca7Name', bodyKey: 'arca7Description' },
@@ -46,3 +59,11 @@ export const journalEntries: readonly JournalEntry[] = [
   { id: 'find-saltador', tab: 'finds', flag: 'flag-species-saltador', titleKey: 'speciesSaltador', bodyKey: 'speciesSaltadorDescription' },
   { id: 'find-pedrisco', tab: 'finds', flag: 'flag-species-pedrisco', titleKey: 'speciesPedrisco', bodyKey: 'speciesPedriscoDescription' },
 ];
+
+import { garden } from './garden.ts';
+
+import { hollow } from './hollow.ts';
+
+import {orbitSites} from './orbit.ts';
+
+import {lots,terminals} from './landing.ts';

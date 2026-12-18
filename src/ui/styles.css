@@ -885,113 +885,53 @@ body {
   color: var(--orange);
 }
 
-/* ---- Scanner strip (top centre) ---- */
+/* Suit radar. Up is the direction of the camera. */
 .hud-compass {
-  position: absolute;
-  top: 14px;
-  left: 50%;
-  width: min(520px, 60vw);
-  height: 46px;
-  transform: translateX(-50%) rotate(-0.4deg);
-  background: var(--cream);
-  border: 2px solid var(--ink);
-  box-shadow: var(--paper-shadow);
-  opacity: 0;
-  transition: opacity 0.35s;
-  pointer-events: none;
-  overflow: hidden;
+  position:absolute; top:14px; left:50%; transform:translateX(-50%);
+  width:clamp(108px,17vh,148px); aspect-ratio:1; border-radius:50%;
+  border:3px solid var(--cream); box-shadow:0 0 0 2px var(--ink),0 3px 9px #0006;
+  background:radial-gradient(circle,#0b4248ee,#071c2aef);
+  pointer-events:none; opacity:0; transition:opacity .23s;
 }
-.hud-compass.is-visible {
-  opacity: 1;
-}
+.hud-compass.is-visible {opacity:1}
 .hud-compass-track {
-  position: absolute;
-  inset: 0;
+  position:absolute; inset:0; border-radius:50%;
+  background:repeating-radial-gradient(circle,transparent 0 22%,#77fada55 22% 23%,transparent 23% 24%);
 }
-.hud-compass-tick {
-  position: absolute;
-  bottom: 0;
-  width: 2px;
-  height: 7px;
-  background: var(--ink);
-  opacity: 0.5;
-  transform: translateX(-1px);
+.hud-compass-track::before {
+  content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:11px;height:14px;clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%);
+  background:#fff1cf;
 }
-.hud-compass-tick.is-center {
-  height: 12px;
-  background: var(--orange);
-  opacity: 1;
+.hud-compass.is-sweeping::before {
+  content:'';position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(transparent 67%,#75ffcf8f 99%,#defff6);
+  animation:suitSweep 1.15s linear both;
 }
-.hud-compass.is-sweeping::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 26%;
-  background: linear-gradient(90deg, transparent, rgba(47, 93, 98, 0.35), transparent);
-  animation: hud-sweep 0.9s ease-out both;
+@keyframes suitSweep {from{transform:rotate(0)}to{transform:rotate(360deg);opacity:0}}
+.hud-compass-status,.hud-compass-dist {
+  position:absolute;left:50%;transform:translateX(-50%);background:#092530eb;color:#ffe9c2;
+  font-size:14px;font-weight:700;white-space:nowrap;padding:1px 5px;border-radius:3px;
 }
-@keyframes hud-sweep {
-  from { left: -26%; }
-  to { left: 100%; }
-}
-.hud-compass-status {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 11px;
-  text-align: center;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--petrol);
-}
+.hud-compass-status {top:104%}
+.hud-compass-status:empty {display:none}
 .hud-compass-mark {
-  position: absolute;
-  top: 4px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  transform: translateX(-50%) scale(0.4);
-  opacity: 0;
-  transition: opacity 0.25s, transform 0.25s cubic-bezier(0.2, 1.6, 0.4, 1);
+  position:absolute;transform:translate(-50%,-50%);width:9px;height:9px;
+  background:#ff984d;border:1px solid #fff1cf;border-radius:50%;opacity:0;
+  box-shadow:0 0 7px #ff9145;transition:opacity .3s;
 }
-.hud-compass-mark.is-on {
-  opacity: 1;
-  transform: translateX(-50%) scale(1);
+.hud-compass-mark.is-on {opacity:1}
+.hud-compass-mark.is-fading {opacity:0;transition-duration:1.5s}
+.hud-compass-dist {top:9px;font-size:12px}
+.landing-caption {
+  font-family:'Barlow Condensed','Arial Narrow',sans-serif;
+  font-weight:600;
+  position:absolute;bottom:12%;left:50%;transform:translateX(-50%);
+  width:max-content;max-width:85%;padding:8px 14px;border-left:4px solid #f19349;
+  font-size:clamp(16px,2.4vh,23px);background:#092330ed;color:#fff1d2;
+  pointer-events:none;z-index:10;text-align:center;
 }
-.hud-compass-mark.is-fading {
-  opacity: 0.35;
-}
-.hud-compass-diamond {
-  width: 18px;
-  height: 18px;
-  display: grid;
-  place-items: center;
-  background: var(--petrol);
-  color: var(--cream);
-  font-weight: 700;
-  font-size: 13px;
-  transform: rotate(45deg);
-}
-.hud-compass-diamond b {
-  transform: rotate(-45deg);
-}
-.hud-compass-dist {
-  margin-top: 2px;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--ink);
-}
-.hud-compass-mark.is-left .hud-compass-dist::before {
-  content: '‹ ';
-  color: var(--orange);
-}
-.hud-compass-mark.is-right .hud-compass-dist::after {
-  content: ' ›';
-  color: var(--orange);
-}
+#app:has(> .hud:not(.is-playing)) > .landing-caption {display:none}
 
 /* ---- Journal note under the objective ---- */
 .hud-objective-note {
@@ -1328,6 +1268,9 @@ body {
   line-height: 1;
 }
 .intro-title p {
+  display:inline-block;
+  background:rgba(8,20,32,.87);
+  padding: .14em .6em .22em;
   margin: 10px 0 0;
   font-size: clamp(18px, 2.4vw, 28px);
   font-style: italic;
@@ -1778,3 +1721,38 @@ body {
 .perf-overlay.is-slow {
   color: var(--mustard);
 }
+
+.hollow-bar,.hollow-line {
+  pointer-events:none; position:absolute; z-index:9; font-family:'Barlow Condensed',sans-serif;
+  background:rgba(10,20,45,.93); color:#fff4d9; padding:11px 18px;
+  box-shadow:3px 4px 0 #11182e44;
+}
+.hollow-bar {top:3%;left:2%;border-left:4px solid #79eacf;max-width:85%}
+.hollow-bar strong {display:block;font-size:clamp(17px,2vw,23px)}
+.hollow-bar span {font-size:17px;color:#9fe8dd}
+.hollow-line {bottom:5%;left:50%;transform:translateX(-50%);width:min(75%,620px);font-size:clamp(18px,2vw,24px);border-left:5px solid #ffab47;line-height:1.18}
+
+
+.orbit-scope {
+  position:absolute; inset:0; pointer-events:none; z-index:12;
+  color:#fdf1d8; text-align:center;
+  background:radial-gradient(circle,transparent 32%,#0414249c 90%);
+}
+.orbit-scope div {
+  position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  width:17vh; height:17vh; border:2px solid; border-radius:50%;
+  box-shadow:0 0 0 1vh #7bffed0c;
+}
+.orbit-scope div::after { content:'+'; line-height:17vh; color:#98ffe1; }
+.orbit-scope strong {
+  position:absolute; left:50%; transform:translateX(-50%); bottom:7%;
+  width:max-content; max-width:84%; padding:.55em 1em;
+  background:#0d2338ef; border-left:4px solid #ff8f44; font-size:clamp(16px,2.65vh,24px);
+}
+
+
+
+.hud-compass-mark:not(.is-selected) .hud-compass-dist {display:none}
+.hud-compass-mark.is-selected {background:#83ffdb;box-shadow:0 0 8px #80ffda}
+.hud-compass-mark.is-selected .hud-compass-dist {z-index:1}
+

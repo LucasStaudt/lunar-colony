@@ -69,8 +69,8 @@ export interface ExpeditionSave {
 export class Expedition {
   readonly station = new ChawlaStation();
   private readonly host: ExpeditionHost;
-  private readonly Guga: CrewMember;
-  private readonly Lucia: CrewMember;
+  readonly Guga: CrewMember;
+  readonly Lucia: CrewMember;
   private readonly cellPoints: Interactable[];
   private readonly doorPoint: Interactable;
   private waitToastCooldown = 0;

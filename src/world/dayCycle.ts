@@ -1,5 +1,5 @@
 /**
- * The compressed lunar day (GAME_DESIGN §12): ~13 min of light, ~7 of dark,
+ * The compressed lunar day (GAME_DESIGN §12): ~11 min of light, ~7 of dark,
  * Minecraft-length. Pure data and maths — no Three.js — so it is testable
  * and the clock can be saved.
  *
@@ -8,14 +8,14 @@
  */
 export const dayCycleConfig = {
   /** Light part, including dawn and dusk (s). */
-  day: 13 * 60,
+  day: 11 * 60,
   /** Dark part (s). */
   night: 7 * 60,
   /** Length of dawn and of dusk (s). */
   twilight: 30,
   /** "The sun is going down" warning, this long before night (s). */
   warningLead: 60,
-  /** A new game starts mid-morning (sun about as high as in the opening shots): ~9 min before the first night. */
+  /** A new game starts mid-morning (sun about as high as in the opening shots): ~7 min before the first night. */
   newGameTime: 240,
 } as const;
 
@@ -113,9 +113,18 @@ export function sleepToDawn(clock: DayClock, c: DayCycleConfig = dayCycleConfig)
   return skipped;
 }
 
-/** Can the crew sleep now? From the warning until dawn. */
+/** Daytime rests end at sunset. Only a night rest starts another day. */
+export function restUntilChange(clock:DayClock,c:DayCycleConfig=dayCycleConfig):number{
+  if(clock.time>=c.day)return sleepToDawn(clock,c);
+  const seconds=c.day-clock.time;
+  clock.time=c.day;
+  clock.warned=true;
+  clock.nights++;
+  return seconds;
+}
+
 export function canSleep(clock: DayClock, c: DayCycleConfig = dayCycleConfig): boolean {
-  return clock.time >= c.day - c.warningLead;
+  return clock.time>=0 && clock.time<cycleLength(c);
 }
 
 /** Restores a saved clock defensively (bad numbers fall back to a new game). */

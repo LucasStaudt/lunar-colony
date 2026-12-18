@@ -47,12 +47,12 @@ export const worldData = {
   /** Player cannot leave this horizontal radius (just inside the home crater rim)… */
   boundsRadius: 62,
   /** …until the Komarov Pass is open (M10): then the outer plains up to here. */
-  outerBoundsRadius: 165,
+  outerBoundsRadius: 235,
   /** Terrain mesh side length; the area beyond the outer bounds is scenery (hills). */
-  terrainSize: 440,
-  terrainSegments: 340,
+  terrainSize: 572,
+  terrainSegments: 440,
   /** Horizon hills start rising here (outside every playable area). */
-  hillsStart: 172,
+  hillsStart: 242,
 
   /**
    * Komarov Pass (M10): a notch in the north rim of the home crater, the way
@@ -120,6 +120,9 @@ export const worldData = {
     { id: 'crater-o3', x: 96, z: -40, radius: 13, depth: 2.6, rim: 1.3, name: 'Glenn' },
     { id: 'crater-o4', x: -104, z: 30, radius: 14, depth: 2.6, rim: 1.4, name: 'Shepard' },
     { id: 'crater-o5', x: 70, z: 96, radius: 12, depth: 2.4, rim: 1.2, name: 'Yaping' },
+    { id: 'crater-echo1', x: 156, z: -76, radius: 19, depth: 3.8, rim: 1.6, name: 'Leonov' },
+    { id: 'crater-echo2', x: 76, z: -184, radius: 24, depth: 5, rim: 2, name: 'Ride' },
+    { id: 'crater-echo3', x: -66, z: -199, radius: 29, depth: 6, rim: 2.6, name: 'Tereshkova' },
     { id: 'crater-o6', x: -12, z: -146, radius: 8, depth: 1.6, rim: 0.8, name: 'Chawla' },
   ] satisfies CraterDef[],
 
@@ -282,13 +285,20 @@ export const worldData = {
   /** Rocks on the outer plains (separate seed: the crater's rocks stay put). */
   outerScatter: {
     seed: 9191,
-    count: 90,
+    count: 165,
     minRadius: 0.3,
     maxRadius: 1.4,
     /** Distance band from the crater centre. */
     from: 74,
-    to: 160,
+    to: 228,
     clearZones: [
+      { x: -147, z: 94, radius: 15 },
+      { x: -120, z: 124, radius: 6 },
+      { x: -95, z: 111, radius: 5 },
+      { x: -104, z: 30, radius: 10 },
+      { x: 156, z: -76, radius: 7 },
+      { x: 76, z: -184, radius: 7 },
+      { x: -66, z: -199, radius: 7 },
       { x: -16, z: -100, radius: 6 },
       { x: 22, z: -128, radius: 5 },
       { x: -30, z: -132, radius: 11 },

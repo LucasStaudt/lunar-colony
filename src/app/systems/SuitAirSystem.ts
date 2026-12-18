@@ -83,7 +83,7 @@ export class SuitAirSystem {
     if (safe && !this.wasSafe && airFraction(this.air) < 0.98) this.host.sound('air-refill');
     this.wasSafe = safe;
     const sliding = this.host.player.sliding;
-    for (const event of tickAir(this.air, dt, safe, running || sliding)) this.onEvent(event);
+    for (const event of tickAir(this.air, dt, safe, running || sliding, this.host.state.hasFlag(orbitSites.cargo.id))) this.onEvent(event);
     if (airLevel(this.air) === 'critical' && !safe) {
       this.alarmTimer -= dt;
       if (this.alarmTimer <= 0) {
@@ -127,7 +127,11 @@ export class SuitAirSystem {
   }
 
   private isSafe(x: number, z: number): boolean {
+    for(const p of [lots.east,lots.west]){
+      if(this.host.state.hasFlag(p.id)&&Math.hypot(x-p.x,z-p.z)<5)return true;
+    }
     if (this.host.inVehicle()) return true;
+    if (this.host.state.hasFlag(garden.open) && [garden,...glyphs].some(p=>Math.hypot(x-p.x,z-p.z)<=6)) return true;
     const b = worldData.base;
     if (Math.hypot(x - b.x, z - b.z) < BASE_RADIUS) return true;
     const ch = worldData.chawla;
@@ -183,3 +187,10 @@ export class SuitAirSystem {
       ) / 1000;
   }
 }
+
+import { garden } from '../../progression/garden.ts';
+import { glyphs } from '../../progression/objectives.ts';
+
+import {orbitSites} from '../../progression/orbit.ts';
+
+import {lots} from '../../progression/landing.ts';

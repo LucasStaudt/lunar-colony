@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { advanceClock, canSleep, cycleLength, dayCycleConfig as c, newClock, restoreClock, sampleDay, sleepToDawn } from '../src/world/dayCycle.ts';
+import { advanceClock, canSleep, cycleLength, dayCycleConfig as c, newClock, restoreClock, sampleDay, restUntilChange, sleepToDawn } from '../src/world/dayCycle.ts';
 
-test('a full cycle is 20 minutes: 13 of light, 7 of night', () => {
-  assert.equal(cycleLength(), 20 * 60);
+test('a full cycle is 18 minutes: 11 of light, 7 of night', () => {
+  assert.equal(cycleLength(), 18 * 60);
   assert.equal(sampleDay(c.day / 2).phase, 'day');
   assert.equal(sampleDay(c.day / 2).daylight, 1);
   assert.equal(sampleDay(c.day + 10).phase, 'night');
@@ -14,10 +14,10 @@ test('a full cycle is 20 minutes: 13 of light, 7 of night', () => {
   assert.ok(dusk > 0 && dusk < 1);
 });
 
-test('a new game starts in the morning, more than 8 minutes before night', () => {
+test('a new game starts in the morning, exactly 7 minutes before night', () => {
   const s = sampleDay(newClock().time);
   assert.equal(s.phase, 'day');
-  assert.ok(s.untilNight > 8 * 60);
+  assert.ok(s.untilNight === 7 * 60);
 });
 
 test('the clock warns once, then nightfall, then dawn, in order', () => {
@@ -38,9 +38,9 @@ test('one huge step still reports every crossing once', () => {
   assert.equal(clock.nights, 2);
 });
 
-test('sleeping skips to dawn and counts the night; only allowed from the warning on', () => {
+test('sleep is available all day and the dawn helper counts the night once', () => {
   const clock = newClock();
-  assert.equal(canSleep(clock), false);
+  assert.equal(canSleep(clock), true);
   clock.time = c.day - 30;
   assert.equal(canSleep(clock), true);
   assert.equal(sleepToDawn(clock), 30 + c.night, 'returns the seconds skipped (for the greenhouse)');
@@ -71,4 +71,17 @@ test('the clock rides along in the save', async () => {
   const clock = restoreClock(parsed.data.clock);
   assert.equal(clock.nights, 4);
   assert.equal(sampleDay(clock.time).phase, 'night');
+});
+
+test('the bed alternates nightfall and dawn without skipping a day or losing farm time',()=>{
+  for(const start of [0,30,c.day/2,c.day-.1]){
+    const clock=restoreClock({time:start,nights:3});
+    assert.ok(canSleep(clock));
+    assert.ok(Math.abs(restUntilChange(clock)-(c.day-start))<1e-9);
+    assert.equal(sampleDay(clock.time).phase,'night');
+    assert.equal(clock.nights,4);
+    assert.equal(restUntilChange(clock),c.night);
+    assert.equal(clock.time,0);
+    assert.equal(clock.nights,4);
+  }
 });

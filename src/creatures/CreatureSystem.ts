@@ -64,6 +64,7 @@ export interface CreatureHost {
   passOpen(): boolean;
   addTrauma(amount: number): void;
   /** The first meeting waits for the story (camp found). */
+  startled():void;
   firstSightingReady(): boolean;
   isNight(): boolean;
   sound(cue: SoundCue, options?: PlayOptions): void;
@@ -269,11 +270,9 @@ export class CreatureSystem {
   }
 
   private firstSighting(): void {
-    const { state, hud } = this.host;
-    state.setFlag(speciesFlags.saltador);
-    // Card (and its slow motion) once they are halfway out.
-    window.setTimeout(() => this.host.celebrate({ stamp: t('newSpeciesStamp'), name: t('speciesSaltador'), description: t('speciesSaltadorDescription'), hints: [t('firstSightingHint')] }), 1300);
-    if (state.hasFlag('flag-ines-rescued')) window.setTimeout(() => hud.showTransmission(`${t('sallyName')} · ${t('sallyRole')}`, t('sallyFirstSighting')), 4500);
+    const {state}=this.host;
+    if(!state.setFlag(speciesFlags.saltador))return;
+    this.reaction=.52;
   }
 
   /** True for a creature's body (the rover bowls them aside instead of stopping). */
@@ -377,7 +376,17 @@ export class CreatureSystem {
     return pool[Math.floor(this.random() * pool.length)] ?? names[0] ?? '?';
   }
 
+  private reaction=-1;
   fixedUpdate(dt: number, running: boolean, forwardX: number, forwardZ: number): void {
+    if(this.reaction>=0){
+      this.reaction-=dt;
+      if(this.reaction<0){
+        this.host.startled();
+        this.host.hud.showTransmission(t('mySuit'),t('frightLine'),3300);
+        this.host.celebrate({stamp:t('newSpeciesStamp'),name:t('speciesSaltador'),description:t('speciesSaltadorDescription'),hints:[t('firstSightingHint')]});
+        if(this.host.state.hasFlag('flag-ines-rescued'))this.host.hud.showTransmission(t('sallyName'),t('answerFright'));
+      }
+    }
     const player = this.host.player;
     const p = player.position;
     moveSphereCollider(this.playerCollider, p.x, p.y + 0.6, p.z);

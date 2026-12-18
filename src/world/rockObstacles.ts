@@ -60,7 +60,7 @@ function scatterOuterRocks(): RockDef[] {
 
 /** Resolves rock definitions into world-space instances, partly buried. */
 export function createRocks(): RockInstance[] {
-  const defs: RockDef[] = [...worldData.landmarkRocks, ...scatterRocks().filter((r) => passSideDistance(r.x, r.z) > worldData.pass.width * 0.6 + r.radius), ...scatterOuterRocks()];
+  const defs: RockDef[] = [...worldData.landmarkRocks, ...scatterRocks().filter((r) => Math.hypot(r.x+15,r.z-24)>16+r.radius && passSideDistance(r.x, r.z) > worldData.pass.width * 0.6 + r.radius), ...scatterOuterRocks()];
   return defs.map((rock) => ({
     id: rock.id,
     x: rock.x,

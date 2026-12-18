@@ -7,10 +7,11 @@ import type { Renderer } from '../../rendering/Renderer.ts';
 import { updateSky } from '../../rendering/Sky.ts';
 import type { HUD } from '../../ui/HUD.ts';
 import { t } from '../../ui/strings.ts';
-import { advanceClock, canSleep, type ClockEvent, type DayClock, dayCycleConfig, minutesLeft, newClock, restoreClock, sampleDay, sleepToDawn } from '../../world/dayCycle.ts';
+import { advanceClock, canSleep, type ClockEvent, type DayClock, dayCycleConfig, minutesLeft, newClock, restoreClock, sampleDay, restUntilChange } from '../../world/dayCycle.ts';
 import type { StarterBase } from '../../world/StarterBase.ts';
 import { habitatDoor } from '../../world/structureLayout.ts';
-import { basePadY } from '../../world/terrainHeight.ts';
+import {lots} from '../../progression/landing.ts';
+import { basePadY,terrainHeight } from '../../world/terrainHeight.ts';
 import { gameConfig } from '../gameConfig.ts';
 
 export const BED_ID = 'poi-base-habitat-bed';
@@ -22,6 +23,7 @@ export interface DayNightHost {
   readonly sky: Group;
   readonly renderer: Renderer;
   readonly base: StarterBase;
+  faceBed(yaw:number):void;
   /** Write the save right after waking up. */
   saveNow(): void;
   /** Sleeping skipped this many seconds: things that grow keep growing. */
@@ -31,7 +33,7 @@ export interface DayNightHost {
 }
 
 /**
- * The 20-minute day (rules in world/dayCycle.ts): clock, sunset warning and
+ * The 18-minute day (rules in world/dayCycle.ts): clock, sunset warning and
  * dawn messages, sleeping in the habitat, and the sky/light it drives.
  */
 export class DayNight implements InteractionHandler {
@@ -57,31 +59,50 @@ export class DayNight implements InteractionHandler {
     return sampleDay(this.clock.time).daylight;
   }
 
+  waitForOrbit(){
+    if(this.isNight)return;
+    const dt=restUntilChange(this.clock);
+    this.host.onTimeSkipped(dt);
+  }
+
   get isNight(): boolean {
     return sampleDay(this.clock.time).phase === 'night';
   }
 
   interactables(): Interactable[] {
     const door = habitatDoor();
-    return [{ id: BED_ID, x: door.x, y: basePadY(), z: door.z, range: 2.4, promptKey: 'promptSleep' }];
+    return [{ id: BED_ID, x: door.x, y: basePadY(), z: door.z, range: 2.4, promptKey: 'promptSleep' },
+      ...[lots.east,lots.west].map(p=>({id:p.id+'-bed',x:p.x,y:terrainHeight(p.x,p.z),z:p.z+2.4,range:2.2,promptKey:'promptSleep' as const}))];
   }
 
   isAvailable(id: string): boolean | undefined {
-    return id === BED_ID ? canSleep(this.clock) : undefined;
+    const house=[lots.east,lots.west].find(p=>id===p.id+'-bed');
+    if(!house&&id!==BED_ID)return;
+    return !this.sleeping&&canSleep(this.clock)&&(!house||this.host.state.hasFlag(house.id));
+  }
+
+  promptFor(id:string){
+    if(this.isAvailable(id))return this.isNight?'promptSleep' as const:'restEvening' as const;
   }
 
   use(id: string): boolean {
-    if (id !== BED_ID) return false;
-    this.sleep();
+    if (!this.isAvailable(id)) return false;
+    this.sleep(id);
     return true;
   }
 
   restore(saved: unknown): void {
+    // Older saves had a 13-minute day. Preserve the phase and night count.
+    if (saved && typeof saved === 'object' && 'time' in saved && typeof saved.time === 'number') {
+      const prior = 'lightSeconds' in saved && typeof saved.lightSeconds === 'number' && saved.lightSeconds > 0 ? saved.lightSeconds : 780;
+      const time = saved.time < prior ? saved.time * dayCycleConfig.day / prior : dayCycleConfig.day + (saved.time - prior);
+      saved = { ...saved, time };
+    }
     this.clock = restoreClock(saved);
   }
 
-  snapshot(): { time: number; nights: number } {
-    return { time: this.clock.time, nights: this.clock.nights };
+  snapshot(): { time: number; nights: number; lightSeconds: number } {
+    return { time: this.clock.time, nights: this.clock.nights, lightSeconds: dayCycleConfig.day };
   }
 
   /** Fixed step (not while locked by the opening or sleeping). */
@@ -120,17 +141,21 @@ export class DayNight implements InteractionHandler {
     }
   }
 
-  /** Habitat at dusk or night: black out, wake up at dawn (allowed every night). */
-  private sleep(): void {
+  /** Advance one phase at a time from any available bed. */
+  private sleep(id:string): void {
     if (!canSleep(this.clock) || this.sleepTimer > 0) return;
     const hud = this.host.hud;
+    const morning=this.isNight;
     const night = this.clock.time >= dayCycleConfig.day ? this.clock.nights : this.clock.nights + 1;
     this.sleepTimer =
       hud.sleep(() => {
-        this.host.onTimeSkipped(sleepToDawn(this.clock));
-        this.host.onDawn(this.clock.nights + 1, true);
+        this.host.faceBed(id===BED_ID?worldData.base.yaw+Math.PI:Math.PI);
+        this.host.onTimeSkipped(restUntilChange(this.clock));
+        if(morning)this.host.onDawn(this.clock.nights + 1, true);
         this.host.saveNow();
-      }, t('sleepLine', { night })) / 1000;
-    window.setTimeout(() => hud.showToast(t('toastSlept', { day: this.clock.nights + 1 })), 2700);
+      }, morning?t('sleepLine', { night }):t('restEvening')) / 1000;
+    window.setTimeout(() => hud.showToast(morning?t('toastSlept', { day: this.clock.nights + 1 }):t('toastNightfall',{night})), 2700);
   }
 }
+
+import {worldData} from '../../world/worldData.ts';

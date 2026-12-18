@@ -54,7 +54,7 @@ export class GameLoop {
     this.frameId = requestAnimationFrame(this.tick);
 
     const { fixedStep, maxFrameDelta } = this.options;
-    const realDelta = Math.min((now - this.lastTime) / 1000, maxFrameDelta);
+    const realDelta = Math.max(0,Math.min((now - this.lastTime) / 1000, maxFrameDelta));
     this.lastTime = now;
     if (this.paused) {
       this.callbacks.render(this.accumulator / fixedStep, 0, 0);

@@ -133,7 +133,18 @@ export class CanteenSystem implements InteractionHandler {
     if (!this.placed) return;
     const residents = this.residents();
     if (residents.length === 0) return;
+    const state=this.host.state,box=state.stores;
+    const guests=state.hasFlag(terminals.tower.id)?12:0;
+    // Keep the first manual deposit and the player's own crops intact.
+    if(state.hasFlag(flags.pantryStocked)){
+      const missing=Math.max(0,residents.length+guests-this.pantry.meals);
+      box.food-=stock(this.pantry,Math.min(missing,box.food));
+    }
     const b = serveBreakfast(this.pantry, residents);
+    if(guests){
+      box.crewFed=Math.min(guests,this.pantry.meals);
+      this.pantry.meals-=box.crewFed;
+    }
     const given: string[] = [];
     for (const s of b.share) {
       const n = this.host.giveItems(s.itemId, s.quantity);
@@ -149,6 +160,7 @@ export class CanteenSystem implements InteractionHandler {
           ? t('breakfastNobodyFed', { hungry: names(b.hungry) })
           : t('breakfastSomeHungry', { fed: names(b.fed), hungry: names(b.hungry) });
     const hints: string[] = [];
+    if(guests)hints.push(t('crewMeals',{n:box.crewFed}));
     if (given.length > 0) hints.push(t('breakfastShare', { items: given.join(' · ') }));
     hints.push(t(b.hungry.length > 0 ? 'breakfastHungryHint' : 'breakfastStockHint'));
     const show = () => {
@@ -198,8 +210,10 @@ export class CanteenSystem implements InteractionHandler {
   }
 
   private daysText(): string {
-    const residents = this.residents().length;
+    const residents = this.residents().length+(this.host.state.hasFlag(terminals.tower.id)?12:0);
     if (this.pantry.meals === 0) return t('canteenTagEmpty');
     return t('canteenTagDays', { days: daysOfFood(this.pantry, Math.max(1, residents)) });
   }
 }
+
+import {terminals} from '../../progression/landing.ts';

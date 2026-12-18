@@ -43,14 +43,14 @@ export class Pulsador {
   private rechargeTimer = 0;
   private pushTimer = 0;
 
-  update(dt: number, grounded: boolean): void {
+  update(dt: number, grounded: boolean, resonant=false): void {
     this.pushTimer = Math.max(0, this.pushTimer - dt);
     if (!grounded || this.charges >= this.maxCharges) {
       this.rechargeTimer = 0;
       return;
     }
     this.rechargeTimer += dt;
-    if (this.rechargeTimer >= pulsadorConfig.rechargeSeconds) {
+    if (this.rechargeTimer + 1e-9 >= (resonant ? .35 : pulsadorConfig.rechargeSeconds)) {
       this.rechargeTimer = 0;
       this.charges += 1;
     }

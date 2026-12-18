@@ -115,7 +115,7 @@ export class Farming {
     const i = this.podIndex(id);
     if (i < 0) return undefined;
     const bed = this.beds[i];
-    return this.placed && bed !== undefined && bed.state !== 'growing';
+    return i!==this.host.state.stores.bed && this.placed && bed !== undefined && bed.state !== 'growing';
   }
 
   use(id: string): boolean {
@@ -126,7 +126,7 @@ export class Farming {
     if (!bed || !view) return true;
     const { state, hud } = this.host;
     if (bed.state === 'ready') {
-      const amount = harvest(bed);
+      const amount = harvest(bed) + (state.hasFlag(flags.answered) ? 1 : 0);
       this.host.giveItems(POTATO, amount);
       this.host.giveItems(SEED, farmConfig.seedsPerBed);
       this.host.dust.burst(view.point.x, view.point.y + 0.4, view.point.z, 10, 0.6, 0.3);
@@ -142,13 +142,19 @@ export class Farming {
     const gel = this.host.spendItems(GEL, 1);
     plant(bed, gel);
     this.host.sound('plant');
-    state.setFlag(flags.firstPlanted);
+    if (state.setFlag(flags.firstPlanted)) {
+      hud.showTransmission(t('signalStamp'), t('plantSignal'));
+    }
     hud.showToast(t(gel ? 'toastPlantedGel' : 'toastPlanted', { time: bed.total >= 60 ? `${Math.round(bed.total / 60)} min` : `${Math.round(bed.total)} s` }));
     return true;
   }
 
-  fixedUpdate(dt: number): void {
-    if (tickFarm(this.beds, dt) > 0) {
+  fixedUpdate(dt:number,daylight=true):void {
+    const s=this.host.state;
+    if(daylight)work(s,dt,this.beds);
+    const own=s.stores.bed;
+    const batch=own<0?this.beds:this.beds.filter((_,i)=>i!==own);
+    if (tickFarm(batch, dt) > 0) {
       this.host.hud.showToast(t('toastRipe'));
       this.host.sound('pickup');
     }
@@ -176,9 +182,9 @@ export class Farming {
   /** "m:ss" over each growing pod (when near) and one line on the cargo card (always). */
   private updateTimers(viewWidth: number, viewHeight: number): void {
     const { hud, camera } = this.host;
-    const labels = this.beds.map((bed) => (bed.state === 'growing' ? timeLeftText(bed) : bed.state === 'ready' ? t('farmReady') : t('farmEmpty')));
+    const labels = this.beds.map((bed,i) => i===this.host.state.stores.bed?t('AnneName'): (bed.state === 'growing' ? timeLeftText(bed) : bed.state === 'ready' ? t('farmReady') : t('farmEmpty')));
     const anyPlanted = this.placed && this.beds.some((b) => b.state !== 'empty');
-    hud.setFarm(anyPlanted ? t('farmLine', { list: labels.join(' · ') }) : null, this.beds.some((b) => b.state === 'ready'));
+    hud.setFarm(anyPlanted ? t('farmLine', { list: labels.join(' · ') }) : null, this.beds.some((b,i) => i!==this.host.state.stores.bed&&b.state === 'ready'));
     this.beds.forEach((bed, i) => {
       const view = this.pods[i];
       if (!view) return;
@@ -212,3 +218,5 @@ export class Farming {
     return this.placed && first ? { x: first.point.x, z: first.point.z } : null;
   }
 }
+
+import {work} from '../colony/shifts.ts';

@@ -76,7 +76,7 @@ export class PulsadorActions {
   /** Fixed step, after the player moved: charges refill on the ground. */
   afterStep(step: number): void {
     const before = this.pulsador.charges;
-    this.pulsador.update(step, this.host.player.grounded);
+    this.pulsador.update(step, this.host.player.grounded, this.host.state.hasFlag(contactFlag));
     if (this.owned && this.pulsador.charges > before) {
       const p = this.host.player.position;
       this.host.rings.spawn(p.x, p.y + 0.22, p.z, 0, 1, 0, 0.72, 0.39, { color: palette.moonGlass, travel: 4.6 });
@@ -192,3 +192,5 @@ export class PulsadorActions {
     playerModel.playPush();
   }
 }
+
+import { contactFlag } from '../../progression/hollow.ts';

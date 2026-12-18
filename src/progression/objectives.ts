@@ -1,4 +1,6 @@
 import { type BuildingDefinition, buildingDefinitions } from '../colony/buildingDefinitions.ts';
+import { hollow } from './hollow.ts';
+import { garden } from './garden.ts';
 import type { GameState } from '../core/GameState.ts';
 import type { ItemId } from '../inventory/itemDefinitions.ts';
 import type { StringKey } from '../ui/strings.ts';
@@ -8,14 +10,18 @@ export const CHAWLA_CELLS = 3;
 
 // Same coordinates for the relief, the objective arrow and the scanner.
 export const glyphs = [
-  { id: 'glyph-arc', x: 22, z: -18, title: 'sigilOne', body: 'signalOne' },
-  { id: 'glyph-line', x: -42, z: 30, title: 'sigilTwo', body: 'signalTwo' },
-  { id: 'glyph-orbit', x: -14, z: -98, title: 'sigilThree', body: 'signalThree' },
+  { id: 'glyph-arc', x: 156, z: -76, title: 'sigilOne', body: 'signalOne' },
+  { id: 'glyph-line', x: 76, z: -184, title: 'sigilTwo', body: 'signalTwo' },
+  { id: 'glyph-orbit', x: -66, z: -199, title: 'sigilThree', body: 'signalThree' },
 ] as const;
 
 export function nextGlyph(state: GameState) {
-  if (!state.hasFlag(flags.firstBreakfast)) return undefined;
+  if (!state.hasFlag(flags.firstPlanted)) return undefined;
   return glyphs.find(g => !state.hasFlag(g.id));
+}
+
+export function canAnswer(state: GameState, distance: number): boolean {
+  return distance <= 10 && state.hasFlag(flags.firstPlanted) && !nextGlyph(state) && !state.hasFlag(flags.answered);
 }
 
 export function scanGlyph(state: GameState, x: number, z: number) {
@@ -73,6 +79,7 @@ export const flags = {
   AnneHome: 'flag-Anne-home',
   // M12b: greenhouse
   greenhouseUnlocked: 'unlock-greenhouse',
+  answered: 'flag-fourth-pulse',
   firstPlanted: 'flag-first-planted',
   firstHarvest: 'flag-first-harvest',
   // Canteen (card 2, Dec/2026)
@@ -88,7 +95,7 @@ export const Anne_OXYGEN = 2;
  * Where an objective points. Game turns this into coordinates (some targets,
  * like "nearest resource I still need", depend on the live world).
  */
-export type ObjectiveTarget = 'glyph' | 'wreck' | 'resources' | 'free-pad' | 'cargo' | 'mesa' | 'pod' | 'base' | 'survivor' | 'pass' | 'camp' | 'chawla' | 'cell' | 'crew' | 'survey' | 'luna3' | 'oxygen' | 'Anne' | 'greenhouse' | 'canteen';
+export type ObjectiveTarget = 'landing' | 'orbit' | 'garden' | 'glyph' | 'wreck' | 'resources' | 'free-pad' | 'cargo' | 'mesa' | 'pod' | 'base' | 'survivor' | 'pass' | 'camp' | 'chawla' | 'cell' | 'crew' | 'survey' | 'luna3' | 'oxygen' | 'Anne' | 'greenhouse' | 'canteen';
 
 export interface ChecklistRow {
   readonly itemId: ItemId;
@@ -203,6 +210,9 @@ export function currentObjective(state: GameState): ObjectiveView {
     });
   }
   if (!has(flags.firstPlanted)) return { id: 'obj-plant', titleKey: 'objPlantTitle', detailKey: 'objPlantDetail', target: 'greenhouse' };
+  const glyph = nextGlyph(state);
+  if (glyph) return { id: glyph.id, titleKey: glyph.title, detailKey: 'sigilDetail', target: 'glyph' };
+  if (!has(flags.answered)) return { id: 'obj-reply', titleKey: 'replyTitle', detailKey: 'replyDetail', target: 'base' };
   if (!has(flags.firstHarvest)) return { id: 'obj-grow', titleKey: 'objGrowTitle', detailKey: 'objGrowDetail', target: 'greenhouse' };
   // ---- The canteen: potatoes become meals
   const canteen = buildingDefinitions['building-canteen'];
@@ -220,9 +230,32 @@ export function currentObjective(state: GameState): ObjectiveView {
     return { id: 'obj-stock-pantry', titleKey: 'objStockPantryTitle', detailKey: 'objStockPantryDetail', target: 'canteen' };
   }
   if (!has(flags.firstBreakfast)) return { id: 'obj-breakfast', titleKey: 'objBreakfastTitle', detailKey: 'objBreakfastDetail' };
-  const glyph = nextGlyph(state);
-  if (glyph) return { id: glyph.id, titleKey: glyph.title, detailKey: 'sigilDetail', target: 'glyph' };
-  return { id: 'obj-food-soon', titleKey: 'objFoodSoonTitle', detailKey: 'objFoodSoonDetail' };
+  if (!has(garden.traced)) return {id:'trace',titleKey:'traceTitle',detailKey:'traceDetail',target:'base'};
+  if (!has(garden.tuned)) return {id:'chimes',titleKey:'chimeTitle',detailKey:'chimeDetail',target:'garden'};
+  if (!has(garden.open)) return {id:'bloom',titleKey:'bloomTitle',detailKey:'bloomDetail',target:'garden'};
+  if(!has(hollow.lift.flag)) return {id:'below',titleKey:'belowTitle',detailKey:'belowDetail',target:'garden'};
+  switch(orbitStep(state)){
+    case 'recorder': return {id:'contact',titleKey:'belowDone',detailKey:'wreckHint',target:'orbit'};
+    case 'dish': return {id:'receiver',titleKey:'dishTitle',detailKey:'dishHint',target:'orbit'};
+    case 'cargo': return {id:'supply',titleKey:'podTitle',detailKey:'podHint',target:'orbit'};
+    default: break;
+  }
+  const task=landingStep(state);
+  switch(task){
+    case 'salvage':return {id:'reserve',titleKey:'kitTitle',detailKey:'kitDetail',target:'landing'};
+    case 'battery':return {id:'battery',titleKey:'bankTitle',detailKey:'bankDetail',target:'landing'};
+    case 'tower':return {id:'clearance',titleKey:'clearTitle',detailKey:'clearDetail',target:'landing'};
+    case undefined:return {id:'settled',titleKey:'welcomeTitle',detailKey:'settledDetail'};
+    default:{
+      const p=lots[task];
+      const checklist:ChecklistRow[]=state.hasFlag('kit-'+p.id)?[]:[
+        {itemId:'item-scrap',need:p.scrap,have:p.scrap},
+      ];
+      if(checklist.length&&p.soil)checklist.push({itemId:'item-regolith',need:p.soil,have:p.soil});
+      const titleKey=task==='solar'?'solarTitle':task==='east'?'eastTitle':task==='west'?'westTitle':'portTitle';
+      return {id:task==='solar'?'linked':p.id,titleKey,detailKey:task==='solar'?'solarDetail':task==='port'?'portDetail':'roomsDetail',target:'landing',checklist};
+    }
+  }
 }
 
 /**
@@ -240,3 +273,7 @@ export function pendingBuilding(state: GameState): BuildingDefinition | null {
   if (state.hasFlag(flags.canteenUnlocked) && !state.colony.has(canteen.id)) return canteen;
   return null;
 }
+
+import {orbitStep} from './orbit.ts';
+
+import {landingStep,lots} from './landing.ts';

@@ -77,7 +77,7 @@ export class OpeningScore {
       const [,key,end]=lines[this.line++]!;
       if(currentLocale!=='pt-BR'||end-t<.15) continue;
       const bytes=atob(dialogue[key]!);
-      const buffer=ctx.createBuffer(1,bytes.length,16000);
+      const buffer=ctx.createBuffer(1,bytes.length,24000);
       const pcm=buffer.getChannelData(0);
       for(let i=0;i<pcm.length;i++){
         const v=bytes.charCodeAt(i)-128;
@@ -85,6 +85,11 @@ export class OpeningScore {
       }
       const voice=ctx.createBufferSource(), amp=ctx.createGain();
       voice.buffer=buffer;
+      const anne=['introLine3','introAlarm','introBreak'].includes(key);
+      const rate=anne ? 1.045 : key==='introCall' ? .94 : 1;
+      voice.playbackRate.value=rate;
+      if(anne) voice.playbackRate.linearRampToValueAtTime(key==='introAlarm'?1.12:1.075,now+buffer.duration);
+
       const radio=key.startsWith('intro');
       if(radio){
         const low=ctx.createBiquadFilter(), high=ctx.createBiquadFilter();
@@ -92,8 +97,8 @@ export class OpeningScore {
         high.type='highpass'; high.frequency.value=230;
         voice.connect(high).connect(low).connect(amp);
       }else voice.connect(amp);
-      const cutoff=now+Math.min(buffer.duration,end-t);
-      amp.gain.setValueAtTime(.83,cutoff-.015);
+      const cutoff=now+Math.min(buffer.duration/rate,end-t);
+      amp.gain.setValueAtTime(anne ? .89 : .73,cutoff-.015);
       amp.gain.linearRampToValueAtTime(0,cutoff);
       amp.connect(this.speech);
       voice.start(now);
