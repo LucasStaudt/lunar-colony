@@ -60,8 +60,12 @@ export class ArchiveView{
     piece(g,new CylinderGeometry(.19,.33,1.2,6),steel,0,.95,0);
     const crystal=piece(g,new OctahedronGeometry(.49),windowLight,0,1.6,0);
     crystal.scale.y=1.55;
-    const ray=piece(g,new CylinderGeometry(.042,.042,1,6),windowLight,0,0,0);
-    return {p,g,crystal,ray,last:-1};
+    const d=this.hub.position.clone().sub(g.position);
+    const ray=piece(g,new CylinderGeometry(.026,.026,d.length(),6),cyan,0,0,0);
+    ray.position.copy(d).multiplyScalar(.5).y+=1.6;
+    ray.quaternion.setFromUnitVectors(new Vector3(0,1,0),d.normalize());
+    ray.visible=false;
+    return {p,g,crystal,ray,last:-1,turnedAt:-1};
   });
   constructor(){
     this.canopy.traverse(o=>{if(o instanceof Mesh)o.castShadow=true;});
@@ -86,15 +90,17 @@ export class ArchiveView{
       n.g.visible=this.hub.visible;
       if(!n.g.visible)continue;
       const left=turnsLeft(s,n.p);
-      if(left===n.last)continue;
-      n.last=left;
-      const a=Math.atan2(core.x-n.p.x,core.z-n.p.z)+left*Math.PI/2;
-      const len=left?2.7:6.4;
-      const d=new Vector3(Math.sin(a)*len,left?0:this.hub.position.y-n.g.position.y,Math.cos(a)*len);
-      n.ray.scale.y=d.length();
-      n.ray.position.copy(d).multiplyScalar(.5).y+=1.6;
-      n.ray.quaternion.setFromUnitVectors(new Vector3(0,1,0),d.normalize());
-      n.ray.material=n.crystal.material=left?windowLight:cyan;
+      if(left!==n.last){
+        if(n.last>=0)n.turnedAt=time;
+        n.last=left;
+      }
+      const k=Math.min(1,Math.max(0,(time-n.turnedAt)/.28));
+      const angle=Math.atan2(core.x-n.p.x,core.z-n.p.z);
+      n.crystal.rotation.y=angle+(left+1-k*k*(3-2*k))*Math.PI/2;
+      n.crystal.position.y=1.6+.11*Math.sin(Math.PI*k);
+      const aligned=left===0&&k===1;
+      n.crystal.material=aligned?cyan:windowLight;
+      n.ray.visible=aligned&&this.seed.visible;
     }
     this.nursery.visible=s.hasFlag(core.id)&&near(tree);
     this.canopy.visible=s.hasFlag(tree.id);

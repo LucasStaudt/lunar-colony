@@ -445,7 +445,7 @@ export class Game {
     if(this.archive.active){
       this.hud.setIntro(this.input.pointerLocked);
       this.playerModel.update(this.player,1,0);
-      this.archive.frame(Math.min(realDelta,.08),this.input,this.renderer.camera);
+      this.archive.frame(Math.min(realDelta,.08),this.input,this.renderer.camera,this.cameraRig);
       if(this.archive.active){
         this.world.sky.position.copy(this.renderer.camera.position);
         this.world.dust.update(frameDelta);
@@ -512,6 +512,9 @@ export class Game {
     this.world.dust.update(frameDelta);
     this.world.dust.setViewportHeight(this.renderer.canvas.height);
     const rescues = Number(this.state.hasFlag(flags.survivorHome)) + Number(this.state.hasFlag(flags.crewHome)) + Number(this.state.hasFlag(flags.AnneHome));
+    const growth=this.state.hasFlag('archive-tree')?2:Number(this.state.hasFlag(flags.firstPlanted));
+    this.playerModel.seedSuit.setStage(growth);
+    this.rover.setGrowth(growth);
     this.playerModel.setRescues(rescues);
     this.rover.setRescues(rescues);
     this.playerModel.update(this.player, alpha, frameDelta);

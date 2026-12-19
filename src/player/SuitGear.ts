@@ -84,16 +84,7 @@ export function equipSuit(role: SuitRole, torso: Group, helmet: Group, shin: Gro
       break;
     }
     case 'explorer':
-      box(torso,p.petrol,0,0.32,-0.447,0.195,0.39,0.032);
-      for (const s of [-1,1]) {
-        box(torso,p.orange,s*0.04,0.38,-0.473,0.051,0.155,0.021).rotation.z=s*0.54;
-        for (const y of [0.165,0.45]) {
-          const strap=new Mesh(new CylinderGeometry(0.081,0.081,0.045,10),toon(p.orange));
-          strap.position.set(s*0.15,y,-0.43);
-          torso.add(strap);
-        }
-      }
-      for (let i=0;i<3;i++) box(marks,p.mustard,(i-1)*0.052,0.22,-0.475,0.035,0.07,0.018).visible=false;
+      for (let i=0;i<3;i++) box(marks,p.mustard,(i-1)*0.052,0.108,-0.487,0.035,0.07,0.018).visible=false;
       break;
   }
   return marks;

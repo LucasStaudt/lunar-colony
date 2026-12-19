@@ -1,8 +1,9 @@
+import {SeedSuit} from './SeedSuit.ts';
 import { mergeStaticMeshes } from '../rendering/mergeStatic.ts';
 import {
   BoxGeometry,
   type BufferGeometry,
-  CapsuleGeometry,
+
   CylinderGeometry,
   Group,
   type Material,
@@ -27,7 +28,7 @@ interface Limb {
 }
 
 /**
- * Stylised placeholder astronaut built from primitives. Origin at the feet,
+ * Articulated astronaut with Blender shell. Origin at the feet,
  * facing +Z. Purely visual: reads PlayerState, never writes it.
  */
 interface Leg extends Limb {
@@ -70,23 +71,17 @@ export class PlayerModel {
   private readonly pulsador = new PulsadorModel();
 
   // Materials (palette + shared toon bands, ART_BIBLE §5)
-  private readonly suit = toon(palette.cream);
-  private readonly suitShade = toon(palette.creamShade);
-  private readonly accent: ReturnType<typeof toon>;
   private readonly dark = toon(palette.inkSoft);
-  private readonly metal = toon(palette.metal);
+  readonly seedSuit=new SeedSuit();
   /** Gold-film visor, a nod to real EVA helmets. */
   reflectImpact(strength: number): void {
-    this.visor.emissiveIntensity = 1 + 14 * strength;
+    this.seedSuit.visor.emissiveIntensity = 1 + 14 * strength;
   }
-
-  private readonly visor = toon(palette.visorGold, { emissive: 0x3a2a10, emissiveIntensity: 1 });
-  private readonly gloss = toon(palette.cream, { emissive: palette.cream, emissiveIntensity: 0.5, transparent: true, opacity: 0.6 });
 
   /** `accent` tints stripes/patches: orange for the player, other colours for NPCs. */
   constructor(options: { role?: SuitRole; accent?: number; limp?: number } = {}) {
     this.limp = clamp(options.limp ?? 0, 0, 1);
-    this.accent = toon(options.accent ?? palette.orange);
+
     this.root.name = 'player';
     this.root.add(this.body);
 
@@ -94,48 +89,18 @@ export class PlayerModel {
     this.legL = this.createLeg(-0.13);
     this.legR = this.createLeg(0.13);
 
-    // Pelvis + belt with pouches
-    this.part(new CapsuleGeometry(0.2, 0.1, 4, 12), this.suitShade, 0, 0.8, 0, this.body).scale.set(1.25, 1, 0.9);
-    this.part(new TorusGeometry(0.235, 0.05, 6, 20), this.dark, 0, 0.86, 0, this.body).rotation.x = Math.PI / 2;
-    this.part(new BoxGeometry(0.13, 0.11, 0.08), this.accent, 0.17, 0.85, 0.16, this.body);
-    this.part(new BoxGeometry(0.13, 0.11, 0.08), this.accent, -0.17, 0.85, 0.16, this.body);
-
     // Torso pivots at the waist so it can lean when running.
     this.torso.position.y = 0.84;
     this.body.add(this.torso);
-    this.part(new CapsuleGeometry(0.27, 0.26, 6, 16), this.suit, 0, 0.27, 0, this.torso).scale.set(1.1, 1, 0.88);
-
-    // Chest control unit with indicator lights
-    this.part(new BoxGeometry(0.3, 0.2, 0.08), this.suitShade, 0, 0.33, 0.235, this.torso);
-    const lights: readonly [number, number][] = [
-      [-0.08, palette.mustard],
-      [0, palette.signalRed],
-      [0.08, palette.petrol],
-    ];
-    for (const [x, color] of lights) {
-      this.part(new BoxGeometry(0.045, 0.045, 0.02), toon(color, { emissive: color, emissiveIntensity: 0.9 }), x, 0.37, 0.28, this.torso, false);
-    }
-    this.part(new BoxGeometry(0.2, 0.03, 0.02), this.accent, 0, 0.28, 0.28, this.torso, false);
-
-    // Shoulder pads + collar ring
-    this.part(new SphereGeometry(0.13, 12, 8), this.accent, -0.32, 0.47, 0, this.torso).scale.set(1, 0.8, 1);
-    this.part(new SphereGeometry(0.13, 12, 8), this.accent, 0.32, 0.47, 0, this.torso).scale.set(1, 0.8, 1);
-    this.part(new TorusGeometry(0.19, 0.055, 8, 20), this.metal, 0, 0.6, 0, this.torso).rotation.x = Math.PI / 2;
-
-    // Backpack: life-support box, two tanks, vent and a blinking status light
+    this.helmet.position.y=.76;
+    this.torso.add(this.helmet);
     const pack = new Group();
-    pack.position.set(0, 0.32, -0.29);
+    pack.position.set(0,.32,-.29);
     this.torso.add(pack);
-    this.part(new BoxGeometry(0.46, 0.54, 0.22), this.suit, 0, 0, 0, pack);
-    this.part(new BoxGeometry(0.4, 0.06, 0.24), this.accent, 0, 0.2, 0, pack);
-    for (const x of [-0.15, 0.15]) {
-      this.part(new CapsuleGeometry(0.075, 0.38, 4, 10), this.metal, x, -0.02, -0.14, pack);
-    }
-    this.part(new BoxGeometry(0.16, 0.1, 0.04), this.dark, 0, -0.18, -0.12, pack, false);
     // Own material instance (not cached): its intensity is animated.
     this.statusLight = toon(palette.mustard, { emissive: palette.mustard, emissiveIntensity: 2, opacity: 0.999 }).clone();
-    this.part(new SphereGeometry(0.03, 8, 6), this.statusLight, 0.17, 0.25, -0.05, pack, false);
-    this.part(new CylinderGeometry(0.012, 0.012, 0.3, 4), this.metal, -0.17, 0.4, -0.04, pack, false);
+    this.part(new SphereGeometry(0.03, 8, 6), this.statusLight, 0.17, 0.25, -0.109, pack, false);
+    this.part(new CylinderGeometry(0.012, 0.012, 0.3, 8), this.dark, -0.17, 0.4, -0.04, pack, false);
 
     if(!options.role||options.role==='explorer'){
       this.disk.position.set(0,.035,-.245);
@@ -146,41 +111,24 @@ export class PlayerModel {
       this.part(new TorusGeometry(.132,.015,6,24),lens,0,0,-.052,this.disk,false);
       this.part(new BoxGeometry(.018,.123,.013),lens,0,.06,-.062,this.disk,false);
       this.part(new SphereGeometry(.03,8,6),lens,0,0,-.068,this.disk,false);
-    }
-
-    // Helmet: shell, wide front visor with a gloss streak, side lamp
-    this.helmet.position.y = 0.76;
-    this.torso.add(this.helmet);
-    this.part(new SphereGeometry(0.3, 24, 16), this.suit, 0, 0, 0, this.helmet);
-    // phi = π/2 points to +Z (front) in Three's sphere parametrisation.
-    const visorWidth = Math.PI * 0.62;
-    // Inset rubber seal, crown stripe and twin comms housings.
-    this.part(new SphereGeometry(.303,32,16,Math.PI/2-visorWidth/2-.085,visorWidth+.17,.267*Math.PI,.426*Math.PI),this.dark,0,0,.008,this.helmet,false);
-    this.part(new SphereGeometry(.304,8,18,1.5*Math.PI-.146,.292,0,1.92),this.accent,0,0,0,this.helmet,false);
-    for(const side of [-1,1]){
-      this.part(new CylinderGeometry(.105,.105,.055,16),this.dark,side*.286,0,-.015,this.helmet,false).rotation.z=Math.PI/2;
-      this.part(new CylinderGeometry(.079,.079,.027,16),this.accent,side*.319,0,-.015,this.helmet,false).rotation.z=Math.PI/2;
-      this.part(new CylinderGeometry(.045,.045,.013,12),this.suit,side*.335,0,-.015,this.helmet,false).rotation.z=Math.PI/2;
-      for(const y of [-.165,.13]){
-        this.part(new CylinderGeometry(.079,.079,.046,12),this.accent,side*.15,y,-.14,pack,false);
+      const emblem=this.seedSuit.emblem;
+      pack.add(emblem);
+      emblem.position.set(0,.035,-.321);
+      for(const side of [-1,1]){
+        const leaf=this.part(new SphereGeometry(.049,10,6),new MeshBasicMaterial({color:0xbfff51}),side*.044,.027,0,emblem,false);
+        leaf.scale.set(1,.45,.33);
+        leaf.rotation.z=side*.6;
       }
-      this.part(new BoxGeometry(.043,.18,.04),this.suit,side*.198,-.02,-.19,pack,false);
-      this.part(new BoxGeometry(.052,.2,.045),this.dark,side*.178,.384,.202,this.torso,false).rotation.z=-side*.18;
     }
-    const visorGeometry = new SphereGeometry(0.305, 24, 12, Math.PI / 2 - visorWidth / 2, visorWidth, Math.PI * 0.3, Math.PI * 0.36);
-    this.part(visorGeometry, this.visor, 0, 0, 0.012, this.helmet, false);
-    const glossGeometry = new SphereGeometry(0.31, 8, 4, Math.PI / 2 - 0.55, 0.22, Math.PI * 0.33, Math.PI * 0.12);
-    this.part(glossGeometry, this.gloss, 0, 0, 0.012, this.helmet, false);
-    this.part(new TorusGeometry(0.29, 0.03, 6, 24), this.accent, 0, -0.06, 0, this.helmet, false).rotation.x = Math.PI / 2;
-    const lamp = this.part(new CylinderGeometry(0.05, 0.05, 0.09, 10), this.suitShade, 0.29, 0.05, 0.08, this.helmet);
-    lamp.rotation.z = Math.PI / 2;
-    const lampLens = toon(palette.cream, { emissive: palette.mustard, emissiveIntensity: 1.5 });
-    this.part(new SphereGeometry(0.035, 8, 6), lampLens, 0.3, 0.05, 0.13, this.helmet, false);
 
     // Arms hang from the shoulders.
     this.armL = this.createArm(-0.37);
     this.armR = this.createArm(0.37);
 
+    this.seedSuit.mount(this.torso,this.helmet,options.accent??palette.orange,!options.role||options.role==='explorer',{
+      thigh:[this.legL.upper,this.legR.upper],shin:[this.legL.lower,this.legR.lower],boot:[this.legL.boot,this.legR.boot],
+      sleeve:[this.armL.upper,this.armR.upper],glove:[this.armL.lower,this.armR.lower]
+    });
     // Pulsador strapped to the outside of the right forearm (hidden until found).
     this.pulsador.root.position.set(0.109, -0.13, 0.01);
     this.pulsador.root.scale.set(1.12, 0.94, 1.12);
@@ -431,20 +379,12 @@ export class PlayerModel {
     const upper = new Group();
     upper.position.set(x, 0.78, 0);
     this.body.add(upper);
-    this.part(new CapsuleGeometry(0.12, 0.2, 4, 10), this.suit, 0, -0.17, 0, upper);
-    this.part(new TorusGeometry(0.115, 0.035, 6, 14), this.accent, 0, -0.08, 0, upper, false).rotation.x = Math.PI / 2;
-
     const lower = new Group();
     lower.position.y = -0.36;
     upper.add(lower);
-    this.part(new SphereGeometry(0.11, 10, 8), this.suitShade, 0, 0, 0, lower); // knee
-    this.part(new CapsuleGeometry(0.11, 0.18, 4, 10), this.suit, 0, -0.17, 0, lower);
     const boot = new Group();
     boot.position.y = -.32;
     lower.add(boot);
-    this.part(new BoxGeometry(.22,.13,.3), this.suitShade, 0,0,.04,boot);
-    this.part(new BoxGeometry(.23,.04,.32), this.dark, 0,-.07,.04,boot);
-    this.part(new BoxGeometry(.2,.04,.05), this.accent, 0,.02,.19,boot,false);
     return { upper, lower, boot };
   }
 
@@ -452,16 +392,9 @@ export class PlayerModel {
     const upper = new Group();
     upper.position.set(x, 0.44, 0);
     this.torso.add(upper);
-    this.part(new CapsuleGeometry(0.085, 0.16, 4, 10), this.suit, 0, -0.14, 0, upper);
-    this.part(new TorusGeometry(0.085, 0.03, 6, 14), this.accent, 0, -0.1, 0, upper, false).rotation.x = Math.PI / 2;
-
     const lower = new Group();
     lower.position.y = -0.28;
     upper.add(lower);
-    this.part(new SphereGeometry(0.08, 8, 6), this.suitShade, 0, 0, 0, lower); // elbow
-    this.part(new CapsuleGeometry(0.08, 0.14, 4, 10), this.suit, 0, -0.13, 0, lower);
-    this.part(new CylinderGeometry(0.095, 0.09, 0.07, 10), this.accent, 0, -0.24, 0, lower); // cuff
-    this.part(new SphereGeometry(0.1, 10, 8), this.dark, 0, -0.33, 0.01, lower).scale.set(1, 1.1, 0.85); // glove
     return { upper, lower };
   }
 

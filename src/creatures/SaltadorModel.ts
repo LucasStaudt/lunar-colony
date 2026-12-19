@@ -1,5 +1,5 @@
 import { mergeStaticMeshes } from '../rendering/mergeStatic.ts';
-import { ConeGeometry, CylinderGeometry, DodecahedronGeometry, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, type MeshToonMaterial, OctahedronGeometry, SphereGeometry } from 'three';
+import { DodecahedronGeometry, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, type MeshToonMaterial, OctahedronGeometry, SphereGeometry } from 'three';
 import { palette } from '../rendering/palette.ts';
 import { toon } from '../rendering/toon.ts';
 
@@ -58,24 +58,7 @@ export class SaltadorModel implements CreatureModel {
     this.root.add(this.body);
     this.body.position.y = 0.38;
 
-    // Body: a squat faceted boulder with a couple of lumps for an uneven outline.
-    const rock = new Mesh(new DodecahedronGeometry(0.36, 0), stone);
-    rock.scale.set(1.08, 0.86, 1);
-    rock.rotation.set(0.35, 0.5, 0.1);
-    rock.castShadow = true;
-    this.body.add(rock);
-    for (const [x, y, z, r] of [
-      [0.2, 0.17, -0.1, 0.15],
-      [-0.22, 0.12, -0.14, 0.13],
-      [0.05, -0.2, -0.22, 0.14],
-    ] as const) {
-      const lump = new Mesh(new IcosahedronGeometry(r, 0), stone);
-      lump.position.set(x, y, z);
-      lump.rotation.set(x * 4, y * 5, z * 3);
-      lump.castShadow = true;
-      this.body.add(lump);
-    }
-
+    faunaPart(this.body,'hare',undefined,rare);
     // Face: a dark crack across the front with two round glowing eyes.
     this.face.position.set(0, 0.04, 0.30);
     this.body.add(this.face);
@@ -103,18 +86,7 @@ export class SaltadorModel implements CreatureModel {
     // Crystals growing out of the back: what glows at night and gives it away.
     this.crystals.position.set(0, 0.2, -0.12);
     this.body.add(this.crystals);
-    const stem = toon(rare ? palette.orange : palette.mineral);
-    for (const [x, h, tilt] of [[-0.124, 0.285, 0.55], [0.01, rare ? 0.45 : 0.39, -0.13], [0.14, 0.24, -0.72]] as const) {
-      const base = new Mesh(new CylinderGeometry(0.067, 0.042, h * 0.69, 5), stem);
-      const tip = new Mesh(new ConeGeometry(0.067, h * 0.31, 5), this.glow);
-      for (const [part, k] of [[base, 0.345], [tip, 0.845]] as const) {
-        part.rotation.set(-0.28, 0, tilt);
-        part.position.set(0, h * k, 0).applyEuler(part.rotation);
-        part.position.x += x;
-        part.position.y += 0.026;
-        this.crystals.add(part);
-      }
-    }
+    faunaPart(this.crystals,'ears',this.glow,rare);
     if (rare) {
       for (const side of [-1, 1]) {
         const spur = new Mesh(new OctahedronGeometry(0.06), this.glow);
@@ -224,3 +196,5 @@ export class SaltadorModel implements CreatureModel {
     for (const lid of this.lids) lid.visible = this.blink > 0;
   }
 }
+
+import {faunaPart} from '../creatures/Fauna.ts';

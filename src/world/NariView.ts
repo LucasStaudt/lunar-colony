@@ -48,7 +48,9 @@ export class NariView{
         part(g,body,x,-.93,.32*Math.cos(i),.16,.76-.4*Math.abs(x),.15,gem).rotation.z=x*.55;
       }
     };
-    person(this.keeper,sea,true);
+    const adult=keeperBody(this.keeper,mint);
+    this.keeper.scale.setScalar(.76);
+    this.eyes.push(adult.gaze);
     this.keeper.position.x=-2;
     for(let i=0;i<2;i++){
       const child=new Group();
@@ -84,7 +86,7 @@ export class NariView{
     cam.lookAt(0,-.65,0);cam.updateMatrixWorld();
     this.keeper.position.y=.37+.1*Math.sin(2*time);
     this.keeper.rotation.y=.24+.1*Math.sin(time);
-    for(const eye of this.eyes)eye.scale.y=.2-.18*Math.pow(Math.max(0,Math.cos(time*1.8)),110);
+    for(const eye of this.eyes)eye.scale.y=1-.91*Math.pow(Math.max(0,Math.cos(time*1.8)),110);
     this.family.visible=topic===0;
     this.ruin.visible=topic===1;
     this.signal.visible=topic!==0&&topic!==1;
@@ -98,3 +100,5 @@ export class NariView{
   }
   dispose(){disposeObject3D(this.scene);}
 }
+
+import {keeperBody} from '../creatures/Fauna.ts';

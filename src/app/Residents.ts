@@ -167,6 +167,9 @@ export class Residents {
     this.members.forEach((m,i)=>{
       const job=jobs[i]!;
       if(!s.hasFlag(job.flag)||m.survivor.mode!=='idle')return;
+      // The fine EVA meshes are a few pixels tall across the far craters.
+      const pos=m.survivor.position;
+      m.model.root.visible=(x-pos.x)**2+(z-pos.z)**2<85*85;
       const night=time>=dayCycleConfig.day;
       const step=night?0:Math.floor((time+i*6)/16)%3;
       const [tx,tz]=job.spots[step]!;

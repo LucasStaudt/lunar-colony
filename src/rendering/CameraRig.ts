@@ -75,6 +75,19 @@ export class CameraRig {
     this.baseFov = camera.fov;
   }
 
+  private orbitLimit=Infinity;
+  // A separate focus keeps the player's exploration camera intact on return.
+  arenaCamera(){
+    const rig=new CameraRig(this.camera,()=>0,[]);
+    rig.sensitivityScale=this.sensitivityScale;
+    rig.invertY=this.invertY;
+    rig.setShakeStrength(this.shakeStrength);
+    rig.desiredDistance=rig.distance=rig.effectiveDistance=this.desiredDistance;
+    rig.pitch=.19;
+    rig.orbitLimit=10.7;
+    return rig;
+  }
+
   /** Adds camera trauma (0..1). Shake = trauma², so small events barely move it. */
   addTrauma(amount: number): void {
     this.trauma = clamp(this.trauma + amount, 0, 1);
@@ -191,7 +204,7 @@ export class CameraRig {
     const c = cameraRigConfig;
     const f = this.focus;
     for (let t = c.minOccludedDistance; t <= maxDistance; t += c.occlusionStep) {
-      if (overlapsAny(f.x + dirX * t, f.y + dirY * t, f.z + dirZ * t, c.collisionRadius, this.colliders)) {
+      if ((this.orbitLimit!==Infinity && Math.hypot(f.x+dirX*t,f.z+dirZ*t)>this.orbitLimit) || overlapsAny(f.x + dirX * t, f.y + dirY * t, f.z + dirZ * t, c.collisionRadius, this.colliders)) {
         return Math.max(c.minOccludedDistance, t - c.occlusionStep);
       }
     }

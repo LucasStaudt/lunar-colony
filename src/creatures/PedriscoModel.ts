@@ -1,4 +1,4 @@
-import { TorusGeometry, DodecahedronGeometry, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, type MeshToonMaterial, OctahedronGeometry, SphereGeometry } from 'three';
+import { DodecahedronGeometry, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, type MeshToonMaterial, OctahedronGeometry, SphereGeometry } from 'three';
 import { mergeStaticMeshes } from '../rendering/mergeStatic.ts';
 import { palette } from '../rendering/palette.ts';
 import { toon } from '../rendering/toon.ts';
@@ -31,11 +31,9 @@ export class PedriscoModel implements CreatureModel {
 
   constructor(rare = false) {
     const shell = toon(rare ? palette.ink : palette.basalt);
-    const plate = toon(rare ? palette.inkSoft : palette.regolithShadow);
     const dark = toon(palette.sky);
     const glowColor = rare ? palette.amber : palette.moonGlass;
     this.glow = toon(glowColor, { emissive: glowColor, emissiveIntensity: 0.8 }).clone();
-    const vein = toon(rare ? palette.orange : palette.mineral, { emissive: glowColor, emissiveIntensity: 0.14 });
     this.root.add(this.inner);
     this.inner.scale.setScalar(1.58);
     this.inner.add(this.ball);
@@ -49,36 +47,7 @@ export class PedriscoModel implements CreatureModel {
       const half = new Group();
       this.ball.add(half);
       this.lidsOfShell.push(half);
-      const crust = new Mesh(new SphereGeometry(0.272, 12, 5, 0, Math.PI * 2, 0, Math.PI / 2).toNonIndexed(), side === 1 ? plate : shell);
-      crust.geometry.computeVertexNormals();
-      crust.scale.set(1.09, side === 1 ? 0.91 : 0.83, 1.02);
-      crust.rotation.x = side === 1 ? 0 : Math.PI;
-      crust.castShadow = true;
-      half.add(crust);
-      const seam = new Mesh(new TorusGeometry(0.265, 0.01, 5, 12), vein);
-      seam.rotation.x = Math.PI / 2;
-      seam.scale.set(1.09, 1.02, 1);
-      half.add(seam);
-      // Crater rims and dark floors, like the meteor impacts in the world.
-      for (const [x, z, r] of [[-0.104, 0.193, 0.053], [0.145, 0.155, 0.034], [0.04, -0.164, 0.057]] as const) {
-        const y = side * (side === 1 ? 0.243 : 0.222) * Math.sqrt(1 - (x / 0.296) ** 2 - (z / 0.277) ** 2);
-        const crater = new Group();
-        crater.position.set(x, y, z);
-        crater.lookAt(x * 1.75, y * 2, z * 1.8);
-        half.add(crater);
-        crater.add(new Mesh(new TorusGeometry(r, 0.011, 5, 9), toon(rare ? palette.visorGold : palette.regolithMid)));
-        const pit = new Mesh(new SphereGeometry(r, 9, 6), dark);
-        pit.scale.z = 0.08;
-        crater.add(pit);
-      }
-      for (let i = 0; i < 12; i++) {
-        const a = i * Math.PI / 6;
-        const chip = new Mesh(new OctahedronGeometry(0.034, 0), i % 3 === 0 ? this.glow : vein);
-        chip.scale.set(0.68, i % 2 ? 0.86 : 1.42, 0.64);
-        chip.position.set(Math.sin(a) * 0.287, side * 0.033, Math.cos(a) * 0.268);
-        chip.rotation.z = side * Math.sin(a) * 0.36;
-        half.add(chip);
-      }
+      faunaPart(half,side===1?'crust':'base',this.glow,rare);
       if (side === 1 && rare) {
         for (const x of [-0.08, 0, 0.08]) {
           const shard = new Mesh(new OctahedronGeometry(0.045), this.glow);
@@ -199,3 +168,5 @@ export class PedriscoModel implements CreatureModel {
     this.eyes.visible = this.blink <= 0;
   }
 }
+
+import {faunaPart} from '../creatures/Fauna.ts';

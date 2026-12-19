@@ -169,9 +169,9 @@ export class Archive{
     if(!this.active)this.polarUpdate(x,z,time);
     this.view.update(s,time,x,z,this.age);
   }
-  frame(dt:number,input:InputManager,cam:PerspectiveCamera){
+  frame(dt:number,input:InputManager,cam:PerspectiveCamera,rig:import('../rendering/CameraRig.ts').CameraRig){
     if(this.talk.active)return this.talk.frame(dt,input,cam,this.host,this.audio);
-    if(this.battle.active)return this.battle.frame(dt,input,cam,this.host,this.audio);
+    if(this.battle.active)return this.battle.frame(dt,input,cam,this.host,this.audio,rig);
     const locked=input.pointerLocked;
     input.consumeLook({x:0,y:0});input.consumeZoom();
     for(const key of ['jump','scan','tool','journal','inventory','rotate','slide','page1','page2','page3'] as const)input.consumePress(key);

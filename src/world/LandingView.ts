@@ -186,9 +186,9 @@ export class LandingView{
       piece(trunk,new CylinderGeometry(.307,.29,.091,12),trim,0,.63,0);
       piece(trunk,new CylinderGeometry(.31,.31,.095,12),navy,0,1.104,0);
       bar(trunk,steel,0,.88,.3,.54,.54,.23);
-      piece(trunk,new SphereGeometry(.308,16,12),shell,0,1.41,0);
-      piece(trunk,new SphereGeometry(.277,14,8),navy,0,1.426,-.086).scale.set(1,.77,.88);
-      bar(trunk,cyan,-.1,1.51,-.302,.2,.047,.03);
+      piece(trunk,new SphereGeometry(.308,24,16),shell,0,1.41,0);
+      piece(trunk,new SphereGeometry(.277,24,16),navy,0,1.426,-.122).scale.set(1,.77,.88);
+      bar(trunk,cyan,-.10,1.51,-.333,.122,.025,.018);
       const arms:Group[]=[];
       for(const [side,leg] of [[-1,left],[1,right]] as const){
         const arm=new Group();

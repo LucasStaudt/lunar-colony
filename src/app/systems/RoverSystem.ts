@@ -294,6 +294,7 @@ export class RoverSystem implements InteractionHandler {
     this.applyMode();
   }
 
+  setGrowth(stage:number){this.model.pilot.seedSuit.setStage(stage);}
   setRescues(count: number): void {
     this.model.pilot.setRescues(count);
   }

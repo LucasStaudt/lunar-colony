@@ -7,23 +7,9 @@ import { worldData } from './worldData.ts';
 
 /** Tiles per side. Each tile is culled on its own when it is off screen. */
 export const TERRAIN_TILES = 8;
-/** How far down the skirts hang (hides cracks between fine and coarse tiles). */
-const SKIRT_DEPTH = 1.5;
-
-/**
- * Cells per side of the tile at (i, j): full detail where you can walk,
- * half detail on the far hills (only seen from a distance).
- */
-export function tileSegments(i: number, j: number): number {
-  const { terrainSize, terrainSegments } = worldData;
-  const fine = Math.round(terrainSegments / TERRAIN_TILES);
-  const size = terrainSize / TERRAIN_TILES;
-  const x0 = -terrainSize / 2 + i * size;
-  const z0 = -terrainSize / 2 + j * size;
-  // Nearest point of the tile to the crater centre.
-  const nx = clamp(0, x0, x0 + size);
-  const nz = clamp(0, z0, z0 + size);
-  return Math.hypot(nx, nz) > worldData.outerBoundsRadius + 12 ? Math.max(4, Math.round(fine / 2)) : fine;
+// All tiles share exactly the same edge lattice, including the four outer corners.
+export function tileSegments(_i:number,_j:number):number {
+  return Math.round(worldData.terrainSegments/TERRAIN_TILES);
 }
 
 /**
@@ -45,7 +31,7 @@ function regolithColor(x: number, z: number, h: number, out: Color, light: Color
 }
 
 /**
- * One tile: a grid plus a skirt around its edge. Normals come from the height
+ * One tile: a grid with a shared full-resolution perimeter. Normals come from the height
  * function itself (not from the triangles), so neighbouring tiles match at the
  * seams and the toon bands run across them without a line.
  */
@@ -60,10 +46,10 @@ const tiles: TileInfo[] = [];
 let tileColors: [Color, Color, Color] | null = null;
 
 /** Height, normal and paint of one vertex (shared by building and reshaping). */
-function writeVertex(positions: Float32Array, normals: Float32Array, colors: Float32Array, v: number, x: number, z: number, drop: number, eps: number, palette3: [Color, Color, Color], c: Color): void {
+function writeVertex(positions: Float32Array, normals: Float32Array, colors: Float32Array, v: number, x: number, z: number, eps: number, palette3: [Color, Color, Color], c: Color): void {
   const h = terrainHeight(x, z);
   positions[v * 3] = x;
-  positions[v * 3 + 1] = h - drop;
+  positions[v * 3 + 1] = h;
   positions[v * 3 + 2] = z;
   const dx = terrainHeight(x + eps, z) - terrainHeight(x - eps, z);
   const dz = terrainHeight(x, z + eps) - terrainHeight(x, z - eps);
@@ -82,25 +68,16 @@ function writeVertex(positions: Float32Array, normals: Float32Array, colors: Flo
 
 function buildTile(x0: number, z0: number, size: number, segments: number, palette3: [Color, Color, Color]): BufferGeometry {
   const n = segments + 1;
-  const ring = segments * 4;
-  const count = n * n + ring;
+  const count = n * n;
   const positions = new Float32Array(count * 3);
   const normals = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3);
   const step = size / segments;
   const eps = Math.min(0.6, step * 0.5);
   const c = new Color();
-  const write = (v: number, x: number, z: number, drop: number): void => writeVertex(positions, normals, colors, v, x, z, drop, eps, palette3, c);
+  const write = (v: number, x: number, z: number): void => writeVertex(positions, normals, colors, v, x, z, eps, palette3, c);
 
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) write(j * n + i, x0 + i * step, z0 + j * step, 0);
-
-  // Edge loop (clockwise index order around the grid), and its skirt copy.
-  const edge: number[] = [];
-  for (let i = 0; i < segments; i++) edge.push(i); // top row, left → right
-  for (let j = 0; j < segments; j++) edge.push(j * n + segments); // right column, top → bottom
-  for (let i = segments; i > 0; i--) edge.push(segments * n + i); // bottom row, right → left
-  for (let j = segments; j > 0; j--) edge.push(j * n); // left column, bottom → top
-  edge.forEach((v, k) => write(n * n + k, positions[v * 3]!, positions[v * 3 + 2]!, SKIRT_DEPTH));
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) write(j * n + i, x0 + i * step, z0 + j * step);
 
   const indices: number[] = [];
   for (let j = 0; j < segments; j++) {
@@ -112,37 +89,34 @@ function buildTile(x0: number, z0: number, size: number, segments: number, palet
       indices.push(a, d, b, b, d, e);
     }
   }
-  for (let k = 0; k < ring; k++) {
-    const top = edge[k]!;
-    const topNext = edge[(k + 1) % ring]!;
-    const low = n * n + k;
-    const lowNext = n * n + ((k + 1) % ring);
-    // Both windings: a skirt is seen from outside its own tile.
-    indices.push(top, low, topNext, topNext, low, lowNext, top, topNext, low, topNext, lowNext, low);
+  // Coarse blocks reuse the original grid. Fan the edge blocks out to every
+  // boundary vertex so changing either neighbour's detail cannot open a gap.
+  const full=indices.length;
+  for(let j=0;j<segments;){
+    const endZ=segments-j<=4?segments:j+3;
+    for(let i=0;i<segments;){
+      const endX=segments-i<=4?segments:i+3;
+      const a=j*n+i,b=j*n+endX,d=endZ*n+i,e=endZ*n+endX;
+      if(i&&j&&endX<segments&&endZ<segments)indices.push(a,d,b,b,d,e);
+      else{
+        const mid=Math.floor((j+endZ)/2)*n+Math.floor((i+endX)/2);
+        const edge=(start:number,end:number,step:number)=>{
+          for(let k=start;k!==end;k+=step)indices.push(mid,k,k+step);
+        };
+        edge(a,d,i===0?n:d-a);
+        edge(d,e,endZ===segments?1:e-d);
+        edge(e,b,endX===segments?-n:b-e);
+        edge(b,a,j===0?-1:a-b);
+      }
+      i=endX;
+    }
+    j=endZ;
   }
-
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(positions, 3));
   geometry.setAttribute('normal', new BufferAttribute(normals, 3));
   geometry.setAttribute('color', new BufferAttribute(colors, 3));
   // Two index ranges use the same vertex buffers, including meteor edits.
-  const full = indices.length;
-  for (let j=0;j<segments;j+=3) {
-    const row=Math.min(j+3,segments)*n;
-    for(let i=0;i<segments;i+=3) {
-      const next=Math.min(i+3,segments);
-      indices.push(j*n+i,row+i,j*n+next,j*n+next,row+i,row+next);
-    }
-  }
-  // Include every corner even when the side length isn't divisible by three.
-  for (let side=0;side<4;side++) {
-    for(let k=0;k<segments;k+=3) {
-      const a=side*segments+k;
-      const b=(side*segments+Math.min(k+3,segments))%ring;
-      const u=edge[a]!,v=edge[b]!,l=n*n+a,r=n*n+b;
-      indices.push(u,l,v,v,l,r,u,v,l,v,r,l);
-    }
-  }
   geometry.setIndex(indices);
   geometry.userData.fullCount=full;
   geometry.setDrawRange(0,full);
@@ -154,7 +128,7 @@ function buildTile(x0: number, z0: number, size: number, segments: number, palet
 /**
  * The low-poly regolith from the shared height function, cut into tiles
  * (US-03): the camera only draws the tiles in view, and the far hills use
- * half the detail. One material for all tiles.
+ * coarser interior triangles. One material for all tiles.
  */
 export function createTerrainMesh(): Group {
   const { terrainSize } = worldData;
@@ -195,14 +169,14 @@ export function reshapeTerrain(x: number, z: number, radius: number): void {
     const normal = geometry.getAttribute('normal') as BufferAttribute;
     const color = geometry.getAttribute('color') as BufferAttribute;
     const positions = position.array as Float32Array;
-    const grid = (t.segments + 1) * (t.segments + 1);
+
     const eps = Math.min(0.6, (t.size / t.segments) * 0.5);
     let touched = false;
     for (let v = 0; v < position.count; v++) {
       const vx = positions[v * 3]!;
       const vz = positions[v * 3 + 2]!;
       if (Math.abs(vx - x) > reach || Math.abs(vz - z) > reach) continue;
-      writeVertex(positions, normal.array as Float32Array, color.array as Float32Array, v, vx, vz, v >= grid ? SKIRT_DEPTH : 0, eps, palette3, c);
+      writeVertex(positions, normal.array as Float32Array, color.array as Float32Array, v, vx, vz, eps, palette3, c);
       touched = true;
     }
     if (!touched) continue;

@@ -165,23 +165,7 @@ export class HollowView {
     mergeStaticMeshes(set);
     // The Keeper has a coral crown, six flexible roots and a luminous facial disc.
     const g=this.guardian;
-    add(g,ball,jade,0,0,0,1.25,1.12,.89);
-    add(g,ball,ink,0,.06,.56,1.05,.76,.52);
-    for(const side of [-1,1]){
-      add(g,ball,this.eye,.42*side,.17,1.04,.145,.27,.09);
-      add(g,ball,pink,.7*side,-.14,.94,.12,.05,.06);
-    }
-    for(let i=-3;i<=3;i++){
-      const angle=i*.46;
-      const coral=group(g,0,0,-.12);
-      coral.rotation.z=angle;
-      add(coral,gem,i%2?lilac:jade,0,1.18,0,.34,.94,.3);
-      add(coral,ball,i%2?teal:pink,0,2.02,0,.15);
-    }
-    for(let i=0;i<6;i++){
-      const a=i*Math.PI/3;
-      this.legs.push(add(g,gem,i%2?lilac:jade,.75*Math.sin(a),-1,.55*Math.cos(a),.24,.92,.25));
-    }
+    this.legs.push(...keeperBody(g,this.eye).roots);
     add(this.floorRing,hoop,teal,0,.13,0,1.16).rotation.x=Math.PI/2;
     for(const side of [-1,1])add(this.guide,block,amber,side*.19,0,0,.12,.08,.61).rotation.y=-side*.75;
   }
@@ -193,6 +177,7 @@ export class HollowView {
   }
 
   update(camera:PerspectiveCamera,s:GameState,x:number,z:number,vx:number,vz:number,facing:number,time:number,dt:number,k:Site){
+    this.player.seedSuit.setStage(s.hasFlag('archive-tree')?2:1);
     const pose=(model:PlayerModel,x:number,z:number,yaw:number,vx=0,vz=0)=>{
       const p={x,y:0,z};
       model.update({position:p,previousPosition:p,velocity:{x:vx,y:0,z:vz},grounded:true,landingSpeed:0,facing:yaw,previousFacing:yaw},1,dt);
@@ -232,3 +217,5 @@ export class HollowView {
 
 
 import {ruinedDrill,vine} from './ShepardRoots.ts';
+
+import {keeperBody} from '../creatures/Fauna.ts';

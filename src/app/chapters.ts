@@ -9,7 +9,7 @@ import { worldData } from '../world/worldData.ts';
  * The progress is built as an ordinary save (same restore path as a real
  * one) and is never written to storage, so the player's own save is safe.
  */
-export const chapterNames = ['oficina', 'planicies', 'chawla', 'luna3', 'estufa', 'refeitorio', 'sinais', 'jardim', 'subsolo','orbita','pouso','colonia','nari','horizonte'] as const;
+export const chapterNames = ['oficina', 'planicies', 'chawla', 'luna3', 'estufa', 'refeitorio', 'sinais', 'jardim', 'subsolo','orbita','pouso','colonia','nari','horizonte','polos','devorador','prismas'] as const;
 export type ChapterName = (typeof chapterNames)[number];
 
 /** Everything up to and including the workshop and the upgraded Pulsador. */
@@ -36,7 +36,8 @@ export function isChapter(name: string | null): name is ChapterName {
 }
 
 export function chapterSave(name: ChapterName, playerName = ''): SaveData {
-  const far=name==='horizonte',nari=name==='nari'||far;
+  const selected=name;
+  const far=name==='horizonte'||name==='polos',nari=name==='prismas'||name==='nari'||name==='devorador'||far;
   const settled=name==='colonia'||nari;
   const arrival=name==='pouso'||settled;
   const orbital=name==='orbita'||arrival;
@@ -121,12 +122,23 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
   }
   if(nari){
     state.setFlag(receiver.id);
-    for(const m of mirrors)for(let n=m.turns;n>0;n--)state.setFlag(m.id+'-'+n);
-    player={x:core.x,z:core.z+1.9,facing:Math.PI};
+    if(selected!=='prismas')for(const m of mirrors)for(let n=m.turns;n>0;n--)state.setFlag(m.id+'-'+n);
+    player={x:core.x+1.8,z:core.z+.36,facing:Math.atan2(-1.8,-.36)};
+  }
+  if(selected==='prismas'){
+    player={x:core.x+1.5,z:core.z+7.42,facing:-2.17};
+  }
+  if(selected==='devorador'){
+    for(const entry of [...memories,contact])state.setFlag(entry.id);
+    player={x:core.x+1.8,z:core.z+.36,facing:Math.atan2(-1.8,-.36)};
   }
   if(far){
     for(const m of [...memories,contact,watcher,core,tree])state.setFlag(m.id);
     player={x:240,z:0,facing:Math.PI/2};
+  }
+  if(selected==='polos'){
+    for(const trial of trials)state.setFlag(trial.id);
+    player={x:-7,z:-232,facing:Math.PI};
   }
   return createSave(
     state,
@@ -156,4 +168,4 @@ import {orbitSites} from '../progression/orbit.ts';
 
 import {lots,terminals} from '../progression/landing.ts';
 
-import {receiver,mirrors,memories,contact,watcher,core,tree} from '../progression/archive.ts';
+import {receiver,mirrors,memories,contact,watcher,core,tree,trials} from '../progression/archive.ts';
