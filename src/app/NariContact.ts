@@ -6,6 +6,7 @@ import {t} from '../ui/strings.ts';
 import {NariView} from '../world/NariView.ts';
 import {memories,contact} from '../progression/archive.ts';
 
+const finale=['nariLast','heartOrigin','heartFear','heartPromise','heartPlan','heartSight'] as const;
 export class NariContact{
   private view?:NariView;
   private topic=-1;
@@ -40,8 +41,12 @@ export class NariContact{
       if(input.consumePress('mute'))audio.cycleMode();
       this.time+=dt;
       if(this.topic===3){
-        if(use){
+        if(use&&this.page<finale.length-1){
+          this.page++;
+          host.sound(this.page===3?'radar':'reply');
+        }else if(use){
           state.setFlag(contact.id);
+          host.celebrate({stamp:t('heartKeeper'),name:t('orlaGear'),description:t('orlaManual'),hints:[t('bossGoal')]});
           host.sound('gardenSong');
           this.close();return;
         }
@@ -52,7 +57,7 @@ export class NariContact{
           this.page=0;
           host.sound('glyph');
         }else if(scan&&memories.every(m=>state.hasFlag(m.id))){
-          this.topic=3;
+          this.topic=3;this.page=0;
           host.sound('gardenSong');
         }else if(use){
           this.close();return;
@@ -68,9 +73,9 @@ export class NariContact{
     }
     this.view!.draw(cam,this.topic,this.time);
     if(this.topic===3){
-      this.heading.textContent=t('nariAnswer');
-      this.body.textContent=t('nariLast');
-      this.hint.textContent=t('nariClose');
+      this.heading.textContent=t(this.page===0?'nariAnswer':this.page===3?'heartPlayer':'heartKeeper');
+      this.body.textContent=t(finale[this.page]!);
+      this.hint.textContent=t(this.page===finale.length-1?'nariClose':'nariMore');
     }else if(this.topic<0){
       this.heading.textContent=t('nariMenu');
       this.body.textContent=memories.map((m,i)=>(state.hasFlag(m.id)?'✓ ':'')+(i+1)+'   '+t(m.question)).join('\n');

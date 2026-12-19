@@ -34,8 +34,9 @@ export const journalEntries: readonly JournalEntry[] = [
   {id:'log-haven',tab:'logs',flag:garden.open,titleKey:'havenTitle',bodyKey:'havenBody'},
   ...([['henrique','henriqueTitle','henriqueBody'],['shoal','sporeTitle','sporeBody'],['gabriel','gabrielTitle','gabrielBody'],['keeper','keeperTitle','keeperBody']] as const)
     .map(([site,titleKey,bodyKey])=>({id:'log-'+site,tab:'logs' as const,flag:hollow[site].flag,titleKey,bodyKey})),
+  {id:'log-orla',tab:'logs',flag:contact.id,titleKey:'orlaGear',bodyKey:'orlaManual'},
   {id:'log-power',tab:'logs',flag:terminals.battery.id,titleKey:'gridOnline',bodyKey:'gridBody'},
-  {id:'log-homes',tab:'logs',flag:lots.west.id,titleKey:'mapHomes',bodyKey:'airHomes'},
+  {id:'log-homes',tab:'logs',flag:lots.port.id,titleKey:'mapHomes',bodyKey:'airHomes'},
   {id:'log-welcome',tab:'logs',flag:terminals.tower.id,titleKey:'welcomeTitle',bodyKey:'welcomeStory'},
   {id:'log-shifts',tab:'logs',flag:flags.survivorHome,titleKey:'crewLog',bodyKey:'crewBody'},
   ...memories.map(m=>({id:'log-'+m.id,tab:'logs' as const,flag:m.id,titleKey:m.question,bodyKey:m.first,continued:m.second})),
@@ -46,7 +47,7 @@ export const journalEntries: readonly JournalEntry[] = [
   {id:'log-home',tab:'logs',flag:'archive-tree',titleKey:'afterTitle',bodyKey:'homeLog'},
   {id:'log-lift',tab:'logs',flag:hollow.lift.flag,titleKey:'belowDone',bodyKey:'belowReward'},
   {id:'log-luna2',tab:'logs',flag:orbitSites.recorder.id,titleKey:'wreckLog',bodyKey:'wreckBody'},
-  {id:'log-luna1',tab:'logs',flag:orbitSites.dish.id,titleKey:'orbitDone',bodyKey:'orbitReply'},
+  {id:'log-luna1',tab:'logs',flag:orbitSites.dish.id,titleKey:'orbitDone',bodyKey:'orbitField'},
   {id:'log-recycler',tab:'logs',flag:orbitSites.cargo.id,titleKey:'airGift',bodyKey:'airGiftBody'},
   ...glyphs.map(g => ({ id: g.id, tab: 'logs' as const, flag: g.id, titleKey: g.title, bodyKey: g.body })),
   // Finds (places and things)
@@ -74,4 +75,4 @@ import {orbitSites} from './orbit.ts';
 
 import {lots,terminals} from './landing.ts';
 
-import {memories} from './archive.ts';
+import {contact,memories} from './archive.ts';

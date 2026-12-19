@@ -1,3 +1,4 @@
+import {VaultScore,type HuntState} from './VaultScore.ts';
 import { AmbientMusic } from './AmbientMusic.ts';
 import { type SoundCue, soundRecipes } from './sounds.ts';
 
@@ -80,6 +81,23 @@ export class AudioEngine {
     this.transmission=source;
     source.start();
   }
+  private huntScore?:VaultScore;
+  hunt(state:HuntState,stage:number,cycle:number){
+    const ctx=this.ctx;
+    if(!ctx||ctx.state!=='running'||!this.musicBus||!this.sfxBus)return;
+    if(!this.huntScore){
+      if(state==='paused')return;
+      this.ambience?.gain.setTargetAtTime(0,ctx.currentTime,.08);
+      this.huntScore=new VaultScore(ctx,this.musicBus,this.sfxBus);
+    }
+    this.huntScore.update(state,stage,cycle);
+  }
+  leaveHunt(){
+    if(!this.huntScore)return;
+    this.huntScore.stop();
+    this.huntScore=undefined;
+    if(this.ctx)this.ambience?.gain.setTargetAtTime(1,this.ctx.currentTime,.64);
+  }
   private score?: OpeningScore;
   private ambience?: GainNode;
 
@@ -159,7 +177,8 @@ export class AudioEngine {
     const ctx = this.ctx;
     if (!ctx || !this.sfxBus || !this.echoIn || !this.noise || this.settings.mode === 'off' || ctx.state !== 'running') return;
     const last = this.lastPlayed.get(cue) ?? -1;
-    if (ctx.currentTime - last < MIN_REPEAT_SECONDS) return;
+    const gap=cue.endsWith("-chirp")?.46:MIN_REPEAT_SECONDS;
+    if (ctx.currentTime - last < gap) return;
     this.lastPlayed.set(cue, ctx.currentTime);
 
     let gain = 1;
@@ -184,10 +203,11 @@ export class AudioEngine {
     window.setTimeout(() => {
       out.disconnect();
       panner.disconnect();
-    }, 4000);
+    }, 5000);
   }
 
   dispose(): void {
+    this.leaveHunt();
     this.endOpening();
     window.removeEventListener('pointerdown', this.unlock);
     window.removeEventListener('keydown', this.unlock);

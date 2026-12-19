@@ -414,7 +414,7 @@ export class Game {
       this.rover.fixedUpdate(step, 0, 0);
       player.fixedUpdate(step, intent);
     }
-    const crossed=!locked&&this.crossHorizon(bx,bz);
+
     const px = player.position.x;
     const pz = player.position.z;
     this.world.props.nudgeFrom(px, pz, bvx, bvz, playerConfig.radius);
@@ -429,7 +429,7 @@ export class Game {
     if (!locked) this.meteors.fixedUpdate(step);
     if (!locked) this.suit.fixedUpdate(step, intent.run && Math.hypot(intent.moveX, intent.moveZ) > 0.1);
     this.tool.afterStep(step);
-    if (!driving&&!crossed) this.movement.afterStep(wasGrounded, Math.hypot(px - bx, pz - bz), intent.run);
+    if (!driving) this.movement.afterStep(wasGrounded, Math.hypot(px - bx, pz - bz), intent.run);
   };
 
   // ------------------------------------------------------------ frame
@@ -552,8 +552,7 @@ export class Game {
     this.guidance.update(realDelta, this.container.clientWidth, this.container.clientHeight);
 
     updateTerrainDetail(ears.x,ears.z);
-    const edge=this.state.hasFlag('archive-tree')?Math.max(0,Math.min(1,(Math.hypot(pp.x,pp.z)-222)/28)):0;
-    this.renderer.render(elapsed,this.intro.cutaway,edge*edge*(3-2*edge),this.dayNight.daylight);
+    this.renderer.render(elapsed,this.intro.cutaway);
     this.options.update(realDelta);
   };
 
@@ -569,23 +568,6 @@ export class Game {
   }
 
   /** Walkable radius for everything that walks or rolls (grows when the pass opens). */
-  private crossHorizon(bx:number,bz:number){
-    if(!this.state.hasFlag('archive-tree'))return false;
-    const {x,z}=this.player.position;
-    const r=Math.hypot(x,z);
-    const diameter=2*worldData.horizonRadius-8;
-    if(r<diameter/2||r<=Math.hypot(bx,bz))return false;
-    // Translate both samples used by interpolation, including the trailing camera.
-    const dx=-x*diameter/r,dz=-z*diameter/r;
-    const dy=terrainHeight(x+dx,z+dz)-terrainHeight(x,z);
-    if(this.rover.driving)this.rover.crossHorizon(x+dx,z+dz);
-    else for(const p of [this.player.position,this.player.previousPosition]){
-      p.x+=dx;p.y+=dy;p.z+=dz;
-    }
-    this.cameraRig.shiftOrigin(dx,dy,dz);
-    return true;
-  }
-
   private setWorldBounds(radius: number): void {
     this.player.setBoundsRadius(radius);
     this.world.props.boundsRadius = radius;

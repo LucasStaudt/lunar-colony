@@ -68,15 +68,8 @@ export class PedriscoModel implements CreatureModel {
       this.face.add(socket);
       const eye = new Mesh(new SphereGeometry(0.052, 12, 8), this.glow);
       eye.position.set(side * 0.088, 0, 0.032);
-      eye.scale.set(1, 1.17, 0.42);
+      eye.scale.set(1.24,.34,.38);eye.rotation.z=side*.29;
       this.eyes.add(eye);
-      const pupil = new Mesh(new SphereGeometry(0.032, 10, 8), dark);
-      pupil.scale.set(0.95, 1.3, 0.42);
-      pupil.position.set(side * 0.084, 0.002, 0.048);
-      this.eyes.add(pupil);
-      const glint = new Mesh(new SphereGeometry(0.011, 6, 4), this.glow);
-      glint.position.set(side * 0.084 - 0.01, 0.023, 0.061);
-      this.eyes.add(glint);
     }
 
     // Four stubby legs (they tuck in when it curls up).
@@ -84,7 +77,7 @@ export class PedriscoModel implements CreatureModel {
       const leg = new Group();
       leg.position.set(x, 0.07, z);
       const foot = new Mesh(new DodecahedronGeometry(0.06, 0), shell);
-      foot.scale.set(1, 0.8, 1.2);
+      foot.scale.set(.69,1.15,1.44);
       foot.castShadow = true;
       leg.add(foot);
       this.inner.add(leg);

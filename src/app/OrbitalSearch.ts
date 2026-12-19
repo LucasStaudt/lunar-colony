@@ -122,7 +122,7 @@ export class OrbitalSearch {
       if(this.call<5&&this.call+dt>=5)this.audio.radio('supply');
       this.call+=dt;
     }
-    if((locked&&use)||this.call>=10.5){
+    if((locked&&use)||this.call>=16.5){
       if(this.call>=0&&completeStep(this.host.state,'dish')){
         this.dropAge=0;this.host.sound('separate');
       }
@@ -138,7 +138,7 @@ export class OrbitalSearch {
     view.ark.rotation.set(.16*Math.cos(this.time*.4),.23*Math.sin(this.time*.38),.16-.12*zoom);
     this.ring.hidden=this.call>=0;
     this.ring.style.borderColor=this.lock===1?'#74ffd4':'#ffcc74';
-    this.hint.textContent=this.call>=0?'LUNA-1  /  '+t(this.call<5?'orbitReply':'orbitSupply'):
+    this.hint.textContent=this.call>=0?'LUNA-1  /  '+t(this.call<5?'orbitReply':this.call<10.5?'orbitSupply':'orbitField'):
       (this.lock===1?t('orbitSend'):t('orbitAim')+'  '+Math.floor(this.lock*100)+'%')+'     ·     '+t('orbitExit');
     renderer.render(this.time,view.scene);
   }

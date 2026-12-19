@@ -3,7 +3,7 @@ import type { GameServices } from './services.ts';
 import type { AudioEngine } from '../audio/AudioEngine.ts';
 import type { InputManager } from '../input/InputManager.ts';
 import type { Interactable } from '../interaction/InteractionSystem.ts';
-import { advancePower,finishWork,grid,landingTarget,lots,order,supplyRate,terminals,type Lot } from '../progression/landing.ts';
+import { advancePower,finishWork,grid,landingTarget,lots,deployment,supplyRate,terminals } from '../progression/landing.ts';
 import { orbitSites } from '../progression/orbit.ts';
 import { LandingView } from '../world/LandingView.ts';
 import { terrainHeight } from '../world/terrainHeight.ts';
@@ -20,7 +20,7 @@ export class Landing {
   private disperse=-1;
   get receiving(){return this.host.state.hasFlag(terminals.tower.id)&&(!this.host.state.hasFlag('archive-receiver')||this.disperse>=0);}
   private get charge(){return this.host.state.gridCharge;}
-  private set charge(value:number){this.host.state.gridCharge=value;}
+
   get active(){return this.age>=0||this.view.assembling;}
   constructor(container:HTMLElement,host:GameServices,audio:AudioEngine){
     this.host=host;this.audio=audio;
@@ -30,43 +30,26 @@ export class Landing {
     container.append(this.label);
   }
   interactables():Interactable[]{
-    return [...Object.values(lots).map(p=>({...p,z:p.z+(p===lots.port?-8.4:p===lots.solar?-2.4:2.4)})),...Object.values(terminals)]
+    return [deployment,terminals.tower]
       .map(p=>({...p,y:terrainHeight(p.x,p.z)+.7,range:2.8}));
   }
   isAvailable(id:string){
-    if(!Object.values({...lots,...terminals}).some(p=>p.id===id))return;
+    if(![deployment,terminals.tower].some(p=>p.id===id))return;
     return !this.view.assembling&&landingTarget(this.host.state)?.id===id;
   }
   use(id:string){
     const {state,hud}=this.host;
     if(!this.isAvailable(id))return false;
-    if(id===terminals.battery.id){
-      this.charge=Math.min(6,this.charge+2);
-      this.host.sound('pickup');
-      if(this.charge<6){
-        hud.showToast(t('bankLevel',{n:Math.floor(this.charge)}));
-        return true;
-      }
-    }
-    if(!finishWork(state,id)){
-      if(id!==terminals.salvage.id)return false;
-      hud.showToast(t('kitShort'));
-      return true;
-    }
-    hud.setInventory(state.inventory.getSlots());
+    if(!finishWork(state,id))return false;
     if(id===terminals.tower.id){
       this.age=0;
       this.audio.radio('approach');
       this.host.sound('burn');
-    }else if(id===terminals.salvage.id)hud.showToast(t('kitReady'));
-    else if(id===terminals.battery.id)hud.showToast(t('gridOnline'));
-    else{
+    }else{
       this.host.sound('build');
-      const lot=order.find(k=>lots[k].id===id)!;
-      this.install(lot,true);
-      this.host.dust.burst(lots[lot].x,terrainHeight(lots[lot].x,lots[lot].z)+.2,lots[lot].z,32,2.4,.65);
+      this.install(true);
       const {beds,load}=grid(state);
-      hud.showToast(id===lots.solar.id?t('panelsReady'):t('gridLoad',{beds,load}));
+      hud.showToast(t('gridLoad',{beds,load}));
     }
     this.sync();
     return true;
@@ -75,16 +58,16 @@ export class Landing {
     const h=terrainHeight(x,z)+y;
     this.host.addSolid([capsuleCollider(id,{x:x-half,y:h,z},{x:x+half,y:h,z},r)]);
   }
-  private install(key:Lot,animate=false){
-    const p=lots[key];
-    if(this.installed.has(p.id)||!this.host.state.hasFlag(p.id))return;
-    this.installed.add(p.id);
-    this.view.build(key,animate);
-    if(key!=='port')this.solid(p.id,p.x,p.z,1.2,1.47,key==='solar'?1:1.45);
+  private install(animate=false){
+    const p=lots.home;
+    if(this.installed.has(lots.port.id)||!this.host.state.hasFlag(lots.port.id))return;
+    this.installed.add(lots.port.id);
+    this.view.build('port',animate);
+    this.solid(p.id,p.x,p.z,1.2,2.8,1.55);
   }
   sync(){
     const s=this.host.state;
-    for(const key of order)this.install(key);
+    this.install();
     this.view.mark(landingTarget(s));
     const id=terminals.tower.id;
     if(s.hasFlag(id)&&!this.installed.has(id)){
@@ -119,7 +102,7 @@ export class Landing {
     this.view.mark(target);
     this.view.bank.color.setHex(state.hasFlag(terminals.battery.id)?daylight>.1?0x53ffd4:0x6acfff:0xffb044);
     if(this.active)return;
-    const near=state.hasFlag(lots.solar.id)&&Math.hypot(x-lots.solar.x,z-lots.solar.z)<4;
+    const near=state.hasFlag(lots.port.id)&&Math.hypot(x-lots.home.x,z-lots.home.z)<3.5;
     this.label.hidden=!near;
     if(near){
       const network=grid(state);
@@ -146,9 +129,9 @@ export class Landing {
       this.label.hidden=!locked||part===3;
       this.label.textContent=t(this.view.stage===0?'makingFrame':this.view.stage===1?'makingHull':'makingPower')+'   ·   '+t('skipPort');
       const angle=.62-work.age*.085;
-      const radius=(pad?15:8)*Math.max(1,1.22/cam.aspect);
+      const radius=(pad?21:8)*Math.max(1,1.22/cam.aspect);
       cam.position.set(lot.x+Math.sin(angle)*radius,y+(pad?10:4.4),lot.z+Math.cos(angle)*radius);
-      cam.lookAt(lot.x,y+(pad?0:1.35),lot.z);
+      cam.lookAt(lot.x+1.5,y+1,lot.z-5);
       cam.updateMatrixWorld();
       return;
     }

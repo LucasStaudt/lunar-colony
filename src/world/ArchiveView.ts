@@ -3,7 +3,7 @@ import {bar,rust,cyan,navy,windowLight,piece,enamel,steel} from '../rendering/Or
 import {mergeStaticMeshes} from '../rendering/mergeStatic.ts';
 import {vine} from './ShepardRoots.ts';
 import {terrainHeight} from './terrainHeight.ts';
-import {bearingPoint,trials,core,tree,mirrors,gardens,turnsLeft,receiver} from '../progression/archive.ts';
+import {bearingPoint,trials,core,tree,mirrors,gardens,turnsLeft,receiver,watcher} from '../progression/archive.ts';
 import type {GameState} from '../core/GameState.ts';
 
 type Site={x:number;z:number};
@@ -38,6 +38,8 @@ export class ArchiveView{
   readonly root=new Group();
   private hub=pedestal(core);
   private seed=piece(this.hub,new OctahedronGeometry(.56),windowLight,0,1.6,0);
+  private recovered=heartSeed();
+  private planted=heartSeed();
   private nursery=pedestal(tree);
   private canopy=sapling();
   private bench=new Group();
@@ -78,13 +80,22 @@ export class ArchiveView{
     mergeStaticMeshes(this.bench);
     this.bench.position.set(1.75,terrainHeight(tree.x+1.75,tree.z-1)-height(tree),-1);
     this.bench.rotation.y=-.65;
+    this.hub.add(this.recovered);
+    this.recovered.position.y=1.6;
+    this.planted.position.set(0,1.64,.38);
+    this.planted.scale.setScalar(.72);
+    this.canopy.add(this.planted);
     this.nursery.add(this.canopy,this.bench);
     this.root.add(...this.gates.map(n=>n.g),this.nursery,this.hub,...this.nodes.map(n=>n.g),...this.sites.map(n=>n.g));
   }
   update(s:GameState,time:number,x:number,z:number,age:number){
     const near=(p:Site)=>Math.hypot(p.x-x,p.z-z)<78;
     this.hub.visible=s.hasFlag(receiver.id)&&near(core);
-    this.seed.visible=!s.hasFlag(core.id);
+    this.seed.visible=!s.hasFlag(watcher.id)&&!s.hasFlag(core.id);
+    this.recovered.visible=s.hasFlag(watcher.id)&&!s.hasFlag(core.id);
+    this.recovered.rotation.y=time;
+    this.recovered.position.y=1.6+.1*Math.sin(time*2);
+    this.planted.rotation.y=time*.72;
     this.seed.rotation.y=time;
     for(const n of this.nodes){
       n.g.visible=this.hub.visible;
@@ -124,3 +135,5 @@ export class ArchiveView{
     this.root.traverse(o=>{if(o instanceof Mesh)o.geometry.dispose();});
   }
 }
+
+import {heartSeed} from '../world/HeartSeed.ts';

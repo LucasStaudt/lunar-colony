@@ -242,26 +242,9 @@ export function currentObjective(state: GameState): ObjectiveView {
     default: break;
   }
   const task=landingStep(state);
-  switch(task){
-    case 'salvage':{
-      const cost=lots[nextBuild(state)!];
-      const checklist:ChecklistRow[]=[{itemId:'item-scrap',have:state.inventory.count('item-scrap')+state.stores.scrap,need:cost.scrap}];
-      if(cost.soil)checklist.push({itemId:'item-regolith',have:state.inventory.count('item-regolith')+state.stores.soil,need:cost.soil});
-      return {id:'reserve',titleKey:'kitTitle',detailKey:'kitDetail',target:'landing',checklist};
-    }
-    case 'battery':return {id:'battery',titleKey:'bankTitle',detailKey:'bankDetail',target:'landing'};
-    case 'tower':return {id:'clearance',titleKey:'clearTitle',detailKey:'clearDetail',target:'landing'};
-    case undefined:return archiveObjective(state);
-    default:{
-      const p=lots[task];
-      const checklist:ChecklistRow[]=state.hasFlag('kit-'+p.id)?[]:[
-        {itemId:'item-scrap',need:p.scrap,have:p.scrap},
-      ];
-      if(checklist.length&&p.soil)checklist.push({itemId:'item-regolith',need:p.soil,have:p.soil});
-      const titleKey=task==='solar'?'solarTitle':task==='east'?'eastTitle':task==='west'?'westTitle':'portTitle';
-      return {id:task==='solar'?'linked':p.id,titleKey,detailKey:task==='solar'?'solarDetail':task==='port'?'portDetail':'roomsDetail',target:'landing',checklist};
-    }
-  }
+  if(task==='port')return {id:'linked',titleKey:'portTitle',detailKey:'portDetail',target:'landing'};
+  if(task==='tower')return {id:'clearance',titleKey:'clearTitle',detailKey:'clearDetail',target:'landing'};
+  return archiveObjective(state);
 }
 
 /**
@@ -282,4 +265,4 @@ export function pendingBuilding(state: GameState): BuildingDefinition | null {
 
 import {orbitStep} from './orbit.ts';
 
-import {landingStep,lots,nextBuild} from './landing.ts';
+import {landingStep} from './landing.ts';

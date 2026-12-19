@@ -206,6 +206,6 @@ export class CompanionJobs implements InteractionHandler {
     }
     // A digger away from the base keeps following you until you get there.
     this.host.hud.showToast(t(c.role === 'digger' ? (atBase ? 'toastRoleDigger' : 'toastRoleDiggerAway') : 'toastRoleCarrier', { name: c.name }));
-    this.host.sound('creature-chirp', { at: c.position });
+    this.host.sound(c.stats.speciesId==='pedrisco'?'rock-chirp':'creature-chirp', { at: c.position });
   }
 }

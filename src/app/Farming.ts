@@ -141,6 +141,7 @@ export class Farming {
     }
     const gel = this.host.spendItems(GEL, 1);
     plant(bed, gel);
+    if(state.hasFlag('archive-tree'))bed.remaining=bed.total=farmConfig.growSeconds*.8;
     this.host.sound('plant');
     if (state.setFlag(flags.firstPlanted)) {
       hud.showTransmission(t('signalStamp'), t('plantSignal'));

@@ -113,7 +113,7 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
   }
   if(arrival){
     for(const p of Object.values(orbitSites))state.setFlag(p.id);
-    player={x:-8,z:21.4,facing:0};
+    player={x:-19,z:21.4,facing:0};
   }
   if(settled){
     for(const p of [...Object.values(lots),terminals.battery,terminals.tower])state.setFlag(p.id);
@@ -130,7 +130,6 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
   }
   if(selected==='devorador'){
     for(const entry of [...memories,contact])state.setFlag(entry.id);
-    player={x:core.x+1.8,z:core.z+.36,facing:Math.atan2(-1.8,-.36)};
   }
   if(far){
     for(const m of [...memories,contact,watcher,core,tree])state.setFlag(m.id);

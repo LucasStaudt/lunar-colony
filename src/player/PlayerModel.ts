@@ -69,6 +69,20 @@ export class PlayerModel {
   /** 0..1 crouched slide stance. */
   private slideBlend = 0;
   private readonly pulsador = new PulsadorModel();
+  mountLance(){
+    const gold=new MeshBasicMaterial({color:0xffbe55});
+    const glow=new MeshBasicMaterial({color:0x73fff0});
+    const lens=new Mesh(new CylinderGeometry(.045,.014,.32,6),glow);
+    lens.position.set(0,-.44,.035);
+    this.pulsador.root.add(lens);
+    for(const side of [-1,1]){
+      const tine=new Mesh(new CylinderGeometry(.046,.003,.35,5),gold);
+      tine.position.set(.083*side,-.41,.035);
+      tine.rotation.z=-side*.2;
+      this.pulsador.root.add(tine);
+    }
+    return lens;
+  }
 
   // Materials (palette + shared toon bands, ART_BIBLE §5)
   private readonly dark = toon(palette.inkSoft);

@@ -10,6 +10,7 @@ export class NariView{
   private family=new Group();
   private ruin=new Group();
   private signal=new Group();
+  private heart=heartSeed();
   private waves:Mesh[]=[];
   private eyes:Mesh[]=[];
   constructor(){
@@ -18,6 +19,7 @@ export class NariView{
     const key=new DirectionalLight(0xffe1ba,2.2);
     key.position.set(-3,5,4);
     scene.add(key,new HemisphereLight(0xfffaff,0x8180cc,1.85),this.keeper,this.family,this.ruin,this.signal);
+    scene.add(this.heart);this.heart.scale.setScalar(1.48);
     const stars=[];
     for(let i=0;i<540;i++)stars.push(20*Math.sin(i*47),12*Math.cos(i*23.9),-6-i%4);
     scene.add(new Points(new BufferGeometry().setAttribute('position',new Float32BufferAttribute(stars,3)),new PointsMaterial({color:0xb4def3,size:.037})));
@@ -30,13 +32,12 @@ export class NariView{
       const m=new Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(w,h,d);g.add(m);return m;
     };
     // The living Nári have the same six roots and coral crown as the Shepard keeper.
-    const person=(g:Group,body:MeshLambertMaterial,adult:boolean)=>{
+    const person=(g:Group,body:MeshLambertMaterial)=>{
       part(g,body,0,0,0,1,.9,.78);
       part(g,ink,0,.05,.5,.87,.61,.43);
       for(const side of [-1,1]){
-        const eye=part(g,mint,side*.34,.1,.91,.1,.2,.085);
-        if(adult)this.eyes.push(eye);
-        part(g,pink,side*.53,-.12,.85,.115,.044,.045);
+        for(let i=0;i<3;i++)part(g,mint,side*(.1+i*.113),.008+i*.105,.941-.026*i,.041,.101,.053,gem).rotation.z=-side*.57;
+        part(g,amber,side*.43,-.22,.84,.119,.56,.12,gem).rotation.z=-side*.52;
       }
       for(let i=-3;i<=3;i++){
         const a=i*.44;
@@ -54,7 +55,7 @@ export class NariView{
     this.keeper.position.x=-2;
     for(let i=0;i<2;i++){
       const child=new Group();
-      person(child,i?paint(0xe87b61):violet,false);
+      person(child,i?paint(0xe87b61):violet);
       child.position.set(i?.65:-.48,i?-.36:.1,i?.5:0);
       child.scale.setScalar(i?.42:.68);
       this.family.add(child);
@@ -89,7 +90,10 @@ export class NariView{
     for(const eye of this.eyes)eye.scale.y=1-.91*Math.pow(Math.max(0,Math.cos(time*1.8)),110);
     this.family.visible=topic===0;
     this.ruin.visible=topic===1;
-    this.signal.visible=topic!==0&&topic!==1;
+    this.signal.visible=topic<0||topic===2;
+    this.heart.visible=topic===3;
+    this.heart.position.set(1.68,.21+.14*Math.sin(time*2),0);
+    this.heart.rotation.y=time;
     this.ruin.rotation.y=.55*Math.sin(time*.65);
     this.family.position.y=.25+.15*Math.cos(time*2);
     this.waves.forEach((ring,i)=>{
@@ -102,3 +106,5 @@ export class NariView{
 }
 
 import {keeperBody} from '../creatures/Fauna.ts';
+
+import {heartSeed} from '../world/HeartSeed.ts';

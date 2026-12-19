@@ -72,11 +72,11 @@ export class DayNight implements InteractionHandler {
   interactables(): Interactable[] {
     const door = habitatDoor();
     return [{ id: BED_ID, x: door.x, y: basePadY(), z: door.z, range: 2.4, promptKey: 'promptSleep' },
-      ...[lots.east,lots.west].map(p=>({id:p.id+'-bed',x:p.x,y:terrainHeight(p.x,p.z),z:p.z+2.4,range:2.2,promptKey:'promptSleep' as const}))];
+      ...[{...lots.home,id:lots.port.id}].map(p=>({id:p.id+'-bed',x:p.x,y:terrainHeight(p.x,p.z),z:p.z+2.4,range:2.2,promptKey:'promptSleep' as const}))];
   }
 
   isAvailable(id: string): boolean | undefined {
-    const house=[lots.east,lots.west].find(p=>id===p.id+'-bed');
+    const house=[{...lots.home,id:lots.port.id}].find(p=>id===p.id+'-bed');
     if(!house&&id!==BED_ID)return;
     return !this.sleeping&&canSleep(this.clock)&&(!house||this.host.state.hasFlag(house.id));
   }

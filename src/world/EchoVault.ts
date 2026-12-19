@@ -1,6 +1,7 @@
 import {Group,Mesh,MeshBasicMaterial,MeshLambertMaterial,OctahedronGeometry,
   DodecahedronGeometry,CylinderGeometry,TorusGeometry,BoxGeometry,InstancedMesh,
   Object3D,Vector3,type Scene} from 'three';
+import {mandibles} from '../creatures/Fauna.ts';
 import {mergeStaticMeshes} from '../rendering/mergeStatic.ts';
 
 const light=(color:number)=>new MeshBasicMaterial({color});
@@ -62,23 +63,22 @@ export class EchoVault{
       const band=new Mesh(ring,r>2.5?this.heat:basalt);band.scale.setScalar(r);band.position.z=-.48;
       this.halo.add(band);
     }
-    for(const side of [-1,1]){
-      const jaw=new Group();jaw.position.set(1.23*side,-.5,1.13);
-      const claw=new Mesh(shard,bone);claw.position.set(.28*side,-.38,.58);
-      claw.scale.set(.33,.43,1.51);claw.rotation.y=-side*.32;jaw.add(claw);
-      const shell=new Mesh(stone,rim);shell.scale.set(.53,.71,.72);jaw.add(shell);
-      beast.add(jaw);this.teeth.push(jaw);
-    }
+    this.teeth=mandibles(beast);
     this.shock.rotation.x=-Math.PI/2;
     mergeStaticMeshes(cave);mergeStaticMeshes(this.halo);
     beast.add(this.halo);
     scene.add(cave,this.blast,this.shock,this.zone,this.chips);
   }
   draw(beast:Group,time:number,stage:number,x:number,z:number,age:number,hit:number,end:number){
-    this.heat.color.setHex(end>0?0x6fffdc:stage===1?0xff8243:stage===2?0xff4072:0xff3240);
-    this.circuit.color.setHex(end>0?0x89ffbd:stage===3?0xb864fa:0x39b5cb);
+    this.heat.color.setHex(end>0?0x6fffdc:stage===1?0xf12b11:stage===2?0xff1642:0xff3409);
+    this.circuit.color.setHex(end>0?0x89ffbd:stage===3?0x9722c9:0x373066);
     this.halo.rotation.z=time*(.22+stage*.25);
-    this.teeth.forEach((jaw,i)=>jaw.rotation.y=(i?1:-1)*(.22+.38*Math.sin(time*4)));
+    const gape=Math.max(0,1-Math.abs(age+.28)*1.62);
+    this.teeth.forEach((jaw,i)=>{
+      const side=i?1:-1;
+      jaw.rotation.y=side*(-.12+.07*Math.sin(time*3)+.56*gape);
+      jaw.rotation.z=side*(.055*Math.sin(time*2.2)+.35*gape);
+    });
     const attack=Math.max(0,1-Math.abs(age)*3);
     this.zone.visible=stage===3&&age> -1.24&&age<.1&&!end;
     this.zone.position.set(x,.05,0);

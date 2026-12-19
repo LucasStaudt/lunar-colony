@@ -189,6 +189,7 @@ export class CreatureSystem {
         critter.startEmerging(first ? 0.5 + i * 0.45 : i * 0.3);
       }
       this.host.sound('emerge', { at: { x, z } });
+      this.host.sound(id==='pedrisco'?'rock-chirp':'creature-chirp',{at:{x,z}});
       if (first) this.host.addTrauma(0.35); // the ground rumbles
       if (first) this.firstSighting();
       return;
@@ -234,6 +235,7 @@ export class CreatureSystem {
         if (inCrater) critter.visitTimer = a.visitSeconds;
       }
       this.host.sound('emerge', { at: { x, z } });
+      this.host.sound(plan.speciesId==='pedrisco'?'rock-chirp':'creature-chirp',{at:{x,z}});
       this.host.addTrauma(0.25);
       if (plan.isNew) this.meet(plan.speciesId);
       else this.host.hud.showToast(t('toastWakeUp', { species: t(species[plan.speciesId].nameKey) }));
@@ -327,12 +329,12 @@ export class CreatureSystem {
         for (let i = 0; i < 3; i++) dust.burst(p.x, p.y + 0.4, p.z, 16, 1.6, 0.9);
         rings.spawn(p.x, p.y + 0.4, p.z, 0, 1, 0, 1.6, 0.4, { color: palette.cream });
         hud.showToast(t('toastDefeated', { species: t(species[c.stats.speciesId].nameKey), amount: given, item: t(itemDefinitions[species[c.stats.speciesId].drop.itemId].nameKey) }));
-        this.host.sound('creature-defeat', { at: p });
+        this.host.sound(c.stats.speciesId==='pedrisco'?'rock-defeat':'creature-defeat', { at: p });
         this.drop(c);
         continue;
       }
       c.knock(ax, az, result === 'stunned' ? 2.5 : 5);
-      this.host.sound('creature-hurt', { at: p });
+      this.host.sound(c.stats.speciesId==='pedrisco'?'rock-hurt':'creature-hurt', { at: p });
       if (result === 'stunned') {
         c.stun();
         if (!state.hasFlag('flag-hint-stun')) {
@@ -406,7 +408,7 @@ export class CreatureSystem {
       const hopsBefore = c.hops;
       c.fixedUpdate(dt, p.x, p.z, running);
       // Now and then a hop comes with a chirp (sound only: never the gameplay random).
-      if (c.hops !== hopsBefore && Math.random() < 0.3) this.host.sound('creature-chirp', { at: c.position });
+      if (c.hops !== hopsBefore && Math.random() < 0.3) this.host.sound(c.stats.speciesId==='pedrisco'?'rock-chirp':'creature-chirp', { at: c.position });
       if (c.digging && this.random() < dt * 9) {
         const cp = c.position;
         this.host.dust.burst(cp.x + (this.random() - 0.5) * 0.6, cp.y, cp.z + (this.random() - 0.5) * 0.6, 6, 1.3, 0.7);

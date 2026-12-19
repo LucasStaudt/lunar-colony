@@ -1781,3 +1781,15 @@ body {
 #app:has(.hud.is-intro) .creature-tag {visibility:hidden}
 
 #app:has(.hud.is-intro) .crew-note {visibility:hidden}
+
+
+.orla-mark,.orla-sight {
+  position:fixed;z-index:12;transform:translate(-50%,-50%);pointer-events:none;
+  border-radius:50%;box-sizing:border-box;filter:drop-shadow(0 1px 2px #091126);
+}
+.orla-mark {border:2px dashed #ffac63;background:#fc733322}
+.orla-mark.open {border:3px solid #5afbe3;background:#1eeac326;box-shadow:0 0 18px #30efd599,inset 0 0 12px #30efd577}
+.orla-mark.aligned {border-color:white;background:#18e4c266}
+.orla-mark::before {content:'';position:absolute;inset:35%;border:2px solid white;transform:rotate(45deg)}
+.orla-sight {width:24px;height:24px;background:linear-gradient(white,white) center/2px 100% no-repeat,linear-gradient(white,white) center/100% 2px no-repeat}
+

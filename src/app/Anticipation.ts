@@ -344,7 +344,7 @@ export class Anticipation {
       for(const p of trials)places.push({...p,label:(has(p.id)?'✓ ':'')+t(p.key),kind:'beacon'});
       for(const p of gardens)if(has(p.id))places.push({...p,label:t('mapAir'),kind:'beacon'});
     }
-    for(const p of Object.values(lots))if(has(p.id))places.push({...p,label:t(p===lots.port?'mapPort':p===lots.solar?'mapGrid':'mapHomes'),kind:'base'});
+    if(has(lots.port.id))places.push({...lots.port,label:t('mapPort'),kind:'base'});
     if(has(flags.survivorHome))places.push({x:-4,z:14,label:t('crewLog'),kind:'base'});
     if(has(orbitSites.recorder.id))places.push({...orbitSites.recorder,label:'LUNA-2',kind:'wreck'});
     if(has(orbitSites.dish.id))places.push({...orbitSites.dish,label:'LUNA-1',kind:'beacon'});

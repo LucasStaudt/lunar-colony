@@ -50,3 +50,13 @@ export function keeperBody(parent:Group,eye:Material){
   }
   return {gaze,roots};
 }
+
+export function mandibles(parent:Group){
+  return [-1,1].map(side=>{
+    const jaw=new Group();
+    jaw.position.set(1.23*side,-.18,1.13);
+    faunaPart(jaw,side===1?'jawR':'jawL');
+    parent.add(jaw);
+    return jaw;
+  });
+}

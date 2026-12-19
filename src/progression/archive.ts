@@ -57,14 +57,7 @@ export function archiveObjective(s:GameState):ObjectiveView{
 }
 
 
-import {worldData} from '../world/worldData.ts';
-
-// Aim at the nearby image of the destination across the horizon. The map keeps its true coordinates.
-export function bearingPoint(s:GameState,p:{x:number;z:number},x:number,z:number){
-  if(!s.hasFlag(tree.id))return p;
-  const len=Math.hypot(p.x,p.z);
-  if(!len)return p;
-  const scale=1-(2*worldData.horizonRadius-8)/len;
-  const other={x:p.x*scale,z:p.z*scale};
-  return Math.hypot(other.x-x,other.z-z)<Math.hypot(p.x-x,p.z-z)?other:p;
+// Direct routes until the terrain can be joined continuously.
+export function bearingPoint(_s:GameState,p:{x:number;z:number},_x:number,_z:number){
+  return p;
 }

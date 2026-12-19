@@ -64,10 +64,10 @@ export function route(i:number,time:number){
   const slot=(phase+pair)%6;
   const u=time%32;
   const east=side===1;
-  const start=east?-11:-20;
+  const start=-15.5+side*.35;
   const rest=slot>2||time>=dayCycleConfig.day;
   const chat=slot===2;
-  const end=chat?-15.5+side*.85:start+side*5.45;
+  const end=chat?-15.5+side*.85:(east?-11:-20)+side*5.45;
   const row=chat?21.4:20.1+slot*2;
   const fraction=Math.max(0,Math.min(1,u/5,(32-u)/5,(dayCycleConfig.day-time)/5));
   const walking=fraction<1;

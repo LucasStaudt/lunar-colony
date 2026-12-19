@@ -27,7 +27,7 @@ function panels(g:Group){
     bar(array,rust,0,-1.5,0,2.7,.12,.17);
   }
 }
-function residence(g:Group,west:boolean){
+function residence(g:Group){
   for(const side of [-1,1]){
     bar(g,steel,0,.16,side*.69,5.23,.29,.24);
     bar(g,rust,0,.32,side*.69,5.19,.055,.25);
@@ -35,7 +35,7 @@ function residence(g:Group,west:boolean){
   drum(g,shell,0,1.53,0,1.53,5.2);
   for(const side of [-1,1]){
     drum(g,navy,side*2.59,1.53,0,1.47,.25);
-    drum(g,west?rust:steel,side*2.4,1.53,0,1.6,.22);
+    drum(g,rust,side*2.4,1.53,0,1.6,.22);
     bar(g,navy,side*1.9,.26,0,.51,.53,2.7);
     for(let i=0;i<3;i++){
       const x=side*(.9+i*.53);
@@ -47,7 +47,7 @@ function residence(g:Group,west:boolean){
   bar(g,steel,0,.91,1.83,1,1.82,.08);
   bar(g,cyan,0,1.44,1.89,.63,.29,.06);
   bar(g,rust,0,.12,2,1.6,.21,.48);
-  return nameplate(g,west?'B  /  06':'A  /  06',1.47,0,2.23,1.68);
+  return nameplate(g,'L1  /  12',1.47,0,2.23,1.68);
 }
 function platform(g:Group){
   piece(g,new CylinderGeometry(7.52,7.67,.31,16),navy,0,-.08,0);
@@ -98,7 +98,7 @@ export class LandingView{
       const fold=(1-k)**3;
       part.position.y=0;
       if(i===0&&w.key!=='port')part.scale.x=1-.92*fold;
-      if(w.key==='port')part.scale.set(1-fold,1,1-fold);
+      if(w.key==='port'&&i===0)part.scale.set(1-fold,1,1-fold);
       else if(i===1)part.scale.x=1-.92*fold;
       else if(i===2)part.scale.y=1-.96*fold;
     });
@@ -115,19 +115,30 @@ export class LandingView{
     if(this.cabins.has(key))return;
     const p=lots[key],g=at(this.root,p.x,p.z);
     this.cabins.set(key,g);
-    if(key==='solar'){
-      panels(g);
-      bar(g,navy,0,.53,-1.52,1.94,1.06,.65);
-      for(let i=0;i<6;i++)bar(g,this.bank,(i-2.5)*.285,.74,-1.87,.2,.38,.05);
-    }else if(key==='port')platform(g);
-    else this.maps.push(residence(g,key==='west'));
+    platform(g);
+    const home=new Group(),roof=new Group();
+    const h=lots.home,dx=h.x-p.x,dz=h.z-p.z,dy=terrainHeight(h.x,h.z)-g.position.y;
+    home.position.set(dx,dy,dz);
+    home.scale.x=1.56;
+    this.maps.push(residence(home));
+    panels(roof);
+    roof.position.set(dx,dy+2.85,dz);
+    roof.scale.set(1.42,.76,1);
+    for(let i=0;i<6;i++)bar(home,this.bank,(i-2.5)*.145,1.75,1.89,.11,.084,.05);
+    // Recessed path lights follow the slope from the airlock to the apron.
+    for(let i=0;i<14;i++){
+      const t=i/13,x=dx*(1-t),z=dz+2.48+5*t;
+      for(const d of [-1,1]){
+        const y=terrainHeight(p.x+x+d,p.z+z)-g.position.y;
+        bar(g,i%3?steel:cyan,x+d,y+.05,z,.16,.09,.32).rotation.y=-.6;
+      }
+    }
+    g.add(home,roof);
     if(animate){
       const groups=[new Group(),new Group(),new Group()];
       for(const child of [...g.children]){
-        const {x,y,z}=child.position;
-        const phase=key==='port'?(y<0?0:y<.14?1:2):
-          key==='solar'?(z<0?2:y<=1?0:1):
-          y<.55?0:Math.abs(x)>2||z===0?1:2;
+        const {y,z}=child.position;
+        const phase=child===home?1:child===roof||z< -7.55?2:y<0?0:y<.14?1:2;
         groups[phase]!.add(child);
       }
       g.add(...groups);
@@ -151,7 +162,7 @@ export class LandingView{
       this.advance(.001);
     }
     mergeStaticMeshes(g);
-    g.traverse(o=>{o.castShadow=key!=='port';o.receiveShadow=true;});
+    g.traverse(o=>{o.castShadow=true;o.receiveShadow=true;});
   }
   arrive(){
     if(this.ship.parent)return;

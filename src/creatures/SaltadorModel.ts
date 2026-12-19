@@ -7,8 +7,8 @@ import { toon } from '../rendering/toon.ts';
  * Saltador ("hopper"): the first lunar creature (GAME_DESIGN §13), a living
  * chunk of moonstone. At rest it is a faceted grey rock like the ones around
  * it (which is why the first one surprises you); when it moves you see the
- * glowing crystals on its back, two round glowing eyes in a dark crack of a
- * face, and chunky stone feet. Cute, not scary: the tone is Pokémon/Minecraft.
+ * glowing crystals on its back, two narrow glowing slits in a dark crack of a
+ * face, and chunky stone feet. A hooked shell covers the jaw.
  *
  * Built from low-poly primitives (flat facets, like the scenery rocks),
  * origin at the feet, facing +Z, ~0.8 m tall with the crystals.
@@ -59,7 +59,7 @@ export class SaltadorModel implements CreatureModel {
     this.body.position.y = 0.38;
 
     faunaPart(this.body,'hare',undefined,rare);
-    // Face: a dark crack across the front with two round glowing eyes.
+    // Face: a dark crack across the front with two narrow glowing slits.
     this.face.position.set(0, 0.04, 0.30);
     this.body.add(this.face);
     const recess = new Mesh(new SphereGeometry(0.2, 12, 8), crack);
@@ -67,17 +67,14 @@ export class SaltadorModel implements CreatureModel {
     this.face.add(recess);
     for (const side of [-1, 1]) {
       const eye = new Mesh(new SphereGeometry(0.058, 12, 8), this.glow);
-      eye.scale.set(0.74, 1.16, 0.4);
-      eye.rotation.z = -side * 0.15;
+      eye.scale.set(1.52,.32,.32);
+      eye.rotation.z = side * .36;
       eye.position.set(side * 0.1, 0.01, 0.083);
       this.face.add(eye);
-      const glint = new Mesh(new SphereGeometry(0.018, 6, 4), new MeshBasicMaterial({ color: palette.cream }));
-      glint.position.set(side * 0.1 - 0.012, 0.042, 0.106);
-      this.face.add(glint);
       // Eyelid: a stone shell over the eye, shown while blinking or stunned.
       const lid = new Mesh(new SphereGeometry(0.064, 12, 8), stone);
       lid.position.copy(eye.position);
-      lid.scale.set(0.96, 1.21, 0.65);
+      lid.scale.set(1.51,.49,.5);lid.rotation.z=eye.rotation.z;
       lid.visible = false;
       this.face.add(lid);
       this.lids.push(lid);

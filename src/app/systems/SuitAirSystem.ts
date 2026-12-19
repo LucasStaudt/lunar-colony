@@ -133,7 +133,7 @@ export class SuitAirSystem {
       if(Math.hypot(x-tree.x,z-tree.z)<=6)return true;
       for(const p of [...gardens,...trials])if(this.host.state.hasFlag(p.id)&&Math.hypot(x-p.x,z-p.z)<=6)return true;
     }
-    for(const p of [lots.east,lots.west]){
+    for(const p of [{...lots.home,id:lots.port.id}]){
       if(this.host.state.hasFlag(p.id)&&Math.hypot(x-p.x,z-p.z)<5)return true;
     }
     if (this.host.inVehicle()) return true;

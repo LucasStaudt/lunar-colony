@@ -1,15 +1,17 @@
+import {voice} from './VaultScore.ts';
 import type { SoundKit } from './AudioEngine.ts';
 
 /**
  * The game's sounds, each one a small synthesis recipe (oscillators and
- * filtered noise with envelopes). Nothing is sampled or copied.
+ * filtered noise with envelopes). Creature voices and instruments use original synthesized samples.
  *
  * Direction: there is no air on the Moon, so what you hear is what reaches
  * you through the suit: dull, low thumps through the boots, muffled blasts,
  * and the clean beeps of the helmet's own electronics.
  */
 export type SoundCue =
-  | 'vault-beat' | 'vault-roar' | 'vault-break'
+  | 'vault-lock' | 'vault-break' | 'wing-call' | 'spine-call'
+  | 'rock-chirp' | 'rock-hurt' | 'rock-defeat'
   | 'step'
   | 'takeoff'
   | 'land'
@@ -220,16 +222,22 @@ export const soundRecipes: Record<SoundCue, Recipe> = {
   bellOne: kit=>tone(kit,{freq:392,decay:1,gain:.18,echo:.25}),
   bellTwo: kit=>tone(kit,{freq:523.25,decay:1,gain:.18,echo:.25}),
   bellThree: kit=>tone(kit,{freq:659.25,decay:1,gain:.18,echo:.25}),
-  'vault-beat': (kit,i)=>{
-    const root=i>.75?73.42:i>.4?65.41:55;
-    tone(kit,{type:'triangle',freq:root,to:root*.98,gain:.19,decay:.7,echo:.14});
-    tone(kit,{freq:145,to:36,gain:.24,decay:.23});
-    noise(kit,{filter:'lowpass',freq:470,to:82,decay:.23,gain:.14});
-    tone(kit,{type:'triangle',freq:root*3,at:.22,decay:.36,gain:.076,echo:.24});
+  'vault-lock':kit=>{
+    // Dry paired jaw clicks cut through both the score and the echo.
+    for(const at of [0,.126]){
+      noise(kit,{at,filter:'bandpass',freq:2600,to:780,q:1.8,decay:.18,gain:.48});
+      tone(kit,{at,type:'triangle',freq:at?622:466,to:at?490:350,decay:.23,gain:.17});
+    }
+    voice(kit.ctx,kit.out,'rock',kit.now+.18,.35,.81,.14,.61);
   },
-  'vault-roar': kit=>{
-    noise(kit,{filter:'bandpass',freq:1900,to:126,attack:.14,decay:1.6,gain:.33,echo:.32});
-    for(const f of [82,123,166])tone(kit,{type:'triangle',freq:f*1.8,to:f*.53,attack:.09,decay:1.48,gain:.13,echo:.32});
+  'wing-call':kit=>{
+    voice(kit.ctx,kit.out,'salt',kit.now,.69,.72);
+    voice(kit.ctx,kit.out,'salt',kit.now+.18,.42,1.17);
+    noise(kit,{filter:'highpass',freq:3500,to:600,attack:.19,decay:.92,gain:.105});
+  },
+  'spine-call':kit=>{
+    voice(kit.ctx,kit.out,'rock',kit.now,.74,.64);
+    voice(kit.ctx,kit.out,'steel',kit.now+.13,.41,.54);
   },
   'vault-break': kit=>{
     for(const [i,f] of [220,329.63,440,659.25,880].entries())tone(kit,{freq:f,at:i*.088,decay:.95,gain:.11,echo:.36});
@@ -361,19 +369,28 @@ export const soundRecipes: Record<SoundCue, Recipe> = {
     noise(kit, { filter: 'bandpass', freq: 3000, to: 900, q: 1, at: 0.05, decay: 0.5, gain: 0.08, echo: 0.3 });
   },
 
-  // --- Creatures (cute: short pitch-up chirps)
-  'creature-chirp': (kit) => {
-    const v = vary(kit, 0.15);
-    tone(kit, { freq: 720 * v, to: 1350 * v, decay: 0.1, gain: 0.07 });
-    if (kit.random() < 0.4) tone(kit, { freq: 900 * v, to: 1600 * v, at: 0.11, decay: 0.08, gain: 0.05 });
+  // Rasping split call of the Saltador and the hard shell of the Pedrisco.
+  'creature-chirp':kit=>{
+    voice(kit.ctx,kit.out,'salt',kit.now,.33,vary(kit,.18)*1.13);
   },
-  'creature-hurt': (kit) => {
-    tone(kit, { freq: 1300, to: 520, decay: 0.16, gain: 0.08 });
-    noise(kit, { filter: 'lowpass', freq: 700, decay: 0.1, gain: 0.08 });
+  'rock-chirp':kit=>{
+    voice(kit.ctx,kit.out,'rock',kit.now,.39,vary(kit,.16));
+    voice(kit.ctx,kit.out,'steel',kit.now+.028,.22,.57);
   },
-  'creature-defeat': (kit) => {
-    tone(kit, { freq: 900, to: 260, decay: 0.45, gain: 0.08 });
-    noise(kit, { filter: 'lowpass', freq: 500, to: 120, at: 0.1, decay: 0.3, gain: 0.12 });
+  'creature-hurt':kit=>{
+    voice(kit.ctx,kit.out,'salt',kit.now,.53,1.47*vary(kit,.09));
+  },
+  'rock-hurt':kit=>{
+    voice(kit.ctx,kit.out,'rock',kit.now,.54,1.32);
+    voice(kit.ctx,kit.out,'steel',kit.now,.43,.86);
+  },
+  'creature-defeat':kit=>{
+    voice(kit.ctx,kit.out,'salt',kit.now,.57,.62);
+    noise(kit,{filter:'lowpass',freq:720,to:120,at:.34,decay:.9,gain:.31});
+  },
+  'rock-defeat':kit=>{
+    voice(kit.ctx,kit.out,'rock',kit.now,.6,.73);
+    for(let i=0;i<5;i++)voice(kit.ctx,kit.out,'steel',kit.now+.12*i,.27-.03*i,.37+.42*kit.random());
   },
   'creature-capture': (kit) => {
     [784, 988, 1175, 1568].forEach((f, i) => tone(kit, { freq: f, to: f * 1.06, at: i * 0.07, decay: 0.16, gain: 0.07, echo: 0.4 }));
