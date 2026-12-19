@@ -91,7 +91,7 @@ export class JournalView {
       if (m.unseen.has(e.id)) card.classList.add('is-new');
       if (e.tab === 'finds') this.el('div', 'hud-journal-stamp', card).textContent = t('discoveredStamp');
       this.el('h3', '', card).textContent = t(e.titleKey);
-      this.el('p', '', card).textContent = t(e.bodyKey);
+      this.el('p', '', card).textContent = t(e.bodyKey)+(e.continued?' '+t(e.continued):'');
     }
   }
 

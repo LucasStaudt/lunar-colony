@@ -9,7 +9,7 @@ import { worldData } from '../world/worldData.ts';
  * The progress is built as an ordinary save (same restore path as a real
  * one) and is never written to storage, so the player's own save is safe.
  */
-export const chapterNames = ['oficina', 'planicies', 'chawla', 'luna3', 'estufa', 'refeitorio', 'sinais', 'jardim', 'subsolo','orbita','pouso','colonia'] as const;
+export const chapterNames = ['oficina', 'planicies', 'chawla', 'luna3', 'estufa', 'refeitorio', 'sinais', 'jardim', 'subsolo','orbita','pouso','colonia','nari','horizonte'] as const;
 export type ChapterName = (typeof chapterNames)[number];
 
 /** Everything up to and including the workshop and the upgraded Pulsador. */
@@ -36,7 +36,8 @@ export function isChapter(name: string | null): name is ChapterName {
 }
 
 export function chapterSave(name: ChapterName, playerName = ''): SaveData {
-  const settled=name==='colonia';
+  const far=name==='horizonte',nari=name==='nari'||far;
+  const settled=name==='colonia'||nari;
   const arrival=name==='pouso'||settled;
   const orbital=name==='orbita'||arrival;
   const underground=name==='subsolo'||orbital;
@@ -118,6 +119,15 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
     state.gridCharge=6;
     player={x:-15.5,z:24.3,facing:Math.PI};
   }
+  if(nari){
+    state.setFlag(receiver.id);
+    for(const m of mirrors)for(let n=m.turns;n>0;n--)state.setFlag(m.id+'-'+n);
+    player={x:core.x,z:core.z+1.9,facing:Math.PI};
+  }
+  if(far){
+    for(const m of [...memories,contact,watcher,core,tree])state.setFlag(m.id);
+    player={x:240,z:0,facing:Math.PI/2};
+  }
   return createSave(
     state,
     {
@@ -145,3 +155,5 @@ import {hollow} from '../progression/hollow.ts';
 import {orbitSites} from '../progression/orbit.ts';
 
 import {lots,terminals} from '../progression/landing.ts';
+
+import {receiver,mirrors,memories,contact,watcher,core,tree} from '../progression/archive.ts';

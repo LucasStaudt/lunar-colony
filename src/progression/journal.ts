@@ -14,6 +14,7 @@ export interface JournalEntry {
   readonly flag: string;
   readonly titleKey: StringKey;
   readonly bodyKey: StringKey;
+  readonly continued?: StringKey;
 }
 
 export function unlockedEntries(entries: readonly JournalEntry[], hasFlag: (flag: string) => boolean, tab?: JournalEntry['tab']): JournalEntry[] {

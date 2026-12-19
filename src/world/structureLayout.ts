@@ -23,6 +23,8 @@ function direction(yaw: number, pitch: number): Point3 {
 // ---------------------------------------------------------------- Base
 
 export const baseLayout = {
+  sign:{x:2.4,z:6.1,yaw:-.15},
+  flag:{x:-4.6,z:4.2},
   habitat: { radius: 2.6, wallHeight: 2.4 },
   solarPanels: [
     { id: 'solar-01', x: -5.2, z: -1.6, broken: false },
@@ -81,6 +83,14 @@ export function baseColliders(): CapsuleCollider[] {
 
   for (const panel of baseLayout.solarPanels) colliders.push(...solarPanelColliders(panel.id, panel.broken));
 
+  const sign=baseLayout.sign, pole=at(sign.x,sign.z);
+  const end=(offset:number)=>({...at(sign.x+Math.sin(sign.yaw)*offset,sign.z+Math.cos(sign.yaw)*offset),y:y+1.45});
+  const flag=at(baseLayout.flag.x,baseLayout.flag.z);
+  colliders.push(
+    capsuleCollider('base-sign-post',{...pole,y},{...pole,y:y+1.65},.09),
+    capsuleCollider('base-sign-board',end(-.5),end(.6),.145),
+    capsuleCollider('base-flag-pole',{...flag,y},{...at(baseLayout.flag.x-.16,baseLayout.flag.z),y:y+3.2},.08)
+  );
   const ant = at(baseLayout.antenna.x, baseLayout.antenna.z);
   colliders.push(capsuleCollider('base-antenna', { x: ant.x, y, z: ant.z }, { x: ant.x, y: y + baseLayout.antenna.height, z: ant.z }, 0.15));
 

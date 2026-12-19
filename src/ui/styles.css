@@ -1756,3 +1756,28 @@ body {
 .hud-compass-mark.is-selected {background:#83ffdb;box-shadow:0 0 8px #80ffda}
 .hud-compass-mark.is-selected .hud-compass-dist {z-index:1}
 
+
+
+.crew-note {
+  position:absolute;transform:translate(-50%,-100%);
+  max-width:min(310px,36vw);width:max-content;padding:6px 11px;
+  color:#fef0ce;background:#102935ec;border-bottom:3px solid #5ce1c1;
+  font:600 clamp(15px,2.15vh,20px)/1.2 'Barlow Condensed',sans-serif;
+  text-align:center;pointer-events:none;box-shadow:2px 3px #12262a55;
+}
+
+
+.nari-contact {
+  position:absolute; bottom:4%; left:50%; transform:translateX(-50%); z-index:12;
+  box-sizing:border-box; width:min(92%,710px); padding:clamp(9px,2vh,20px) 4%;
+  font:500 clamp(16px,2.7vh,24px)/1.22 'Barlow Condensed',sans-serif;
+  color:#ffefd4; background:#0d243af5; border-left:5px solid #ffab47;
+  box-shadow:0 4px 0 #030e1d80; pointer-events:none;
+}
+.nari-contact strong{color:#80f6dc;display:block;margin-bottom:.3em}
+.nari-contact div{white-space:pre-line}
+.nari-contact span{display:block;margin-top:.52em;color:#ffbf72;font-size:.88em;font-weight:700}
+
+#app:has(.hud.is-intro) .creature-tag {visibility:hidden}
+
+#app:has(.hud.is-intro) .crew-note {visibility:hidden}

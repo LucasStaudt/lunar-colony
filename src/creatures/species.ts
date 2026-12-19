@@ -13,16 +13,12 @@ export interface SpeciesDef {
   readonly nameKey: StringKey;
   readonly descriptionKey: StringKey;
   readonly temperament: Temperament;
-  /** Hit points at level 1, and added per level. */
   readonly baseHp: number;
-  readonly hpPerLevel: number;
   /** Horizontal speed of a hop (m/s) and its take-off speed (m/s, lunar g). */
   readonly hopSpeed: number;
   readonly hopLift: number;
   /** Notices the player from this far (m). */
   readonly sight: number;
-  /** Level range on the plains: low near the crater, high far out. */
-  readonly levels: readonly [number, number];
   /** Chance a spawn is the rare colour variant (tougher, drops more). */
   readonly rareChance: number;
   readonly rareHpScale: number;
@@ -39,11 +35,9 @@ export const species: Readonly<Record<SpeciesId, SpeciesDef>> = {
     descriptionKey: 'speciesSaltadorDescription',
     temperament: 'curious',
     baseHp: 40,
-    hpPerLevel: 10,
     hopSpeed: 3.2,
     hopLift: 1.6,
     sight: 18,
-    levels: [1, 5],
     rareChance: 0.08,
     rareHpScale: 1.5,
     drop: { itemId: 'item-alien-gel', min: 1, max: 2, rareBonus: 2 },
@@ -58,11 +52,9 @@ export const species: Readonly<Record<SpeciesId, SpeciesDef>> = {
     descriptionKey: 'speciesPedriscoDescription',
     temperament: 'timid',
     baseHp: 30,
-    hpPerLevel: 8,
     hopSpeed: 2.4,
     hopLift: 0.9,
     sight: 12,
-    levels: [1, 4],
     rareChance: 0.1,
     rareHpScale: 1.5,
     drop: { itemId: 'item-alien-gel', min: 1, max: 2, rareBonus: 2 },
@@ -90,30 +82,21 @@ export const combatConfig = {
 
 export interface CreatureStats {
   readonly speciesId: SpeciesId;
-  readonly level: number;
   readonly rare: boolean;
   readonly maxHp: number;
   hp: number;
   stunned: boolean;
 }
 
-export function maxHpFor(def: SpeciesDef, level: number, rare: boolean): number {
-  return Math.round((def.baseHp + def.hpPerLevel * (level - 1)) * (rare ? def.rareHpScale : 1));
+export function maxHpFor(def: SpeciesDef, rare: boolean): number {
+  return Math.round(def.baseHp * (rare ? def.rareHpScale : 1));
 }
 
-/**
- * Rolls a wild creature. `farness` is 0 at the crater rim → 1 at the edge of
- * the plains: levels climb with distance, with ±1 of luck.
- */
-export function rollCreature(id: SpeciesId, random: () => number, farness: number): CreatureStats {
+export function rollCreature(id: SpeciesId, random: () => number): CreatureStats {
   const def = species[id];
-  const [lo, hi] = def.levels;
-  const f = Math.min(1, Math.max(0, farness));
-  const base = lo + (hi - lo) * f;
-  const level = Math.min(hi, Math.max(lo, Math.round(base + (random() - 0.5) * 2)));
   const rare = random() < def.rareChance;
-  const maxHp = maxHpFor(def, level, rare);
-  return { speciesId: id, level, rare, maxHp, hp: maxHp, stunned: false };
+  const maxHp = maxHpFor(def, rare);
+  return { speciesId: id, rare, maxHp, hp: maxHp, stunned: false };
 }
 
 export type HitResult = 'hurt' | 'stunned' | 'defeated';

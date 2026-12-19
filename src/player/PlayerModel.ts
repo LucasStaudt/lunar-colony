@@ -154,6 +154,19 @@ export class PlayerModel {
     this.part(new SphereGeometry(0.3, 24, 16), this.suit, 0, 0, 0, this.helmet);
     // phi = π/2 points to +Z (front) in Three's sphere parametrisation.
     const visorWidth = Math.PI * 0.62;
+    // Inset rubber seal, crown stripe and twin comms housings.
+    this.part(new SphereGeometry(.303,32,16,Math.PI/2-visorWidth/2-.085,visorWidth+.17,.267*Math.PI,.426*Math.PI),this.dark,0,0,.008,this.helmet,false);
+    this.part(new SphereGeometry(.304,8,18,1.5*Math.PI-.146,.292,0,1.92),this.accent,0,0,0,this.helmet,false);
+    for(const side of [-1,1]){
+      this.part(new CylinderGeometry(.105,.105,.055,16),this.dark,side*.286,0,-.015,this.helmet,false).rotation.z=Math.PI/2;
+      this.part(new CylinderGeometry(.079,.079,.027,16),this.accent,side*.319,0,-.015,this.helmet,false).rotation.z=Math.PI/2;
+      this.part(new CylinderGeometry(.045,.045,.013,12),this.suit,side*.335,0,-.015,this.helmet,false).rotation.z=Math.PI/2;
+      for(const y of [-.165,.13]){
+        this.part(new CylinderGeometry(.079,.079,.046,12),this.accent,side*.15,y,-.14,pack,false);
+      }
+      this.part(new BoxGeometry(.043,.18,.04),this.suit,side*.198,-.02,-.19,pack,false);
+      this.part(new BoxGeometry(.052,.2,.045),this.dark,side*.178,.384,.202,this.torso,false).rotation.z=-side*.18;
+    }
     const visorGeometry = new SphereGeometry(0.305, 24, 12, Math.PI / 2 - visorWidth / 2, visorWidth, Math.PI * 0.3, Math.PI * 0.36);
     this.part(visorGeometry, this.visor, 0, 0, 0.012, this.helmet, false);
     const glossGeometry = new SphereGeometry(0.31, 8, 4, Math.PI / 2 - 0.55, 0.22, Math.PI * 0.33, Math.PI * 0.12);

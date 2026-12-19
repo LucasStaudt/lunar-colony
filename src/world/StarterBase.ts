@@ -134,7 +134,7 @@ export class StarterBase {
 
     // Colony flag: stiff top bar (no wind on the Moon), slightly crooked.
     const pole = new Group();
-    pole.position.set(-4.6, 0, 4.2);
+    pole.position.set(baseLayout.flag.x, 0, baseLayout.flag.z);
     pole.rotation.z = 0.05;
     this.root.add(pole);
     this.add(new Mesh(new CylinderGeometry(0.035, 0.04, 3.2, 6), metal), 0, 1.6, 0, true, false, pole);
@@ -145,8 +145,8 @@ export class StarterBase {
 
     // Signpost pointing toward the wreck (local +Z faces the wreck).
     const sign = new Group();
-    sign.position.set(2.4, 0, 6.1);
-    sign.rotation.y = -0.15;
+    sign.position.set(baseLayout.sign.x, 0, baseLayout.sign.z);
+    sign.rotation.y = baseLayout.sign.yaw;
     this.root.add(sign);
     this.add(new Mesh(new CylinderGeometry(0.05, 0.06, 1.7, 6), metal), 0, 0.85, 0, true, false, sign);
     const plank = this.add(new Mesh(new BoxGeometry(1.2, 0.3, 0.05), toon(0xffffff, { map: signTexture() })), 0, 1.45, 0.05, true, false, sign);

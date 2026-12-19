@@ -79,7 +79,7 @@ export class Frontier {
     this.storm.update(0, 0, this.stormPower, this.tuned, true);
     if (!this.open) return;
     this.slide.clear(true);
-    this.host.setBounds(worldData.outerBoundsRadius);
+    this.host.setBounds(this.host.state.hasFlag('archive-tree')?worldData.horizonRadius:worldData.outerBoundsRadius);
   }
 
   /**
@@ -140,7 +140,7 @@ export class Frontier {
     state.setFlag(flags.passOpened);
     this.slide.clear();
     this.host.sound('pass-clear');
-    this.host.setBounds(worldData.outerBoundsRadius);
+    this.host.setBounds(this.host.state.hasFlag('archive-tree')?worldData.horizonRadius:worldData.outerBoundsRadius);
     this.host.addTrauma(0.32);
     const c = this.slide.center;
     for (let i = 0; i < 4; i++) dust.burst(c.x + (i - 1.5) * 2, c.y - 1.2, c.z, 12, 3.2, 0.8);

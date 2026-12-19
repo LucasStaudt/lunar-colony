@@ -99,7 +99,7 @@ export class Hollow {
         if(result==='shoal'||result==='keeper')view.scan(this.time,this.x,this.z);
         audio.play(result==='keeper'?'reply':result==='gabriel'?'gardenSong':result==='shoal'?'glyph':'pickup');
         this.line.textContent=t(replies[result]);
-        this.until=this.time+(result==='west'||result==='east'?2.4:8);
+        this.until=this.time+(result==='henrique'?12:result==='west'||result==='east'?4:8);
       }else if(scan){
         view.scan(this.time,this.x,this.z);
         audio.play('glyph');

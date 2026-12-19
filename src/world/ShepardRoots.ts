@@ -79,7 +79,7 @@ export function ruinedDrill(g:Group){
   drum(g,steel,.39,2.37,0,.53,1.82);
   drum(g,rust,.4,2.37,0,.56,.8);
   bar(g,windowLight,-.79,1.44,.74,.21,.21,.21);
-  const map=nameplate(g,'COLLINS  07',1.42,0,1.11,.71);
+  const map=nameplate(g,'C-07',1.2,0,1.11,.76);
   mergeStaticMeshes(g);
   return map;
 }

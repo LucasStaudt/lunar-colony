@@ -456,7 +456,7 @@ O autor quer **proteger a base de ataques alienígenas à noite** e **capturar a
 
 **Onde e quando aparecem (decisão do autor, 2026-11-29):** criaturas **só fora da cratera inicial**, nas planícies além do Passo Komarov. Dentro da cratera não há nenhuma. São **raras**: em média um grupo a cada ~3 minutos lá fora (um pouco mais à noite), no máximo 4 por perto, e o primeiro encontro é garantido para o jogador aprender que elas existem. Números em `creatures/encounters.ts`.
 
-**Status:** cada criatura tem espécie, **nível** (1–5, maior quanto mais longe da cratera), **vida** (base + por nível), **temperamento** (curioso ou tímido) e pode ser a **variante rara** (outra cor, 50% mais vida, mais recompensa). Aparecem numa etiqueta sobre a cabeça ("Saltador · Nv 3 · raro" + barra de vida). Números em `creatures/species.ts`.
+**Status:** a vida é fixa por espécie (40 para Saltador e 30 para Pedrisco). A variante rara tem cor própria, 50% mais vida e recompensa maior. A etiqueta mostra espécie, raridade e barra de vida.
 
 **Derrotar ou capturar (decisão do autor):** o empurrão do Pulsador tira vida e arremessa o bicho. Abaixo de 30% da vida ele fica **atordoado** (estrelinhas) por 9 s; um tiro nunca mata direto, então sempre existe a escolha:
 - **Capturar:** E com a isca da espécie (Saltador: 2 sucata). Ele ganha um nome, segue você e, ao chegar na Base Collins, vira morador.
@@ -591,3 +591,15 @@ Não é prioridade P0, mas o jogo final deve usar áudio para vender a fantasia:
 - sons distintos e memoráveis para criaturas.
 
 No vácuo, sons externos devem ter tratamento estilizado/ficcional, pois a propagação real do som é diferente. Priorizar experiência sonora, não simulação literal.
+
+## Epílogo em Collins
+
+Depois do pouso, o gravador conduz a Yaping. Três prismas recuperam uma mensagem anterior ao impacto. A árvore em Collins marca o fim da campanha. A mesma partida continua com três plantios opcionais em Glenn, Lovell e Mukai. Cada árvore abastece o traje em um raio de seis metros.
+
+## Nári, Devorador e horizonte
+
+Antes do último registro de Houston, os prismas de Yaping ligam Collins a Shepard. As perguntas podem ser feitas em qualquer ordem. O Q repete a chamada da Terra. A Guardiã oferece uma projeção para enfrentar o Devorador em três fases, sem arriscar a carga do jogador. O confronto protege Iri e libera o gravador.
+
+Os dois alojamentos, a pista e a usina usam peças reais da mochila ou um kit reservado a partir da mochila e do estoque da equipe. O canteiro mostra a montagem em três etapas.
+
+O mapa continua plano. Depois do plantio em Collins, a travessia do limite leva ao ponto oposto mantendo a direção. Os arcos leste e oeste têm desafios opcionais que liberam oxigênio. Os atalhos de prévia são nari e horizonte.

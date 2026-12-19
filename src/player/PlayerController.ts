@@ -103,6 +103,17 @@ export class PlayerController implements PlayerState {
     this.world.boundsRadius = radius;
   }
 
+  leaveVehicle(x:number,z:number,y:number,vy:number){
+    this.teleport(x,z);
+    if(y>this.position.y+.02){
+      this.position.y=this.previousPosition.y=y;
+      this.velocity.y=vy;
+      this.grounded=false;
+      this.airTime=1;
+      this.ignoreJumpCut=true;
+    }
+  }
+
   teleport(x: number, z: number): void {
     this.sliding = false;
     this.slideBuffer = 0;

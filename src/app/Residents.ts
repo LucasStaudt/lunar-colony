@@ -1,4 +1,4 @@
-import {Group} from 'three';
+import {Group,Vector3,type PerspectiveCamera} from 'three';
 import type {GameServices} from './services.ts';
 import type {Survivor} from '../npc/Survivor.ts';
 import type {PlayerModel} from '../player/PlayerModel.ts';
@@ -28,11 +28,18 @@ export class Residents {
   private readonly chest=new Group();
   private readonly trays=new Group();
   private time=0;
+  private receiving=false;
+  private pieces:Group[]=[];
+  private readonly caption=document.createElement('div');
+  private readonly projection=new Vector3();
   private readonly destinations=new Map<Member,number>();
   private readonly chat={id:'luna-chat',x:-15.5,z:21.4};
   private readonly load=bar(this.chest,cyan,0,.82,.4,1,.08,.04);
   constructor(host:GameServices,members:Member[]){
     this.host=host;this.members=members;
+    this.caption.className='crew-note';
+    this.caption.hidden=true;
+    host.hud.container.append(this.caption);
     host.scene.add(this.chest,this.trays);
     this.chest.position.set(store.x,terrainHeight(store.x,store.z),store.z);
     bar(this.chest,navy,0,.43,0,1.66,.86,.8);
@@ -45,7 +52,17 @@ export class Residents {
       const y=terrainHeight(x,21);
       bar(this.trays,navy,x,y+.68,21,.75,.18,3.32);
       for(const z of [19.7,22.3])bar(this.trays,steel,x,y+.31,z,.61,.75,.22);
-      for(let i=0;i<9;i++)bar(this.trays,i%3?rust:windowLight,x,y+.84,19.7+.32*i,.46,.15,.23);
+      for(const dz of [-1,1]){
+        const z=21.1+dz;
+        bar(this.trays,steel,x,y+.84,z-.42,.59,.21,.45);
+        bar(this.trays,navy,x,y+.88,z+.4,.57,.28,.48);
+        bar(this.trays,cyan,x,y+1.03,z+.4,.4,.028,.28);
+        const part=new Group();
+        bar(part,dz>0?rust:windowLight,0,0,0,.36,.17,.19);
+        bar(part,navy,0,0,0,.075,.18,.2);
+        this.pieces.push(part);
+        this.host.scene.add(part);
+      }
     }
     mergeStaticMeshes(this.trays);
   }
@@ -53,6 +70,7 @@ export class Residents {
     return [store,this.chat].map(p=>({...p,y:terrainHeight(p.x,p.z)+.6,range:2.55,promptKey:p===store?'crewCollect':'crewListen'}));
   }
   private pair(){
+    if(this.receiving)return -1;
     for(let i=0;i<6;i++){
       const r=route(i*2,this.time);
       if(r.chat&&!r.rest&&!r.walking)return i;
@@ -84,13 +102,68 @@ export class Residents {
     }else hud.showToast(t(left?'crewFull':this.time>=dayCycleConfig.day?'crewOff':'crewPending',{n:Math.ceil(75-b.seconds)}));
     return true;
   }
-  update(time:number,x:number,z:number){
+  // One nearby label at a time. Do not queue chatter behind mission dialogue.
+  showNearby(camera:PerspectiveCamera,x:number,z:number,quiet:boolean){
+    const {state:s,hud}=this.host,b=s.stores;
+    const hide=()=>{this.caption.hidden=true;};
+    if(quiet||hud.cardBusy||hud.inventoryOpen||!this.chest.visible)return hide();
+    let line='',px=store.x,pz=store.z,h=1.6;
+    if(Math.hypot(x-store.x,z-store.z)<5.6){
+      const count=b.scrap+b.soil+b.iron+b.food;
+      if(count)line=t('stockLine',{a:b.scrap,b:b.soil,c:b.iron,d:b.food});
+      else line=t(this.time>=dayCycleConfig.day?'crewOff':'crewPending',{n:Math.ceil(75-b.seconds)});
+    }else if(!this.receiving&&this.trays.visible&&this.time<dayCycleConfig.day&&Math.abs(z-21)<3&&Math.abs(Math.abs(x+15.5)-10.78)<3.3&&this.time%32>=5&&this.time%32<27){
+      px=x< -15.5?-26.28:-4.72;pz=21;h=2.56;
+      line=t('crewSort',{n:Math.ceil(75-b.seconds)});
+    }else if(this.trays.visible&&Math.hypot(x-this.chat.x,z-this.chat.z)<8){
+      const n=this.pair(),u=this.time%32;
+      if(n>=0&&u>=5&&u<15){
+        const side=u<10?-1:1;
+        px=this.chat.x+.85*side;pz=this.chat.z;h=2.28;
+        line=t((side<0?topics:replies)[n]!);
+      }
+    }
+    if(!line)return hide();
+    const v=this.projection.set(px,terrainHeight(px,pz)+h,pz).project(camera);
+    if(v.z>1||v.z< -1||Math.abs(v.x)>.86||Math.abs(v.y)>.8)return hide();
+    if(this.caption.textContent!==line)this.caption.textContent=line;
+    this.caption.hidden=false;
+    this.caption.style.left=Math.max(19,Math.min(81,50+50*v.x))+'%';
+    this.caption.style.top=(50-50*v.y)+'%';
+  }
+  private chestSolid=false;
+  private traysSolid=false;
+  update(time:number,x:number,z:number,receiving:boolean){
+    this.receiving=receiving;
     this.time=time;
     const s=this.host.state,b=s.stores;
     const near=Math.hypot(x+9,z-15)<72;
     this.chest.visible=near&&s.hasFlag(flags.survivorHome);
+    if(this.chest.visible&&!this.chestSolid){
+      const {x,y,z}=this.chest.position;
+      this.host.addSolid([capsuleCollider(store.id,{x:x-.48,y:y+.52,z},{x:x+.48,y:y+.52,z},.45)],
+        [-.47,0,.47].map((dx,i)=>({id:'locker-'+i,x:x+dx,z,top:y+1,radius:.41})));
+      this.chestSolid=true;
+    }
     this.load.scale.x=.12+.88*Math.min(1,(b.scrap+b.food+b.soil+b.iron)/14);
     this.trays.visible=near&&s.hasFlag(terminals.tower.id);
+    for(const [i,part] of this.pieces.entries()){
+      part.visible=this.trays.visible&&!receiving&&time<dayCycleConfig.day&&time%32>=5&&time%32<27;
+      if(!part.visible)continue;
+      const side=i<2?-1:1,tx=-15.5+side*10.78,tz=20.1+2*(i%2);
+      const k=((time+Number(side>0))%2.5)/2.5;
+      const lift=Math.sin(Math.PI*k);
+      part.position.set(tx-side*.31*lift,terrainHeight(tx,tz)+1.024+.44*lift,tz-.42+.82*k);
+      part.rotation.y=.8*lift;
+      part.scale.setScalar(Math.min(1,k*9,(1-k)*9));
+    }
+    if(this.trays.visible&&!this.traysSolid){
+      this.host.addSolid([-26.28,-4.72].map((x,i)=>{
+        const y=terrainHeight(x,21)+.58;
+        return capsuleCollider('crew-tray-'+i,{x,y,z:19.64},{x,y,z:22.36},.39);
+      }));
+      this.traysSolid=true;
+    }
     this.members.forEach((m,i)=>{
       const job=jobs[i]!;
       if(!s.hasFlag(job.flag)||m.survivor.mode!=='idle')return;
@@ -109,3 +182,5 @@ export class Residents {
     });
   }
 }
+
+import {capsuleCollider} from '../world/collision.ts';

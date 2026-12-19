@@ -1,4 +1,4 @@
-import {Group, CylinderGeometry, TorusGeometry, SphereGeometry, type CanvasTexture} from 'three';
+import {CapsuleGeometry,Group, CylinderGeometry, TorusGeometry, SphereGeometry, type CanvasTexture} from 'three';
 import {bar,buildArk,cyan,drum,enamel,lit,nameplate,navy,piece,rust,shell,steel,windowLight} from '../rendering/OrbitModels.ts';
 import {mergeStaticMeshes} from '../rendering/mergeStatic.ts';
 import {lots,type Lot} from '../progression/landing.ts';
@@ -28,6 +28,10 @@ function panels(g:Group){
   }
 }
 function residence(g:Group,west:boolean){
+  for(const side of [-1,1]){
+    bar(g,steel,0,.16,side*.69,5.23,.29,.24);
+    bar(g,rust,0,.32,side*.69,5.19,.055,.25);
+  }
   drum(g,shell,0,1.53,0,1.53,5.2);
   for(const side of [-1,1]){
     drum(g,navy,side*2.59,1.53,0,1.47,.25);
@@ -76,7 +80,38 @@ export class LandingView{
     circle(this.marker,1.14,.09);
     mergeStaticMeshes(this.marker);
   }
-  build(key:Lot){
+  private work?:{groups:Group[];age:number;key:Lot};
+  get construction(){return this.work;}
+  private gantry=new Group();
+  private jacks=new Group();
+  get assembling(){return !!this.work;}
+  get stage(){return Math.floor((this.work?.age??0)/1.65);}
+  advance(dt:number){
+    const w=this.work;
+    if(!w)return;
+    const before=this.stage;
+    w.age=Math.min(4.96,w.age+dt);
+    const stage=this.stage;
+    w.groups.forEach((part,i)=>{
+      const k=Math.min(1,Math.max(0,w.age/1.65-i));
+      part.visible=k>0;
+      const fold=(1-k)**3;
+      part.position.y=0;
+      if(i===0&&w.key!=='port')part.scale.x=1-.92*fold;
+      if(w.key==='port')part.scale.set(1-fold,1,1-fold);
+      else if(i===1)part.scale.x=1-.92*fold;
+      else if(i===2)part.scale.y=1-.96*fold;
+    });
+    this.gantry.position.y=.14+Math.sin(w.age/4.96*Math.PI)*(w.key==='port'?.35:3.6);
+    this.jacks.scale.y=this.gantry.position.y;
+    if(stage===3){
+      this.jacks.removeFromParent();
+      this.gantry.removeFromParent();
+      this.work=undefined;
+    }
+    return stage!==before?stage:undefined;
+  }
+  build(key:Lot,animate=false){
     if(this.cabins.has(key))return;
     const p=lots[key],g=at(this.root,p.x,p.z);
     this.cabins.set(key,g);
@@ -86,6 +121,35 @@ export class LandingView{
       for(let i=0;i<6;i++)bar(g,this.bank,(i-2.5)*.285,.74,-1.87,.2,.38,.05);
     }else if(key==='port')platform(g);
     else this.maps.push(residence(g,key==='west'));
+    if(animate){
+      const groups=[new Group(),new Group(),new Group()];
+      for(const child of [...g.children]){
+        const {x,y,z}=child.position;
+        const phase=key==='port'?(y<0?0:y<.14?1:2):
+          key==='solar'?(z<0?2:y<=1?0:1):
+          y<.55?0:Math.abs(x)>2||z===0?1:2;
+        groups[phase]!.add(child);
+      }
+      g.add(...groups);
+      if(!this.gantry.children.length){
+        for(const z of [-2.05,2.05]){
+          bar(this.gantry,cyan,0,0,z,6.45,.05,.05);
+          for(const side of [-1,1]){
+            bar(this.jacks,steel,side*3.2,.5,z,.092,1,.092);
+            bar(this.jacks,navy,side*3.2,.055,z,.33,.11,.33);
+            bar(this.gantry,rust,side*3.2,0,z,.5,.25,.42);
+            bar(this.gantry,windowLight,side*3.2,.15,z,.26,.11,.26);
+          }
+        }
+        for(const x of [-3.2,3.2])bar(this.gantry,cyan,x,0,0,.05,.05,4.1);
+        mergeStaticMeshes(this.gantry);mergeStaticMeshes(this.jacks);
+      }
+      g.add(this.gantry,this.jacks);
+      this.gantry.scale.set(key==='port'?2.25:1,1,key==='port'?3.5:1);
+      this.jacks.scale.copy(this.gantry.scale);
+      this.work={groups,age:0,key};
+      this.advance(.001);
+    }
     mergeStaticMeshes(g);
     g.traverse(o=>{o.castShadow=key!=='port';o.receiveShadow=true;});
   }
@@ -100,6 +164,12 @@ export class LandingView{
       piece(this.ship,new CylinderGeometry(.38,.56,.54,10),steel,x,-1.19,z*.5);
       piece(this.jets,new CylinderGeometry(.38,.08,3.7,9),cyan,x,-3.31,z*.5);
     }
+    // The crew exits the near hatch down a treaded boarding ramp.
+    bar(this.ship,navy,.7,-.08,-1.29,2.14,2.07,.46);
+    for(const x of [-.36,1.76])bar(this.ship,rust,x,-.08,-1.55,.13,2.14,.14);
+    bar(this.ship,cyan,.7,1,-1.54,2.25,.09,.14);
+    bar(this.ship,steel,.7,-1.6,-3.01,2.28,.14,3.28).rotation.x=-.345;
+    for(let j=0;j<9;j++)bar(this.ship,j%2?navy:rust,.7,-1.02-j*.128,-1.67-j*.355,2.12,.07,.12);
     mergeStaticMeshes(this.ship);mergeStaticMeshes(this.jets);
     this.ship.traverse(o=>{o.castShadow=true;});
     this.ship.add(this.jets);
@@ -107,20 +177,34 @@ export class LandingView{
     for(let i=0;i<12;i++){
       const body=new Group(),left=new Group(),right=new Group(),trim=colors[i%3]!;
       this.root.add(body);
-      bar(body,trim,0,.84,0,.62,.68,.48);
-      bar(body,steel,0,.88,.3,.54,.54,.23);
-      piece(body,new SphereGeometry(.42,12,8),shell,0,1.41,0);
-      piece(body,new SphereGeometry(.35,10,7),navy,0,1.4,-.15).scale.set(1,.77,.88);
-      bar(body,cyan,-.1,1.51,-.423,.2,.047,.03);
+      const trunk=new Group();
+      body.add(trunk);trunk.position.y=.245;
+      piece(trunk,new CapsuleGeometry(.268,.21,3,12),shell,0,.85,0).scale.x=1.13;
+      bar(trunk,navy,0,.88,-.25,.36,.23,.074);
+      bar(trunk,trim,0,.85,-.294,.29,.073,.021);
+      bar(trunk,cyan,-.075,.934,-.294,.14,.028,.021);
+      piece(trunk,new CylinderGeometry(.307,.29,.091,12),trim,0,.63,0);
+      piece(trunk,new CylinderGeometry(.31,.31,.095,12),navy,0,1.104,0);
+      bar(trunk,steel,0,.88,.3,.54,.54,.23);
+      piece(trunk,new SphereGeometry(.308,16,12),shell,0,1.41,0);
+      piece(trunk,new SphereGeometry(.277,14,8),navy,0,1.426,-.086).scale.set(1,.77,.88);
+      bar(trunk,cyan,-.1,1.51,-.302,.2,.047,.03);
       const arms:Group[]=[];
       for(const [side,leg] of [[-1,left],[1,right]] as const){
         const arm=new Group();
-        body.add(arm);arms.push(arm);arm.position.set(side*.37,1.09,0);
-        bar(arm,shell,0,-.24,0,.19,.6,.25);
+        trunk.add(arm);arms.push(arm);arm.position.set(side*.37,1.09,0);
+        piece(arm,new CapsuleGeometry(.115,.335,3,8),shell,0,-.234,0);
+        piece(arm,new SphereGeometry(.14,8,6),trim,0,-.048,0);
+        piece(arm,new CylinderGeometry(.122,.122,.066,10),navy,0,-.404,0);
+        drum(trunk,trim,side*.303,1.405,0,.115,.09);
+        drum(trunk,steel,side*.35,1.405,0,.072,.025);
+        piece(trunk,new CapsuleGeometry(.074,.319,3,8),trim,side*.165,.873,.422);
+        bar(leg,steel,0,-.378,-.116,.196,.127,.042);
         bar(arm,trim,0,-.52,0,.2,.13,.25);
-        body.add(leg);leg.position.set(side*.16,.55,0);
-        bar(leg,shell,0,-.21,0,.24,.48,.25);
-        bar(leg,navy,0,-.47,-.06,.26,.16,.38);
+        body.add(leg);leg.position.set(side*.14,.797,0);
+        piece(leg,new CapsuleGeometry(.117,.471,3,8),shell,0,-.326,0);
+        piece(leg,new CylinderGeometry(.122,.122,.067,8),trim,0,-.54,0);
+        bar(leg,navy,0,-.711,-.06,.26,.16,.38);
       }
       mergeStaticMeshes(body);
       body.traverse(o=>{o.castShadow=true;});
@@ -136,30 +220,45 @@ export class LandingView{
     this.jets.scale.y=.8+Math.sin(age*44)*.1;
     for(const [i,a] of this.people.entries()){
       const k=Math.max(0,Math.min(1,(age-8.4-Math.floor(i/2)*.72)/6.4));
-      a.body.visible=k>0&&k<1;
+      a.body.visible=k>0;
       if(!a.body.visible)continue;
-      const home=i%2?lots.east:lots.west;
-      const x=p.x+(i%2?1:-1)*(1-k)+k*(home.x-p.x)+Math.sin(k*Math.PI)*(i%2?.24:-.7);
-      const z=p.z-2.1+(home.z+2-p.z+2.1)*k;
-      const stride=Math.sin(k*44+i*.7);
-      a.body.position.set(x,terrainHeight(x,z)+Math.abs(stride)*.08+(z>25?.14:0),z);
-      a.body.rotation.y=i%2?-.56:0;
+      const lane=.7+(i%2?.55:-.55);
+      const walk=Math.max(0,(k-.42)/.58);
+      const stop=this.formation(i);
+      const x=p.x+lane*(1-walk)+walk*(stop.x-p.x);
+      const z=k<.42?p.z-1.55-3.08*k/.42:27.37+(stop.z-27.37)*walk;
+      const stride=k<1?Math.sin(k*43+i*.7):0;
+      a.body.position.set(x,terrainHeight(x,z)+Math.abs(stride)*.055+.14+Math.max(0,1-k/.42)*1.18,z);
+      a.body.rotation.y=k<.42?0:k<1?Math.atan2(p.x+lane-stop.x,27.37-stop.z):(stop.x+19)*.125;
+      a.arms[0]!.rotation.x=-.44*stride;
+      const wave=k===1&&((i===1&&age>18.9&&age<23.8)||(i===0&&age>=28.7));
+      a.arms[1]!.rotation.x=wave?2.24+.33*Math.sin(age*5):.44*stride;
       a.left.rotation.x=.54*stride;a.right.rotation.x=-.54*stride;
     }
   }
-  shifts(time:number){
+  private formation(i:number){
+    const lane=[1,-1,2,-2,3,-3][i%6]!;
+    return {x:-19+lane*1.08,z:24.9+Math.floor(i/6)*1.3+(Math.abs(lane)-1)*.23};
+  }
+  shifts(time:number,leaving=10){
     for(const [i,a] of this.people.entries()){
       const r=route(i,time);
-      a.body.visible=!r.rest;
-      if(r.rest)continue;
+      const start=this.formation(i);
+      const k=Math.min(1,Math.max(0,(leaving-i*.19)/6));
+      a.body.visible=!r.rest||k<1;
+      if(!a.body.visible)continue;
+      const moving=k<1||r.walking;
+      const x=start.x+(r.x-start.x)*k,z=start.z+(r.z-start.z)*k;
       const stride=Math.sin(time*7+i*.38);
-      const speak=r.chat&&!r.walking&&Math.floor(time/2)%2===i%2;
-      a.body.position.set(r.x,terrainHeight(r.x,r.z)+(r.walking?Math.abs(stride)*.055:0),r.z);
-      a.body.rotation.set(r.walking||r.chat?0:-.16+.06*stride,r.yaw,speak?.055*stride:0,'YXZ');
-      a.left.rotation.x=r.walking?.55*stride:0;
+      const speak=r.chat&&!moving&&time%32<15&&Math.floor((time%32-5)/5)===i%2;
+      const sort=Math.sin((time+i%2)*Math.PI*.8);
+      const working=!moving&&!r.chat;
+      a.body.position.set(x,terrainHeight(x,z)+(moving&&k>0?Math.abs(stride)*.055:0)+(z>24.55?.14:0),z);
+      a.body.rotation.set(working?-.09-.07*sort:0,k===0?(x+19)*.125:k<1?Math.atan2(start.x-r.x,start.z-r.z):r.yaw,speak?.055*stride:0,'YXZ');
+      a.left.rotation.x=moving&&k>0?.55*stride:0;
       a.right.rotation.x=-a.left.rotation.x;
-      a.arms[0]!.rotation.x=r.walking?-a.left.rotation.x:r.chat?0:.96;
-      a.arms[1]!.rotation.x=r.walking?a.left.rotation.x:r.chat?(speak?1+.28*stride:.09):1.06+.42*stride;
+      a.arms[0]!.rotation.x=moving?-a.left.rotation.x:r.chat?0:1.16+.34*sort;
+      a.arms[1]!.rotation.x=moving?a.left.rotation.x:r.chat?(speak?1+.28*stride:.09):1.16+.34*sort;
     }
   }
   mark(point?:{x:number;z:number}){

@@ -38,6 +38,12 @@ export const journalEntries: readonly JournalEntry[] = [
   {id:'log-homes',tab:'logs',flag:lots.west.id,titleKey:'mapHomes',bodyKey:'airHomes'},
   {id:'log-welcome',tab:'logs',flag:terminals.tower.id,titleKey:'welcomeTitle',bodyKey:'welcomeStory'},
   {id:'log-shifts',tab:'logs',flag:flags.survivorHome,titleKey:'crewLog',bodyKey:'crewBody'},
+  ...memories.map(m=>({id:'log-'+m.id,tab:'logs' as const,flag:m.id,titleKey:m.question,bodyKey:m.first,continued:m.second})),
+  {id:'log-poles',tab:'logs',flag:'polar-song',titleKey:'southTitle',bodyKey:'polarLog'},
+  {id:'log-filter',tab:'logs',flag:'iri-air',titleKey:'iriReward',bodyKey:'iriEnd'},
+  {id:'log-iri',tab:'logs',flag:'nari-boss',titleKey:'iriTitle',bodyKey:'iriLog'},
+  {id:'log-archive',tab:'logs',flag:'archive-core',titleKey:'echoTitle',bodyKey:'echoLog'},
+  {id:'log-home',tab:'logs',flag:'archive-tree',titleKey:'afterTitle',bodyKey:'homeLog'},
   {id:'log-lift',tab:'logs',flag:hollow.lift.flag,titleKey:'belowDone',bodyKey:'belowReward'},
   {id:'log-luna2',tab:'logs',flag:orbitSites.recorder.id,titleKey:'wreckLog',bodyKey:'wreckBody'},
   {id:'log-luna1',tab:'logs',flag:orbitSites.dish.id,titleKey:'orbitDone',bodyKey:'orbitReply'},
@@ -67,3 +73,5 @@ import { hollow } from './hollow.ts';
 import {orbitSites} from './orbit.ts';
 
 import {lots,terminals} from './landing.ts';
+
+import {memories} from './archive.ts';

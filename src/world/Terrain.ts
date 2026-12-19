@@ -39,6 +39,8 @@ function regolithColor(x: number, z: number, h: number, out: Color, light: Color
   const { burn, lip } = impactPaint(x, z);
   if (lip > 0) out.lerp(light, lip * 0.7);
   if (burn > 0) out.lerp(dark, burn * 0.75);
+  const band=Math.abs(Math.sqrt(x*x+z*z)-(worldData.horizonRadius-4));
+  if(band<14)out.lerp(mid,.92*(1-smoothstep(4,14,band)));
   return out;
 }
 

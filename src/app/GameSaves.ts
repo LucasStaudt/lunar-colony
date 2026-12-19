@@ -130,7 +130,7 @@ export class GameSaves {
 
     p.frontier.restore();
     // Player body: back where they were (inside the world bounds), camera behind.
-    const bounds = p.frontier.open ? worldData.outerBoundsRadius : worldData.boundsRadius;
+    const bounds = p.frontier.open ? (state.hasFlag('archive-tree')?worldData.horizonRadius:worldData.outerBoundsRadius) : worldData.boundsRadius;
     const r = Math.hypot(w.player.x, w.player.z);
     const k = r > bounds - 1 ? (bounds - 1) / r : 1;
     p.player.teleport(w.player.x * k, w.player.z * k);

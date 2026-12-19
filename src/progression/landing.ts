@@ -45,7 +45,17 @@ export function landingTarget(s:GameState){
 export function finishWork(s:GameState,id:string){
   const step=landingStep(s);
   if(!step||landingTarget(s)?.id!==id)return false;
-  if(step==='salvage')return s.setFlag('kit-'+lots[nextBuild(s)!].id);
+  if(step==='salvage'){
+    const cost=lots[nextBuild(s)!];
+    const scrap=Math.min(cost.scrap,s.inventory.count('item-scrap'));
+    const soil=Math.min(cost.soil,s.inventory.count('item-regolith'));
+    if(scrap+s.stores.scrap<cost.scrap||soil+s.stores.soil<cost.soil)return false;
+    if(scrap)s.inventory.remove('item-scrap',scrap);
+    if(soil)s.inventory.remove('item-regolith',soil);
+    s.stores.scrap-=cost.scrap-scrap;
+    s.stores.soil-=cost.soil-soil;
+    return s.setFlag('kit-'+cost.id);
+  }
   if(step!=='tower'&&step!=='battery'&&!s.hasFlag('kit-'+id)){
     const cost=lots[step];
     s.inventory.remove('item-scrap',cost.scrap);

@@ -107,6 +107,7 @@ export class Game {
   private readonly residents:Residents;
   private readonly farming: Farming;
   private readonly options: OptionsSystem;
+  private readonly archive:Archive;
   private readonly landing:Landing;
   private readonly orbit:OrbitalSearch;
   private readonly hollow:Hollow;
@@ -169,6 +170,7 @@ export class Game {
     // --- Gameplay systems (story order)
     this.resources = new ResourceCollector(this.state, this.hud, this.scene, (x, z) => this.jobs.carrierBonusAt(x, z));
     this.anticipation = new Anticipation({
+      polarScan:(x,z)=>this.archive.scan(x,z),
       onScan:()=>this.playerModel.scanPulse(),
       enterHollow:()=>this.hollow.enter(),
       scanWithGuga: (x, z) => this.luna3.scanWithGuga(x, z),
@@ -205,11 +207,13 @@ export class Game {
     this.dayNight = new DayNight({ ...services, faceBed:yaw=>this.cameraRig.placeBehind(yaw), lighting: this.world.lighting, sky: this.world.sky, renderer: this.renderer, base: this.world.base, saveNow: () => this.saves.saveNow(), onTimeSkipped: (seconds) => {
         this.landing.generate(seconds,this.dayNight.isNight?1:0);
         this.farming.fixedUpdate(seconds,this.dayNight.isNight);
+        this.canteen.reserveBreakfast();
         this.jobs.skipTime(seconds);
         this.meteors.skipTime(seconds);
       },
       onDawn: (day, afterSleep) => this.canteen.onDawn(day, afterSleep ? 3200 : 0),
     });
+    this.archive=new Archive(container,services,this.audio);
     this.landing=new Landing(container,services,this.audio);
     this.orbit=new OrbitalSearch(container,services,this.dayNight,this.audio);
     this.construction = new Construction({
@@ -252,7 +256,7 @@ export class Game {
     this.meteors = new MeteorShower({
       ...services,
       player: this.player,
-      boundsRadius: () => (this.frontier.open ? worldData.outerBoundsRadius : worldData.boundsRadius),
+      boundsRadius: () => (this.frontier.open ? (this.state.hasFlag('archive-tree')?worldData.horizonRadius:worldData.outerBoundsRadius) : worldData.boundsRadius),
     });
     this.expedition = new Expedition(services);
     this.luna3 = new Luna3Search(services);
@@ -288,7 +292,7 @@ export class Game {
       isSoft: (c) => this.world.props.isLight(c) || this.creatures.owns(c) || this.world.rockPusher.isPushable(c),
       ram: (x, y, z, vx, vz, radius) =>
         this.world.props.ram(x, y, z, vx, vz, radius) + this.creatures.ram(x, y, z, vx, vz, radius) + this.world.rockPusher.ram(x, y, z, vx, vz, radius),
-      boundsRadius: () => (this.frontier.open ? worldData.outerBoundsRadius : worldData.boundsRadius),
+      boundsRadius: () => (this.frontier.open ? (this.state.hasFlag('archive-tree')?worldData.horizonRadius:worldData.outerBoundsRadius) : worldData.boundsRadius),
     });
     this.creatures.addObstacles([this.rover.body]);
     this.suit = new SuitAirSystem({ ...services, player: this.player, cameraRig: this.cameraRig, inVehicle: () => this.rover.driving });
@@ -297,7 +301,7 @@ export class Game {
       hud: this.hud,
       camera: this.renderer.camera,
       playerPosition: () => this.player.position,
-      objectiveTarget: (x, z) => this.objectives.targetPoint(x, z),
+      objectiveTarget: (x, z) => this.objectives.navigationPoint(x, z),
       airReturn: (x, z) => (this.suit.needsReturn ? this.suit.returnPoint(x, z) : null),
       locked: () => this.intro.locked || this.dayNight.sleeping || this.suit.blackingOut,
       solidTopNear: (x, z) => this.world.colliders.topNear(x, z, 1.2),
@@ -323,7 +327,7 @@ export class Game {
         journalOpen: () => this.anticipation.journalOpen,
         setFocusedResource: (id) => this.resources.setFocused(id),
       },
-      [this.resources, this.construction, this.dayNight, this.creatures, this.jobs, this.rescue, this.expedition, this.luna3, this.farming, this.canteen, this.meteors, this.rover, this.landing, this.residents, this.orbit, this.anticipation, this.crater],
+      [this.resources, this.construction, this.dayNight, this.creatures, this.jobs, this.rescue, this.expedition, this.luna3, this.farming, this.canteen, this.meteors, this.rover, this.archive, this.landing, this.residents, this.orbit, this.anticipation, this.crater],
     );
     this.hud.setInventory(this.state.inventory.getSlots());
 
@@ -359,6 +363,7 @@ export class Game {
     this.audio.dispose();
     this.loop.stop();
     this.input.dispose();
+    this.archive.dispose();
     this.landing.dispose();
     this.orbit.dispose();
     this.anticipation.gardenView.dispose();
@@ -379,10 +384,11 @@ export class Game {
     if(this.hollow.active){
       this.dayNight.tick(step);
       this.farming.fixedUpdate(step,!this.dayNight.isNight);
+      this.canteen.reserveBreakfast();
       this.landing.generate(step,this.dayNight.daylight);
       return;
     }
-    if(this.orbit.active||this.landing.active)return;
+    if(this.orbit.active||this.landing.active||this.archive.active)return;
     const input = this.input;
     const fx = this.cameraRig.forwardX;
     const fz = this.cameraRig.forwardZ;
@@ -408,6 +414,7 @@ export class Game {
       this.rover.fixedUpdate(step, 0, 0);
       player.fixedUpdate(step, intent);
     }
+    const crossed=!locked&&this.crossHorizon(bx,bz);
     const px = player.position.x;
     const pz = player.position.z;
     this.world.props.nudgeFrom(px, pz, bvx, bvz, playerConfig.radius);
@@ -422,7 +429,7 @@ export class Game {
     if (!locked) this.meteors.fixedUpdate(step);
     if (!locked) this.suit.fixedUpdate(step, intent.run && Math.hypot(intent.moveX, intent.moveZ) > 0.1);
     this.tool.afterStep(step);
-    if (!driving) this.movement.afterStep(wasGrounded, Math.hypot(px - bx, pz - bz), intent.run);
+    if (!driving&&!crossed) this.movement.afterStep(wasGrounded, Math.hypot(px - bx, pz - bz), intent.run);
   };
 
   // ------------------------------------------------------------ frame
@@ -434,7 +441,22 @@ export class Game {
     const elapsed = this.elapsed;
     this.time.update(realDelta);
     this.saves.update(realDelta);
-    if(!this.hollow.active&&!this.orbit.active&&!this.landing.active)this.interaction.update();
+    if(!this.hollow.active&&!this.orbit.active&&!this.archive.active&&!this.landing.active)this.interaction.update();
+    if(this.archive.active){
+      this.hud.setIntro(this.input.pointerLocked);
+      this.playerModel.update(this.player,1,0);
+      this.archive.frame(Math.min(realDelta,.08),this.input,this.renderer.camera);
+      if(this.archive.active){
+        this.world.sky.position.copy(this.renderer.camera.position);
+        this.world.dust.update(frameDelta);
+        this.renderer.render(elapsed,this.archive.scene);
+        this.options.update(realDelta);
+        return;
+      }
+      if(this.state.hasFlag('archive-tree'))this.setWorldBounds(worldData.horizonRadius);
+      this.hud.setIntro(false);
+      this.saves.saveNow();
+    }
     if(this.landing.active){
       this.hud.setIntro(this.input.pointerLocked);
       this.landing.frame(Math.min(realDelta,.08),this.input,this.renderer.camera);
@@ -469,7 +491,8 @@ export class Game {
       this.saves.saveNow();
     }
     const pp = this.player.position;
-    this.landing.update(pp.x,pp.z,this.dayNight.daylight,this.dayNight.clock.time);
+    this.archive.update(elapsed,pp.x,pp.z);
+    this.landing.update(pp.x,pp.z,this.dayNight.daylight,this.dayNight.clock.time,frameDelta);
     this.orbit.update(frameDelta,elapsed,pp.x,pp.z);
     this.anticipation.update(frameDelta, elapsed, performance.now(), pp.x, pp.z, this.player.facing, this.cameraRig.forwardX, this.cameraRig.forwardZ);
     this.movement.update(frameDelta);
@@ -498,7 +521,7 @@ export class Game {
     this.frontier.update(frameDelta, elapsed, pp.x, pp.z, this.input.pointerLocked && !this.intro.locked);
     this.expedition.update(alpha, frameDelta, elapsed);
     this.luna3.update(alpha, frameDelta, elapsed);
-    this.residents.update(this.dayNight.clock.time,pp.x,pp.z);
+    this.residents.update(this.dayNight.clock.time,pp.x,pp.z,this.landing.receiving);
     this.farming.update(elapsed, this.container.clientWidth, this.container.clientHeight);
     this.canteen.update(this.container.clientWidth, this.container.clientHeight);
     this.creatures.render(alpha, frameDelta, elapsed, this.container.clientWidth, this.container.clientHeight);
@@ -522,10 +545,12 @@ export class Game {
     this.world.sky.position.copy(this.renderer.camera.position);
     this.movement.updateFovKick(gameConfig.feel.runFovKick);
     this.renderer.camera.updateMatrixWorld();
+    this.residents.showNearby(this.renderer.camera,pp.x,pp.z,this.anticipation.journalOpen||this.dayNight.sleeping||this.intro.locked);
     this.guidance.update(realDelta, this.container.clientWidth, this.container.clientHeight);
 
     updateTerrainDetail(ears.x,ears.z);
-    this.renderer.render(elapsed, this.intro.cutaway);
+    const edge=this.state.hasFlag('archive-tree')?Math.max(0,Math.min(1,(Math.hypot(pp.x,pp.z)-222)/28)):0;
+    this.renderer.render(elapsed,this.intro.cutaway,edge*edge*(3-2*edge),this.dayNight.daylight);
     this.options.update(realDelta);
   };
 
@@ -541,6 +566,23 @@ export class Game {
   }
 
   /** Walkable radius for everything that walks or rolls (grows when the pass opens). */
+  private crossHorizon(bx:number,bz:number){
+    if(!this.state.hasFlag('archive-tree'))return false;
+    const {x,z}=this.player.position;
+    const r=Math.hypot(x,z);
+    const diameter=2*worldData.horizonRadius-8;
+    if(r<diameter/2||r<=Math.hypot(bx,bz))return false;
+    // Translate both samples used by interpolation, including the trailing camera.
+    const dx=-x*diameter/r,dz=-z*diameter/r;
+    const dy=terrainHeight(x+dx,z+dz)-terrainHeight(x,z);
+    if(this.rover.driving)this.rover.crossHorizon(x+dx,z+dz);
+    else for(const p of [this.player.position,this.player.previousPosition]){
+      p.x+=dx;p.y+=dy;p.z+=dz;
+    }
+    this.cameraRig.shiftOrigin(dx,dy,dz);
+    return true;
+  }
+
   private setWorldBounds(radius: number): void {
     this.player.setBoundsRadius(radius);
     this.world.props.boundsRadius = radius;
@@ -564,3 +606,5 @@ import {OrbitalSearch} from './OrbitalSearch.ts';
 import {Landing} from './Landing.ts';
 
 import {Residents} from './Residents.ts';
+
+import {Archive} from './Archive.ts';

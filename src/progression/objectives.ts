@@ -95,7 +95,8 @@ export const Anne_OXYGEN = 2;
  * Where an objective points. Game turns this into coordinates (some targets,
  * like "nearest resource I still need", depend on the live world).
  */
-export type ObjectiveTarget = 'landing' | 'orbit' | 'garden' | 'glyph' | 'wreck' | 'resources' | 'free-pad' | 'cargo' | 'mesa' | 'pod' | 'base' | 'survivor' | 'pass' | 'camp' | 'chawla' | 'cell' | 'crew' | 'survey' | 'luna3' | 'oxygen' | 'Anne' | 'greenhouse' | 'canteen';
+import {archiveObjective} from './archive.ts';
+export type ObjectiveTarget = 'archive' | 'landing' | 'orbit' | 'garden' | 'glyph' | 'wreck' | 'resources' | 'free-pad' | 'cargo' | 'mesa' | 'pod' | 'base' | 'survivor' | 'pass' | 'camp' | 'chawla' | 'cell' | 'crew' | 'survey' | 'luna3' | 'oxygen' | 'Anne' | 'greenhouse' | 'canteen';
 
 export interface ChecklistRow {
   readonly itemId: ItemId;
@@ -242,10 +243,15 @@ export function currentObjective(state: GameState): ObjectiveView {
   }
   const task=landingStep(state);
   switch(task){
-    case 'salvage':return {id:'reserve',titleKey:'kitTitle',detailKey:'kitDetail',target:'landing'};
+    case 'salvage':{
+      const cost=lots[nextBuild(state)!];
+      const checklist:ChecklistRow[]=[{itemId:'item-scrap',have:state.inventory.count('item-scrap')+state.stores.scrap,need:cost.scrap}];
+      if(cost.soil)checklist.push({itemId:'item-regolith',have:state.inventory.count('item-regolith')+state.stores.soil,need:cost.soil});
+      return {id:'reserve',titleKey:'kitTitle',detailKey:'kitDetail',target:'landing',checklist};
+    }
     case 'battery':return {id:'battery',titleKey:'bankTitle',detailKey:'bankDetail',target:'landing'};
     case 'tower':return {id:'clearance',titleKey:'clearTitle',detailKey:'clearDetail',target:'landing'};
-    case undefined:return {id:'settled',titleKey:'welcomeTitle',detailKey:'settledDetail'};
+    case undefined:return archiveObjective(state);
     default:{
       const p=lots[task];
       const checklist:ChecklistRow[]=state.hasFlag('kit-'+p.id)?[]:[
@@ -276,4 +282,4 @@ export function pendingBuilding(state: GameState): BuildingDefinition | null {
 
 import {orbitStep} from './orbit.ts';
 
-import {landingStep,lots} from './landing.ts';
+import {landingStep,lots,nextBuild} from './landing.ts';

@@ -9,6 +9,7 @@ import type { SoundKit } from './AudioEngine.ts';
  * and the clean beeps of the helmet's own electronics.
  */
 export type SoundCue =
+  | 'vault-beat' | 'vault-roar' | 'vault-break'
   | 'step'
   | 'takeoff'
   | 'land'
@@ -34,7 +35,7 @@ export type SoundCue =
   | 'discovery'
   | 'ui-open'
   | 'ui-close'
-  | 'build'
+  | 'build' | 'tool-lock' | 'tool-wire'
   | 'built'
   | 'door'
   | 'sleep'
@@ -219,6 +220,21 @@ export const soundRecipes: Record<SoundCue, Recipe> = {
   bellOne: kit=>tone(kit,{freq:392,decay:1,gain:.18,echo:.25}),
   bellTwo: kit=>tone(kit,{freq:523.25,decay:1,gain:.18,echo:.25}),
   bellThree: kit=>tone(kit,{freq:659.25,decay:1,gain:.18,echo:.25}),
+  'vault-beat': (kit,i)=>{
+    const root=i>.75?73.42:i>.4?65.41:55;
+    tone(kit,{type:'triangle',freq:root,to:root*.98,gain:.19,decay:.7,echo:.14});
+    tone(kit,{freq:145,to:36,gain:.24,decay:.23});
+    noise(kit,{filter:'lowpass',freq:470,to:82,decay:.23,gain:.14});
+    tone(kit,{type:'triangle',freq:root*3,at:.22,decay:.36,gain:.076,echo:.24});
+  },
+  'vault-roar': kit=>{
+    noise(kit,{filter:'bandpass',freq:1900,to:126,attack:.14,decay:1.6,gain:.33,echo:.32});
+    for(const f of [82,123,166])tone(kit,{type:'triangle',freq:f*1.8,to:f*.53,attack:.09,decay:1.48,gain:.13,echo:.32});
+  },
+  'vault-break': kit=>{
+    for(const [i,f] of [220,329.63,440,659.25,880].entries())tone(kit,{freq:f,at:i*.088,decay:.95,gain:.11,echo:.36});
+    noise(kit,{filter:'highpass',freq:2500,to:8300,decay:.42,gain:.17});
+  },
   gardenSong: kit=>[523.25,392,659.25].forEach((freq,i)=>tone(kit,{freq,at:i*.68,decay:.88,gain:.18,echo:.18})),
   reply: kit => {
     [392,588,523.25,392,588,523.25,784].forEach((freq,i) => tone(kit,{freq,at:[0,.29,.58,1.55,1.84,2.13,2.68][i]!,decay:i===6?2:.6,gain:.14,echo:.28}));
@@ -249,14 +265,31 @@ export const soundRecipes: Record<SoundCue, Recipe> = {
   'ui-close': (kit) => tone(kit, { freq: 700, to: 480, decay: 0.07, gain: 0.05 }),
 
   // --- Machines
-  build: (kit) => {
-    noise(kit, { filter: 'lowpass', freq: 600, to: 120, decay: 0.35, gain: 0.32 });
-    tone(kit, { type: 'sawtooth', freq: 70, to: 140, attack: 0.05, decay: 1.2, gain: 0.05 });
+  build: kit=>{
+    // Two sprung latches, then the sleeve clicks into its seat.
+    for(const at of [0,.105,.31]){
+      noise(kit,{filter:'bandpass',freq:3500,to:1700,q:1.6,at,decay:.056,gain:.24});
+      tone(kit,{type:'triangle',freq:at===.31?740:1150,at,decay:.085,gain:.074});
+      tone(kit,{freq:at===.31?1480:1860,at,decay:.13,gain:.031,echo:.09});
+    }
   },
-  built: (kit) => {
-    tone(kit, { type: 'triangle', freq: 220, decay: 0.3, gain: 0.14 });
-    tone(kit, { type: 'triangle', freq: 330, at: 0.09, decay: 0.45, gain: 0.12, echo: 0.4 });
-    noise(kit, { filter: 'lowpass', freq: 500, to: 100, decay: 0.25, gain: 0.14 });
+  'tool-lock':kit=>{
+    noise(kit,{filter:'bandpass',freq:1720,to:2670,q:4,attack:.065,decay:.35,gain:.13});
+    for(let i=0;i<6;i++)tone(kit,{type:'triangle',freq:860+i*52,at:i*.046,decay:.046,gain:.048});
+    tone(kit,{freq:587,at:.34,decay:.14,gain:.106,echo:.12});
+  },
+  'tool-wire':kit=>{
+    for(const at of [0,.075,.23,.29]){
+      noise(kit,{filter:'highpass',freq:4000,at,decay:.06,gain:.105});
+    }
+    tone(kit,{freq:784,at:.31,decay:.18,gain:.072});
+    tone(kit,{freq:988,at:.4,decay:.23,gain:.065,echo:.15});
+  },
+  built:kit=>{
+    for(const [i,freq] of [523.25,659.25,784,1046.5].entries()){
+      tone(kit,{freq,at:i*.084,attack:.009,decay:.49,gain:.083,echo:.18});
+      tone(kit,{type:'triangle',freq:freq*2,at:i*.084,decay:.15,gain:.023});
+    }
   },
   door: (kit) => {
     noise(kit, { filter: 'bandpass', freq: 1100, to: 300, q: 0.9, attack: 0.05, decay: 0.9, gain: 0.12 });

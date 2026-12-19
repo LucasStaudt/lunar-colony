@@ -68,7 +68,7 @@ export class SuitAirSystem {
   }
 
   private get tankCapacity(): number {
-    return this.host.state.hasFlag(flags.suitTankUpgraded) ? suitAirConfig.upgradedCapacity : suitAirConfig.capacity;
+    return (this.host.state.hasFlag(flags.suitTankUpgraded) ? suitAirConfig.upgradedCapacity : suitAirConfig.capacity)+(this.host.state.hasFlag(iri.id)?60:0);
   }
 
   snapshot(): { air: number } {
@@ -79,6 +79,7 @@ export class SuitAirSystem {
   fixedUpdate(dt: number, running: boolean): void {
     if (!this.active || this.blackoutTimer > 0) return;
     const p = this.host.player.position;
+    if(this.tankCapacity!==this.air.capacity)this.upgradeTank();
     const safe = this.isSafe(p.x, p.z);
     if (safe && !this.wasSafe && airFraction(this.air) < 0.98) this.host.sound('air-refill');
     this.wasSafe = safe;
@@ -127,6 +128,11 @@ export class SuitAirSystem {
   }
 
   private isSafe(x: number, z: number): boolean {
+    if(this.host.state.hasFlag(tree.id)){
+      if(this.host.state.hasFlag(south.id)&&Math.hypot(x,Math.abs(z)-236)<12)return true;
+      if(Math.hypot(x-tree.x,z-tree.z)<=6)return true;
+      for(const p of [...gardens,...trials])if(this.host.state.hasFlag(p.id)&&Math.hypot(x-p.x,z-p.z)<=6)return true;
+    }
     for(const p of [lots.east,lots.west]){
       if(this.host.state.hasFlag(p.id)&&Math.hypot(x-p.x,z-p.z)<5)return true;
     }
@@ -194,3 +200,7 @@ import { glyphs } from '../../progression/objectives.ts';
 import {orbitSites} from '../../progression/orbit.ts';
 
 import {lots} from '../../progression/landing.ts';
+
+import {tree,gardens,trials} from '../../progression/archive.ts';
+
+import {iri,south} from '../../progression/polar.ts';

@@ -48,6 +48,7 @@ export const worldData = {
   boundsRadius: 62,
   /** …until the Komarov Pass is open (M10): then the outer plains up to here. */
   outerBoundsRadius: 235,
+  horizonRadius: 254,
   /** Terrain mesh side length; the area beyond the outer bounds is scenery (hills). */
   terrainSize: 572,
   terrainSegments: 440,
@@ -275,6 +276,7 @@ export const worldData = {
       { x: -26, z: -38, radius: 14 },
       { x: -12, z: -27, radius: 9 },
       { x: 13.5, z: 6, radius: 3 },
+      { x: -9, z: 9, radius: 3 },
       { x: -13, z: 9, radius: 3 },
       { x: 19, z: -9, radius: 3 },
       { x: -31, z: -2, radius: 3 },
@@ -292,6 +294,14 @@ export const worldData = {
     from: 74,
     to: 228,
     clearZones: [
+      { x: 0, z: 236, radius: 14 },
+      { x: 0, z: -236, radius: 14 },
+      { x: 244, z: 0, radius: 8 },
+      { x: -244, z: 0, radius: 8 },
+      { x: 70, z: 96, radius: 11 },
+      { x: 96, z: -40, radius: 4 },
+      { x: 40, z: -112, radius: 4 },
+      { x: -62, z: -104, radius: 4 },
       { x: -147, z: 94, radius: 15 },
       { x: -120, z: 124, radius: 6 },
       { x: -95, z: 111, radius: 5 },

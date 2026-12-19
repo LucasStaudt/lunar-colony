@@ -96,6 +96,11 @@ export class CameraRig {
   }
 
   /** Places the camera directly behind a character facing `facing` (radians). */
+  shiftOrigin(dx:number,dy:number,dz:number){
+    this.focus.x+=dx;this.focus.y+=dy;this.focus.z+=dz;
+    this.camera.position.x+=dx;this.camera.position.y+=dy;this.camera.position.z+=dz;
+  }
+
   placeBehind(facing: number, offset = 0): void {
     this.yaw = facing + Math.PI + offset;
   }

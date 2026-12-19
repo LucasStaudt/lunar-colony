@@ -17,9 +17,11 @@ export class Landing {
   private readonly label=document.createElement('div');
   private readonly installed=new Set<string>();
   private age=-1;
+  private disperse=-1;
+  get receiving(){return this.host.state.hasFlag(terminals.tower.id)&&(!this.host.state.hasFlag('archive-receiver')||this.disperse>=0);}
   private get charge(){return this.host.state.gridCharge;}
   private set charge(value:number){this.host.state.gridCharge=value;}
-  get active(){return this.age>=0;}
+  get active(){return this.age>=0||this.view.assembling;}
   constructor(container:HTMLElement,host:GameServices,audio:AudioEngine){
     this.host=host;this.audio=audio;
     host.scene.add(this.view.root);
@@ -33,7 +35,7 @@ export class Landing {
   }
   isAvailable(id:string){
     if(!Object.values({...lots,...terminals}).some(p=>p.id===id))return;
-    return landingTarget(this.host.state)?.id===id;
+    return !this.view.assembling&&landingTarget(this.host.state)?.id===id;
   }
   use(id:string){
     const {state,hud}=this.host;
@@ -46,7 +48,11 @@ export class Landing {
         return true;
       }
     }
-    if(!finishWork(state,id))return false;
+    if(!finishWork(state,id)){
+      if(id!==terminals.salvage.id)return false;
+      hud.showToast(t('kitShort'));
+      return true;
+    }
     hud.setInventory(state.inventory.getSlots());
     if(id===terminals.tower.id){
       this.age=0;
@@ -56,6 +62,9 @@ export class Landing {
     else if(id===terminals.battery.id)hud.showToast(t('gridOnline'));
     else{
       this.host.sound('build');
+      const lot=order.find(k=>lots[k].id===id)!;
+      this.install(lot,true);
+      this.host.dust.burst(lots[lot].x,terrainHeight(lots[lot].x,lots[lot].z)+.2,lots[lot].z,32,2.4,.65);
       const {beds,load}=grid(state);
       hud.showToast(id===lots.solar.id?t('panelsReady'):t('gridLoad',{beds,load}));
     }
@@ -66,11 +75,11 @@ export class Landing {
     const h=terrainHeight(x,z)+y;
     this.host.addSolid([capsuleCollider(id,{x:x-half,y:h,z},{x:x+half,y:h,z},r)]);
   }
-  private install(key:Lot){
+  private install(key:Lot,animate=false){
     const p=lots[key];
     if(this.installed.has(p.id)||!this.host.state.hasFlag(p.id))return;
     this.installed.add(p.id);
-    this.view.build(key);
+    this.view.build(key,animate);
     if(key!=='port')this.solid(p.id,p.x,p.z,1.2,1.47,key==='solar'?1:1.45);
   }
   sync(){
@@ -91,11 +100,21 @@ export class Landing {
       this.host.hud.showToast(t('gridOnline'));this.host.sound('pickup');this.sync();
     }
   }
-  update(x:number,z:number,daylight:number,time:number){
+  update(x:number,z:number,daylight:number,time:number,dt:number){
     const state=this.host.state;
     this.view.root.visible=state.hasFlag(orbitSites.cargo.id)&&Math.hypot(x+14,z-24)<90;
     if(!this.view.root.visible){this.label.hidden=true;return;}
-    if(!this.active&&state.hasFlag(terminals.tower.id))this.view.shifts(time);
+    if(!this.active&&state.hasFlag(terminals.tower.id)){
+      if(!state.hasFlag('archive-receiver')){
+        this.view.animate(19);
+        this.disperse=0;
+      }else if(this.disperse>=0){
+        this.disperse+=dt;
+        if(this.disperse>=5.4&&this.disperse-dt<5.4)this.host.hud.showTransmission('LUNA-1',t(time>=dayCycleConfig.day?'crewNight':'crewDay'));
+        this.view.shifts(time,Math.max(0,this.disperse-6));
+        if(this.disperse>15)this.disperse=-1;
+      }else this.view.shifts(time);
+    }
     const target=landingTarget(state);
     this.view.mark(target);
     this.view.bank.color.setHex(state.hasFlag(terminals.battery.id)?daylight>.1?0x53ffd4:0x6acfff:0xffb044);
@@ -114,6 +133,25 @@ export class Landing {
     if(input.consumePress('mute')&&locked)this.audio.cycleMode();
     const skip=input.consumePress('interact');
     if(!locked)dt=0;
+    const work=this.view.construction;
+    if(work){
+      const lot=lots[work.key],y=terrainHeight(lot.x,lot.z),pad=work.key==='port';
+      this.view.root.visible=true;
+      this.view.mark();
+      const part=this.view.advance(locked&&skip?5:dt);
+      if(part!==undefined){
+        this.host.sound(part===3?'built':part===2?'tool-wire':'tool-lock');
+        this.host.dust.burst(lot.x,y+.13,lot.z,20,1.8,.6);
+      }
+      this.label.hidden=!locked||part===3;
+      this.label.textContent=t(this.view.stage===0?'makingFrame':this.view.stage===1?'makingHull':'makingPower')+'   ·   '+t('skipPort');
+      const angle=.62-work.age*.085;
+      const radius=(pad?15:8)*Math.max(1,1.22/cam.aspect);
+      cam.position.set(lot.x+Math.sin(angle)*radius,y+(pad?10:4.4),lot.z+Math.cos(angle)*radius);
+      cam.lookAt(lot.x,y+(pad?0:1.35),lot.z);
+      cam.updateMatrixWorld();
+      return;
+    }
     const prev=this.age;
     this.age+=dt;
     const p=lots.port,y=terrainHeight(p.x,p.z);
@@ -122,25 +160,34 @@ export class Landing {
       this.host.rings.spawn(p.x,y+.3,p.z,0,1,0,9,1);
     }
     if(prev<14&&this.age>=14)this.audio.radio('home');
-    if(this.age>18.8||(locked&&skip)){
+    if(prev<18.9&&this.age>=18.9)this.audio.radio('crewAsk');
+    if(prev<23.8&&this.age>=23.8)this.audio.radio('crewReply');
+    if(prev<28.7&&this.age>=28.7)this.audio.radio('crewGift');
+    if(this.age>34||(locked&&skip)){
       this.audio.stopRadio();this.label.hidden=true;
       this.age=-1;this.view.animate(20);
-      this.host.celebrate({stamp:'LUNA-1',name:t('welcomeTitle'),description:t('welcomeStory'),hints:[t('airHomes')]});
+      this.host.hud.showToast(t('flightDetail'));
       return;
     }
     this.view.animate(this.age);
     this.label.hidden=!locked;
-    this.label.textContent=t(this.age<4?'descentLine':this.age<14?'unloadLine':'homeLine')+'   ·   '+t('skipPort');
+    this.label.textContent=t(this.age<4?'descentLine':this.age<14?'unloadLine':this.age<18.9?'homeLine':this.age<23.8?'crewAskText':this.age<28.7?'crewReplyText':'crewGiftText')+'   ·   '+t('skipPort');
     if(this.age<8.6){
       const u=Math.max(0,1-this.age/8);
       cam.position.set(p.x-9+this.age*.7,y+5+u*7,p.z+17);
       cam.lookAt(this.view.ship.position);
+    }else if(this.age<16){
+      const u=(this.age-8.6)/7.4;
+      cam.position.set(-5-u*3,y+6+u*1.4,29-u*7);
+      cam.lookAt(-17,y+1.3,29-u*3.4);
     }else{
-      const u=(this.age-8.6)/10.2;
-      cam.position.set(-5-u*2,y+6+u*3,29-u*8);
-      cam.lookAt(-17,y+1,29-u*10);
+      const close=Math.min(1,(this.age-16)/6);
+      cam.position.set(-14-close*2,y+4.1-close*1.66,18.7+close*2.5);
+      cam.lookAt(-18.7+close*.7,y+1.36,25.4);
     }
     cam.updateMatrixWorld();
   }
   dispose(){this.label.remove();this.view.dispose();}
 }
+
+import {dayCycleConfig} from '../world/dayCycle.ts';

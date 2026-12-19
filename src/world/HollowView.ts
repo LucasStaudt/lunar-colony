@@ -124,7 +124,7 @@ export class HollowView {
     for(let i=0;i<3;i++)add(set,hoop,this.veins,0,.05+i*.03,-11,1.4+i*.54).rotation.x=Math.PI/2;
     // The failed survey route is distinct from the living lift.
     const rig=group(set,-10,.14,9);
-    rig.rotation.y=2.37;rig.rotation.z=-.2;
+    rig.rotation.y=1.06;rig.rotation.z=-.2;
     this.drillMap=ruinedDrill(rig);
     const cable=stone(0xe26432);
     for(let j=0;j<14;j++){
@@ -136,9 +136,13 @@ export class HollowView {
     const bark=stone(0x185360);
     for(let i=0;i<11;i++){
       const a=(i-5)*.34,dx=Math.sin(a),dz=-Math.cos(a);
-      const nodes=[[16*dx,8+rng()*3,16*dz],[14*dx,3.1,14*dz],[13*dx,.18,13*dz],[10*dx,.02,11*dz],[7*dx,.02,7*dz]];
-      vine(set,bark,.25+rng()*.24,...nodes);
-      vine(set,this.veins,.05,...nodes.map(([x,y,z])=>[x!*.97,y!+.34,z!*.97]));
+      const bend=Math.sin(i*4.35)*1.14;
+      const nodes=[[16*dx,8+rng()*3,16*dz],[14*dx+bend,3.1,14*dz],[13*dx,.18,13*dz],
+        [10*dx-bend,.01,11*dz],[8*dx,-.1,8*dz],[6*dx+bend,-.78,6*dz]];
+      const width=.23+rng()*.18;
+      vine(set,bark,width,...nodes);
+      vine(set,this.veins,.038,...nodes.map(([x,y,z])=>[x!*.98,y!+width,z!*.98]));
+      vine(set,bark,.105,[10*dx-bend,.07,11*dz],[9*dx-bend+dz,.14,10*dz-dx],[8*dx+dz*2,-.26,9*dz-dx*2]);
     }
     for(const side of [-1,1]){
       vine(set,bark,.31,[side*1.6,0,12],[side*4,.02,11],[side*10,.1,8],[side*14,1,3],[side*15,6,0]);

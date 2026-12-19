@@ -18,6 +18,7 @@ import { terrainHeight } from '../world/terrainHeight.ts';
 import { worldData } from '../world/worldData.ts';
 import { Creature } from './Creature.ts';
 import { encounterConfig, type EncounterState, newEncounterState, tickEncounters } from './encounters.ts';
+import {core,receiver} from '../progression/archive.ts';
 import { awakeningConfig, planWakeUp } from './awakening.ts';
 import { applyHit, dropAmount, isSpeciesId, maxHpFor, rollCreature, type SpeciesId, species } from './species.ts';
 import { itemDefinitions } from '../inventory/itemDefinitions.ts';
@@ -30,7 +31,6 @@ export const CAPTURE_ID = 'creature-capture';
 /** A captured creature in the save. */
 export interface CompanionSave {
   speciesId: SpeciesId;
-  level: number;
   rare: boolean;
   name: string;
   mode: 'follow' | 'resident';
@@ -180,13 +180,12 @@ export class CreatureSystem {
       const z = p.z + Math.cos(a) * d;
       const r = Math.hypot(x - center.x, z - center.z);
       if (r < c.plainsFrom - 4 || r > worldData.outerBoundsRadius - 4) continue;
-      const farness = (r - c.plainsFrom) / (worldData.outerBoundsRadius - c.plainsFrom);
       const id = !first && this.host.state.hasFlag(speciesFlags.pedrisco) && this.random() < 0.38 ? 'pedrisco' : 'saltador';
       this.quietSeconds = awakeningConfig.restSeconds;
       for (let i = 0; i < count; i++) {
         const ox = x + (this.random() - 0.5) * 4;
         const oz = z + (this.random() - 0.5) * 4;
-        const critter = this.add(new Creature(rollCreature(id, this.random, farness), ox, oz, this.world(), this.random));
+        const critter = this.add(new Creature(rollCreature(id, this.random), ox, oz, this.world(), this.random));
         critter.startEmerging(first ? 0.5 + i * 0.45 : i * 0.3);
       }
       this.host.sound('emerge', { at: { x, z } });
@@ -205,6 +204,7 @@ export class CreatureSystem {
   wakeUp(forwardX: number, forwardZ: number): void {
     const { state } = this.host;
     const wild = this.creatures.filter((c) => c.mode === 'wild' || c.mode === 'stunned').length;
+    if(state.hasFlag(receiver.id)&&!state.hasFlag(core.id)&&Math.hypot(this.host.player.position.x-core.x,this.host.player.position.z-core.z)<24)return;
     const plan = planWakeUp((f) => state.hasFlag(f), (id) => state.hasFlag(speciesFlags[id]), wild, this.random);
     if (!plan) return;
     const a = awakeningConfig;
@@ -223,14 +223,13 @@ export class CreatureSystem {
       const z = p.z + Math.cos(ang) * d;
       if (Math.hypot(x, z) > worldData.outerBoundsRadius - 4 || !this.clearGround(x, z)) continue;
       const r = Math.hypot(x, z);
-      const farness = Math.max(0, (r - encounterConfig.plainsFrom) / (worldData.outerBoundsRadius - encounterConfig.plainsFrom));
       const inCrater = r < encounterConfig.plainsFrom;
       this.quietSeconds = a.restSeconds;
       const count = inCrater && !plan.isNew ? 1 : plan.count;
       for (let i = 0; i < count; i++) {
         const ox = x + (this.random() - 0.5) * 3;
         const oz = z + (this.random() - 0.5) * 3;
-        const critter = this.add(new Creature(rollCreature(plan.speciesId, this.random, farness), ox, oz, this.world(), this.random));
+        const critter = this.add(new Creature(rollCreature(plan.speciesId, this.random), ox, oz, this.world(), this.random));
         critter.startEmerging(0.4 + i * 0.4);
         if (inCrater) critter.visitTimer = a.visitSeconds;
       }
@@ -393,6 +392,10 @@ export class CreatureSystem {
     const fromCenter = Math.hypot(p.x, p.z);
     const wild = this.creatures.filter((c) => c.mode === 'wild' || c.mode === 'stunned').length;
     this.quietSeconds = Math.max(0, this.quietSeconds - dt);
+    // Let the player work the prisms without new encounters taking over E.
+    if(this.host.state.hasFlag(receiver.id)&&!this.host.state.hasFlag(core.id)&&Math.hypot(p.x-core.x,p.z-core.z)<24){
+      this.quietSeconds=Math.max(this.quietSeconds,6);
+    }
     const order = this.quietSeconds > 0 ? null : tickEncounters(this.encounters, dt, fromCenter, wild, this.host.isNight(), this.host.passOpen(), this.random, this.host.firstSightingReady());
     if (order) this.spawnWild(order.count, order.first, forwardX, forwardZ);
 
@@ -480,7 +483,7 @@ export class CreatureSystem {
       const s = c.stats;
       const title = companion
         ? c.name
-        : `${t(species[s.speciesId].nameKey)} · ${t('creatureLevel', { level: s.level })}${s.rare ? ` · ${t('creatureRare')}` : ''}`;
+        : `${t(species[s.speciesId].nameKey)}${s.rare ? ` · ${t('creatureRare')}` : ''}`;
       if (tag.name.textContent !== title) tag.name.textContent = title;
       tag.root.classList.toggle('is-companion', companion);
       tag.root.classList.toggle('is-rare', s.rare);
@@ -497,7 +500,7 @@ export class CreatureSystem {
       firstDone: this.encounters.firstDone,
       companions: this.creatures
         .filter((c) => c.mode === 'follow' || c.mode === 'resident')
-        .map((c) => ({ speciesId: c.stats.speciesId, level: c.stats.level, rare: c.stats.rare, name: c.name, mode: c.mode as 'follow' | 'resident', role: c.role, x: c.position.x, z: c.position.z })),
+        .map((c) => ({ speciesId: c.stats.speciesId, rare: c.stats.rare, name: c.name, mode: c.mode as 'follow' | 'resident', role: c.role, x: c.position.x, z: c.position.z })),
     };
   }
 
@@ -516,15 +519,14 @@ export class CreatureSystem {
       const s = item as Partial<CompanionSave>;
       if (!isSpeciesId(s.speciesId)) continue;
       const speciesId = s.speciesId;
-      const level = typeof s.level === 'number' && Number.isFinite(s.level) ? Math.min(5, Math.max(1, Math.round(s.level))) : 1;
       const rare = s.rare === true;
-      const maxHp = maxHpFor(species[speciesId], level, rare);
+      const maxHp = maxHpFor(species[speciesId], rare);
       const role: CompanionRole = isRole(s.role) ? s.role : 'digger';
       const resident = s.mode !== 'follow' && role === 'digger';
       // Residents back at the base; followers next to the player.
       const x = resident ? base.x + (this.random() - 0.5) * 6 : p.x + (this.random() - 0.5) * 3;
       const z = resident ? base.z + (this.random() - 0.5) * 6 : p.z + (this.random() - 0.5) * 3;
-      const c = this.add(new Creature({ speciesId, level, rare, maxHp, hp: maxHp, stunned: false }, x, z, this.world(), this.random));
+      const c = this.add(new Creature({ speciesId, rare, maxHp, hp: maxHp, stunned: false }, x, z, this.world(), this.random));
       c.mode = resident ? 'resident' : 'follow';
       c.role = role;
       c.home = { x, z };

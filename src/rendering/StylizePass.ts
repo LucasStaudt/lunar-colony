@@ -27,6 +27,7 @@ const shader = {
     vignette: { value: 0.32 },
     saturation: { value: 0.9 },
     time: { value: 0 },
+    rim: {value:new Vector2()},
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -51,6 +52,7 @@ const shader = {
     uniform float vignette;
     uniform float saturation;
     uniform float time;
+    uniform vec2 rim;
     varying vec2 vUv;
 
     // Positive view distance in world units.
@@ -94,6 +96,12 @@ const shader = {
       col *= mix(shadowTint, highlightTint, smoothstep(0.02, 0.45, lum));
       col = mix(vec3(lum), col, saturation);
 
+      // Only soften the far field during the crossing. Keep the suit and ground sharp.
+      if(rim.x>0.0){
+        float mist=smoothstep(10.0,32.0,zc)*rim.x;
+        vec3 dust=mix(vec3(.043,.087,.155),vec3(.49,.56,.59),rim.y);
+        col=mix(col,dust,mist*(1.0-.42*smoothstep(.64,1.0,vUv.y)));
+      }
       // --- Paper grain + vignette ---
       float n = hash(vUv * resolution + fract(time * 7.0) * 100.0) - 0.5;
       col += n * grain * (0.35 + lum);
@@ -114,6 +122,9 @@ export class StylizePass extends ShaderPass {
     this.camera = camera;
   }
 
+  setHorizon(d:number,light:number){
+    (this.uniforms['rim']!.value as Vector2).set(d,light);
+  }
   setTime(seconds: number): void {
     this.uniforms['time']!.value = seconds;
   }

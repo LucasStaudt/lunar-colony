@@ -103,7 +103,14 @@ export function terrainHeight(x: number, z: number): number {
     h = flatten(h, x, z, pad.x, pad.z, BUILD_PAD_FLAT_RADIUS, BUILD_PAD_BLEND, height);
   }
   for(const p of expansion)h=flatten(h,x,z,p.x,p.z,p.radius,2,p.height);
-  return impacts.length > 0 ? h + impactOffset(x, z) : h;
+  if(impacts.length)h+=impactOffset(x,z);
+  // A smooth saddle on both sides of the seam keeps the contact normals continuous.
+  const d=Math.abs(Math.sqrt(x*x+z*z)-(worldData.horizonRadius-4));
+  if(d<17){
+    const w=smoothstep(8,17,d);
+    h=h*w+(1-w)*(.88-.006*d*d);
+  }
+  return h;
 }
 
 /** A meteor crater dug into the ground (playtest 13/12: "o chão ficar com um buraco"). */

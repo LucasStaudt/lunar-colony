@@ -156,9 +156,10 @@ export class RoverSystem implements InteractionHandler {
         break;
       }
     }
-    r.speed = 0;
-    this.mode = 'parked';
-    this.host.player.teleport(r.x + out[0] * 2.6, r.z + out[1] * 2.6);
+    if(r.grounded)r.speed=0;
+    this.mode='parked';
+    this.host.player.leaveVehicle(r.x+out[0]*2.6,r.z+out[1]*2.6,r.y,r.vy);
+    this.update();
     this.host.playerModel.root.visible = true;
     this.host.cameraRig.placeBehind(this.host.player.facing);
     this.applyMode();
@@ -170,13 +171,18 @@ export class RoverSystem implements InteractionHandler {
     if (this.mode === 'stuck' && Math.hypot(p.x - this.rover.x, p.z - this.rover.z) < SPOT_DISTANCE && this.host.state.setFlag(flags.roverFound)) {
       this.host.celebrate({ stamp: t('discoveredStamp'), name: t('roverName'), description: t('roverDescription'), hints: [t('roverHintRepair')] });
     }
-    if (this.mode !== 'driving') return;
-    const r = this.rover;
+    const r=this.rover;
+    if(this.mode==='stuck'||(this.mode==='parked'&&r.y<=terrainHeight(r.x,r.z)+.0001&&r.speed===0))return;
     this.clock += dt;
     this.hard.length = 0;
     for (const c of this.host.playerColliders) if (c !== this.collider && !this.host.isSoft(c)) this.hard.push(c);
     const before = { x: r.x, z: r.z };
-    stepRover(r, dt, { throttle, steer }, this.world);
+    const driving=this.mode==='driving';
+    stepRover(r,dt,driving?{throttle,steer}:{throttle:0,steer:0},this.world);
+    if(!driving){
+      if(r.y<=terrainHeight(r.x,r.z)+.0001)r.speed=0;
+      moveSphereCollider(this.collider,r.x,r.y+1,r.z);
+    }
     // Crates fly, creatures get bowled aside; a little speed is lost to each.
     const vx = Math.sin(r.yaw) * r.speed;
     const vz = Math.cos(r.yaw) * r.speed;
@@ -203,14 +209,16 @@ export class RoverSystem implements InteractionHandler {
       }
     }
     // The driver rides along: everything that follows the player follows the rover.
-    this.host.player.teleport(r.x, r.z);
-    this.host.player.facing = r.yaw;
+    if(driving){
+      this.host.player.teleport(r.x,r.z);
+      this.host.player.facing=r.yaw;
+    }
     if (r.landed > 1.5) {
       this.host.dust.crown(r.x, r.y, r.z, r.landed);
-      this.host.addTrauma(Math.min(0.5, r.landed * 0.08));
+      if(driving)this.host.addTrauma(Math.min(0.5,r.landed*.08));
       this.host.sound('land', { intensity: Math.min(1, r.landed / 6) });
     }
-    if (r.bumped && Math.abs(r.speed) > 0.5) {
+    if (driving && r.bumped && Math.abs(r.speed) > 0.5) {
       this.host.addTrauma(0.25);
       this.host.sound('push-hit');
     }
@@ -234,6 +242,14 @@ export class RoverSystem implements InteractionHandler {
     this.point.z = r.z;
     // Out of the way while driving (the player rides inside it).
     moveSphereCollider(this.collider, r.x, this.mode === 'driving' ? -1000 : r.y + 1, r.z);
+  }
+
+  crossHorizon(x:number,z:number){
+    const r=this.rover;
+    r.y+=terrainHeight(x,z)-terrainHeight(r.x,r.z);
+    r.x=x;r.z=z;
+    this.host.player.teleport(x,z);
+    this.update();
   }
 
   snapshot(): { mode: 'stuck' | 'parked'; x: number; z: number; yaw: number } {
@@ -274,7 +290,7 @@ export class RoverSystem implements InteractionHandler {
     this.mode = 'driving';
     this.host.playerModel.root.visible = false;
     this.host.hud.setInteractPrompt(null);
-    this.host.sound('build');
+    this.host.sound('helmet');
     this.applyMode();
   }
 

@@ -113,8 +113,18 @@ export class CanteenSystem implements InteractionHandler {
     return true;
   }
 
+  // The first pantry deposit is still the player's mission.
+  reserveBreakfast(){
+    const s=this.host.state;
+    if(!this.placed||!s.hasFlag(flags.pantryStocked)||!s.stores.food)return;
+    const count=this.residents().length+(s.hasFlag(terminals.tower.id)?12:0);
+    const gap=Math.max(0,count-this.pantry.meals);
+    s.stores.food-=stock(this.pantry,Math.min(gap,s.stores.food));
+  }
+
   /** Fixed step: Anne asks for the canteen after the first harvest (older saves too). */
   fixedUpdate(dt: number): void {
+    this.reserveBreakfast();
     const { state, hud } = this.host;
     if (state.hasFlag(flags.canteenUnlocked) || !state.hasFlag(flags.firstHarvest)) return;
     if (this.unlockTimer < 0) this.unlockTimer = UNLOCK_DELAY;
@@ -135,11 +145,7 @@ export class CanteenSystem implements InteractionHandler {
     if (residents.length === 0) return;
     const state=this.host.state,box=state.stores;
     const guests=state.hasFlag(terminals.tower.id)?12:0;
-    // Keep the first manual deposit and the player's own crops intact.
-    if(state.hasFlag(flags.pantryStocked)){
-      const missing=Math.max(0,residents.length+guests-this.pantry.meals);
-      box.food-=stock(this.pantry,Math.min(missing,box.food));
-    }
+    this.reserveBreakfast();
     const b = serveBreakfast(this.pantry, residents);
     if(guests){
       box.crewFed=Math.min(guests,this.pantry.meals);

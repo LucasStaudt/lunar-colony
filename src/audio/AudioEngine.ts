@@ -52,7 +52,9 @@ const MIN_REPEAT_SECONDS = 0.03;
  */
 import {orbitRadio} from './orbitRadio.ts';
 import {landingRadio} from './landingRadio.ts';
-const radioClips={...orbitRadio,...landingRadio};
+import {archiveRadio} from './archiveRadio.ts';
+import {welcomeRadio} from './welcomeRadio.ts';
+const radioClips={...welcomeRadio,...orbitRadio,...landingRadio,...archiveRadio};
 import {currentLocale} from '../ui/strings.ts';
 export class AudioEngine {
   private transmission?:AudioBufferSourceNode;

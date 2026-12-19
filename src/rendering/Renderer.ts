@@ -70,7 +70,8 @@ export class Renderer {
     return this.webgl.domElement;
   }
 
-  render(elapsed: number, cutaway?: Scene): void {
+  render(elapsed: number, cutaway?: Scene, haze=0,daylight=1): void {
+    this.stylize.setHorizon(haze,daylight);
     // Resizing clears the drawing buffer. Only do it immediately before drawing.
     if (this.resizePending) this.resize();
     this.webgl.info.reset();

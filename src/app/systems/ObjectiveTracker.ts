@@ -88,7 +88,7 @@ export class ObjectiveTracker {
   /** Arrow + distance on the objective card, relative to the camera. */
   updateDirection(px: number, pz: number, viewX: number, viewZ: number): void {
     const hud = this.host.hud;
-    const target = this.targetPoint(px, pz);
+    const target = this.navigationPoint(px, pz);
     if (!target) {
       hud.setObjectiveDirection(null, 0);
       return;
@@ -108,9 +108,15 @@ export class ObjectiveTracker {
     return this.locateTarget(o.target, o, px, pz);
   }
 
+  navigationPoint(px:number,pz:number){
+    const p=this.targetPoint(px,pz);
+    return p?bearingPoint(this.host.state,p,px,pz):null;
+  }
+
   private locateTarget(target: ObjectiveTarget, o: ObjectiveView, px: number, pz: number): Point | null {
     const locate = this.host.locate;
     switch (target) {
+      case 'archive':return archiveTarget(this.host.state)??null;
       case 'landing':return landingTarget(this.host.state)??null;
       case 'orbit': return orbitTarget(this.host.state)??null;
       case 'garden': return garden;
@@ -185,3 +191,5 @@ import { garden } from '../../progression/garden.ts';
 import {orbitTarget} from '../../progression/orbit.ts';
 
 import {landingTarget} from '../../progression/landing.ts';
+
+import {archiveTarget,bearingPoint} from '../../progression/archive.ts';

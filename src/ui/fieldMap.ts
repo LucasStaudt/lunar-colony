@@ -46,7 +46,7 @@ export function drawFieldMap(canvas: HTMLCanvasElement, m: FieldMapModel): void 
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const size = canvas.width;
-  const WORLD_HALF = m.expanded ? worldData.outerBoundsRadius + 15 : 64;
+  const WORLD_HALF = m.expanded ? worldData.horizonRadius + 19 : 64;
   const s = size / (WORLD_HALF * 2);
   const px = (x: number): number => (x + WORLD_HALF) * s;
   const pz = (z: number): number => (z + WORLD_HALF) * s;

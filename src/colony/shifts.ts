@@ -41,7 +41,8 @@ export function work(s:GameState,seconds:number,beds:Bed[]){
   const b=s.stores;
   const arrived=s.hasFlag(terminals.tower.id);
   while(seconds>0){
-    const span=Math.min(seconds,75-b.seconds,25);
+    const remaining=beds[b.bed]?.remaining??0;
+    const span=Math.min(seconds,75-b.seconds,remaining>0?remaining:25);
     tend(s,beds,span);
     b.seconds+=span;seconds-=span;
     if(b.seconds<75)continue;
@@ -71,6 +72,7 @@ export function route(i:number,time:number){
   const fraction=Math.max(0,Math.min(1,u/5,(32-u)/5,(dayCycleConfig.day-time)/5));
   const walking=fraction<1;
   const dx=end-start,dz=row-19;
-  const yaw=walking?Math.atan2(dx,dz)+(u>27||time>dayCycleConfig.day-5?Math.PI:0):chat?-side*Math.PI/2:side*Math.PI/2;
+  // The visor faces local -Z.
+  const yaw=Math.PI+(walking?Math.atan2(dx,dz)+(u>27||time>dayCycleConfig.day-5?Math.PI:0):chat?-side*Math.PI/2:side*Math.PI/2);
   return {rest,chat,walking,yaw,x:start+dx*fraction,z:19+dz*fraction,slot,pair};
 }

@@ -52,6 +52,7 @@ export interface AnticipationHost {
   addTrauma(amount: number): void;
   /** Where the current objective points (drawn as a flag on the map). */
   sound(cue: import('../audio/sounds.ts').SoundCue): void;
+  polarScan(x:number,z:number):boolean;
   onScan():{x:number;y:number;z:number};
   enterHollow():void;
   scanWithGuga(x: number, z: number): { x: number; z: number } | null;
@@ -198,7 +199,7 @@ export class Anticipation {
     const tutorial = state.hasFlag(flags.crewHome) && !state.hasFlag(flags.luna3Heard);
     const gardenScan=state.hasFlag(flags.firstBreakfast) && state.hasFlag(flags.answered) && !state.hasFlag(garden.tuned)
       && (state.hasFlag(garden.traced) ? Math.hypot(px-garden.x,pz-garden.z)<15 : Math.hypot(px-worldData.base.x,pz-worldData.base.z)<=10);
-    const inRange = gardenScan || canAnswer(state, Math.hypot(px-worldData.base.x,pz-worldData.base.z)) || target && Math.hypot(target.x-px, target.z-pz) <= 6;
+    const inRange = nearPolar(state,px,pz)||gardenScan || canAnswer(state, Math.hypot(px-worldData.base.x,pz-worldData.base.z)) || target && Math.hypot(target.x-px, target.z-pz) <= 6;
     if (input.consumePress('scan') && input.pointerLocked && !this.journal.open && (tutorial || inRange || now >= this.scanCooldownUntil)) {
       this.scan(now, px, pz);
     }
@@ -247,9 +248,11 @@ export class Anticipation {
     this.host.rings.spawn(px,terrainHeight(px,pz)+.17,pz,0,1,0,9,1.1,{delay:.14,color:0x70ffe1});
     this.host.addTrauma(0.05);
     this.pendingNothingAt = 0;
-    const orbital=orbitTarget(state)??landingTarget(state);
+    if(this.host.polarScan(px,pz))return;
+    const orbital=orbitTarget(state)??landingTarget(state)??archiveTarget(state);
     if(orbital){
-      const dx=orbital.x-px,dz=orbital.z-pz;
+      const aim=bearingPoint(state,orbital,px,pz);
+      const dx=aim.x-px,dz=aim.z-pz;
       this.compass.addEcho(orbital.id,Math.atan2(dx,dz),Math.round(Math.hypot(dx,dz)),now,350,scannerConfig.echoLifetime*1000);
       return;
     }
@@ -335,6 +338,12 @@ export class Anticipation {
     const has = (f: string): boolean => state.hasFlag(f);
     const w = worldData.wreck;
     const places: MapPlace[] = [{ x: worldData.base.x, z: worldData.base.z, label: t('baseName'), kind: 'base' }];
+    if(has(receiver.id))places.push({...core,label:'Yaping',kind:'beacon'});
+    if(has(tree.id)){
+      places.push({x:0,z:-236,label:t('iceMap'),kind:'beacon'},{...south,label:t('pipesMap'),kind:'beacon'});
+      for(const p of trials)places.push({...p,label:(has(p.id)?'✓ ':'')+t(p.key),kind:'beacon'});
+      for(const p of gardens)if(has(p.id))places.push({...p,label:t('mapAir'),kind:'beacon'});
+    }
     for(const p of Object.values(lots))if(has(p.id))places.push({...p,label:t(p===lots.port?'mapPort':p===lots.solar?'mapGrid':'mapHomes'),kind:'base'});
     if(has(flags.survivorHome))places.push({x:-4,z:14,label:t('crewLog'),kind:'base'});
     if(has(orbitSites.recorder.id))places.push({...orbitSites.recorder,label:'LUNA-2',kind:'wreck'});
@@ -360,7 +369,7 @@ export class Anticipation {
     if (ines) places.push({ x: ines.x, z: ines.z, label: t('mapSally'), kind: 'person' });
     return {
       expanded: has(flags.passOpened),
-      surveyed: has(findFlags.marker),
+      surveyed: has(tree.id)||has(findFlags.marker),
       visited: state.visitedCells,
       places,
       hints: [...state.scanHints.values()],
@@ -424,3 +433,7 @@ export class Anticipation {
 import {orbitTarget,orbitSites} from '../progression/orbit.ts';
 
 import {landingTarget,lots} from '../progression/landing.ts';
+
+import {bearingPoint,archiveTarget,trials,tree,gardens,core,receiver} from '../progression/archive.ts';
+
+import {nearPolar,south} from '../progression/polar.ts';
