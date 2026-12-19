@@ -55,7 +55,7 @@ export const buildingDefinitions: Readonly<Record<BuildingId, BuildingDefinition
     ],
     requiresUnlock: null,
   },
-  /** M7: Sally's workshop. Her station; upgrades the Pulsador (2 charges). */
+  /** M7: Cado's workshop. His station; upgrades the Pulsador (2 charges). */
   'building-workshop': {
     id: 'building-workshop',
     nameKey: 'buildingWorkshopName',

@@ -7,7 +7,7 @@
 export const suitAirConfig = {
   /** Seconds of walking a full tank lasts. */
   capacity: 300,
-  /** After Sally's tank upgrade (4 iron from the meteor showers). */
+  /** After Cado's tank upgrade (4 iron from the meteor showers). */
   upgradedCapacity: 480,
   /** Drain per second while running or sliding (walking = 1). */
   runDrain: 1.5,

@@ -2,7 +2,7 @@ import { type CollisionWorld, type MoveIntent, PlayerController } from '../playe
 import { playerConfig } from '../player/PlayerConfig.ts';
 
 /**
- * A rescued survivor walking on her own (M7). Uses the same kinematic
+ * A rescued survivor walking on their own (M7). Uses the same kinematic
  * controller as the player, driven by a tiny state machine instead of input:
  * follow at a comfortable distance, hop over small obstacles, stop and wait
  * if the player runs off, or walk to a spot and stand there.
@@ -142,7 +142,7 @@ export class Survivor {
     c.fixedUpdate(dt, intent);
 
     // Boxed in by props on the way to a spot (a crate on the base pad did
-    // this to Sally): after a fair try, step to the spot rather than hang.
+    // this to Cado): after a fair try, step to the spot rather than hang.
     if (this.mode === 'walking') {
       this.walkTimer += dt;
       if (this.walkTimer > WALK_GIVE_UP_SECONDS) this.controller.teleport(this.target.x, this.target.z);

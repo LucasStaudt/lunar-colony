@@ -69,7 +69,7 @@ function relayTower(): Prefab {
 }
 
 /**
- * Sally's workshop (M7): a small patched module with a lit window, a roof crane
+ * Cado's workshop (M7): a small patched module with a lit window, a roof crane
  * and a workbench out front — where the colony starts making things.
  */
 function workshop(): Prefab {

@@ -36,7 +36,7 @@ export interface ConstructionHost {
   sound(cue: SoundCue, options?: PlayOptions): void;
   /** Build mode opened (the resource focus ring should go away). */
   onEnter(): void;
-  /** A new building finished rising (story hooks: radio, Sally, the greenhouse). */
+  /** A new building finished rising (story hooks: radio, Cado, the greenhouse). */
   onRaised(id: BuildingId, pad: BuildPad, rotation: Rotation): void;
 }
 

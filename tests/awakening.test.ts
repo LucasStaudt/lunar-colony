@@ -45,8 +45,8 @@ test('Pedrisco: timid, shorter hops, regolith as bait; ids are validated', () =>
   assert.equal(def.temperament, 'timid');
   assert.ok(def.hopLift < species.saltador.hopLift);
   assert.equal(def.bait.itemId, 'item-regolith');
-  const c = rollCreature('pedrisco', dice(0.5), 1);
+  const c = rollCreature('pedrisco', dice(0.5));
   assert.equal(c.speciesId, 'pedrisco');
-  assert.ok(c.level >= def.levels[0] && c.level <= def.levels[1]);
+  assert.equal(c.maxHp, def.baseHp);
   assert.ok(isSpeciesId('pedrisco') && isSpeciesId('saltador') && !isSpeciesId('dragon') && !isSpeciesId(3));
 });

@@ -3,7 +3,7 @@ import { t } from './strings.ts';
 
 /**
  * Crew registry before the opening: the player types the name the game will
- * call them by (mission log, Sally, the field journal). Plain DOM over a
+ * call them by (mission log, Cado, the field journal). Plain DOM over a
  * black screen; calls `onConfirm` once with a cleaned, non-empty name.
  */
 export class NameCard {

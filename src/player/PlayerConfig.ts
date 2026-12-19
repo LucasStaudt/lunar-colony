@@ -53,8 +53,11 @@ export const playerConfig = {
 /** Same knobs as `playerConfig`, as plain numbers (NPCs and creatures tune their own). */
 export type PlayerConfig = { readonly [K in keyof Omit<typeof playerConfig, 'spawn'>]: number } & { readonly spawn: { readonly x: number; readonly z: number; readonly facing: number } };
 
-// Only the astronaut uses the playtest boost. Set to 1 for standard traversal.
-const sprintMultiplier = 2;
+// Only the astronaut uses the playtest boost, and only in `npm run dev`:
+// the published build (GitHub Pages, the demo) runs at the standard speed.
+// Node tests have no import.meta.env, so they see the standard speed too.
+const devBuild = (import.meta as { env?: { DEV?: boolean } }).env?.DEV === true;
+const sprintMultiplier = devBuild ? 2 : 1;
 export const astronautConfig: PlayerConfig = {
   ...playerConfig,
   runSpeed: playerConfig.runSpeed * sprintMultiplier,

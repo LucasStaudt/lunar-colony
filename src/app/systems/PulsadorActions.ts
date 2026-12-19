@@ -18,7 +18,7 @@ import type { TimeEffects } from './TimeEffects.ts';
 
 /** Whatever else a push can hit besides loose props. */
 export interface PushTargets {
-  /** A loose prop was hit (Sally's slab cares). */
+  /** A loose prop was hit (Cado's slab cares). */
   onPropHit(prop: Prop, aimX: number, aimZ: number): void;
   /** The cone, for story objects and creatures. Returns true if anything was hit. */
   onCone(origin: { x: number; y: number; z: number }, aimX: number, aimZ: number, range: number, coneCos: number): boolean;

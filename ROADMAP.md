@@ -218,9 +218,9 @@ Aceite: encontrar um Saltador é um momento; capturar é uma escolha com custo; 
 
 1. ✅ Anne libera a estufa e dá 4 sementes; estufa construível num pad novo ao sul do habitat.
 2. ✅ 4 canteiros: plantar, crescer (4 min, ou 2 min com gel), florescer, colher (3 batatas + 1 semente). Salvo no save.
-3. ✅ Ajustes: painel solar quebrado sem caixa em cima; Sally não fica presa andando; Pulsador começa com 1 carga e a Sally melhora para 2; Saltadores saem da terra no primeiro encontro.
+3. ✅ Ajustes: painel solar quebrado sem caixa em cima; Cado (então Sally) não fica preso andando; Pulsador começa com 1 carga e o Cado melhora para 2; Saltadores saem da terra no primeiro encontro.
 
-## Milestone 12c — Próximo (ver `ANALISE_CRITICA.md`)
+## Milestone 12c — Próximo (registro de 01/12; o `ANALISE_CRITICA.md` foi removido em 19/12)
 
 - **Áudio** (efeitos e trilha ambiente): a maior lacuna hoje.
 - **Ar do traje** e O₂ da base, com a estufa produzindo: tensão e motivo para voltar.
@@ -234,7 +234,19 @@ Aceite: encontrar um Saltador é um momento; capturar é uma escolha com custo; 
 - **O tiro empurra:** na Lua, o Pulsador te joga para trás também no chão. ✅ Feito.
 - **Chuva de meteoros vinda da Terra:** evento de vez em quando que deixa materiais terrestres (ferro e outros) para coletar e usar. Na fila do BACKLOG, logo depois das funções das criaturas.
 
-## Milestone 13 — Viabilidade da versão Steam
+## Milestones 13–17 — A campanha do autor (18–19/12/2026) ✅
+
+Feitas pelo autor. Enredo completo em `LORE.md`; decisões e riscos em `DECISIONS.md`.
+
+- **M13 · Os símbolos:** nova abertura em Houston; ecos com Q até Leonov, Ride e Tereshkova; a resposta e o quarto pulso.
+- **M14 · Shepard e o subsolo:** sinos, a semente, o jardim que respira (pontos de O₂), Henrique e Gabriel no poço 07, primeiro contato com a Guardiã.
+- **M15 · LUNA-1:** caixa-preta do LUNA-2, rastreio orbital, cápsula de suprimentos, porto dobrável com energia e pouso; doze moradores com turnos.
+- **M16 · Orla:** prismas de Yaping, conversa com a Guardiã, **Devorador de Ecos** em três fases, o Coração e a árvore de Collins. **Créditos: fim da campanha.**
+- **M17 · Pós-jogo:** mudas em Glenn, Lovell e Mukai; Asa de Vidro e Espinhal nos arcos; polos e Iri; horizonte (o mapa dá a volta).
+
+**Estabilização ✅ (19/12):** migração de saves com chaves renomeadas, testes verdes, corrida de teste só no dev e assets registrados.
+
+## Milestone 18 — Viabilidade da versão Steam
 
 
 Só após o protótipo demonstrar potencial:

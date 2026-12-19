@@ -25,7 +25,7 @@ export interface FrontierHost {
   readonly rings: ShockRings;
   /** Live collider lists (the boulders join them). */
   addColliders(list: readonly CapsuleCollider[]): void;
-  /** Widen the walkable world (player, props, Sally). */
+  /** Widen the walkable world (player, props, Cado). */
   setBounds(radius: number): void;
   sound(cue: SoundCue, options?: { intensity?: number }): void;
   addTrauma(amount: number): void;
@@ -33,7 +33,7 @@ export interface FrontierHost {
 
 /**
  * M10, leaving the crater: the Komarov Pass rockslide, the briefing from
- * Sally, opening the outer plains. Small and self-contained; Game forwards
+ * Cado, opening the outer plains. Small and self-contained; Game forwards
  * Pulsador pushes and the per-frame tick.
  */
 export class Frontier {
@@ -167,7 +167,7 @@ export class Frontier {
     }
     this.slide.update(dt, elapsed);
     const { state, hud } = this.host;
-    // Sally's briefing a few seconds after the upgrade (once).
+    // Cado's briefing a few seconds after the upgrade (once).
     if (!this.open && this.tuned && !state.hasFlag(flags.passBriefed)) {
       if (this.briefTimer < 0) this.briefTimer = 6;
       this.briefTimer -= dt;

@@ -142,7 +142,42 @@ export function parseSave(text: string): ParseResult {
     isNum(w.pulsador.maxCharges) &&
     Array.isArray(w.props);
   if (!shapeOk) return { ok: false, reason: 'wrong-shape' };
-  return { ok: true, data: raw as unknown as SaveData };
+  return { ok: true, data: migrateLegacyKeys(raw as unknown as SaveData) };
+}
+
+/**
+ * Keys renamed on 18/12/2026, when the crew got new names (Mae/Peggy →
+ * Anne, Yuri → Guga, Valentina/Christina → Lucia). Saves from before that
+ * still use the old keys; they are read under the new ones here, so the
+ * player keeps Anne's rescue, her journal pages and the escort positions.
+ * Rule from now on: a rename changes only the text in strings.ts.
+ */
+export const legacyIds: Readonly<Record<string, string>> = {
+  'flag-mae-free': 'flag-Anne-free',
+  'flag-mae-home': 'flag-Anne-home',
+  'log-mae': 'log-Anne',
+  'find-mae': 'find-Anne',
+};
+const legacyFields: Readonly<Record<string, string>> = { yuri: 'Guga', valentina: 'Lucia', mae: 'Anne' };
+
+export function migrateLegacyKeys(data: SaveData): SaveData {
+  const rename = (id: string): string => legacyIds[id] ?? id;
+  const unique = (list: string[]): string[] => [...new Set(list.map((id) => (isStr(id) ? rename(id) : id)))];
+  const out: SaveData = { ...data, flags: unique(data.flags), journalSeen: unique(data.journalSeen) };
+  const fields = (o: unknown): unknown => {
+    if (!isObj(o)) return o;
+    const copy: Record<string, unknown> = { ...o };
+    for (const [from, to] of Object.entries(legacyFields)) {
+      if (from in copy && !(to in copy)) copy[to] = copy[from];
+      delete copy[from];
+    }
+    return copy;
+  };
+  if (data.expedition !== undefined) out.expedition = fields(data.expedition);
+  if (isObj(data.canteen) && Array.isArray(data.canteen.hungry)) {
+    out.canteen = { ...data.canteen, hungry: data.canteen.hungry.map((id) => (isStr(id) ? (legacyFields[id] ?? id) : id)) };
+  }
+  return out;
 }
 
 /**

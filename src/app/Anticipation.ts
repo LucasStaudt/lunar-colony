@@ -57,7 +57,7 @@ export interface AnticipationHost {
   enterHollow():void;
   scanWithGuga(x: number, z: number): { x: number; z: number } | null;
   objectiveTarget(): { x: number; z: number } | null;
-  /** Sally on the map once rescued (null before). */
+  /** Cado on the map once rescued (null before). */
   survivorPosition(): { x: number; z: number } | null;
 }
 

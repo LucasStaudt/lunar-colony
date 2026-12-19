@@ -6,7 +6,14 @@ Regra (CLAUDE.md §7): nenhum asset entra sem origem e licença registradas aqui
 |---|---|---|---|---|
 | Barlow Condensed 500/600/700 (subset latin, woff2) | `src/ui/fonts/` | The Barlow Project Authors, https://github.com/jpt/barlow — arquivos do pacote npm `@fontsource/barlow-condensed@5.3.0` | SIL Open Font License 1.1 (`src/ui/fonts/OFL-BarlowCondensed.txt`) | Uso comercial permitido; não vender a fonte isolada. |
 
-Todo o resto (modelos, texturas, decalques, partículas) é gerado em código no próprio projeto.
+| Vozes das falas em português (rádio, diálogos, pouso, órbita, arquivo) | `src/audio/dialogue.ts`, `welcomeRadio.ts`, `landingRadio.ts`, `orbitRadio.ts`, `archiveRadio.ts` | Geradas com o modelo de voz **Kokoro v1** (hexgrad/Kokoro-82M, https://huggingface.co/hexgrad/Kokoro-82M), 24 kHz mono, embutidas como texto base64. Processo feito com o ChatGPT a pedido do autor. | Modelo sob **Apache-2.0** (uso comercial permitido) | Se possível, anotar quais vozes do Kokoro foram usadas. |
+| Malhas do traje | `src/player/SuitMesh.ts` | Geradas com o **ChatGPT** a pedido do autor e exportadas do Blender em coordenadas por junta | do autor (ver nota abaixo) | — |
+| Malhas da fauna e do Devorador | `src/creatures/FaunaMesh.ts` (usadas em `Fauna.ts` e `Resonance.ts`) | Geradas com o **ChatGPT** a pedido do autor e exportadas do Blender, em milímetros | do autor (ver nota abaixo) | — |
+| Amostras do cofre (rugido e instrumentos) | `src/audio/VaultSamples.ts` (tocadas por `VaultScore.ts`) | Geradas com o **ChatGPT** a pedido do autor (24 kHz mono) | do autor (ver nota abaixo) | — |
+
+**Nota sobre conteúdo gerado com IA (19/12/2026):** malhas, amostras e o processo das vozes foram feitos com o ChatGPT (OpenAI). Pelos termos de uso da OpenAI, os direitos sobre o resultado ficam com quem pediu, na medida permitida por lei. Guarde as conversas que geraram esses arquivos como registro. A Steam pede, no cadastro do jogo, que se declare o uso de conteúdo gerado por IA: marque que há conteúdo **pré-gerado** (malhas, amostras e vozes).
+
+Todo o resto (texturas, decalques, partículas, efeitos sonoros e trilha ambiente) é gerado em código no próprio projeto.
 
 ## Skills de terceiros em `.claude/skills/`
 

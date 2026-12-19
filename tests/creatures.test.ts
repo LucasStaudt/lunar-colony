@@ -4,27 +4,19 @@ import { encounterConfig as e, newEncounterState, tickEncounters } from '../src/
 import { applyHit, combatConfig, dropAmount, maxHpFor, recover, rollCreature, species } from '../src/creatures/species.ts';
 import { createRandom } from '../src/utils/math.ts';
 
-test('levels climb with distance and stay in range; rares are tougher and rare', () => {
+test('hit points are fixed per species (no levels since 18/12); rares are tougher and rare', () => {
   const random = createRandom(7);
   let rares = 0;
-  const near: number[] = [];
-  const far: number[] = [];
-  for (let i = 0; i < 2000; i++) {
-    const a = rollCreature('saltador', random, 0);
-    const b = rollCreature('saltador', random, 1);
-    near.push(a.level);
-    far.push(b.level);
-    for (const c of [a, b]) {
-      assert.ok(c.level >= 1 && c.level <= 5);
-      assert.equal(c.maxHp, maxHpFor(species.saltador, c.level, c.rare));
-      if (c.rare) rares++;
-    }
+  for (let i = 0; i < 4000; i++) {
+    const c = rollCreature('saltador', random);
+    assert.equal(c.maxHp, maxHpFor(species.saltador, c.rare));
+    assert.equal(c.maxHp, c.rare ? 60 : 40);
+    if (c.rare) rares++;
   }
-  const avg = (xs: number[]): number => xs.reduce((s, x) => s + x, 0) / xs.length;
-  assert.ok(avg(far) > avg(near) + 2);
   const rate = rares / 4000;
   assert.ok(rate > 0.05 && rate < 0.11, `rare rate ${rate}`);
-  assert.ok(maxHpFor(species.saltador, 3, true) > maxHpFor(species.saltador, 3, false));
+  assert.equal(rollCreature('pedrisco', () => 0.99).maxHp, 30);
+  assert.ok(maxHpFor(species.saltador, true) > maxHpFor(species.saltador, false));
 });
 
 test('hits hurt, then stun (never kill outright), then a stunned hit defeats', () => {

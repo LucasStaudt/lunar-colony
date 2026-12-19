@@ -50,18 +50,18 @@ export const flags = {
   hatchFreed: 'flag-pod-hatch-free',
   rescued: 'flag-ines-rescued',
   survivorHome: 'flag-ines-home',
-  /** First talk at the base: Sally offers the workshop (blueprint). */
+  /** First talk at the base: Cado offers the workshop (blueprint). */
   workshopUnlocked: 'unlock-workshop',
   pulsadorUpgraded: 'unlock-pulsador-3',
   /** Meteor showers: first fragment of Earth iron picked up. */
   ironFound: 'flag-iron-found',
-  /** Sally built the bigger suit tank (4 iron). */
+  /** Cado built the bigger suit tank (4 iron). */
   suitTankUpgraded: 'unlock-suit-tank',
   /** The Base Collins rover: seen, and fixed. */
   roverFound: 'flag-rover-found',
   roverRepaired: 'unlock-rover',
   // M10: beyond the crater
-  /** Sally has told the player about the Komarov Pass. */
+  /** Cado has told the player about the Komarov Pass. */
   passBriefed: 'flag-pass-briefed',
   passOpened: 'flag-pass-open',
   /** Guga and Lucia's camp on the plains (a find). */

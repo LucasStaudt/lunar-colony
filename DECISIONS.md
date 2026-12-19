@@ -249,7 +249,7 @@ Aprovado pelo usuário em bloco após avaliação de engajamento, venda e combat
 ## Nome do jogador, nomes da tripulação e design de captura (2026-11-29)
 
 - **Nome do personagem:** antes da abertura, um cartão "LUNA-3 · Registro de tripulação" pede o nome (até 16 letras; sem caracteres de controle nem `<>{}`). O nome aparece no registro da abertura ("Tripulante: …", Houston chama você por ele), na primeira fala da Sally, no título do diário e no cartão "De volta à Base Collins, …". Fica no save como campo opcional (`playerName`), então saves antigos continuam carregando sem migração; sem nome, o jogo usa "Tripulante". Os textos usam `{name}`, preenchido automaticamente por `t()`.
-- **Tripulação com nomes de astronautas famosos (revisão da decisão anterior):** o autor reforçou que quer nomes de astronautas conhecidos nos personagens. A tripulação da ARCA-7 agora é **Sally** (engenharia, homenagem a Sally Ride), **Guga** (comando, Guga Gagarin) e **Lucia** (medicina, Lucia Tereshkova). Usamos só o primeiro nome: a homenagem fica clara sem apresentar a pessoa real como personagem com falas inventadas (o que traria questão de direito de imagem num jogo comercial). Se o autor quiser nome completo, basta trocar `sallyName` em `strings.ts`. Ids salvos (`flag-ines-*`, `log-ines-*`) ficaram iguais para não quebrar saves; só os textos e as chaves de string mudaram.
+- **Tripulação com nomes de astronautas famosos (revisão da decisão anterior):** o autor reforçou que quer nomes de astronautas conhecidos nos personagens. A tripulação da ARCA-7 agora é **Sally** (engenharia, homenagem a Sally Ride), **Yuri** (comando, Yuri Gagarin) e **Valentina** (medicina, Valentina Tereshkova). Usamos só o primeiro nome: a homenagem fica clara sem apresentar a pessoa real como personagem com falas inventadas (o que traria questão de direito de imagem num jogo comercial). Se o autor quiser nome completo, basta trocar `sallyName` em `strings.ts`. Ids salvos (`flag-ines-*`, `log-ines-*`) ficaram iguais para não quebrar saves; só os textos e as chaves de string mudaram.
 - **Noite como no Minecraft:** ataques acontecem à noite, com aviso antes, e só depois de a base voltar a ter energia. Detalhes em `GAME_DESIGN.md` §12.
 - **Captura em dois caminhos:** confiança de dia (espécies inofensivas) e atordoar + empurrar até o cercado à noite (espécies perigosas). Nenhum objeto arremessado que prende a criatura. Elenco inicial de 5 espécies com funções: Fole (ar), Cavuco (coleta), Lumes (luz), Saltador (carregador/vigia), Couraça (construção). Detalhes em `GAME_DESIGN.md` §13; ordem de entrega em `ROADMAP.md` M10.
 
@@ -291,7 +291,7 @@ Respostas do autor: Terra **horas depois** do impacto; ciclo de **20 min**; dorm
 - **Ajustes pedidos:** o tiro (F) não desenha mais o anel no chão sob o jogador; o pulso-salto ficou só com o anel creme (sem o amarelo); o mastro da luz vermelha ao lado da cápsula de fuga tem colisão desde que acende.
 - **Criaturas só fora da cratera, raras, com status, derrotáveis ou capturáveis** (decisão do autor depois de ver a prévia "bugando"). A causa do bug: a prévia não tinha colisão nenhuma. As criaturas de verdade usam o **mesmo controlador cinemático do jogador e da Sally**: colidem com rochas, base, chão e o próprio jogador, e o jogador colide com elas.
 - **Passo Komarov:** um corte na borda norte, a rampa entre o fundo da cratera e as planícies (o terreno só é rebaixado, nunca aterrado). O deslizamento tem 4 rochas; sem a melhoria do Pulsador ele só treme e avisa. Com a melhoria, 3 acertos fazem as rochas rolarem para fora; elas voltam a ser sólidas onde param. O passo é largo o bastante para contorná-las. Ao abrir, os limites do jogador, dos objetos soltos e da Sally passam de 62 m para 165 m. O terreno passa a ter 440 m (340 segmentos) e as colinas do horizonte começam em 172 m. As rochas novas têm semente própria, então as da cratera não mudam de lugar.
-- **Objetivos novos:** Abra o Passo Komarov → Siga a trilha de Guga e Lucia (acampamento) → "Ainda há gente lá fora" (continua). A Sally dá o briefing 6 s depois da melhoria e comenta quando o passo abre e no primeiro encontro.
+- **Objetivos novos:** Abra o Passo Komarov → Siga a trilha de Yuri e Valentina (acampamento) → "Ainda há gente lá fora" (continua). A Sally dá o briefing 6 s depois da melhoria e comenta quando o passo abre e no primeiro encontro.
 - **Raridade:** um sorteio a cada 20 s nas planícies, com 12% de chance de dia e 18% à noite: dá cerca de um grupo (1–3) a cada ~3 min, com no máximo 4 por perto. Bichos a mais de 70 m somem. O primeiro encontro é garantido a 84 m do centro (2 Saltadores, cartão "Nova espécie", dica de controles). O autor não sabia quanto devia ser raro, então esse é o ponto de partida para ajustar no playtest; tudo está em `encounters.ts`.
 - **Status do Saltador:** vida 40 + 10 por nível; nível 1–5 subindo com a distância (±1 de sorte); 8% raro (mostarda, ×1,5 de vida, +2 gel); temperamento curioso (vem olhar de até 18 m, pula em volta de você, foge se você correr para cima dele ou depois de apanhar).
 - **Combate sem morte surpresa:** empurrão = 22 de dano. Cair abaixo de 30% sempre atordoa (nunca mata direto), então o jogador sempre escolhe. Atordoado + E com isca (2 sucata) = captura; atordoado + F = derrota (1–2 gel). Sem decisão, ele se recupera em 9 s com metade da vida e foge.
@@ -299,15 +299,15 @@ Respostas do autor: Terra **horas depois** do impacto; ciclo de **20 min**; dorm
 - **Etiquetas:** nome · nível · raro, barra de vida e "ATORDOADO", em DOM projetado; menores com a distância e só até 22 m (10 m para companheiros, que mostram só o nome).
 - **Gel alienígena:** item novo (amostra). A linha dele no cartão Carga só aparece depois que você tem algum.
 
-## A busca por Guga e Lucia; criaturas como surpresa (2026-11-29, tarde)
+## A busca por Yuri e Valentina; criaturas como surpresa (2026-11-29, tarde)
 
 - **Prioridade do autor:** a busca vem antes das funções dos ajudantes. **As criaturas devem ser uma surpresa.** Tiramos os spoilers de antes do primeiro encontro: a Sally não fala mais de "coisas se mexendo" quando o passo abre, e o bilhete do acampamento só diz que a sucata sumiu durante a noite (pista sem revelar). A apresentação continua no cartão "Nova espécie" do primeiro encontro.
 - **`?skipintro`:** continua funcionando para um jogo novo. Se já existe um save, o jogo carrega o save (com o cartão "De volta à Base Collins"), e para começar do zero sem abertura basta clicar em "Novo jogo" com `?skipintro` na URL. O `&preview=saltador` não existe mais (prévia removida).
 - **Estação Chawla** (`world/ChawlaStation.ts`): fica a ~136 m do centro, perto da cratera Chawla. O módulo é um *column collider* (teto plano em que dá para ficar de pé, 3,3 m). Um pulo normal chega a ~2,8 m, então o teto pede o pulso-salto: é um uso do Pulsador fora de combate. A porta fica voltada para a base, há uma antena tombada (sólida), portinholas que acendem com a energia e um farol mostarda que pisca devagar na bateria e rápido com energia.
 - **Células de energia:** item de missão (`item-power-cell`, categoria quest, só aparece no Carga quando você tem). O objetivo mostra checklist 0/3 e aponta para a célula mais próxima; com as três, aponta para a porta.
-- **Guga e Lucia** reutilizam o `Survivor` da Sally, agora com `speedScale`: Lucia anda a 62% por causa do tornozelo, então o jogador precisa esperar por ela (aviso com intervalo de 10 s). Em caminhada longa, quem ficar a mais de 45 m reaparece atrás do jogador, fora de vista, para ninguém ficar preso atrás de uma rocha. Quando os dois chegam a 14 m da base, viram moradores: Guga perto da torre de rádio e Lucia perto da porta do habitat. Cores de destaque: mostarda (Guga) e tinta (Lucia). O save guarda a posição dos dois no meio da escolta (campo opcional `expedition`).
-- **Trilha:** duas linhas de pegadas (520 marcas) do passo ao acampamento e à estação; a da Lucia tem passo curto e o pé virado para dentro.
-- **Objetivos:** … → Siga a trilha → Chegue à estação Chawla → Ache as células → Religue a estação → Leve Guga e Lucia para a base → "Ainda há gente lá fora" (agora sobre a tripulação do LUNA-3).
+- **Yuri e Valentina** reutilizam o `Survivor` da Sally, agora com `speedScale`: Valentina anda a 62% por causa do tornozelo, então o jogador precisa esperar por ela (aviso com intervalo de 10 s). Em caminhada longa, quem ficar a mais de 45 m reaparece atrás do jogador, fora de vista, para ninguém ficar preso atrás de uma rocha. Quando os dois chegam a 14 m da base, viram moradores: Yuri perto da torre de rádio e Valentina perto da porta do habitat. Cores de destaque: mostarda (Yuri) e tinta (Valentina). O save guarda a posição dos dois no meio da escolta (campo opcional `expedition`).
+- **Trilha:** duas linhas de pegadas (520 marcas) do passo ao acampamento e à estação; a da Valentina tem passo curto e o pé virado para dentro.
+- **Objetivos:** … → Siga a trilha → Chegue à estação Chawla → Ache as células → Religue a estação → Leve Yuri e Valentina para a base → "Ainda há gente lá fora" (agora sobre a tripulação do LUNA-3).
 
 ## Atalhos de capítulo e primeiro encontro depois do acampamento (2026-11-29, tarde)
 
@@ -322,19 +322,19 @@ Respostas do autor: Terra **horas depois** do impacto; ciclo de **20 min**; dorm
 - O deploy é feito por GitHub Actions (`.github/workflows/deploy.yml`), não pela branch `gh-pages`: em cada push na `main` ele roda `npm ci`, `npm test` e `npm run build` e publica o `dist`. Usa Node 24 porque os testes rodam TypeScript direto no Node (`--experimental-strip-types`).
 - Testado localmente: o build sob `/lunar-colony/` carrega o jogo e os assets sem erro.
 
-## M12a: o sinal do LUNA-3 e a Anne (2026-11-29)
+## M12a: o sinal do LUNA-3 e a Mae (2026-11-29)
 
-- **Por que a Anne:** o objetivo final do jogo é uma civilização na Lua **com plantas**, e até aqui não havia caminho para isso. Anne (homenagem a Anne Jemison, que também era médica e cientista) é piloto e bióloga do LUNA-3 e traz sementes do banco genético da nave. Ela fecha o arco "achar gente" e abre o da agricultura (estufa + gel dos Saltadores como adubo). É da tripulação do próprio jogador, então a cor de destaque dela é o laranja-escuro da missão.
+- **Por que a Mae:** o objetivo final do jogo é uma civilização na Lua **com plantas**, e até aqui não havia caminho para isso. Mae (homenagem a Mae Jemison, que também era médica e cientista) é piloto e bióloga do LUNA-3 e traz sementes do banco genético da nave. Ela fecha o arco "achar gente" e abre o da agricultura (estufa + gel dos Saltadores como adubo). É da tripulação do próprio jogador, então a cor de destaque dela é o laranja-escuro da missão.
 - **Mecânica nova:** triangulação. O scanner (Q) já existia para sinais próximos; aqui são dois tripés físicos em pontos altos que você precisa alcançar. Um deles fica de propósito no teto da Chawla, reaproveitando o lugar que o jogador já conhece e o pulo com Pulsador. O outro fica na borda da Glenn, que leva a uma região que ainda não tinha uso.
-- **Sem repetir o resgate anterior:** a Sally estava presa por uma laje e Guga e Lucia por falta de energia. A Anne está presa por **falta de ar**: o desafio é buscar e trazer, incluindo subir numa pedra de topo plano (*column collider*, 3,4 m).
+- **Sem repetir o resgate anterior:** a Sally estava presa por uma laje e Yuri e Valentina por falta de energia. A Mae está presa por **falta de ar**: o desafio é buscar e trazer, incluindo subir numa pedra de topo plano (*column collider*, 3,4 m).
 - **Escotilha desliza ao longo do casco** em vez de girar: girando, ela entrava na câmera de quem estava parado na frente.
-- **Save:** a posição da Anne no meio da escolta vai junto do campo opcional `expedition` (`Anne`), sem migração.
+- **Save:** a posição da Mae no meio da escolta vai junto do campo opcional `expedition` (`mae`), sem migração.
 - **Atalho:** `?capitulo=luna3`.
 
 ## M12b: estufa e ajustes de jogo (2026-11-29)
 
 - **Painel solar que não levantava:** a caixa `prop-crate-05` estava em cima do painel quebrado e prendia a Sally no caminho. A caixa foi movida e o `Survivor` agora se teletransporta para o destino se não chegar em 12 s, para nenhum obstáculo travar uma missão.
-- **Cargas do Pulsador:** o jogador ganhava o pulo triplo antes de falar com a Sally. Agora começa com 1 carga (pulo duplo) e a Sally melhora para 2 (pulo triplo). Testado: 1 carga já alcança a mesa (4,5 m), o teto da Chawla (3,3 m) e a pedra da Anne (3,4 m). Ao carregar, as cargas vêm da flag da melhoria, então saves antigos se corrigem sozinhos.
+- **Cargas do Pulsador:** o jogador ganhava o pulo triplo antes de falar com a Sally. Agora começa com 1 carga (pulo duplo) e a Sally melhora para 2 (pulo triplo). Testado: 1 carga já alcança a mesa (4,5 m), o teto da Chawla (3,3 m) e a pedra da Mae (3,4 m). Ao carregar, as cargas vêm da flag da melhoria, então saves antigos se corrigem sozinhos.
 - **Criaturas como surpresa:** o primeiro encontro só acontece com o jogador andando (velocidade > 1,5 m/s), depois do acampamento. Os Saltadores saem da terra 8 m à frente, com tremor de câmera, poeira, e o cartão "Nova espécie" em câmera lenta depois que saem. Enquanto saem, não se mexem nem colidem, e a etiqueta fica escondida.
 - **Estufa simples de propósito:** uma planta (batata), um estágio visível de crescimento e floração, sem rega. A ideia do GDD é evitar tarefas repetitivas. O gel dos Saltadores corta o tempo pela metade, para dar uso ao que vem das criaturas. A colheita devolve 1 semente, para o ciclo não acabar. A lógica fica em `colony/farm.ts` (testada) e o estado vai no campo opcional `farm` do save.
 - **Atalho:** `?capitulo=estufa`.
@@ -361,8 +361,8 @@ Respostas do autor: Terra **horas depois** do impacto; ciclo de **20 min**; dorm
 
 - **Caixa em cima do painel solar (de novo):** num jogo novo a caixa já nascia no lugar certo; o problema era o **save**, que guardava a posição antiga e a recolocava em cima do painel. Agora, ao carregar, uma caixa cuja posição salva fica dentro ou em cima de uma estrutura volta ao ponto de origem (`LooseProps.restore`). Vale para qualquer mudança futura de layout. Teste em `tests/looseProps.test.ts`.
 - **Câmera girando sozinha:** o autor descobriu que acontece ao mover o mouse rápido para os lados. É um bug conhecido do Chrome com o mouse travado (pointer lock): às vezes um único evento chega com um salto enorme, muitas vezes ao contrário. `input/lookFilter.ts` descarta um evento muito maior que os recentes (ou acima de 400 px). Movimento rápido de verdade chega em muitos eventos pequenos e passa normalmente. Testado em `tests/lookFilter.test.ts`. Não usei a opção `unadjustedMovement` do Chrome porque ela muda a sensação do mouse (sem a aceleração do sistema).
-- **Lucia → Lucia:** pedido do autor (homenagem à astronauta recordista de tempo no espaço entre mulheres). Só o texto mudou; a chave interna e o campo do save continuam `Lucia`, para os saves antigos valerem.
-- **Lucia mancando:** `PlayerModel` ganhou a opção `limp`. A perna direita fica dura e dá um passo curto, o corpo afunda e inclina para o lado bom cada vez que ela apoia a perna machucada, o passo acelera para sair logo dela, o braço esquerdo abre para equilibrar e, parada, ela tira o peso da perna. Junto com a velocidade menor que já existia.
+- **Valentina → Christina Koch:** pedido do autor (homenagem à astronauta recordista de tempo no espaço entre mulheres). Só o texto mudou; a chave interna e o campo do save continuam `valentina`, para os saves antigos valerem.
+- **Christina mancando:** `PlayerModel` ganhou a opção `limp`. A perna direita fica dura e dá um passo curto, o corpo afunda e inclina para o lado bom cada vez que ela apoia a perna machucada, o passo acelera para sair logo dela, o braço esquerdo abre para equilibrar e, parada, ela tira o peso da perna. Junto com a velocidade menor que já existia.
 - **Saltadores de pedra-da-lua:** o autor achou os bichos feios (bolinhas azuis com antena). Agora são pedaços vivos de rocha lunar facetada (mesmo estilo low-poly das rochas do cenário), com cristais que brilham nas costas, dois olhos redondos brilhando numa fenda escura e pés de pedra. Os raros são de basalto escuro com cristais dourados. Parados, parecem mais uma rocha, o que reforça a surpresa do primeiro encontro. Continuam fofos (linha Pokémon/Minecraft). Cada um tem o próprio material de brilho, para pulsar e apagar (atordoado) sozinho.
 - **Batata em 1 minuto** (30 s com gel), pedido do autor: 4 minutos era muito.
 - **Dormir faz a estufa crescer:** `sleepToDawn` agora devolve quantos segundos pulou, e esse tempo é aplicado aos canteiros. Antes, dormir pulava a noite mas as plantas ficavam paradas.
@@ -446,7 +446,7 @@ Pessoas testaram o jogo; o autor trouxe 4 pontos.
 ## Playtest, 2ª rodada, e o refeitório (2026-12-01)
 
 - **Colisão do rover:** antes ele só via a lista de rochas e prédios, então atravessava pessoas, caixas, criaturas e as mesas de pedra (colunas). Agora usa a mesma lista viva do jogador, separada em duas partes:
-  - **Duro (para e perde velocidade):** rochas, prédios, pessoas (Sally, Guga, Lucia, Anne), caixas pesadas e colunas (como paredes até o topo).
+  - **Duro (para e perde velocidade):** rochas, prédios, pessoas (Sally, Yuri, Christina, Mae), caixas pesadas e colunas (como paredes até o topo).
   - **Mole (empurrado para o lado):** caixas leves voam um pouco mais rápido que o rover, com um pulinho. Saltadores levam um empurrão e fogem, **sem dano**, porque o rover não é arma (senão viraria a forma mais fácil de caçar).
   - O rover estacionado também é obstáculo para as criaturas.
 - **Marcador de objetivo:** os testadores não notavam o laranja, porque laranja é a cor de tudo o que é humano no jogo (ART_BIBLE) e se perde na base. Virou um **amarelo-farol** (`--beacon`, #FFD23F), da família da mostarda ("atenção"), que é a cor mais clara da tela e é usada **só** para isso. Também ficou maior, com contorno de tinta, brilho, um anel pulsando e um leve balanço. A distância tem letras maiores, em amarelo sobre tinta. Ciano e roxo continuam proibidos. Com "reduzir movimento" no sistema, a animação para.
@@ -456,11 +456,11 @@ Pessoas testaram o jogo; o autor trouxe 4 pontos.
   - nada mudou no Pulsador: 3 acertos continuam abrindo.
 - **Refeitório (cartão 2):**
   - **Despensa:** 1 batata = 1 refeição.
-  - **Café da manhã:** serve todo mundo a cada amanhecer, passando a noite ou dormindo. Ordem fixa (Sally, Lucia, Guga, Anne), para ficar previsível quem passa fome.
+  - **Café da manhã:** serve todo mundo a cada amanhecer, passando a noite ou dormindo. Ordem fixa (Sally, Christina, Yuri, Mae), para ficar previsível quem passa fome.
   - **"Sem comida ficam lentos"** virou "com fome, não ajudam naquele dia": cada morador alimentado traz uma ajuda pequena (sucata, regolito, semente). Os moradores passam quase todo o tempo parados na base, então andar mais devagar ninguém veria. Perder a ajuda do dia dá um motivo real para manter a despensa cheia, e o laço estufa → comida → material fecha.
   - **Sem morte e sem ninguém indo embora:** a fome custa progresso, nunca pessoas (tom do jogo).
   - **Novo pad `pad-colony-04`** ao norte do habitat. É um lugar sem pedras, escolhido assim para não mexer na lista de pedras sorteadas: uma zona livre nova mudaria os ids das pedras.
-  - O pedido vem da Anne por rádio, 4 s depois da primeira colheita, e funciona também em saves antigos.
+  - O pedido vem da Mae por rádio, 4 s depois da primeira colheita, e funciona também em saves antigos.
 - **Atalho `?capitulo=refeitorio`** para testar sem jogar tudo.
 
 ## Nome Moonhold, tela de título, pausa e opções (2026-12-01)
@@ -512,10 +512,10 @@ Pessoas testaram o jogo; o autor trouxe 4 pontos.
 - **Marcador de objetivo:** o amarelo-farol, com brilho e pulso, ficou feio na tela. O autor pediu para voltar ao losango laranja de antes, já que agora o amarelo está na seta do cartão Objetivo. O amarelo ficou **só** nessa seta.
 - **Marcador dentro dos prédios:** ele ficava a 1,6 m do chão no ponto do objetivo, ou seja, dentro da estação Chawla e da torre do LUNA-3. Agora sobe para 1,1 m acima do topo do que estiver ali, medido pelos colisores num raio de 1,2 m (`ColliderSet.topNear`). O resultado fica em cache por ponto.
 - **Primeira cena:** ao ganhar o controle (fim da abertura ou `?skipintro`), o astronauta está de frente para a Terra quebrada e a câmera fica baixa, olhando para cima. A primeira coisa que se vê é o que foi perdido. O marcador laranja aponta para a base logo em seguida.
-- **"(em breve)":** dois objetivos ainda tinham esse texto. O "Ainda há gente lá fora" é uma espera de ~20 s até o Guga captar o sinal; o texto agora diz isso.
-- **Anne → Anne** (Anne Whitson: bioquímica, recordista americana de tempo acumulado no espaço), combinando com a personagem piloto e bióloga. Só o nome mostrado mudou: a chave interna `Anne` continua, para os saves antigos valerem. A cratera Jemison continua homenageando a Anne Jemison.
+- **"(em breve)":** dois objetivos ainda tinham esse texto. O "Ainda há gente lá fora" é uma espera de ~20 s até o Yuri captar o sinal; o texto agora diz isso.
+- **Mae → Peggy** (Peggy Whitson: bioquímica, recordista americana de tempo acumulado no espaço), combinando com a personagem piloto e bióloga. Só o nome mostrado mudou: a chave interna `mae` continua, para os saves antigos valerem. A cratera Jemison continua homenageando a Mae Jemison.
 - **Crateras dos meteoros:** são pintadas no chão como as pegadas: um fundo escuro e uma borda clara com raios de material jogado para fora, inclinados conforme a encosta. Saem dois draw calls. Não deformam o terreno, porque o colisor do terreno é uma função de altura e um buraco de verdade exigiria mudá-la. Ficam salvas com a chuva (as 24 mais recentes).
-- **Porta da cápsula da Anne:** atrás da escotilha não havia nada, só o casco. Agora há um batente de metal, uma câmara escura com uma faixa de luz quente, um banco e um degrau, e uma luz que acende quando a escotilha corre.
+- **Porta da cápsula da Peggy:** atrás da escotilha não havia nada, só o casco. Agora há um batente de metal, uma câmara escura com uma faixa de luz quente, um banco e um degrau, e uma luz que acende quando a escotilha corre.
 - **Rover e pedras:** 114 das 139 pedras têm raio de até 0,85 m e paravam o rover. Essas pedrinhas agora são empurradas para o lado, rolando, e o colisor e a instância da malha vão junto (`world/RockPusher.ts`, testado). As grandes continuam parando o rover. As pedras empurradas voltam ao lugar ao recarregar, porque são cenário.
   - O rover perdia 10% da velocidade a cada passo em contato com algo empurrável, o que travava quem atravessava um monte de pedras. Agora perde 3%.
 - **Rover com cara de rover lunar:** o modelo segue o rover das missões Apollo:
@@ -583,18 +583,51 @@ Pessoas testaram o jogo; o autor trouxe 4 pontos.
 ## US-47: a Lua acorda e o Pedrisco (2026-12-17)
 
 - **Pedido do autor (13/12):** "tem que aparecer outros monstros quando termina o objetivo". Isso muda uma regra antiga (criaturas só fora da cratera): agora um grupo pode aparecer **dentro** da cratera logo depois de um objetivo, mas como visita. Volta para baixo da terra em ~2,5 min quando você não está a menos de 10 m. Os encontros aleatórios continuam só nas planícies.
-- **Quando começa:** depois de achar o acampamento do Guga, onde a história apresenta os Saltadores. Antes disso nada aparece, para não estragar a surpresa do primeiro encontro. Se você ainda não viu os Saltadores, o primeiro despertar é esse encontro, com o cartão de sempre.
+- **Quando começa:** depois de achar o acampamento do Yuri, onde a história apresenta os Saltadores. Antes disso nada aparece, para não estragar a surpresa do primeiro encontro. Se você ainda não viu os Saltadores, o primeiro despertar é esse encontro, com o cartão de sempre.
 - **Regra (`creatures/awakening.ts`, testada):** cada espécie tem uma marca da história que a libera (Saltador: acampamento; Pedrisco: estação Chawla). A primeira liberada e ainda não vista vem com 3 criaturas e cartão "Nova espécie". Depois, sai uma espécie liberada ao acaso, com 2 ou 3 criaturas. Limite de 6 criaturas soltas por perto (a US pede no máximo ~12 ativas no total, contando os companheiros).
 - **Onde:** 12–18 m à frente da câmera, para você ver saírem do chão. Nunca a menos de 10 m da base nem colado em colisores (construções, caixas, rochas).
 - **Como o jogo sabe que um objetivo acabou:** o `ObjectiveTracker` compara o objetivo deste quadro com o anterior. Ao carregar um save ou capítulo, ele "esquece" o anterior, para a troca não contar como objetivo concluído.
 - **Pedrisco:** pedra-da-lua redonda, da mesma família visual do Saltador (cristais claros, olhos que brilham), mas tímido em vez de curioso. Correr na direção dele a menos de 12 m, ou chegar a menos de 2,5 m, faz ele se fechar numa bola e rolar para longe. O corpo é o mesmo controlador de pulos dos Saltadores, com pulos baixos, então rolar é só visual: a bola gira conforme a distância andada. Isca de captura: 3 regolito (ele come regolito), porque batata só existe depois da estufa. O tamanho foi aumentado para ~0,9 m depois de ver no jogo: com 0,55 m ele sumia ao lado do astronauta.
 - **Capítulos de teste** a partir do `luna3` já marcam os Saltadores como vistos.
 
+> Nota (19/12): os números acima foram reajustados pelo autor depois. Valem os de hoje: chance de 25% nas planícies e 8% na cratera, 1–2 criaturas, no máximo 3 soltas, nada a menos de 30 m da base, pausa de 80 s entre grupos e visita de 65 s (`creatures/awakening.ts`).
+
+> **Nota sobre os nomes neste arquivo (19/12/2026):** as entradas acima são o histórico e mantêm os nomes da época. Mapa para os nomes de hoje: Sally / Inês → **Cado**; Yuri → **Guga**; Valentina / Christina Koch → **Lucia**; Mae / Peggy → **Anne**. Ver `LORE.md`.
+
 ## Identidade da tripulação, fauna e continuidade da primeira expedição
 
 - O Pedrisco passa a ser um geodo de basalto que fecha as placas sobre os olhos. A variante rara tem uma coroa mineral própria. Acrescentamos a opção de oferecer regolito com calma e preservamos a captura com o Pulsador.
 - O traje da equipe identifica a função de cada pessoa, inclusive de costas. Marcas da mochila vêm das conquistas existentes. O piloto reutiliza a roupa em pose sentada. Os módulos ganham sinais próprios.
-- A ARCA-7 já estava em trânsito quando o alerta chegou. A cápsula saiu vazia e serviu de abrigo a Sally. O LUNA-3 se separou na descida. O código de rádio de Anne volta no café. Os nomes visíveis mudam sem renomear as chaves históricas do save.
+- A ARCA-7 já estava em trânsito quando o alerta chegou. A cápsula saiu vazia e serviu de abrigo ao Cado. O LUNA-3 se separou na descida. O código de rádio de Anne volta no café. Os nomes visíveis mudam sem renomear as chaves históricas do save.
 
 ## Gagarin e leitura do Pulsador
 A oficina inclui a bobina de descarga. O Pulsador reforçado dissipa a carga nas pedras de Komarov em três disparos. O estado visual deriva da oficina, da melhoria e da abertura do passo. Os saltos gastam carga. O empurrão mantém o intervalo próprio. C inicia o deslize e um segundo toque freia.
+
+## Nova campanha do autor: Houston, Nári e o fim do jogo (18–19/12/2026)
+
+Mudanças feitas pelo autor nos commits de 18 e 19/12 ("add missions", "new missions", "add initial final boss fight", "fix story", "final battle"). Registradas aqui a partir do código; a história completa está em `LORE.md`.
+
+- **A tripulação deixou de homenagear astronautas reais.** Sally → **Cado** (engenheiro, agora homem), Yuri → **Guga**, Christina Koch → **Lucia**, Peggy → **Anne**. Os lugares continuam com nomes de astronautas. Motivo provável: nomes próprios dão liberdade para escrever personagens sem esbarrar em pessoas reais (a preocupação com direito de imagem já estava registrada em 2026-11-28).
+- **Nova premissa:** os três símbolos na Lua são a resposta dos **Nári** aos pulsos de Houston, seis meses antes do impacto. As missões ARCA-7, LUNA-1, LUNA-2 e LUNA-3 foram mandadas por causa disso. O asteroide **2061 QK** atinge o interior do Brasil.
+- **Nova abertura (~53 s):** observatório de Houston, depois a tempestade que parte o LUNA-3. A Terra no céu mostra a bacia de impacto na América do Sul.
+- **Campanha completa até os créditos:** símbolos → Shepard e subsolo (Henrique e Gabriel) → LUNA-1 (doze pessoas, porto, turnos) → prismas de Yaping, Guardiã, Devorador de Ecos → árvore em Collins. Pós-jogo com mudas, arcos, polos e horizonte (o mapa dá a volta).
+- **Chefe sem violência contra o jogador:** a luta contra o Devorador é uma **projeção** da Guardiã; perder não custa a carga. Mantém a regra "sem combate letal" e o tom acolhedor.
+- **Áudio com vozes:** falas em português geradas com o modelo de voz **Kokoro v1** (24 kHz, embutidas em `src/audio/*Radio.ts` e `dialogue.ts`). Isso muda a regra antiga "todo áudio é sintetizado no código"; origem e licença precisam ficar em `ASSETS.md`.
+- **Modelos do Blender:** traje (`player/SuitMesh.ts`) e fauna (`creatures/FaunaMesh.ts`) agora vêm de malhas do Blender exportadas para código. Também precisam de registro em `ASSETS.md` (autoria).
+- **Pedrisco redesenhado** como geodo de basalto; captura alternativa com calma (parar a 3–4 m e oferecer regolito). **Despertar** (US-47) com números menores (ver nota acima).
+- **Vida fixa por espécie:** o nível das criaturas saiu da regra (Saltador 40, Pedrisco 30). O teste antigo de níveis ainda espera níveis e falha.
+- **Corrida de teste:** `sprintMultiplier = 2` (15 m/s) estava ligado para testar; agora vale só no `npm run dev` (ver abaixo).
+
+### Riscos encontrados na revisão de 19/12
+
+- **Saves antigos:** a troca automática de nomes também mudou **chaves salvas**: `flag-mae-free` / `flag-mae-home` viraram `flag-Anne-free` / `flag-Anne-home`, e os campos de escolta `yuri`, `valentina` e `mae` viraram `Guga`, `Lucia` e `Anne`. Quem tem um save de antes de 18/12, depois do resgate da Peggy, volta a ver o resgate como não feito. A regra do projeto era mudar só o texto mostrado e manter as chaves; a correção é uma migração ao carregar (`SaveSchema`), sem renomear de novo. **Corrigido no mesmo dia (ver abaixo).**
+- **6 testes falhando** em 19/12 (`npm test`: 156 passam, 6 falham): Pedrisco (isca/estatísticas), capítulos (`nari` cai em `nari-contact`), pouso (passo `solar` × `port`), reservas de material, carga solar à noite e níveis das criaturas. Parte é teste desatualizado pelas mudanças de design; parte pode ser bug. O build passa. **Corrigido no mesmo dia (ver abaixo).**
+
+### Correções de 19/12/2026 (US-48 a US-51)
+
+- **Nomes confirmados pelo autor:** Cado (masculino), Guga, Lucia, Anne, Henrique, Gabriel e Houston. O texto do jogo já estava certo; os comentários do código que ainda diziam "Sally" (e "ela") passaram a dizer Cado. As chaves de texto (`sallyName`, `objTalkSallyTitle`…) e os ids salvos (`flag-ines-*`, `log-ines-*`) ficam como estão, porque mudar chave salva quebra saves.
+- **Migração dos saves (`migrateLegacyKeys`):** ao carregar, `flag-mae-free/home`, `log-mae` e `find-mae` viram as versões `Anne`; os campos de escolta `yuri`, `valentina` e `mae` viram `Guga`, `Lucia` e `Anne`; a lista de quem passou fome no refeitório também. Saves novos passam sem mudança. Teste com um save antigo em `tests/save.test.ts`.
+- **Os 6 testes:** todos eram testes do design anterior, não bugs. Níveis de criatura saíram (vida fixa: Saltador 40, raro 60; Pedrisco 30); o pouso agora é porto → torre (antes eram seis etapas, com kit de reserva); a bateria já vem carregada com o porto e uma noite inteira não a esvazia; os cinco capítulos novos ganharam o objetivo esperado (`nari` → conversa com a Guardiã, `devorador` → luta, `prismas` → primeiro prisma, `horizonte` → Asa de Vidro, `polos` → gelo). O teste do kit de reserva foi removido junto com a etapa. Os textos do kit (`kitShort`, `getSupplies`…) ficaram sem uso em `strings.ts`.
+- **Corrida de teste só no dev:** `PlayerConfig` usa 15 m/s quando `import.meta.env.DEV` é verdadeiro e 7,5 m/s no build publicado e nos testes.
+- **Assets gerados com IA:** malhas do Blender, amostras do cofre e o processo das vozes foram feitos com o ChatGPT. Registrado em `ASSETS.md`, com o lembrete de declarar conteúdo gerado por IA no cadastro da Steam.
+

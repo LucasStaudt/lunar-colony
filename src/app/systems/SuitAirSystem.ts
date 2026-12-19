@@ -61,7 +61,7 @@ export class SuitAirSystem {
     this.air = restoreAir(saved, this.tankCapacity);
   }
 
-  /** Sally's iron tank: bigger, and full. */
+  /** Cado's iron tank: bigger, and full. */
   upgradeTank(): void {
     setCapacity(this.air, this.tankCapacity);
     refill(this.air);

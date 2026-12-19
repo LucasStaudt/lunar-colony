@@ -188,7 +188,9 @@ Proibido: login diário, eventos com tempo limitado (FOMO), loot boxes/recompens
 
 ## 9. Progressão e narrativa: premissas
 
-- A Terra foi destruída, mas a causa exata fica em mistério no início.
+> **Atualização de 19/12/2026:** a história deixou de ser só premissa. A causa é conhecida (o asteroide 2061 QK), há um segundo povo (os **Nári**) e a campanha tem fim (a árvore em Collins). O enredo canônico está em `LORE.md`. As premissas abaixo continuam valendo como princípios.
+
+- A Terra foi destruída; o jogador descobre aos poucos por que a Lua respondeu a Houston antes do impacto.
 - Pequenos grupos conseguiram escapar em naves de evacuação.
 - Várias naves pousaram de emergência ou caíram em diferentes áreas lunares.
 - A colônia inicial é pequena e depende de recuperar equipamentos e pessoas.

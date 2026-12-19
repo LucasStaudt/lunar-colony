@@ -14,6 +14,7 @@ Explore uma Lua cheia de destroços e mistérios, resgate os sobreviventes de um
 
 Leia nesta ordem antes de implementar:
 
+0. `LORE.md` — a história, os personagens e os lugares. **Fonte única da narrativa.**
 1. `PRD.md` — o que estamos criando, para quem e por quê.
 2. `GAME_DESIGN.md` — como o jogo deve funcionar para o jogador.
 3. `TECHNICAL_ARCHITECTURE.md` — como organizar o protótipo em Three.js.
@@ -27,9 +28,9 @@ Os documentos são a fonte de verdade. Se uma conversa posterior sugerir uma fun
 
 ## Prioridade atual
 
-**Não estamos construindo o jogo completo. Estamos construindo um protótipo vertical pequeno para validar diversão.**
+**Estado em 19/12/2026:** a campanha tem começo, meio e fim (da abertura em Houston até a árvore em Collins) e um pós-jogo. A prioridade agora é **estabilizar**: testes passando, saves antigos abrindo, desempenho (US-03) e a fatia que vai para a demo do Steam Next Fest. A história completa está em `LORE.md`.
 
-O primeiro protótipo deve provar:
+O protótipo original precisava provar (continua valendo como critério de qualidade):
 
 - movimentação de astronauta em terceira pessoa que seja gostosa de controlar;
 - saltos longos e flutuantes por causa da baixa gravidade;
@@ -79,7 +80,7 @@ Clique na tela para capturar o mouse.
 - **Tab** ou **I** — abrir/fechar inventário
 - **R** — girar a construção (no pad)
 - **Clique** (botão esquerdo) — Pulsador: empurrar (depois de recuperá-lo). Na Lua o tiro também te empurra para trás
-- **Espaço no ar** — Pulsador: pulso-salto (1 carga, ou 2 depois da melhoria da Sally; recarregam no chão)
+- **Espaço no ar** — Pulsador: pulso-salto (1 carga, ou 2 depois da melhoria do Cado; recarregam no chão)
 - **Q** — scanner de sinais · **J** — diário de campo (**1/2/3** trocam a página)
 - **C** inicia um deslize na encosta mesmo parado. Solte a tecla, guie com WASD e toque em **C** para frear. Pule para um salto longo.
 - **Mouse** — girar a câmera · **roda** — zoom
@@ -127,24 +128,24 @@ Ao lado da nave há um **contêiner de carga** laranja-petróleo. Antes da torre
 
 - **Empurrar** (clique/F): caixas e tambores soltos perto da nave voam em arcos lentos e quicam no regolito.
 - **Pulso-salto** (Espaço no ar): as lâmpadas no antebraço e as marcas no canto inferior esquerdo mostram as cargas.
-- O **rochedo** de topo plano ao lado da nave (bandeirola laranja no alto) só é alcançável com o pulso-salto. Lá em cima está o gravador de Sally. Ouvir o registro acende um **farol vermelho com feixe vertical** no platô leste — o gancho da Milestone 7.
+- O **rochedo** de topo plano ao lado da nave (bandeirola laranja no alto) só é alcançável com o pulso-salto. Lá em cima está o gravador do Cado. Ouvir o registro acende um **farol vermelho com feixe vertical** no platô leste — o gancho da Milestone 7.
 
 ### Abertura e a Terra destruída (Milestone 9)
 
-Um jogo novo começa pelo **registro de tripulação**: você digita o nome do seu personagem (até 16 letras). O jogo chama você por ele na abertura, nas falas da Sally e no diário de campo, e o nome fica salvo. A abertura dura cerca de 53 segundos. A equipe de Houston testa o sinal da Lua. Seis meses depois, uma tempestade desliga o motor do LUNA-3 e separa o módulo de Anne da cabine. Você acorda ao lado dos destroços do **LUNA-3** e vê o asteroide atingir a Terra enquanto Houston tenta restabelecer o contato. Para pular, aperte **Espaço** duas vezes. Depois disso, o primeiro objetivo é chegar à **Base Collins**, uma base de pesquisa abandonada cujo rádio ainda repete o pedido de socorro da ARCA-7. A Terra destruída fica no céu, ao sul, o jogo inteiro: uma bacia incandescente no interior da América do Sul, incêndios em vários continentes, nuvens de cinza e fragmentos em torno do planeta.
+Um jogo novo começa pelo **registro de tripulação**: você digita o nome do seu personagem (até 16 letras). O jogo chama você por ele na abertura, nas falas da tripulação e no diário de campo, e o nome fica salvo. A abertura dura cerca de 53 segundos. A equipe de Houston testa o sinal da Lua. Seis meses depois, uma tempestade desliga o motor do LUNA-3 e separa o módulo de Anne da cabine. Você acorda ao lado dos destroços do **LUNA-3** e vê o asteroide atingir a Terra enquanto Houston tenta restabelecer o contato. Para pular, aperte **Espaço** duas vezes. Depois disso, o primeiro objetivo é chegar à **Base Collins**, uma base de pesquisa abandonada cujo rádio ainda repete o pedido de socorro da ARCA-7. A Terra destruída fica no céu, ao sul, o jogo inteiro: uma bacia incandescente no interior da América do Sul, incêndios em vários continentes, nuvens de cinza e fragmentos em torno do planeta.
 
 ### Dia e noite (Milestone 10, parte 1)
 
 - Um dia completo dura **20 min**: ~13 de dia e ~7 de noite. O sol atravessa o céu e as sombras mudam. À noite, a luz vem do brilho laranja da Terra e as luzes da base acendem.
 - No cartão **Carga**, embaixo, fica o relógio: "Dia 1 · noite em 9 min" ou "Noite 1 · amanhecer em 4 min". Fica laranja no último minuto antes da noite.
-- Um minuto antes de escurecer, vem um aviso (depois do resgate, a Sally avisa pelo rádio). Ao anoitecer aparece "Noite N"; ao amanhecer, "Amanhecer · Dia N".
+- Um minuto antes de escurecer, vem um aviso (depois do resgate, o Cado avisa pelo rádio). Ao anoitecer aparece "Noite N"; ao amanhecer, "Amanhecer · Dia N".
 - **Dormir:** do aviso até o amanhecer, vá até a porta do habitat da Base Collins e aperte **E** ("Dormir até o amanhecer"). A tela escurece e você acorda no dia seguinte.
 - O relógio e o número de noites ficam no save.
 - Os ataques noturnos ainda não existem; vêm na próxima parte.
 
 ### Além da cratera (Milestone 10, partes 2–4)
 
-- Depois da melhoria do Pulsador, a Sally fala do **Passo Komarov**, na borda norte. Um deslizamento o fecha de parede a parede (não dá para contornar nem pular por cima): acerte as rochas com o Pulsador (**clique**) três vezes. A cada acerto o paredão cede um pouco e tomba (dá para ver o progresso, e o aviso conta 1/3, 2/3); como é um paredão, o tiro alcança mais longe que o normal, então o coice do tiro não te tira do alcance. O passo abre e o mundo cresce para as planícies (165 m de raio).
+- Depois da melhoria do Pulsador, o Cado fala do **Passo Komarov**, na borda norte. Um deslizamento o fecha de parede a parede (não dá para contornar nem pular por cima): acerte as rochas com o Pulsador (**clique**) três vezes. A cada acerto o paredão cede um pouco e tomba (dá para ver o progresso, e o aviso conta 1/3, 2/3); como é um paredão, o tiro alcança mais longe que o normal, então o coice do tiro não te tira do alcance. O passo abre e o mundo cresce para as planícies (165 m de raio).
 - Lá fora: novas crateras, o **acampamento** de Guga e Lucia (com bilhete) e um **esconderijo** de suprimentos.
 - **Saltadores** são pedaços vivos de pedra-da-lua: parados parecem rochas, mas pulam e têm cristais que brilham nas costas (os raros são escuros, com cristais dourados). Vivem só nas planícies e são raros. O primeiro encontro é uma surpresa: enquanto você caminha, o chão treme e eles saem da terra à sua frente, em câmera lenta. Cada um mostra espécie, nível e vida numa etiqueta.
 - O **clique** tira vida e arremessa. Com pouca vida ele fica **atordoado**: **E** captura com 2 sucata de isca, ou outro **clique** derrota (deixa gel alienígena).
@@ -157,12 +158,24 @@ Para desenvolver sem ver a abertura toda vez: `http://localhost:5173/?skipintro`
 
 Para testar partes mais adiantadas da história sem jogar tudo de novo, use um **atalho de capítulo**. Ele não salva nada e não mexe no seu save:
 
-- `http://localhost:5173/?capitulo=oficina`: base com torre e oficina, Sally em casa, Pulsador melhorado (pulo triplo). Próximo passo: abrir o Passo Komarov.
+- `http://localhost:5173/?capitulo=oficina`: base com torre e oficina, Cado em casa, Pulsador melhorado (pulo triplo). Próximo passo: abrir o Passo Komarov.
 - `http://localhost:5173/?capitulo=planicies`: passo aberto, você logo depois dele. Próximo passo: o acampamento.
 - `http://localhost:5173/?capitulo=chawla`: acampamento encontrado, você nele. Próximo passo: a estação Chawla.
 - `http://localhost:5173/?capitulo=luna3`: Guga e Lucia na base e o sinal do LUNA-3 recém-captado. Próximo passo: triangular o sinal.
 - `http://localhost:5173/?capitulo=estufa`: Anne na base, com alguns recursos e gel. Próximo passo: falar com a Anne e construir a estufa.
 - `http://localhost:5173/?capitulo=refeitorio`: estufa pronta, 5 batatas na carga e material na mão. Próximo passo: montar o refeitório.
+- Depois do primeiro café (história em `LORE.md`, capítulo 4):
+  - `?capitulo=sinais` — os três símbolos (Leonov, Ride, Tereshkova) e o quarto pulso.
+  - `?capitulo=jardim` — os sinos de Shepard e a semente.
+  - `?capitulo=subsolo` — Henrique e Gabriel no poço 07 e o primeiro contato com a Guardiã.
+  - `?capitulo=orbita` — caixa-preta do LUNA-2, antena e a chamada ao LUNA-1.
+  - `?capitulo=pouso` — porto dobrável, bateria e autorização de pouso.
+  - `?capitulo=colonia` — os doze do LUNA-1 em casa, com turnos.
+  - `?capitulo=prismas` — a fita da piloto e os prismas de Yaping.
+  - `?capitulo=nari` — conversa com a Guardiã.
+  - `?capitulo=devorador` — a luta contra o Devorador de Ecos.
+  - `?capitulo=horizonte` e `?capitulo=polos` — pós-jogo (arcos, polos, horizonte).
+  - `?capitulo=abertura` — rever a abertura sem gravar o save.
 - Some **`&chuva`** a qualquer atalho (ex.: `?capitulo=estufa&chuva`) para a chuva de meteoros começar uns segundos depois de carregar.
 
 Nesse modo, "Novo jogo" só recomeça o capítulo.
@@ -201,8 +214,8 @@ O jogo é publicado em `https://lucasstaudt.github.io/lunar-colony/`.
 
 - Depois da primeira colheita, a Anne pede um **refeitório** pelo rádio. Construa (6 sucata, 4 regolito) na base livre ao norte do habitat.
 - **E** no balcão guarda todas as batatas da carga na **despensa**: cada batata vira 1 refeição. Uma etiqueta em cima mostra quantas refeições há e para quantos dias dá.
-- **Café da manhã** a cada amanhecer (passando a noite ou dormindo): cada morador come 1 refeição, nesta ordem: Sally, Lucia, Guga, Anne.
-- Quem comeu ajuda a colônia naquele dia e o que trouxe vai direto para a carga: Sally +2 sucata, Lucia +2 regolito, Guga +1 sucata e +1 regolito, Anne +1 semente de batata.
+- **Café da manhã** a cada amanhecer (passando a noite ou dormindo): cada morador come 1 refeição, nesta ordem: Cado, Lucia, Guga, Anne.
+- Quem comeu ajuda a colônia naquele dia e o que trouxe vai direto para a carga: Cado +2 sucata, Lucia +2 regolito, Guga +1 sucata e +1 regolito, Anne +1 semente de batata.
 - Quem ficou **com fome** trabalha devagar e não traz nada (aparece na etiqueta). Ninguém morre nem vai embora.
 - Um cartão "Café da manhã" mostra quem comeu, quem ficou com fome e a ajuda do dia. A despensa fica salva.
 
@@ -225,19 +238,19 @@ Para desenvolver sem ver a abertura toda vez: `http://localhost:5173/?skipintro`
 - De vez em quando cai uma **chuva de destroços vindos da Terra**. A primeira vem uns 4 minutos depois de você chegar à base; depois, uma a cada 10–15 minutos.
 - O rádio avisa uns 25 segundos antes. Durante a chuva, um **círculo laranja** marca o chão pouco antes de cada impacto: saia de dentro. Um impacto perto te arremessa (sem dano).
 - Cada impacto **afunda o chão** de verdade: uma cratera com borda levantada onde dá para andar e dirigir (fica salva; as 24 mais recentes). No fundo fica um **fragmento** em brasa: **E** recolhe **ferro** (às vezes com sucata). A Lua não tem ferro solto: é material da Terra.
-- Com **4 ferros**, a Sally monta um **tanque maior** para o traje: o ar passa de ~5 para ~8 minutos.
+- Com **4 ferros**, o Cado monta um **tanque maior** para o traje: o ar passa de ~5 para ~8 minutos.
 - Se você estiver dormindo, a chuva cai mesmo assim perto da base e os fragmentos ficam esperando. Até 14 fragmentos ficam no chão; eles ficam salvos.
 
 ### A Lua acorda (criaturas novas)
 
-- Depois que você acha o acampamento do Guga, um objetivo pode atrair 1 ou 2 criaturas nas planícies (25%) ou uma na cratera (8%). A base tem um perímetro de 30 m sem aparições. Grupos comuns respeitam uma pausa de pelo menos 80 s.
+- Depois que você acha o acampamento do Guga, cada objetivo concluído **pode** acordar 1 ou 2 criaturas: 25% de chance nas planícies e 8% dentro da cratera. Nada aparece a menos de 30 m da base, há uma pausa mínima de 80 s entre grupos comuns e nunca mais de 3 soltas por perto.
 - Quando a história libera uma espécie nova, ela aparece primeiro, com o cartão **Nova espécie** e uma página no diário.
 - **Pedrisco** (depois da estação Chawla): Geodo lunar com duas metades de basalto. Corra e ele se fecha para rolar. Pare a 3 ou 4 m por um instante e ofereça **3 regolitos** com **E** assim que ele confiar em você. A captura com o Pulsador continua disponível.
 - Dentro da cratera as criaturas são só visita: voltam para baixo da terra após 65 s, quando você se afasta.
 
 ### Rover da Base Collins
 
-- Os rastros de pneu que saem da base para o leste terminam fora da cratera, onde o **rover** desceu a encosta e perdeu uma roda. Dá para chegar depois que o Passo Komarov abre (a Sally dá a dica).
+- Os rastros de pneu que saem da base para o leste terminam fora da cratera, onde o **rover** desceu a encosta e perdeu uma roda. Dá para chegar depois que o Passo Komarov abre (o Cado dá a dica).
 - **E** conserta com **3 ferro** (das chuvas de meteoros) e **4 sucata**.
 - Depois: **E** entra e sai · **W/S** acelera, freia e dá ré · **A/D** vira · o mouse continua girando a câmera.
 - Na gravidade da Lua ele **quica e voa** por cima das lombadas. Batidas em rochas grandes, prédios, mesas de pedra e **pessoas** param o rover (ele não atravessa ninguém). **Pedrinhas** (as rochas pequenas espalhadas) ele empurra para o lado, rolando; elas voltam ao lugar quando o jogo recarrega.
@@ -259,11 +272,11 @@ Para desenvolver sem ver a abertura toda vez: `http://localhost:5173/?skipintro`
 - Save corrompido ou de uma versão mais nova **não trava o jogo**: ele é guardado à parte (`lunar-colony.save.broken`), um aviso aparece no cartão e começa um jogo novo.
 - Para apagar na mão: no console do navegador, `localStorage.removeItem('lunar-colony.save')`.
 
-### Nomes: homenagens a astronautas
+### Nomes
 
-Como as crateras reais da Lua, os lugares levam nomes de astronautas: a cratera principal é **Gagarin**; as menores, **Armstrong**, **Tereshkova**, **Aldrin**, **Ride**, **Jemison** e **Leonov**; a base é a **Base Collins**, a torre de relé é a **Torre Lovell** e a oficina é a **Oficina Pontes** (Marcos Pontes, o primeiro astronauta brasileiro). Ao entrar numa cratera pela primeira vez, o nome aparece na tela e passa a ficar escrito no mapa do diário.
+Como as crateras reais da Lua, os **lugares** levam nomes de astronautas: a cratera principal é **Gagarin**; as menores, **Armstrong**, **Tereshkova**, **Aldrin**, **Ride**, **Jemison** e **Leonov**; a base é a **Base Collins**, a torre de relé é a **Torre Lovell** e a oficina é a **Oficina Pontes** (Marcos Pontes, o primeiro astronauta brasileiro). Ao entrar numa cratera pela primeira vez, o nome aparece na tela e passa a ficar escrito no mapa do diário.
 
-A tripulação também: **Sally** (Sally Ride), **Guga** (Guga Gagarin), **Lucia** (a missão única mais longa de uma mulher no espaço, 328 dias) e **Anne** (Anne Whitson, bioquímica, recordista americana de tempo acumulado no espaço). Até 01/12/2026 a Anne se chamava Anne; no código e no save ela continua com a chave interna `Anne`. No código e no save a Lucia ainda usa a chave interna `Lucia`, para os saves antigos continuarem valendo.
+A **tripulação** tem nomes próprios, sem homenagem a pessoas reais (decisão do autor, 18–19/12/2026): **Cado** (engenheiro da ARCA-7), **Guga** (comandante da ARCA-7), **Lucia** (médica da ARCA-7) e **Anne** (piloto e bióloga do LUNA-3). Antes eram Sally, Yuri, Christina Koch e Peggy (Mae). Personagens, lugares e chaves internas estão em `LORE.md`.
 
 ### Empurrão do Pulsador
 
@@ -276,11 +289,11 @@ O cartão de objetivo (canto superior direito) agora tem um **título curto** (o
 ### Primeiro sobrevivente (Milestone 7)
 
 - A luz vermelha leva à **cápsula de fuga** no platô leste. A escotilha está presa por uma **laje pesada**: só o empurrão do **Pulsador** a tira dali (andando contra ela não adianta).
-- **E** abre a escotilha: **Sally**, engenheira da ARCA-7, sai — cartão "RESGATADA" e as primeiras falas.
-- Sally **segue você** até a base (pula pedras sozinha). Se você correr longe demais, ela para e chama: volte até ela.
-- Na base, ela **conserta o painel solar caído** e as luzes do pad acendem: a base muda de verdade. Cartão "NOVA MORADORA".
-- **Fale com ela (E):** ela propõe uma **oficina** (6 sucata, 4 regolito) num pad livre. Construída, Sally vai trabalhar lá; fale de novo e ela **melhora o Pulsador para 2 cargas** (pulo triplo; antes é só 1, pulo duplo).
-- Por fim ela conta que Guga e Lucia saíram a pé — o gancho para além da borda da cratera.
+- **E** abre a escotilha: **Cado**, engenheiro da ARCA-7, sai — cartão de resgate e as primeiras falas (ele já estava dando nome aos parafusos).
+- Cado **segue você** até a base (pula pedras sozinho). Se você correr longe demais, ele para e chama: volte até ele.
+- Na base, ele **conserta o painel solar caído** e as luzes do pad acendem: a base muda de verdade.
+- **Fale com ele (E):** ele propõe uma **oficina** (6 sucata, 4 regolito) num pad livre, com a **bobina de descarga** que drena a poeira eletrizada da borda. Construída, fale de novo e ele **melhora o Pulsador para 2 cargas** (pulo triplo; antes é só 1, pulo duplo).
+- Por fim ele conta que Guga e Lucia saíram a pé — o gancho para além da borda da cratera.
 
 ### Antecipação: scanner, diário e relatório (Milestone 6)
 
@@ -316,7 +329,7 @@ No `npm run dev`, o console do navegador expõe `__lunar` (jogador, câmera, est
 src/
   app/        main.ts (bootstrap), Game.ts (só monta e liga os sistemas, na ordem de cada passo e de cada quadro),
               services.ts (o que os sistemas recebem do jogo), Intro.ts (abertura), Anticipation.ts (scanner/diário/relatório/achados),
-              Rescue.ts (cápsula, Sally, oficina), Frontier.ts (Passo Komarov), Expedition.ts (Chawla, Guga e Lucia),
+              Rescue.ts (cápsula, Cado, oficina), Frontier.ts (Passo Komarov), Expedition.ts (Chawla, Guga e Lucia),
               Luna3Search.ts (LUNA-3, Anne), Farming.ts (estufa), chapters.ts (atalhos), gameConfig.ts
     systems/  PulsadorActions.ts (pulso-salto e empurrão), MovementFeedback.ts (pegadas e poeira), Construction.ts (pads e projeto),
               ResourceCollector.ts (coleta), CraterStory.ts (contêiner, gravador, farol, painel), DayNight.ts (relógio, dormir, céu),
@@ -355,12 +368,22 @@ tests/        testes com node:test (sem dependências extras)
 Pastas novas são criadas conforme cada milestone exigir (ver `TECHNICAL_ARCHITECTURE.md`).
 
 ## Exploração e controles
-- Shift durante os testes leva o explorador a 15 m/s. Para retomar a corrida padrão de 7,5 m/s, use `sprintMultiplier = 1` em `src/player/PlayerConfig.ts`. A velocidade dos moradores continua igual.
+- **Corrida de teste:** no `npm run dev`, o Shift leva o explorador a 15 m/s. Na versão publicada (Pages, demo) a corrida é a padrão, 7,5 m/s. Os moradores não mudam. Ajuste em `src/player/PlayerConfig.ts`.
 - O Pulsador mostra cargas disponíveis e capacidade. Gaste uma carga no salto e toque o solo para recuperar uma a cada meio segundo. O disparo de pressão usa um intervalo independente.
-- A poeira eletrizada bloqueia a borda de Gagarin. A oficina instala a bobina de descarga. Fale com Sally para sincronizar o Pulsador e dispare três vezes nas rochas de Komarov para dissipar a carga e abrir a passagem.
+- A poeira eletrizada bloqueia a borda de Gagarin. A oficina instala a bobina de descarga. Fale com o Cado para sincronizar o Pulsador e dispare três vezes nas rochas de Komarov para dissipar a carga e abrir a passagem.
 
 
 ### O sinal de Gagarin
 
 Em uma partida nova, a abertura começa no observatório de Houston. A equipe recebe uma resposta da Lua seis meses antes da queda do LUNA-3. A última chamada de Houston acompanha a aproximação do asteroide. Para rever sem gravar, use `?capitulo=abertura`. Espaço duas vezes pula o filme. Depois do primeiro café, siga os três símbolos em ordem e use Q a até 6 metros de cada um. As leituras ficam no diário (J). Use `?capitulo=sinais` para testar essa missão sem alterar o save.
 
+### Depois do primeiro café: a campanha até o fim
+
+Resumo; detalhes, falas e personagens em `LORE.md`.
+
+- **Os símbolos:** siga os ecos com **Q** até Leonov, Ride e Tereshkova e leia cada desenho a menos de 6 m. Responda do centro da base: voltam quatro pulsos e cada canteiro rende uma batata a mais.
+- **Shepard:** toque os sinos na ordem dos clarões (**E**), desperte a semente e desça pela raiz até o poço 07 para salvar **Henrique** e **Gabriel**. Lá embaixo, a **Guardiã** fala pela primeira vez; o Pulsador passa a recarregar em 0,35 s.
+- **LUNA-1:** ouça a caixa-preta do LUNA-2, use a antena à noite para achar o LUNA-1 em órbita (minijogo de mira; **Q** chama) e siga a cápsula de suprimentos. Desdobre o porto em Collins, carregue a bateria e autorize o pouso. Os doze ficam na base e fazem turnos: retire a produção na caixa laranja.
+- **Orla:** gire os três prismas de Yaping, converse com a Guardiã (**1/2/3**) e receba a Lança e a Lente de Orla. Contra o **Devorador de Ecos**: **Q** revela a fissura, desvie do círculo vermelho, mire no anel e clique; pule as ondas douradas. É uma projeção: perder não custa a carga.
+- **Fim:** recolha o Coração de Orla, ouça Houston e plante a árvore em Collins. Os créditos encerram a campanha, e o jogo continua.
+- **Pós-jogo:** mudas em Glenn, Lovell e Mukai; desafios da Asa de Vidro (leste) e do Espinhal (oeste); as notas dos polos e a visita de Iri; e o **horizonte**, que leva ao outro lado da Lua.

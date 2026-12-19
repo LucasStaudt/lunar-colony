@@ -30,7 +30,7 @@ export const rescuePoi = {
   ines: 'npc-ines',
 } as const;
 
-/** Iron Sally needs for the bigger suit tank. */
+/** Iron Cado needs for the bigger suit tank. */
 export const SUIT_TANK_IRON = 4;
 
 export interface RescueHost {
@@ -48,11 +48,11 @@ export interface RescueHost {
   addTrauma(amount: number): void;
   sound(cue: SoundCue, options?: PlayOptions): void;
   spendItems(itemId: ItemId, quantity: number): boolean;
-  /** Sally fits the bigger suit tank. */
+  /** Cado fits the bigger suit tank. */
   upgradeSuitTank(): void;
 }
 
-/** Where Sally works: in front of the workshop bench (local +0.6, +2.1). */
+/** Where Cado works: in front of the workshop bench (local +0.6, +2.1). */
 function workshopSpot(pad: BuildPad, rotation: 0 | 1 | 2 | 3): { x: number; z: number } {
   const yaw = buildingYaw(pad, rotation);
   const lx = 0.6;
@@ -64,14 +64,14 @@ function workshopSpot(pad: BuildPad, rotation: 0 | 1 | 2 | 3): { x: number; z: n
 const HOME_RADIUS = 9;
 
 /**
- * M7, the first survivor: the escape pod, the slab on its hatch, Sally herself
- * (follow → home → workshop) and her short lines. Game forwards input and
+ * M7, the first survivor: the escape pod, the slab on its hatch, Cado himself
+ * (follow → home → workshop) and his short lines. Game forwards input and
  * frames; everything about the rescue lives here.
  */
 export class Rescue {
   readonly pod: PodLayout = podLayout();
   readonly survivor: Survivor;
-  /** Blocks the player from walking through her. */
+  /** Blocks the player from walking through him. */
   readonly collider: MovingSphereCollider = movingSphereCollider('npc-ines', 0.45);
   private readonly host: RescueHost;
   private readonly podView: EscapePodView;
@@ -97,7 +97,7 @@ export class Rescue {
     moveSphereCollider(this.collider, 0, -100, 0);
   }
 
-  /** Sally may walk out on the plains too once the pass is open. */
+  /** Cado may walk out on the plains too once the pass is open. */
   setBounds(radius: number): void {
     this.survivor.controller.setBoundsRadius(radius);
   }
@@ -140,14 +140,14 @@ export class Rescue {
     return false;
   }
 
-  /** The workshop went up: Sally moves in. */
+  /** The workshop went up: Cado moves in. */
   onWorkshopBuilt(pad: BuildPad, rotation: 0 | 1 | 2 | 3): void {
     const spot = workshopSpot(pad, rotation);
     this.survivor.walkTo(spot.x, spot.z);
   }
 
   /**
-   * Loading a save: put the pod, the base and Sally in the state the flags
+   * Loading a save: put the pod, the base and Cado in the state the flags
    * describe, without replaying cards or toasts.
    */
   restore(saved: { mode: string; x: number; z: number } | null, workshop: { pad: BuildPad; rotation: 0 | 1 | 2 | 3 } | null): void {
@@ -161,7 +161,7 @@ export class Rescue {
       const spot = workshop ? workshopSpot(workshop.pad, workshop.rotation) : this.homeSpot();
       this.survivor.place(spot.x, spot.z, 'idle');
     } else {
-      // Mid-escort: she is where she was, following again.
+      // Mid-escort: he is where he was, following again.
       const x = saved?.x ?? this.pod.hatchX;
       const z = saved?.z ?? this.pod.hatchZ;
       this.survivor.place(x, z, 'following');
@@ -209,7 +209,7 @@ export class Rescue {
     const p = this.survivor.position;
     if (this.survivor.mode !== 'trapped') moveSphereCollider(this.collider, p.x, p.y + 0.9, p.z);
 
-    // Escort ends when she reaches the base.
+    // Escort ends when he reaches the base.
     if (this.survivor.mode === 'following' && Math.hypot(p.x - worldData.base.x, p.z - worldData.base.z) < HOME_RADIUS && s.setFlag(flags.survivorHome)) {
       const home = this.homeSpot();
       this.survivor.walkTo(home.x, home.z);
@@ -244,7 +244,7 @@ export class Rescue {
     }
   }
 
-  /** Where Sally stands at the base before the workshop exists: by the door, beside the broken panel. */
+  /** Where Cado stands at the base before the workshop exists: by the door, beside the broken panel. */
   private homeSpot(): { x: number; z: number } {
     const b = worldData.base;
     const lx = 1.9;

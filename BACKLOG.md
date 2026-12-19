@@ -8,15 +8,18 @@ Legenda: **P1** = agora · **P2** = em seguida · **P3** = depois · ⏳ em anda
 
 - ⏳ **US-03 desempenho:** desenhos −44% (13/12); depois da 1ª medição do autor (46 FPS), terreno em blocos (−44% de triângulos) e resolução automática. Falta medir de novo.
 - ✅ **Playtest 13/12 (US-43 a US-45):** começo ao lado do LUNA-3 com mais destroços, células de energia corrigidas e redesenhadas, meteoro que abre buraco de verdade e fragmento novo.
-- ⏳ **US-47 a Lua acorda (17/12):** cada objetivo concluído traz um grupo de criaturas; espécie nova **Pedrisco**. Falta a 2ª espécie (Fole, US-11).
-- Próximas, nesta ordem: **US-46 mapa maior**, **US-11 Fole**, **US-05 construção livre**.
+- ⏳ **US-47 a Lua acorda (17/12):** cada objetivo concluído pode trazer criaturas; espécie nova **Pedrisco** (redesenhado pelo autor como geodo). Falta a 2ª espécie (Fole, US-11).
+- ✅ **Campanha do autor (18–19/12):** Houston, Nári, LUNA-1, Devorador de Ecos, árvore em Collins e pós-jogo. Ver `LORE.md`.
+- ✅ **Estabilização (US-48 a US-51, 19/12):** saves antigos convertidos, testes verdes (162), corrida de teste só no dev, assets registrados.
+- Próximas: **US-46 mapa maior**, **US-11 Fole**, **US-05 construção livre**.
 
 ## 📋 A fazer (em ordem)
 
 **Meta: demo no Steam Next Fest de 14 a 21/jun/2027** (inscrição até 25/abr, materiais até 31/mai).
 
 ### Dezembro/2026
-5. **P1 · Orçamento de desempenho** (US-03) e sombras (US-04, falta print do autor).
+4. ✅ **Estabilizar a campanha nova** (US-48 a US-51, feito em 19/12).
+5. **P1 · Orçamento de desempenho** (US-03) e sombras (US-04, falta print do autor). Medir também na luta do Devorador e no pouso do LUNA-1, que são as cenas novas mais pesadas.
 
 ### Janeiro/2027
 6. **P1 · Construção livre** (sem pads fixos) + 4 módulos novos (dormitório, reciclador de O₂, depósito, holofote).
@@ -58,7 +61,7 @@ Legenda: **P1** = agora · **P2** = em seguida · **P3** = depois · ⏳ em anda
 - ✅ O tiro é só no clique do mouse (o F saiu, pedido do autor).
 - ✅ Análise crítica v2 (`ANALISE_CRITICA.md`): estado atual, mercado, o que faria comprar, plano até a demo.
 - ✅ Rover da Base Collins (ideia do autor: um carro): os rastros levam até ele, conserta com ferro e sucata, dirige com física lunar (quica e voa), cabine pressurizada.
-- ✅ Chuva de meteoros (ideia do autor): aviso no rádio, círculos de impacto, rastros no céu, crateras, empurrão de perto, fragmentos de **ferro**. Primeiro uso do ferro: tanque maior do traje com a Sally (4 ferros, ar de 5 → 8 min). Próximos materiais da Terra (cobre, vidro…) entram com as construções de nível 2.
+- ✅ Chuva de meteoros (ideia do autor): aviso no rádio, círculos de impacto, rastros no céu, crateras, empurrão de perto, fragmentos de **ferro**. Primeiro uso do ferro: tanque maior do traje com o Cado (4 ferros, ar de 5 → 8 min). Próximos materiais da Terra (cobre, vidro…) entram com as construções de nível 2.
 - ✅ Funções das criaturas (1ª parte): **garimpo** (cava na base e enche um monte de regolito e sucata) e **carga** (vai com você, +1 em cada coleta). E no companheiro troca a função.
 - ✅ Ar do traje: dura ~5 min fora da base (menos correndo), recarrega perto da base e da Chawla ligada, avisos em 30% e 10%, alarme, e desmaio com perda de metade dos materiais brutos.
 - ✅ Pegadas na direção certa (bico para a frente).
@@ -69,8 +72,8 @@ Legenda: **P1** = agora · **P2** = em seguida · **P3** = depois · ⏳ em anda
 - ✅ Áudio — efeitos sonoros: 22 sons sintetizados no código (sem arquivos de terceiros), som com direção para criaturas, **M** liga/desliga.
 - ✅ Clean code do `Game.ts`: de 1.349 para 592 linhas, regras em `src/app/systems/`, colisão e "E" centralizados. Comportamento conferido no navegador antes e depois.
 - ✅ M12b — Estufa da Anne (plantar, gel como adubo, colher).
-- ✅ Painel solar com caixa em cima; Sally não fica presa andando.
-- ✅ Pulsador começa com 1 carga; Sally melhora para 2.
+- ✅ Painel solar com caixa em cima; Cado não fica preso andando.
+- ✅ Pulsador começa com 1 carga; Cado melhora para 2.
 - ✅ Saltadores saem da terra no primeiro encontro.
 - ✅ M12a — Sinal do LUNA-3 e resgate da Anne.
 - ✅ Publicação no GitHub Pages.

@@ -1,5 +1,7 @@
 # GAME DESIGN DOCUMENT — MOONHOLD
 
+> A história, os personagens e a ordem da campanha ficam em `LORE.md`. Este documento trata de **como o jogo funciona**; quando falar de enredo, segue o `LORE.md`.
+
 ## 1. Fantasia central
 
 O jogador é um dos sobreviventes que chegaram à Lua depois da destruição da Terra. A primeira base é pequena, danificada e isolada. A superfície parece vazia, mas está cheia de histórias: naves quebradas, módulos enterrados, sinais que ainda funcionam, cavernas, gelo e formas de vida desconhecidas.
@@ -362,7 +364,20 @@ NPCs resgatados têm personalidade, profissão, história e uma função útil. 
 
 Resgatar um NPC deve abrir uma função real, não apenas uma linha de diálogo. Exemplo: o botânico habilita uma estufa funcional e novas sementes.
 
-### Escopo inicial
+### Quem existe hoje (19/12/2026)
+
+| Pessoa | Função | O que desbloqueia |
+|---|---|---|
+| **Cado** (engenheiro, ARCA-7) | Oficina, bobina de descarga, reforço do Pulsador, tanque maior | Sair da cratera; ar para ir mais longe |
+| **Guga** (comandante, ARCA-7) | Rádio | Rastrear o LUNA-3 e decifrar os símbolos |
+| **Lucia** (médica, ARCA-7) | Peneira regolito enquanto o tornozelo sara | Regolito diário |
+| **Anne** (piloto e bióloga, LUNA-3) | Sementes, estufa, refeitório | Comida e a colônia de verdade |
+| **Henrique e Gabriel** (Collins) | Estação do subsolo | Filtro de esporos; recarga mais rápida do Pulsador |
+| **Doze do LUNA-1** | Turnos de produção | Sucata, regolito, ferro e batatas diários |
+
+Os Nári (Guardiã e Iri) não são moradores: são aliados de outro povo. Detalhes em `LORE.md`.
+
+### Escopo inicial (registro de 2026-11)
 
 Um NPC resgatável, com uma profissão e comportamento simples na base. Não implementar romance, relações complexas, agenda detalhada ou simulação de dezenas de habitantes no protótipo.
 
@@ -421,10 +436,10 @@ O autor escolheu ataques **à noite, como no Minecraft**. O ciclo passa a ter fu
 - **Duração (escolha do autor):** ciclo de 20 min, ~13 de dia + ~7 de noite, como no Minecraft (configurável em `world/dayCycle.ts`). Amanhecer e entardecer de 30 s. Um jogo novo começa no meio da manhã, ~9 min antes da primeira noite.
 - **Luz da noite:** a Lua não tem atmosfera, então o céu é escuro mesmo de dia (aqui, azul-tinta estilizado). À noite, a única luz natural é o **brilho laranja da Terra em chamas**. Essa é a luz-chave da noite, fraca e vinda de onde a Terra está, com um preenchimento frio.
 - **Dormir (escolha do autor: sempre):** do aviso até o amanhecer, dá para dormir no habitat (E na porta). A tela escurece e você acorda no amanhecer seguinte. Quando houver ataques, a base precisa estar segura (sem Saltadores perto) para dormir.
-- **Aviso:** 60 s antes da noite o sol desce, o céu esquenta de cor e Sally avisa pelo rádio. Dá tempo de voltar.
+- **Aviso:** 60 s antes da noite o sol desce, o céu esquenta de cor e o Cado avisa pelo rádio. Dá tempo de voltar.
 - **Noite:** o céu escurece, a base acende as próprias luzes e as criaturas perigosas saem. Ao amanhecer elas fogem.
 - **Sem punição pesada:** se o jogador estiver longe, a base sofre perdas pequenas (sucata roubada, um painel derrubado que dá para reerguer). Nunca perde progresso nem construções.
-- **Só começa depois do resgate:** as noites com ataque só começam quando a base volta a ter energia (Sally religa o painel). Antes disso, a noite é só bonita.
+- **Só começa depois do resgate:** as noites com ataque só começam quando a base volta a ter energia (o Cado religa o painel). Antes disso, a noite é só bonita.
 - **Contador de noites:** "Noite 3" vira marco no diário e no relatório.
 
 ## 13. Confronto sem armas (criaturas e perigos)
@@ -453,6 +468,8 @@ O autor quer **proteger a base de ataques alienígenas à noite** e **capturar a
 **Tom visual das criaturas (decisão do autor, 2026-11-29):** fofas e nada intimidadoras no começo, na linha de Pokémon, Palworld e Minecraft. Corpos redondos, olhos grandes, silhueta legível, cores da paleta e animação com peso exagerado (agachar, esticar no ar, amassar no pouso). Nada de horror.
 
 **Escalada da ameaça:** as primeiras noites trazem só bichos travessos (Saltadores roubam sucata e derrubam coisas). Mais adiante no jogo surgem espécies **mais intimidadoras, que tentam destruir a base**. É aí que capturar ajudantes vira necessidade: alguns aliens capturados passam a **defender a base**. A progressão fica assim: brincar e aprender → capturar → montar uma defesa com os seus bichos.
+
+**Atualização (US-47, 13–19/12/2026):** depois do acampamento, concluir um objetivo pode acordar 1–2 criaturas também dentro da cratera, como visita de 65 s (8% de chance; 25% nas planícies), nunca a menos de 30 m da base. O parágrafo abaixo é a regra original dos encontros aleatórios, que continua valendo.
 
 **Onde e quando aparecem (decisão do autor, 2026-11-29):** criaturas **só fora da cratera inicial**, nas planícies além do Passo Komarov. Dentro da cratera não há nenhuma. São **raras**: em média um grupo a cada ~3 minutos lá fora (um pouco mais à noite), no máximo 4 por perto, e o primeiro encontro é garantido para o jogador aprender que elas existem. Números em `creatures/encounters.ts`.
 
@@ -520,7 +537,7 @@ Evitar tarefas diárias obrigatórias e listas extensas sem recompensa significa
 Um único objetivo de história por vez, sempre respondendo três perguntas:
 
 - **o quê** — título curto no imperativo ("Siga a luz vermelha");
-- **por quê/como/onde** — uma linha de contexto ("Uma cápsula caiu no platô leste. Sally foi até lá.");
+- **por quê/como/onde** — uma linha de contexto ("Uma cápsula caiu no platô leste. Cado foi até lá.");
 - **para onde** — seta laranja relativa à câmera + distância em metros, quando o objetivo tem um lugar. Some a menos de 3,5 m.
 
 Passos de material mostram uma checklist (☐ Sucata 4/6). Objetivo novo ganha o carimbo "NOVO" por alguns segundos. O mesmo alvo aparece como bandeirinha laranja no mapa do diário. Não há marcador flutuando no mundo: a seta fica no cartão, e os faróis/luzes do próprio cenário continuam sendo o guia principal.
@@ -591,6 +608,10 @@ Não é prioridade P0, mas o jogo final deve usar áudio para vender a fantasia:
 - sons distintos e memoráveis para criaturas.
 
 No vácuo, sons externos devem ter tratamento estilizado/ficcional, pois a propagação real do som é diferente. Priorizar experiência sonora, não simulação literal.
+
+## 19. Fim da campanha e pós-jogo
+
+Resumo das duas seções do autor abaixo; a sequência completa está em `LORE.md` (capítulo 4, atos 6–7 e pós-jogo).
 
 ## Epílogo em Collins
 

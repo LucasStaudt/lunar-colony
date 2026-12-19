@@ -9,7 +9,7 @@ Tudo o que falta até a demo do **Steam Next Fest (14 a 21/jun/2027)**, e o que 
 - **Ligação com o quadro:** o `BACKLOG.md` continua sendo o quadro por mês. Este arquivo detalha cada cartão em US. Os números entre colchetes, como [cartão 6], são os do BACKLOG.
 - **Quem faz:** marcadas com 👤 são do autor (decisões, contas, pessoas). As demais, Claude implementa.
 
-Última atualização: 17/12/2026.
+Última atualização: 19/12/2026.
 
 ---
 
@@ -337,13 +337,43 @@ Tudo o que falta até a demo do **Steam Next Fest (14 a 21/jun/2027)**, e o que 
 
 ### US-47 · Monstros novos depois de cada objetivo ⏳
 *Como jogador, quero que apareçam criaturas diferentes quando termino um objetivo, para a Lua parecer viva e o progresso trazer surpresas.*
-- **Feito (17/12):** "a Lua acorda". Cada objetivo concluído, depois que você acha o acampamento do Guga, faz um grupo de 2–3 criaturas sair do chão uns 15 m à sua frente.
+- **Feito (17/12, números ajustados pelo autor em 18–19/12):** "a Lua acorda". Depois do acampamento do Guga, cada objetivo concluído tem 25% de chance (planícies) ou 8% (cratera) de fazer 1–2 criaturas saírem do chão uns 15 m à sua frente. Nada a menos de 30 m da base; pausa de 80 s entre grupos; no máximo 3 soltas.
   - Quando a história libera uma espécie nova, ela vem primeiro, com o cartão "Nova espécie" e página no diário.
-  - Dentro da cratera elas são visita: voltam para baixo da terra depois de ~2,5 min, quando você não está perto.
-  - No máximo 6 criaturas soltas por perto; nunca em cima da base ou de construções.
-- **Feito:** espécie nova **Pedrisco** (liberada ao chegar à estação Chawla). Pedrinha redonda com casco de placas, olhos enormes e cristais no casco. Tímido: correr na direção dele (ou chegar colado) faz ele se fechar numa bola e sair rolando. Captura com 3 regolito; derrotado, deixa gel.
+  - Dentro da cratera elas são visita: voltam para baixo da terra depois de 65 s, quando você se afasta.
+- **Feito:** espécie nova **Pedrisco** (liberada ao chegar à estação Chawla). O autor redesenhou como geodo de basalto que fecha as duas metades sobre os olhos. Tímido: correr faz ele se fechar e rolar. Captura com calma (parar a 3–4 m e oferecer 3 regolitos) ou com o Pulsador.
 - **Falta:** a 2ª espécie nova (o **Fole**, US-11, que já está planejado) e mais uma depois da estufa.
 - P1 · M
+
+---
+
+## Épico L — Estabilizar a campanha nova (revisão de 19/12)
+
+### US-48 · Saves de antes de 18/12 continuam valendo ✅
+*Como jogador que já tinha progresso, quero abrir meu save depois da atualização sem perder o resgate da Anne.*
+- Na renomeação, as chaves `flag-mae-free`, `flag-mae-home` e os campos de escolta `yuri`, `valentina`, `mae` mudaram de nome. Ao carregar, uma migração em `SaveSchema` converte os nomes antigos para os novos (sem renomear o código de novo).
+- Teste: um save com `flag-mae-home` abre com a Anne em casa e o objetivo correto.
+- **Feito (19/12):** `migrateLegacyKeys` converte flags, páginas do diário vistas (`log-mae`, `find-mae`), posições de escolta e a lista de quem passou fome. Teste em `tests/save.test.ts`.
+- P1 · P
+
+### US-49 · Testes verdes ✅
+*Como autor, quero `npm test` passando, para confiar que uma mudança não quebrou outra parte.*
+- 6 falhas em 19/12: estatísticas do Pedrisco, capítulos (`nari`), ordem do pouso (`solar` × `port`), reservas de material, carga solar à noite e níveis de criatura.
+- Para cada uma: decidir se o teste ficou velho (design mudou → atualizar o teste) ou se é bug (→ corrigir o código). Registrar a decisão em `DECISIONS.md`.
+- **Feito (19/12):** as 6 eram testes do design antigo (níveis, pouso em seis etapas, kit de reserva, capítulos novos sem resultado esperado). Testes atualizados; 162 passam, 0 falham.
+- P1 · P
+
+### US-50 · Versão publicada sem atalhos de teste ✅
+*Como jogador, quero a velocidade normal de corrida, não a de teste.*
+- `sprintMultiplier` volta a 1 antes de cada publicação, ou passa a depender de `import.meta.env.DEV` (só no `npm run dev`).
+- **Feito (19/12):** 15 m/s só no `npm run dev`; o build publicado corre a 7,5 m/s.
+- P1 · P
+
+### US-51 · Vozes e malhas registradas ✅
+*Como autor que vai vender o jogo, quero a origem de todo recurso anotada.*
+- `ASSETS.md` registra: vozes geradas com Kokoro v1 (modelo, licença, quais vozes), malhas do Blender (autoria), amostras de `VaultSamples.ts`.
+- Confirmar que a licença das vozes permite uso comercial.
+- **Feito (19/12):** o autor confirmou que malhas e amostras foram geradas com o ChatGPT; registrado em `ASSETS.md`, com a nota sobre a declaração de IA na Steam.
+- P1 · P
 
 ---
 

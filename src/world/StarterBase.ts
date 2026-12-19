@@ -169,7 +169,7 @@ export class StarterBase {
     mergeOwnedStatic(this, this.root);
   }
 
-  /** M7: Sally stands the fallen panel back up; the pad lamps come on after. */
+  /** M7: Cado stands the fallen panel back up; the pad lamps come on after. */
   repairPanel(instant = false): void {
     if (this.repairT >= 0) return;
     this.repairT = instant ? 1 : 0;

@@ -5,7 +5,7 @@ import { GameState } from '../src/core/GameState.ts';
 import { applySave, parseSave } from '../src/persistence/SaveSchema.ts';
 import { currentObjective, glyphs, scanGlyph, canAnswer, flags } from '../src/progression/objectives.ts';
 
-const expected = { oficina: 'obj-open-pass', planicies: 'obj-follow-trail', chawla: 'obj-reach-chawla', luna3: 'obj-triangulate-0', estufa: 'obj-talk-Anne', refeitorio: 'obj-build-canteen', sinais: 'glyph-arc', jardim:'trace', subsolo:'below',orbita:'contact',pouso:'linked',colonia:'settled' } as const;
+const expected = { oficina: 'obj-open-pass', planicies: 'obj-follow-trail', chawla: 'obj-reach-chawla', luna3: 'obj-triangulate-0', estufa: 'obj-talk-Anne', refeitorio: 'obj-build-canteen', sinais: 'glyph-arc', jardim:'trace', subsolo:'below',orbita:'contact',pouso:'linked',colonia:'settled',nari:'nari-contact',horizonte:'rim-wings',polos:'ice-small',devorador:'nari-boss',prismas:'archive-mirror-0' } as const;
 
 test('every chapter is a valid save that lands on the right objective', () => {
   for (const name of chapterNames) {
@@ -157,55 +157,38 @@ test('the LUNA-1 recycler saves 20 percent of sprint air only',()=>{
 
 
 import {landingStep,landingTarget,finishWork,grid,terminals,supplyRate} from '../src/progression/landing.ts';
-test('power, twelve beds and runway are required for landing, including after reload',()=>{
+// The landing was redesigned by the author (18–19/12): one folding port, then the tower.
+test('port first, then the tower authorises the landing, including after reload',()=>{
   const state=new GameState(),save=chapterSave('pouso');
   applySave(state,save);
-  for(const step of ['solar','battery','east','west','port','tower']){
+  for(const step of ['port','tower']){
     assert.equal(landingStep(state),step);
     if(step!=='tower')assert.equal(finishWork(state,terminals.tower.id),false);
     assert.ok(finishWork(state,landingTarget(state)!.id));
     const parsed=parseSave(JSON.stringify(createSave(state,save.world)));
     assert.ok(parsed.ok);applySave(state,parsed.data);
   }
+  assert.equal(landingStep(state),undefined);
   assert.equal(currentObjective(state).id,'settled');
-  assert.equal(state.inventory.count('item-scrap'),1);
-  assert.equal(state.inventory.count('item-regolith'),0);
   assert.deepEqual(grid(state),{beds:12,capacity:6,load:6,ready:true});
   assert.equal(finishWork(state,terminals.tower.id),false);
   assert.equal(supplyRate(0),0);
   assert.equal(supplyRate(1),6);
 });
-test('limited reserves cover missing building materials without duplicating stock',()=>{
-  const state=new GameState();
-  applySave(state,chapterSave('pouso'));
-  state.inventory.remove('item-scrap',8);
-  state.inventory.remove('item-regolith',6);
-  let kits=0;
-  for(let i=0;i<10;i++){
-    if(landingStep(state)==='salvage')kits++;
-    assert.ok(finishWork(state,landingTarget(state)!.id));
-  }
-  assert.equal(kits,4);assert.equal(currentObjective(state).id,'settled');
-  assert.equal(state.inventory.count('item-scrap'),0);
-});
-
-
 
 import {advancePower} from '../src/progression/landing.ts';
-test('solar charge persists, does not grow at night and can support an entire night',()=>{
+test('the port comes charged, a whole night does not empty it, daylight refills it and the charge is saved',()=>{
   const state=new GameState(),save=chapterSave('pouso');
   applySave(state,save);
-  finishWork(state,landingTarget(state)!.id);
   assert.equal(advancePower(state,30,0),false);
   assert.equal(state.gridCharge,0);
-  advancePower(state,4.5,1);
+  finishWork(state,landingTarget(state)!.id);
+  assert.equal(state.gridCharge,6);
+  advancePower(state,420,0);
+  assert.ok(state.gridCharge>1&&state.gridCharge<2.5,`after a night ${state.gridCharge}`);
   const loaded=new GameState();
   applySave(loaded,createSave(state,save.world));
-  assert.equal(loaded.gridCharge,3);
-  assert.ok(advancePower(loaded,4.5,1));
-  for(let i=0;i<3;i++)finishWork(loaded,landingTarget(loaded)!.id);
-  advancePower(loaded,420,0);
-  assert.ok(loaded.gridCharge>0&&loaded.gridCharge<2);
+  assert.ok(Math.abs(loaded.gridCharge-state.gridCharge)<1e-9);
   advancePower(loaded,120,1);
   assert.equal(loaded.gridCharge,6);
 });

@@ -41,7 +41,7 @@ export interface CraterStoryHost {
 /**
  * The starting crater's story points: ARCA-7's sealed cargo bay, the
  * Pulsador on its stand, the recorder and the escape-pod beacon it reveals,
- * and the solar panel that stands up once Sally repairs it.
+ * and the solar panel that stands up once Cado repairs it.
  */
 export class CraterStory implements InteractionHandler {
   private bayMessagePending = false;

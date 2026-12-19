@@ -5,11 +5,11 @@
 export const pulsadorConfig = {
   /**
    * Pulse-jump charges; they only refill while standing on something.
-   * One at first (jump + pulse = a double jump); Sally's upgrade adds the
+   * One at first (jump + pulse = a double jump); Cado's upgrade adds the
    * second, so the triple jump is something you earn (playtest feedback).
    */
   maxCharges: 1,
-  /** After Sally's workshop upgrade (M7). */
+  /** After Cado's workshop upgrade (M7). */
   upgradedMaxCharges: 2,
   rechargeSeconds: 0.5,
   /** Vertical speed after a pulse-jump (m/s). Roughly doubles a normal jump. */

@@ -13,8 +13,9 @@ Antes da primeira implementação, leia:
 - `ROADMAP.md`
 - `DECISIONS.md`
 - `ART_BIBLE.md` (antes de qualquer trabalho visual)
+- `LORE.md` (antes de escrever falas, nomes ou qualquer coisa da história)
 
-Esses arquivos são a fonte de verdade do projeto. Em caso de conflito, priorize `DECISIONS.md` para escolhas registradas e `PRD.md` para escopo de produto. Se houver contradição real, explique e proponha uma atualização; não escolha silenciosamente.
+Esses arquivos são a fonte de verdade do projeto. Em caso de conflito, priorize `DECISIONS.md` para escolhas registradas, `PRD.md` para escopo de produto e `LORE.md` para história e personagens. Se houver contradição real, explique e proponha uma atualização; não escolha silenciosamente.
 
 ## 2. Seu papel
 

@@ -117,3 +117,23 @@ test('a storage that throws (private mode) does not break the game', () => {
   assert.deepEqual(manager.load(), { status: 'none' });
   assert.equal(manager.save(createSave(new GameState(), world)), false);
 });
+
+test('saves from before the 18/12 renames keep Anne, her pages and the escort positions', async () => {
+  const { parseSave } = await import('../src/persistence/SaveSchema.ts');
+  const state = new GameState();
+  const fresh = createSave(state, { player: { x: 0, y: 0, z: 0, facing: 0 }, pulsador: { charges: 1, maxCharges: 1 }, survivor: null, props: [] }, new Date(), {
+    expedition: { yuri: { x: 1, z: 2 }, valentina: { x: 3, z: 4 }, mae: { x: 5, z: 6 } },
+    canteen: { meals: 2, hungry: ['mae', 'yuri', 'sally'], served: 1 },
+  });
+  const old = { ...JSON.parse(JSON.stringify(fresh)), flags: ['flag-mae-free', 'flag-mae-home', 'flag-ines-rescued'], journalSeen: ['log-mae', 'find-mae'] };
+  const parsed = parseSave(JSON.stringify(old));
+  assert.ok(parsed.ok);
+  if (!parsed.ok) return;
+  assert.deepEqual(parsed.data.flags, ['flag-Anne-free', 'flag-Anne-home', 'flag-ines-rescued']);
+  assert.deepEqual(parsed.data.journalSeen, ['log-Anne', 'find-Anne']);
+  assert.deepEqual(parsed.data.expedition, { Guga: { x: 1, z: 2 }, Lucia: { x: 3, z: 4 }, Anne: { x: 5, z: 6 } });
+  assert.deepEqual((parsed.data.canteen as { hungry: string[] }).hungry, ['Anne', 'Guga', 'sally']);
+  // New saves pass through untouched.
+  const again = parseSave(JSON.stringify(parsed.data));
+  assert.ok(again.ok && again.data.flags.includes('flag-Anne-home'));
+});

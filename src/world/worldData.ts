@@ -249,7 +249,7 @@ export const worldData = {
     { id: 'prop-crate-02', along: -12.3, side: -7.4, radius: 0.42 },
     { id: 'prop-crate-03', along: -6.2, side: -7.8, radius: 0.55 },
     { id: 'prop-drum-04', along: -13.5, side: -5.2, radius: 0.38 },
-    // Clear of the fallen solar panel and of Sally's path to her spot.
+    // Clear of the fallen solar panel and of Cado's path to his spot.
     { id: 'prop-crate-05', worldX: 14.5, worldZ: 8, radius: 0.45 },
   ],
 

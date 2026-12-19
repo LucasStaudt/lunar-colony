@@ -41,7 +41,7 @@ export const baseLayout = {
 
 /**
  * A solar panel: thin pole + the board along its 3 m width (the board is what
- * you bump into). The fallen one is a slab leaning on the ground; once Sally
+ * you bump into). The fallen one is a slab leaning on the ground; once Cado
  * stands it up (M7) Game swaps in the upright version (same id prefix).
  */
 export function solarPanelColliders(panelId: string, broken: boolean): CapsuleCollider[] {

@@ -283,6 +283,8 @@ Criar `GameState` tipado ou estado equivalente contendo apenas dados necessário
 
 Meshes, materiais e objetos Three.js não devem ser serializados.
 
+**Chaves salvas são permanentes.** Ids de flags (`flag-…`), ids de objetos e nomes de campos do save não mudam quando um personagem ou lugar é renomeado: muda só o texto em `strings.ts`. Se uma chave precisar mudar, a mudança vem com uma migração ao carregar e um teste com um save antigo. Em 18/12, uma renomeação automática trocou `flag-mae-*`, `log-mae`, `find-mae` e os campos `yuri`/`valentina`/`mae`; `migrateLegacyKeys` em `persistence/SaveSchema.ts` converte saves antigos (US-48). Uma chave nova renomeada entra na tabela `legacyIds` dessa função.
+
 ### Persistência inicial
 
 - Local storage ou IndexedDB para protótipo; escolher o mais simples para o tamanho real do save.
@@ -313,6 +315,21 @@ No protótipo, usar comportamento simples:
 ## 15. Áudio
 
 Criar abstração simples para efeitos e música, mas não adicionar sistema complexo antes de ter assets. Sempre respeitar política de autoplay do navegador: iniciar áudio após interação do usuário.
+
+**Como está hoje (19/12/2026):** `audio/AudioEngine.ts` com barramentos geral, efeitos e música. Efeitos e trilha ambiente são sintetizados no código (`sounds.ts`, `AmbientMusic.ts`, `OpeningScore.ts`). As falas são PCM de 24 kHz gerado com Kokoro v1 e embutido em base64 (`dialogue.ts` e `*Radio.ts`, ~2,4 MB de código-fonte); o cofre usa amostras próprias (`VaultSamples.ts`). Origem e licença em `ASSETS.md`. Se o pacote crescer demais, mover essas falas para arquivos `.ogg` carregados sob demanda.
+
+## 15.1 Módulos da campanha (18–19/12/2026)
+
+Cada arco da história tem um sistema em `src/app/`, uma regra pura em `src/progression/` e uma vista em `src/world/` ou `src/rendering/`:
+
+| Arco (`LORE.md`) | Sistema | Regras | Vista |
+|---|---|---|---|
+| Abertura em Houston | `Intro.ts`, `systems/IntroFlow.ts` | — | `rendering/Houston.ts`, `Telescope.ts`, `Impactor.ts`, `Descent.ts`, `LunarSet.ts` |
+| Símbolos e Shepard | `Anticipation.ts`, `Hollow.ts` | `garden.ts`, `hollow.ts` | `world/GardenView.ts`, `ShepardRoots.ts`, `HollowView.ts`, `HeartSeed.ts`, `rendering/glyph.ts` |
+| LUNA-1 | `OrbitalSearch.ts`, `Landing.ts`, `Residents.ts` | `orbit.ts`, `landing.ts`, `colony/shifts.ts` | `rendering/OrbitModels.ts`, `world/LunaDebris.ts`, `LandingView.ts` |
+| Orla e o Devorador | `Archive.ts`, `NariContact.ts`, `Resonance.ts` | `archive.ts` | `world/ArchiveView.ts`, `NariView.ts`, `EchoVault.ts`, `effects/RimStorm.ts`, `Fireball.ts` |
+| Pós-jogo | `Archive.ts` | `archive.ts`, `polar.ts` | `world/PolarView.ts` |
+| Fauna e traje novos | `creatures/Fauna.ts`, `player/SuitGear.ts`, `SeedSuit.ts` | — | `creatures/FaunaMesh.ts`, `player/SuitMesh.ts` (malhas do Blender) |
 
 ## 16. Preparação para multiplayer futuro
 
