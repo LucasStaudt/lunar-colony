@@ -13,7 +13,7 @@ Antes da primeira implementação, leia:
 - `ROADMAP.md`
 - `DECISIONS.md`
 - `ART_BIBLE.md` (antes de qualquer trabalho visual)
-- `LORE.md` (antes de escrever falas, nomes ou qualquer coisa da história)
+- `LORE.md` (antes de escrever falas, nomes ou qualquer coisa da história) e a skill `docs/skills/lunar-narrative-consistency/SKILL.md` (nomes canônicos, chaves de save que não mudam, tom de cada personagem, falas com voz gravada)
 
 Esses arquivos são a fonte de verdade do projeto. Em caso de conflito, priorize `DECISIONS.md` para escolhas registradas, `PRD.md` para escopo de produto e `LORE.md` para história e personagens. Se houver contradição real, explique e proponha uma atualização; não escolha silenciosamente.
 

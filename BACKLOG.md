@@ -11,35 +11,36 @@ Legenda: **P1** = agora · **P2** = em seguida · **P3** = depois · ⏳ em anda
 - ⏳ **US-47 a Lua acorda (17/12):** cada objetivo concluído pode trazer criaturas; espécie nova **Pedrisco** (redesenhado pelo autor como geodo). Falta a 2ª espécie (Fole, US-11).
 - ✅ **Campanha do autor (18–19/12):** Houston, Nári, LUNA-1, Devorador de Ecos, árvore em Collins e pós-jogo. Ver `LORE.md`.
 - ✅ **Estabilização (US-48 a US-51, 19/12):** saves antigos convertidos, testes verdes (162), corrida de teste só no dev, assets registrados.
-- Próximas: **US-46 mapa maior**, **US-11 Fole**, **US-05 construção livre**.
+- 📝 **Cânone revisado (19/12):** `LORE.md` reescrito (tempestade eletrostática, Houston sabia, sementes de Orla, três do LUNA-1). Falta levar ao jogo: **US-52**.
+- Próximas: **US-52 cânone no jogo**, **US-46 mapa maior**, **US-11 Fole**, **US-05 construção livre**.
 
 ## 📋 A fazer (em ordem)
 
-**Meta: demo no Steam Next Fest de 14 a 21/jun/2027** (inscrição até 25/abr, materiais até 31/mai).
+**Sem data fixa de lançamento** (decisão do autor, 19/12/2026). O Steam Next Fest de jun/2027 deixou de ser meta; as fases abaixo seguem em ordem, sem prazo.
 
-### Dezembro/2026
+### Fase 1 — agora
 4. ✅ **Estabilizar a campanha nova** (US-48 a US-51, feito em 19/12).
 5. **P1 · Orçamento de desempenho** (US-03) e sombras (US-04, falta print do autor). Medir também na luta do Devorador e no pouso do LUNA-1, que são as cenas novas mais pesadas.
 
-### Janeiro/2027
+### Fase 2
 6. **P1 · Construção livre** (sem pads fixos) + 4 módulos novos (dormitório, reciclador de O₂, depósito, holofote).
 7. **P1 · Fole + O₂ da base.** Espécie nova (bolsa flutuante tímida, captura por confiança com cristal de gelo). Enche o traje fora da base e alimenta a reserva de O₂ da base com a estufa.
 8. **P2 · Personalização do traje** (cores, adesivos).
 9. **P1 · 1º playtest externo** (5–10 pessoas, observar sem ajudar).
 
-### Fevereiro/2027
+### Fase 3
 10. **P1 · Ameaça noturna simples** (bando que tenta roubar sucata da base) + Saltadores **vigia** e **defensor**.
 11. **P2 · Lumes** (enxame de luz, ilumina o perímetro).
 12. **P2 · Tubo de lava** (caverna com segredo e coleta rara) + 5–8 pequenas histórias espalhadas + bússola/mapa.
 13. **P2 · Um resgate que não siga o molde** "ache itens → E → escolte".
 
-### Março/2027
+### Fase 4
 14. **P1 · Build desktop** (Electron/Tauri) com save em arquivo + Steamworks (conquistas, nuvem).
 15. **P1 · Suporte a controle** + remapear teclas + 3 saves + tutorial por etapas.
 16. **P1 · Página da Steam no ar** (GIFs do pulso-salto e do rover) + trailer.
 
-### Abril–Junho/2027
-17. **P1 · Recorte da demo** (30–45 min) + 2º playtest + inscrição no Next Fest (até 25/abr).
+### Fase 5 — demo
+17. **P1 · Recorte da demo** (30–45 min) + 2º playtest; festival da Steam quando a demo estiver pronta (sem data).
 18. **P2 · Compositor** para 2–3 faixas (tema, exploração, noite), com cessão de direitos.
 19. **P2 · Localização** (es, de, fr, zh).
 20. **P2 · Rover 2.0:** som de motor contínuo, câmera alinhada automaticamente, bagageiro, pulo.

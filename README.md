@@ -28,7 +28,7 @@ Os documentos são a fonte de verdade. Se uma conversa posterior sugerir uma fun
 
 ## Prioridade atual
 
-**Estado em 19/12/2026:** a campanha tem começo, meio e fim (da abertura em Houston até a árvore em Collins) e um pós-jogo. A prioridade agora é **estabilizar**: testes passando, saves antigos abrindo, desempenho (US-03) e a fatia que vai para a demo do Steam Next Fest. A história completa está em `LORE.md`.
+**Estado em 19/12/2026:** a campanha tem começo, meio e fim (da abertura em Houston até a árvore em Collins) e um pós-jogo. A prioridade agora é **estabilizar**: testes passando, saves antigos abrindo, desempenho (US-03) e a fatia que vai para a demo (sem data fixa de lançamento). A história completa está em `LORE.md`.
 
 O protótipo original precisava provar (continua valendo como critério de qualidade):
 
@@ -170,7 +170,7 @@ Para testar partes mais adiantadas da história sem jogar tudo de novo, use um *
   - `?capitulo=subsolo` — Henrique e Gabriel no poço 07 e o primeiro contato com a Guardiã.
   - `?capitulo=orbita` — caixa-preta do LUNA-2, antena e a chamada ao LUNA-1.
   - `?capitulo=pouso` — porto dobrável, bateria e autorização de pouso.
-  - `?capitulo=colonia` — os doze do LUNA-1 em casa, com turnos.
+  - `?capitulo=colonia` — a tripulação do LUNA-1 em casa, com turnos.
   - `?capitulo=prismas` — a fita da piloto e os prismas de Yaping.
   - `?capitulo=nari` — conversa com a Guardiã.
   - `?capitulo=devorador` — a luta contra o Devorador de Ecos.
@@ -379,11 +379,11 @@ Em uma partida nova, a abertura começa no observatório de Houston. A equipe re
 
 ### Depois do primeiro café: a campanha até o fim
 
-Resumo; detalhes, falas e personagens em `LORE.md`.
+Resumo do que o jogo faz hoje; a história canônica (revisada em 19/12, com pendências na US-52) está em `LORE.md`.
 
 - **Os símbolos:** siga os ecos com **Q** até Leonov, Ride e Tereshkova e leia cada desenho a menos de 6 m. Responda do centro da base: voltam quatro pulsos e cada canteiro rende uma batata a mais.
 - **Shepard:** toque os sinos na ordem dos clarões (**E**), desperte a semente e desça pela raiz até o poço 07 para salvar **Henrique** e **Gabriel**. Lá embaixo, a **Guardiã** fala pela primeira vez; o Pulsador passa a recarregar em 0,35 s.
-- **LUNA-1:** ouça a caixa-preta do LUNA-2, use a antena à noite para achar o LUNA-1 em órbita (minijogo de mira; **Q** chama) e siga a cápsula de suprimentos. Desdobre o porto em Collins, carregue a bateria e autorize o pouso. Os doze ficam na base e fazem turnos: retire a produção na caixa laranja.
+- **LUNA-1:** ouça a caixa-preta do LUNA-2, use a antena à noite para achar o LUNA-1 em órbita (minijogo de mira; **Q** chama) e siga a cápsula de suprimentos. Desdobre o porto em Collins, carregue a bateria e autorize o pouso. A tripulação do LUNA-1 fica na base e faz turnos: retire a produção na caixa laranja. (O jogo ainda fala em doze; pelo cânone novo são três, Bia, Tomás e Rita: US-52.)
 - **Orla:** gire os três prismas de Yaping, converse com a Guardiã (**1/2/3**) e receba a Lança e a Lente de Orla. Contra o **Devorador de Ecos**: **Q** revela a fissura, desvie do círculo vermelho, mire no anel e clique; pule as ondas douradas. É uma projeção: perder não custa a carga.
 - **Fim:** recolha o Coração de Orla, ouça Houston e plante a árvore em Collins. Os créditos encerram a campanha, e o jogo continua.
 - **Pós-jogo:** mudas em Glenn, Lovell e Mukai; desafios da Asa de Vidro (leste) e do Espinhal (oeste); as notas dos polos e a visita de Iri; e o **horizonte**, que leva ao outro lado da Lua.

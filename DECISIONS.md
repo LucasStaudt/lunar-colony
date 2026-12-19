@@ -631,3 +631,19 @@ Mudanças feitas pelo autor nos commits de 18 e 19/12 ("add missions", "new miss
 - **Corrida de teste só no dev:** `PlayerConfig` usa 15 m/s quando `import.meta.env.DEV` é verdadeiro e 7,5 m/s no build publicado e nos testes.
 - **Assets gerados com IA:** malhas do Blender, amostras do cofre e o processo das vozes foram feitos com o ChatGPT. Registrado em `ASSETS.md`, com o lembrete de declarar conteúdo gerado por IA no cadastro da Steam.
 
+## Cânone revisado e reconciliação dos documentos (19/12/2026, 2ª parte)
+
+Pedido do autor. O histórico acima fica como está; esta seção diz o que vale a partir de agora. Detalhes no `LORE.md`.
+
+- **Tempestade eletrostática ligada ao Devorador:** a "tempestade" é poeira lunar carregada que levita (sem vento, porque não há ar). É a presença do Devorador de Ecos acordado. O campo que ele arrasta também desviou o **2061 QK** para a Terra; é isso que a espiral dos Nári mostra. Não contradiz o impacto já decidido; dá a causa.
+- **Houston sabia** do asteroide cerca de um ano antes e não divulgou. As missões foram apresentadas como pesquisa. A frase cortada da abertura ("proteja a tripula—") é completada pela gravação final, com a confissão.
+- **Sementes:** os Nári carregam sementes das **próprias árvores e flora** (a árvore de Collins e as mudas do pós-jogo são de Orla). As quatro batatas-semente continuam vindo do banco genético do LUNA-3, com Anne. Sai a ideia de que os Nári guardavam sementes humanas.
+- **Os símbolos são um aviso** desde o começo, e os Atos 1–2 ganham ganchos pequenos (tremores em três, poeira que sobe, anéis) para o salto de tom não vir do nada.
+- **Base Collins** ganha passado: estação de geologia que mediu os tremores de Shepard, abriu o poço C-07 e foi evacuada; Henrique e Gabriel ficaram.
+- **Guardiã humanizada:** perdeu o pai e o mundo para uma rocha; a última fala dele foi uma pergunta cortada. No fim, ela responde "Deu tempo." enquanto o jogador responde a Houston.
+- **LUNA-1 com três personagens** (nomes propostos: Bia, piloto; Tomás, navegador; Rita, suporte de vida) em vez de doze figurantes. O abrigo pode ter leitos de sobra.
+- **Sem data de lançamento:** o Steam Next Fest de jun/2027 deixou de ser meta; BACKLOG e USER_STORIES passaram a fases sem prazo.
+- **Reconciliações:** chefe final = projeção sem risco, cujo objetivo é libertar (PRD §8, GDD §13); NPCs com nome, sem figurantes (PRD §13, GDD §10); ar do traje como distância de exploração (PRD §10, GDD §9); voz gerada só com licença comercial gratuita ou gravação própria (`ASSETS.md`).
+- **Skill nova:** `docs/skills/lunar-narrative-consistency/` (a pasta `.claude` é protegida para o Claude; mover para `.claude/skills/` para ela carregar sozinha).
+- **Nada de código mudou nesta revisão.** O texto do jogo ainda conta a versão anterior em alguns pontos, várias falas com voz gravada; a lista está no `LORE.md` §8 e vira a US-52.
+

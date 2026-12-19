@@ -1,19 +1,19 @@
 # USER STORIES — o que falta fazer no Moonhold
 
-Tudo o que falta até a demo do **Steam Next Fest (14 a 21/jun/2027)**, e o que vem depois, quebrado em histórias de usuário (US). Cada US é uma entrega pequena e testável: dá para jogar e conferir quando estiver pronta.
+Tudo o que falta até a demo e o lançamento (**sem data fixa** desde 19/12/2026: o Steam Next Fest de jun/2027 deixou de ser meta), e o que vem depois, quebrado em histórias de usuário (US). Cada US é uma entrega pequena e testável: dá para jogar e conferir quando estiver pronta.
 
 - **Formato:** *Como [quem], quero [o quê], para [por quê].* Depois, os critérios de aceite: o que precisa ser verdade para a US contar como feita.
 - **Prioridade:** **P1** agora · **P2** em seguida · **P3** depois.
 - **Tamanho:** **P** = uma rodada · **M** = 2–3 rodadas · **G** = uma semana ou mais.
 - **Status:** ⬜ a fazer · ⏳ fazendo · ✅ feito.
-- **Ligação com o quadro:** o `BACKLOG.md` continua sendo o quadro por mês. Este arquivo detalha cada cartão em US. Os números entre colchetes, como [cartão 6], são os do BACKLOG.
+- **Ligação com o quadro:** o `BACKLOG.md` continua sendo o quadro, agora por fase (os meses ao lado dos épicos são só o plano antigo). Este arquivo detalha cada cartão em US. Os números entre colchetes, como [cartão 6], são os do BACKLOG.
 - **Quem faz:** marcadas com 👤 são do autor (decisões, contas, pessoas). As demais, Claude implementa.
 
 Última atualização: 19/12/2026.
 
 ---
 
-## Épico A — Base técnica [cartão 5] · dezembro/2026
+## Épico A — Base técnica [cartão 5] · dezembro/2026 (plano antigo, sem data)
 
 ### US-01 · Contador de FPS ✅
 *Como desenvolvedor, quero ver FPS, tempo de quadro e quantidade de desenhos na tela, para medir o desempenho antes e depois de cada mudança.*
@@ -51,7 +51,7 @@ Tudo o que falta até a demo do **Steam Next Fest (14 a 21/jun/2027)**, e o que 
 
 ---
 
-## Épico B — Construção livre [cartão 6] · janeiro/2027
+## Épico B — Construção livre [cartão 6] · janeiro/2027 (plano antigo, sem data)
 
 ### US-05 · Construir em qualquer lugar ⬜
 *Como colono, quero escolher onde cada módulo vai, para montar a base do meu jeito.*
@@ -93,7 +93,7 @@ Tudo o que falta até a demo do **Steam Next Fest (14 a 21/jun/2027)**, e o que 
 
 ---
 
-## Épico C — Fole e O₂ da base [cartão 7] · janeiro/2027
+## Épico C — Fole e O₂ da base [cartão 7] · janeiro/2027 (plano antigo, sem data)
 
 ### US-11 · Espécie Fole ⬜
 *Como explorador, quero encontrar uma criatura nova e tímida, para a Lua parecer viva além dos Saltadores.*
@@ -117,7 +117,7 @@ Tudo o que falta até a demo do **Steam Next Fest (14 a 21/jun/2027)**, e o que 
 
 ---
 
-## Épico D — Traje [cartão 8] · janeiro/2027
+## Épico D — Traje [cartão 8] · janeiro/2027 (plano antigo, sem data)
 
 ### US-14 · Personalizar o traje ⬜
 *Como jogador, quero escolher cores e adesivos do traje, para meu astronauta ser meu.*
@@ -142,13 +142,13 @@ Tudo o que falta até a demo do **Steam Next Fest (14 a 21/jun/2027)**, e o que 
 - P2 · M
 
 ### US-17 · 2º playtest com a demo 👤
-*Como autor, quero testar o recorte da demo com gente nova, para corrigir o começo antes do Next Fest.*
+*Como autor, quero testar o recorte da demo com gente nova, para corrigir o começo antes de mostrar o jogo ao público.*
 - Depois da US-31. Mesma rotina da US-15; comparar os tempos com o 1º.
 - P1 · P
 
 ---
 
-## Épico F — Noite e defesa [cartões 10 e 11] · fevereiro/2027
+## Épico F — Noite e defesa [cartões 10 e 11] · fevereiro/2027 (plano antigo, sem data)
 
 ### US-18 · Bando noturno ⬜
 *Como colono, quero que algo aconteça à noite, para ter um motivo de preparar a base.*
@@ -175,7 +175,7 @@ Tudo o que falta até a demo do **Steam Next Fest (14 a 21/jun/2027)**, e o que 
 
 ---
 
-## Épico G — Exploração e história [cartões 12 e 13] · fevereiro/2027
+## Épico G — Exploração e história [cartões 12 e 13] · fevereiro/2027 (plano antigo, sem data)
 
 ### US-22 · Tubo de lava ⬜
 *Como explorador, quero uma caverna, para descobrir um lugar escondido com material raro.*
@@ -202,7 +202,7 @@ Tudo o que falta até a demo do **Steam Next Fest (14 a 21/jun/2027)**, e o que 
 
 ---
 
-## Épico H — Plataforma [cartões 14, 15 e 16] · março/2027
+## Épico H — Plataforma [cartões 14, 15 e 16] · março/2027 (plano antigo, sem data)
 
 ### US-26 · Versão para desktop ⬜
 *Como jogador de Steam, quero instalar o jogo no computador, para jogar sem navegador.*
@@ -241,7 +241,7 @@ Tudo o que falta até a demo do **Steam Next Fest (14 a 21/jun/2027)**, e o que 
 - P1 · M
 
 ### US-32 · Página da Steam e trailer 👤+⬜
-*Como autor, quero a página da Steam no ar, para juntar lista de desejos antes do Next Fest.*
+*Como autor, quero a página da Steam no ar, para juntar lista de desejos antes do lançamento.*
 - Antes: busca de **marca registrada** "Moonhold" (INPI e USPTO) pelo autor.
 - Claude: modo foto (esconder HUD, câmera livre) e um roteiro de GIFs (pulso-salto, rover, chuva de meteoros, estufa).
 - Autor: cadastro, capsule art e trailer de 60–90 s.
@@ -249,19 +249,19 @@ Tudo o que falta até a demo do **Steam Next Fest (14 a 21/jun/2027)**, e o que 
 
 ---
 
-## Épico I — Demo [cartões 17 a 20] · abril a junho/2027
+## Épico I — Demo [cartões 17 a 20] · abril a junho/2027 (plano antigo, sem data)
 
 ### US-33 · Recorte da demo ⬜
-*Como jogador do Next Fest, quero uma demo de 30–45 min com começo, meio e fim, para querer o jogo completo.*
+*Como jogador da demo, quero uma demo de 30–45 min com começo, meio e fim, para querer o jogo completo.*
 - Termina num gancho (ex.: o sinal de outro grupo de sobreviventes).
 - Cartão final com "Adicione à lista de desejos".
 - Sem nada que quebre se a pessoa explorar fora do roteiro.
 - P1 · M
 
-### US-34 · Inscrição no Next Fest 👤
-*Como autor, quero inscrever a demo até 25/abr/2027, para entrar no festival de junho.*
-- Materiais até 31/mai.
-- P1 · P
+### US-34 · Festival da Steam (quando houver data) 👤
+*Como autor, quero inscrever a demo num festival da Steam quando ela estiver pronta, para alcançar mais gente.*
+- Sem data travada (decisão de 19/12/2026). Escolher o festival quando a demo estiver pronta.
+- P3 · P
 
 ### US-35 · Trilha com compositor 👤+⬜
 *Como jogador, quero 2–3 músicas de verdade (tema, exploração, noite), para o jogo ter identidade sonora.*
@@ -374,6 +374,19 @@ Tudo o que falta até a demo do **Steam Next Fest (14 a 21/jun/2027)**, e o que 
 - Confirmar que a licença das vozes permite uso comercial.
 - **Feito (19/12):** o autor confirmou que malhas e amostras foram geradas com o ChatGPT; registrado em `ASSETS.md`, com a nota sobre a declaração de IA na Steam.
 - P1 · P
+
+---
+
+## Épico M — O cânone revisado no jogo (19/12)
+
+### US-52 · O jogo conta a história do `LORE.md` ⬜
+*Como jogador, quero que as falas contem a mesma história do começo ao fim, para os Nári e o Devorador não parecerem vindos do nada.*
+- Aplicar no `strings.ts` (pt e en) a tabela do `LORE.md` §8: LUNA-1 com três (Bia, Tomás, Rita), sementes de Orla, tempestade eletrostática ligada ao Devorador, Houston que sabia, a frase completa no fim e o "Deu tempo." da Guardiã.
+- Falas com voz gravada (abertura, rádio do LUNA-1, arquivo de Houston) precisam de voz nova gerada com licença comercial gratuita; até lá, a fala antiga fica.
+- `colony/shifts.ts` e o medidor de leitos passam a contar três moradores do LUNA-1 (o abrigo pode continuar com leitos de sobra).
+- Ganchos pé no chão nos Atos 1–2: registro de Collins com tremores em três e poeira que sobe; gravador de Cado com a poeira "dançando"; Saltadores saindo do chão em anel.
+- Nenhum id salvo muda (skill `lunar-narrative-consistency`); `npm test` passa.
+- P1 · M
 
 ---
 

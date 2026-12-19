@@ -240,7 +240,7 @@ Feitas pelo autor. Enredo completo em `LORE.md`; decisões e riscos em `DECISION
 
 - **M13 · Os símbolos:** nova abertura em Houston; ecos com Q até Leonov, Ride e Tereshkova; a resposta e o quarto pulso.
 - **M14 · Shepard e o subsolo:** sinos, a semente, o jardim que respira (pontos de O₂), Henrique e Gabriel no poço 07, primeiro contato com a Guardiã.
-- **M15 · LUNA-1:** caixa-preta do LUNA-2, rastreio orbital, cápsula de suprimentos, porto dobrável com energia e pouso; doze moradores com turnos.
+- **M15 · LUNA-1:** caixa-preta do LUNA-2, rastreio orbital, cápsula de suprimentos, porto dobrável com energia e pouso; moradores com turnos (doze no jogo; três no cânone revisado, US-52).
 - **M16 · Orla:** prismas de Yaping, conversa com a Guardiã, **Devorador de Ecos** em três fases, o Coração e a árvore de Collins. **Créditos: fim da campanha.**
 - **M17 · Pós-jogo:** mudas em Glenn, Lovell e Mukai; Asa de Vidro e Espinhal nos arcos; polos e Iri; horizonte (o mapa dá a volta).
 
@@ -256,7 +256,7 @@ Só após o protótipo demonstrar potencial:
 - avaliar pipeline de arte e animação;
 - estimar volume real de conteúdo necessário;
 - fazer spike técnico de coop online e decidir se vale o custo;
-- **abrir a página da Steam cedo** (wishlists antes da Next Fest são o melhor preditor do resultado nela) e preparar demo polida depois;
+- **abrir a página da Steam cedo** (listas de desejo antes de um festival são o melhor preditor do resultado nele) e preparar demo polida depois; **sem data travada** (decisão de 19/12/2026: o Next Fest de jun/2027 deixou de ser meta);
 - trailer: gancho nos primeiros 5 segundos (salto → nave → sobrevivente → colônia acende).
 
 Não prometer data, preço final, Early Access ou multiplayer até essa avaliação.

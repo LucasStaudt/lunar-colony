@@ -315,6 +315,8 @@ A agricultura complementa exploração e colônia; não deve ser uma cópia lite
 
 ## 9. Sobrevivência e infraestrutura
 
+**Como está hoje (19/12/2026):** o traje tem ar fora da base (~5 min; ~8 min com o tanque de ferro do Cado; +60 s com o filtro de Iri) e se recarrega na base, nos jardins de Shepard, nas árvores de Orla e nos pontos de O₂ dos arcos. Não há fome ou sede do jogador; a comida é da colônia (despensa e café). Isso respeita a regra abaixo: o ar é uma distância de exploração, não uma barra a gerenciar o tempo todo.
+
 A sobrevivência é leve e focada no estado da colônia.
 
 ### Não fazer
@@ -373,7 +375,7 @@ Resgatar um NPC deve abrir uma função real, não apenas uma linha de diálogo.
 | **Lucia** (médica, ARCA-7) | Peneira regolito enquanto o tornozelo sara | Regolito diário |
 | **Anne** (piloto e bióloga, LUNA-3) | Sementes, estufa, refeitório | Comida e a colônia de verdade |
 | **Henrique e Gabriel** (Collins) | Estação do subsolo | Filtro de esporos; recarga mais rápida do Pulsador |
-| **Doze do LUNA-1** | Turnos de produção | Sucata, regolito, ferro e batatas diários |
+| **Bia, Tomás e Rita** (LUNA-1) | Turnos de produção | Sucata, regolito, ferro e batatas diários. *O jogo ainda mostra "doze"; o cânone agora é três (US-52).* |
 
 Os Nári (Guardiã e Iri) não são moradores: são aliados de outro povo. Detalhes em `LORE.md`.
 
@@ -460,6 +462,8 @@ Criaturas nunca morrem: recuam, se acalmam ou viram aliadas. Avisos usam forma, 
 ### Encontros grandes ("chefes" como quebra-cabeça)
 
 Ex.: um guardião gigante bloqueia a entrada de uma caverna. Solução: entender o que ele quer (luz? comida?), cultivar uma isca na estufa, distraí-lo e passar. Liga agricultura → criaturas → exploração.
+
+**Reconciliação (19/12/2026): o Devorador de Ecos.** O chefe final tem fases de ação (desviar, mirar na fissura), mas continua dentro da regra: a luta acontece numa **projeção** da Guardiã, o jogador não morre nem perde carga, e o objetivo é **libertar** o Coração de Orla, não matar. A Asa de Vidro e o Espinhal do pós-jogo seguem a mesma regra. A leitura de comportamento continua sendo a ferramenta: a Lente mostra onde e quando a couraça abre.
 
 ### Ataques à base e captura (decisão do autor, 2026-11-28; detalhado em 2026-11-29)
 

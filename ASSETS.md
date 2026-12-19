@@ -2,6 +2,8 @@
 
 Regra (CLAUDE.md §7): nenhum asset entra sem origem e licença registradas aqui.
 
+**Regra das vozes (19/12/2026):** voz gerada só entra no jogo se o modelo e os pesos tiverem licença de **uso comercial gratuito** (Apache-2.0, MIT ou equivalente) ou se for **gravação própria** (sua ou de amigos, com autorização por escrito). Antes de usar outro modelo (F5-TTS, Chatterbox, XTTS…), confira a licença **do checkpoint baixado**: pesos *Non-Commercial* (CC-BY-NC e afins) não entram num jogo vendido. Kokoro v1, o que o jogo usa hoje, é Apache-2.0.
+
 | Asset | Onde no projeto | Origem | Licença | Notas |
 |---|---|---|---|---|
 | Barlow Condensed 500/600/700 (subset latin, woff2) | `src/ui/fonts/` | The Barlow Project Authors, https://github.com/jpt/barlow — arquivos do pacote npm `@fontsource/barlow-condensed@5.3.0` | SIL Open Font License 1.1 (`src/ui/fonts/OFL-BarlowCondensed.txt`) | Uso comercial permitido; não vender a fonte isolada. |

@@ -173,7 +173,7 @@ O jogo pode ter uma história de fundo melancólica, mistérios e áreas perigos
 - Construção livre peça por peça, voxel ou física de edifícios.
 - Mundo infinito ou geração procedural complexa.
 - Sistema completo de necessidades individuais dos NPCs.
-- Armas de fogo, combate letal e chefes de combate. Confrontos usam o Pulsador e leitura de comportamento (ver GDD "Confronto sem armas").
+- Armas de fogo e combate letal. Confrontos usam o Pulsador e leitura de comportamento (ver GDD "Confronto sem armas"). *Reconciliação (19/12/2026):* o chefe final (Devorador de Ecos) existe, mas como projeção sem risco e com o objetivo de libertar, não matar.
 - PvP, impostores, dedução social ou horror.
 - Sistema de fome/sede/oxigênio que obrigue o jogador a repetir tarefas constantemente.
 - Simulação realista de engenharia, órbitas ou física orbital.
@@ -188,7 +188,7 @@ Proibido: login diário, eventos com tempo limitado (FOMO), loot boxes/recompens
 
 ## 9. Progressão e narrativa: premissas
 
-> **Atualização de 19/12/2026:** a história deixou de ser só premissa. A causa é conhecida (o asteroide 2061 QK), há um segundo povo (os **Nári**) e a campanha tem fim (a árvore em Collins). O enredo canônico está em `LORE.md`. As premissas abaixo continuam valendo como princípios.
+> **Atualização de 19/12/2026:** a história deixou de ser só premissa. A causa é conhecida (o asteroide 2061 QK, puxado para a Terra pelo rastro do Devorador de Ecos; Houston sabia e escondeu), há um segundo povo (os **Nári**, que mandaram o aviso) e a campanha tem fim (a árvore de Orla em Collins). O enredo canônico está em `LORE.md`. As premissas abaixo continuam valendo como princípios.
 
 - A Terra foi destruída; o jogador descobre aos poucos por que a Lua respondeu a Houston antes do impacto.
 - Pequenos grupos conseguiram escapar em naves de evacuação.
@@ -207,7 +207,7 @@ Proibido: login diário, eventos com tempo limitado (FOMO), loot boxes/recompens
 - Água, energia e oxigênio funcionam principalmente como capacidade da colônia e requisitos de módulos.
 - Depois de construir e atualizar sistemas adequados, a produção deve se automatizar ou exigir pouca intervenção.
 - Evitar que o jogador precise abastecer máquinas uma por uma a cada poucos minutos.
-- O traje do jogador não deve ter uma barra de oxigênio drenando o tempo todo na área inicial. Áreas especiais podem exigir upgrades ou preparação mais tarde.
+- O traje do jogador não deve ter uma barra de oxigênio drenando o tempo todo na área inicial. Áreas especiais podem exigir upgrades ou preparação mais tarde. *Hoje:* o ar só conta fora da base e se recarrega em vários pontos (GDD §9).
 - Falhas/eventos ambientais podem criar objetivos pontuais, mas nunca devem punir o jogador por não entrar diariamente.
 
 ## 11. Público, preço e posicionamento comercial (hipóteses)
@@ -265,7 +265,7 @@ Pergunta-chave após o teste: **“O que você gostaria de descobrir ou desbloqu
 - **Concorrência em cozy/base building:** reforçar o diferencial de destroços, sobreviventes, criaturas e gravidade lunar.
 - **Movimento flutuante frustrante:** testar parâmetros cedo e oferecer controle responsivo.
 - **Rotina repetitiva:** automatizar infraestrutura e evitar barras de necessidades constantes.
-- **NPCs muito caros de desenvolver:** começar com um especialista resgatável e comportamento simples.
+- **NPCs muito caros de desenvolver:** começar com um especialista resgatável e comportamento simples. *Hoje:* nove humanos com nome (Cado, Guga, Lucia, Anne, Henrique, Gabriel, Bia, Tomás, Rita) e duas Nári; o LUNA-1 foi reduzido de doze figurantes para três personagens (19/12/2026).
 - **Multiplayer consumir o projeto:** não desenvolver antes de validar o single-player.
 - **Three.js não ser a engine final:** tratar o protótipo como prova de conceito, com lógica organizada para facilitar reimplementação, sem prometer portabilidade automática.
 - **Marketing antes de existir jogo:** não vender a visão final com base em mockups que não correspondem ao gameplay.
