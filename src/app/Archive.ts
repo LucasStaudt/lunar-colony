@@ -134,10 +134,10 @@ export class Archive{
     s.setFlag(id);
     if(id===receiver.id){
       this.audio.radio('pilot');
-      hud.showTransmission('LUNA-1',t('flightLine'),6400);
+      hud.showTransmission('Bia · LUNA-1',t('flightLine'),6400);
     }else if(id===core.id){
       this.audio.radio('earthLog');
-      hud.showTransmission(t('echoTitle'),t('earthLine'),7400);
+      hud.showTransmission(t('echoTitle'),t('earthLine'),13000);
     }else if(id===tree.id){
       this.age=0;
       this.host.sound('gardenSong');
@@ -184,7 +184,8 @@ export class Archive{
       this.audio.radio('lastPilot');
       this.host.rings.spawn(x,y+.6,z,0,1,0,12,2,{color:0x77ffd0});
     }
-    if(a>=13||(locked&&skip)){
+    if(prev<9.6&&a>=9.6)this.audio.radio('keeperEnd');
+    if(a>=16||(locked&&skip)){
       this.audio.stopRadio();
       this.age=-1;
       this.label.hidden=true;
@@ -194,8 +195,8 @@ export class Archive{
     }
     this.update(a,x,z);
     this.label.hidden=!locked;
-    this.label.textContent=t(a<4.6?'replyLine':a<9?'pilotLine':'archiveCredits')+'   ·   '+t('skipPort');
-    const r=6+Math.min(a,9)*.57,b=-.78+a*.085;
+    this.label.textContent=t(a<4.6?'replyLine':a<9.6?'pilotLine':a<12.5?'keeperEnd':'archiveCredits')+'   ·   '+t('skipPort');
+    const r=6+Math.min(a,9)*.57,b=-.78+Math.min(a,12)*.061;
     cam.position.set(x+Math.sin(b)*r,y+1.55+a*.42,z+Math.cos(b)*r);
     cam.lookAt(x,y+.7+Math.min(1,a/4)*2,z);
     cam.updateMatrixWorld();

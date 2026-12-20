@@ -25,3 +25,6 @@ Todo o resto (texturas, decalques, partículas, efeitos sonoros e trilha ambient
 | `threejs-fundamentals`, `threejs-materials`, `threejs-shaders`, `threejs-postprocessing` | github.com/CloudAI-X/threejs-skills @ 0e18186 (alvo three.js r186) | MIT (`LICENSE` em cada pasta) |
 | `lunar-art-direction` (própria) | estrutura adaptada de `art-bible` em github.com/Donchitos/Claude-Code-Game-Studios @ abc0de7 | MIT (`LICENSE-art-bible-origin`) |
 | `lunar-playtest-check` (própria) | — | do projeto |
+
+### Revisão de vozes de Orla
+Falas em português geradas localmente com os mesmos pesos Kokoro v1 (Apache-2.0) já registrados acima. Anne, Bia e Guardiã usam pf_dora, Tomás usa pm_alex e Houston usa pm_santa. Arquivos em src/audio: dialogue, orbitRadio, landingRadio, welcomeRadio e archiveRadio. O modelo de voz não acompanha o jogo.

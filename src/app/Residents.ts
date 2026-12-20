@@ -3,9 +3,9 @@ import type {GameServices} from './services.ts';
 import type {Survivor} from '../npc/Survivor.ts';
 import type {PlayerModel} from '../player/PlayerModel.ts';
 import type {Interactable} from '../interaction/InteractionSystem.ts';
-import {route} from '../colony/shifts.ts';
+import {route,station} from '../colony/shifts.ts';
 import {flags} from '../progression/objectives.ts';
-import {terminals} from '../progression/landing.ts';
+import {terminals,flightCrew} from '../progression/landing.ts';
 import {terrainHeight} from '../world/terrainHeight.ts';
 import {bar,cyan,navy,rust,shell,steel,windowLight} from '../rendering/OrbitModels.ts';
 import {mergeStaticMeshes} from '../rendering/mergeStatic.ts';
@@ -71,9 +71,9 @@ export class Residents {
   }
   private pair(){
     if(this.receiving)return -1;
-    for(let i=0;i<6;i++){
-      const r=route(i*2,this.time);
-      if(r.chat&&!r.rest&&!r.walking)return i;
+    for(let i=0;i<flightCrew.length;i++){
+      const r=route(i,this.time);
+      if(r.chat&&!r.rest&&!r.walking)return r.pair;
     }
     return -1;
   }
@@ -112,7 +112,7 @@ export class Residents {
       const count=b.scrap+b.soil+b.iron+b.food;
       if(count)line=t('stockLine',{a:b.scrap,b:b.soil,c:b.iron,d:b.food});
       else line=t(this.time>=dayCycleConfig.day?'crewOff':'crewPending',{n:Math.ceil(75-b.seconds)});
-    }else if(!this.receiving&&this.trays.visible&&this.time<dayCycleConfig.day&&Math.abs(z-21)<3&&Math.abs(Math.abs(x+15.5)-10.78)<3.3&&this.time%32>=5&&this.time%32<27){
+    }else if(!this.receiving&&this.trays.visible&&this.time<dayCycleConfig.day&&Math.abs(z-21)<3&&Math.abs(x-(station(this.time)<2?-26.28:-4.72))<3.3&&this.time%32>=5&&this.time%32<27){
       px=x< -15.5?-26.28:-4.72;pz=21;h=2.56;
       line=t('crewSort',{n:Math.ceil(75-b.seconds)});
     }else if(this.trays.visible&&Math.hypot(x-this.chat.x,z-this.chat.z)<8){
@@ -148,7 +148,7 @@ export class Residents {
     this.load.scale.x=.12+.88*Math.min(1,(b.scrap+b.food+b.soil+b.iron)/14);
     this.trays.visible=near&&s.hasFlag(terminals.tower.id);
     for(const [i,part] of this.pieces.entries()){
-      part.visible=this.trays.visible&&!receiving&&time<dayCycleConfig.day&&time%32>=5&&time%32<27;
+      part.visible=i===station(time)&&this.trays.visible&&!receiving&&time<dayCycleConfig.day&&time%32>=5&&time%32<27;
       if(!part.visible)continue;
       const side=i<2?-1:1,tx=-15.5+side*10.78,tz=20.1+2*(i%2);
       const k=((time+Number(side>0))%2.5)/2.5;

@@ -1,6 +1,8 @@
 import {Group, CylinderGeometry, OctahedronGeometry, DodecahedronGeometry, TorusGeometry, Vector3,Mesh} from 'three';
 import {bar,rust,cyan,navy,windowLight,piece,enamel,steel} from '../rendering/OrbitModels.ts';
 import {mergeStaticMeshes} from '../rendering/mergeStatic.ts';
+import {keeperBody} from '../creatures/Fauna.ts';
+import {iriModel} from './PolarView.ts';
 import {vine} from './ShepardRoots.ts';
 import {terrainHeight} from './terrainHeight.ts';
 import {bearingPoint,trials,core,tree,mirrors,gardens,turnsLeft,receiver,watcher} from '../progression/archive.ts';
@@ -43,6 +45,7 @@ export class ArchiveView{
   private nursery=pedestal(tree);
   private canopy=sapling();
   private bench=new Group();
+  private family?:Group;
   private gates=trials.map((p,i)=>{
     const g=pedestal(p);
     const hoop=piece(g,new TorusGeometry(1.65,.13,6,i?6:12),steel,0,1.82,0);
@@ -116,6 +119,24 @@ export class ArchiveView{
     this.nursery.visible=s.hasFlag(core.id)&&near(tree);
     this.canopy.visible=s.hasFlag(tree.id);
     this.bench.visible=this.canopy.visible&&age<0;
+    if(age>=0&&!this.family){
+      const family=this.family=new Group();
+      const keeper=new Group(),iri=iriModel();
+      keeperBody(keeper,cyan);
+      keeper.scale.setScalar(.55);
+      keeper.position.set(-2.12,1.62,.06);
+      iri.scale.setScalar(.69);
+      iri.position.set(-1.18,.93,1.23);
+      family.add(keeper,iri);
+      this.nursery.add(family);
+    }
+    if(this.family){
+      this.family.visible=age>=0;
+      const u=Math.min(1,Math.max(0,(age-1.8)/3.6));
+      this.family.position.y=-3.5*(1-u*u*(3-2*u));
+      this.family.children[1]!.position.y=.93+.09*Math.sin(time*3);
+      this.family.children[0]!.rotation.y=.46+.3*Math.min(1,Math.max(0,age-9));
+    }
     const k=age<0?1:Math.min(1,age/4);
     this.canopy.scale.setScalar(.02+.98*k*k*(3-2*k));
     for(const {p,g,inner} of this.gates){

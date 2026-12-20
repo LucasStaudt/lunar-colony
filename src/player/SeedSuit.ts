@@ -1,4 +1,4 @@
-import {BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshPhongMaterial} from 'three';
+import {BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshPhongMaterial, MeshToonMaterial} from 'three';
 import {suitParts} from './SuitMesh.ts';
 
 export class SeedSuit {
@@ -7,22 +7,18 @@ export class SeedSuit {
   private flower=new Group();
   readonly emblem=new Group();
   mount(torso:Group,helmet:Group,accent:number,explorer:boolean,limbs:Record<string,Group[]>){
-    const colors:Record<string,number>={shell:0xffefd1,ink:0x182739,trim:accent,brass:0xffaf37,sea:0x105661,light:0xfffbd9,mint:0x5affdf,lime:0xbfff51,glass:0x86fff7};
-    const cloth=new MeshPhongMaterial({vertexColors:true,specular:0x161210,shininess:15});
+    const colors:Record<string,number>={steel:0x526070,shell:0xffefd1,ink:0x182739,trim:accent,brass:0xf97828,sea:0x182739,light:0xfffbd9,mint:0x5affdf,lime:0xbfff51,glass:0x86fff7};
+    const cloth=new MeshToonMaterial({vertexColors:true});
     const glow=new MeshBasicMaterial({vertexColors:true});
     const glass=new MeshPhongMaterial({transparent:true,opacity:.14,depthWrite:false,vertexColors:true,shininess:40});
     const groups:Record<string,Group>={torso,helmet,shoot:this.shoot,flower:this.flower,seed:torso};
     torso.add(this.shoot,this.flower);
     for(const [joint,key,coords,indices] of suitParts){
-      if(!explorer && (joint==='shoot'||joint==='flower'||joint==='seed'))continue;
+      if(!explorer && (joint==='pocket'||joint==='shoot'||joint==='flower'||joint==='seed'))continue;
       const geometry=new BufferGeometry();
       const rgb:number[]=[];
-      const color=new Color(colors[key]??0xffffff);
-      for(let i=1;i<coords.length;i+=3){
-        if(key==='lens'){
-          const y=coords[i]!;
-          color.set(explorer?0x381531:0x10152f).lerp(new Color(explorer?0xff9816:0x29aec6),Math.min(1,Math.abs(y+.055)*4.4));
-        }
+      const color=new Color(key==='lens'?(explorer?0x261d2c:0x10152f):colors[key]??0xffffff);
+      for(let i=0;i<coords.length;i+=3){
         rgb.push(color.r,color.g,color.b);
       }
       geometry.setAttribute('position',new Float32BufferAttribute(coords,3));
@@ -31,6 +27,10 @@ export class SeedSuit {
       geometry.computeVertexNormals();
       const m=new Mesh(geometry,key==='lens'?this.visor:key==='glass'?glass:['light','lime','mint'].includes(key)?glow:cloth);
       m.castShadow=m.material===cloth;
+      if(joint==='pocket'){
+        limbs.thigh![1]!.add(m);
+        continue;
+      }
       const pair=limbs[joint];
       if(pair){pair[0]!.add(m);pair[1]!.add(m.clone());}
       else groups[joint]!.add(m);

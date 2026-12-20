@@ -2,6 +2,7 @@ import type { GameState } from '../core/GameState.ts';
 import { orbitSites } from './orbit.ts';
 
 // Keep the port and battery flags so a completed landing survives the redesign.
+export const flightCrew=['Bia','Tomás','Rita'] as const;
 export const lots={
   home:{id:'collins-west',x:-15.5,z:17,radius:5.1},
   port:{id:'collins-port',x:-19,z:32,radius:7.6,promptKey:'makePort'},

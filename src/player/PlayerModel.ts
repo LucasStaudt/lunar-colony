@@ -46,6 +46,12 @@ export class PlayerModel {
   private readonly armR: Limb;
   private readonly rescueMarks: Group;
   private readonly disk=new Group();
+  private oxygen=1;
+  private dialLight?:MeshBasicMaterial;
+  setAirGauge(fraction:number,level:'ok'|'low'|'critical'){
+    this.oxygen=clamp(fraction,0,1);
+    this.dialLight?.color.setHex(level==='critical'?0xff4331:level==='low'?0xffad32:0x76ffe0);
+  }
   private wave=0;
   private shock=0;
   startle(){this.shock=.88;}
@@ -57,6 +63,11 @@ export class PlayerModel {
 
   private time = 0;
   private walkPhase = 0;
+  private moving = 0;
+  private lead = 1;
+  private groundedLast = true;
+  private gesture = 0;
+  private workBlend = 0;
   /** 0 = normal gait, 1 = a strong limp on the right leg (Lucia's twisted ankle). */
   private readonly limp: number;
   private airBlend = 0;
@@ -114,14 +125,14 @@ export class PlayerModel {
     // Own material instance (not cached): its intensity is animated.
     this.statusLight = toon(palette.mustard, { emissive: palette.mustard, emissiveIntensity: 2, opacity: 0.999 }).clone();
     this.part(new SphereGeometry(0.03, 8, 6), this.statusLight, 0.17, 0.25, -0.109, pack, false);
-    this.part(new CylinderGeometry(0.012, 0.012, 0.3, 8), this.dark, -0.17, 0.4, -0.04, pack, false);
+
 
     if(!options.role||options.role==='explorer'){
       this.disk.position.set(0,.035,-.245);
       this.disk.userData.noMerge=true;
       pack.add(this.disk);
       this.part(new CylinderGeometry(.165,.165,.085,16),this.dark,0,0,0,this.disk).rotation.x=Math.PI/2;
-      const lens=new MeshBasicMaterial({color:0x76ffe0});
+      const lens=this.dialLight=new MeshBasicMaterial({color:0x76ffe0});
       this.part(new TorusGeometry(.132,.015,6,24),lens,0,0,-.052,this.disk,false);
       this.part(new BoxGeometry(.018,.123,.013),lens,0,.06,-.062,this.disk,false);
       this.part(new SphereGeometry(.03,8,6),lens,0,0,-.068,this.disk,false);
@@ -144,7 +155,7 @@ export class PlayerModel {
       sleeve:[this.armL.upper,this.armR.upper],glove:[this.armL.lower,this.armR.lower]
     });
     // Pulsador strapped to the outside of the right forearm (hidden until found).
-    this.pulsador.root.position.set(0.109, -0.13, 0.01);
+    this.pulsador.root.position.set(0.091, -0.13, 0.01);
     this.pulsador.root.scale.set(1.12, 0.94, 1.12);
     this.pulsador.root.visible = false;
     this.armR.lower.add(this.pulsador.root);
@@ -276,24 +287,27 @@ export class PlayerModel {
     this.pulseBlend += (0 - this.pulseBlend) * dampFactor(4, dt);
     this.slideBlend += ((state.sliding ? 1 : 0) - this.slideBlend) * dampFactor(10, dt);
 
-    // Gait: thighs swing, knees bend on the forward swing, arms counter-swing.
-    // A limp hurries off the hurt leg: the phase runs faster while it bears weight.
     const limp = this.limp;
-    if (state.grounded && speed > 0.1) this.walkPhase += dt * (2.5 + speed * 1.45) * (1 + limp * 0.6 * Math.max(0, -Math.sin(this.walkPhase)));
-    const ground = 1 - this.airBlend;
-    const stride = Math.min(speed / playerConfig.walkSpeed, 1.3) * ground;
-    const s = Math.sin(this.walkPhase);
-    const c = Math.cos(this.walkPhase);
-    const swing = 0.55 + this.runBlend * 0.25;
-
-    // Air pose depends on rising vs falling.
-    const rising = clamp(state.velocity.y / playerConfig.jumpSpeed, -1, 1);
-    const air = this.airBlend;
-
-    this.legL.upper.rotation.x = -s * swing * stride - air * 0.55;
-    this.legR.upper.rotation.x = s * swing * stride + air * 0.15;
-    this.legL.lower.rotation.x = Math.max(0, c) * 0.9 * stride + air * 0.85;
-    this.legR.lower.rotation.x = Math.max(0, -c) * 0.9 * stride + air * 0.45;
+    const run = this.runBlend;
+    const air = this.airBlend, ground = 1-air;
+    const pace = clamp(speed/1.15,0,1);
+    this.moving += (pace-this.moving)*dampFactor(13,dt);
+    const stride = this.moving*ground*(1-this.slideBlend);
+    // One full cycle per two steps. Cap cadence for the accelerated debug sprint.
+    const length = .16+.14*clamp(speed/playerConfig.walkSpeed,0,1)+.045*run;
+    const cadence = Math.min(14.6, speed*Math.PI/(2*length));
+    if(state.grounded) this.walkPhase+=dt*cadence*(1+limp*.44*Math.max(0,-Math.sin(this.walkPhase)));
+    const s=Math.sin(this.walkPhase),c=Math.cos(this.walkPhase);
+    if(!state.grounded&&this.groundedLast)this.lead=s<0?-1:1;
+    if(state.grounded&&!this.groundedLast)this.squash=Math.max(.064,this.squash);
+    this.groundedLast=state.grounded;
+    const rising=clamp(state.velocity.y/playerConfig.jumpSpeed,-1,1);
+    const float=1-rising*rising;
+    const dip=this.squash*.68;
+    const bob=(.028*run*c*c-.084*s*s-.012)*stride;
+    // Solve the two links to each boot. The stance foot stays flat, the other clears the ground.
+    this.stepLeg(this.legL,s,c,1,length,stride,bob-dip,air,rising,float);
+    this.stepLeg(this.legR,-s,-c,-1,length,stride,bob-dip,air,rising,float);
     // Pulse-jump: knees up, like being kicked from below.
     const tuck = this.pulseBlend;
     this.legL.upper.rotation.x -= tuck * 0.5;
@@ -307,14 +321,15 @@ export class PlayerModel {
       this.legR.lower.rotation.x *= 1 - limp * 0.75;
     }
 
-    const armSwing = 0.5 + this.runBlend * 0.35;
-    this.armL.upper.rotation.x = s * armSwing * stride - air * 0.2;
-    this.armR.upper.rotation.x = -s * armSwing * stride - air * 0.2;
-    this.armL.upper.rotation.z = -0.1 - air * (0.9 + rising * 0.4);
-    this.armR.upper.rotation.z = 0.1 + air * (0.9 + rising * 0.4);
-    const elbow = -0.25 - this.runBlend * 0.7 - air * 0.3;
-    this.armL.lower.rotation.x = elbow;
-    this.armR.lower.rotation.x = elbow;
+    const armSwing=(.42+.33*run)*stride;
+    const reach=.26+.44*float;
+    this.armL.upper.rotation.x=s*armSwing+air*(-.26+.39*this.lead);
+    this.armR.upper.rotation.x=-s*armSwing+air*(-.26-.39*this.lead);
+    this.armL.upper.rotation.z=-.105-air*reach;
+    this.armR.upper.rotation.z=.105+air*reach;
+    const elbow=-.2-run*.81*ground-air*(.28+.23*rising);
+    this.armL.lower.rotation.x=elbow-.12*c*stride;
+    this.armR.lower.rotation.x=elbow+.12*c*stride;
     // Push: snap the right arm straight out in front, then ease back.
     const push = Math.min(1, this.pushBlend * 1.6);
     this.armR.upper.rotation.x += (-1.45 - this.armR.upper.rotation.x) * push;
@@ -323,8 +338,8 @@ export class PlayerModel {
 
     // Torso: lean into runs, breathe when idle, small counter-twist while walking.
     const idle = 1 - Math.min(speed / 0.5, 1);
-    this.torso.rotation.x = this.runBlend * 0.22 * ground + air * -0.08;
-    this.torso.rotation.y = -s * 0.08 * stride;
+    this.torso.rotation.x = (.04+run*.24)*stride + dip*1.55 + air*(.05+.16*rising);
+    this.torso.rotation.y = -s * (.085+.065*run) * stride;
     this.torso.position.y = 0.84 + Math.sin(this.time * 2.2) * 0.008 * idle;
     this.helmet.rotation.x = -this.torso.rotation.x * 0.6;
 
@@ -347,20 +362,20 @@ export class PlayerModel {
     // Body bob (two bounces per stride) and landing squash. Limping: a deep
     // dip and a lean towards the good side each time the hurt leg takes weight,
     // the left arm out for balance, and some weight off the right leg at rest.
-    const bob = Math.abs(s) * 0.045 * stride * (1 - k);
+    this.body.position.x = -.026*s*stride;
     const bearing = Math.max(0, -s) * stride * limp;
-    this.body.position.y = bob - this.squash * 0.45 - k * 0.28 - bearing * 0.13;
-    this.body.rotation.z = limp * (bearing * 0.24 + idle * 0.06);
+    this.body.position.y = bob - dip - k * 0.28 - bearing * 0.13;
+    this.body.rotation.z = -.032*s*stride + limp * (bearing * 0.24 + idle * 0.06);
     if (limp > 0) {
       this.armL.upper.rotation.z -= limp * (0.25 + bearing * 0.35);
       this.legR.lower.rotation.x += limp * idle * 0.25;
       this.helmet.rotation.z = -limp * bearing * 0.1;
     }
     const stretch = this.pulseBlend * 0.08;
-    this.body.scale.set(1 + this.squash * 0.35 - stretch * 0.5, 1 - this.squash + stretch, 1 + this.squash * 0.35 - stretch * 0.5);
+    this.body.scale.set(1 + this.squash * 0.35 - stretch * 0.5, 1 + stretch, 1 + this.squash * 0.35 - stretch * 0.5);
 
     this.wave=Math.max(0,this.wave-dt);
-    this.disk.rotation.z=this.wave*Math.PI*3;
+    this.disk.rotation.z=(1-this.oxygen)*Math.PI*1.5+this.wave*Math.PI*3;
     this.disk.scale.setScalar(1+this.wave*.26);
     if(this.shock>0){
       this.shock=Math.max(0,this.shock-dt);
@@ -375,6 +390,35 @@ export class PlayerModel {
     }
     // Backpack status light: slow heartbeat blink.
     this.statusLight.emissiveIntensity = (this.time % 2.4) < 0.15 ? 3 : 0.6;
+  }
+
+  private stepLeg(leg:Leg,s:number,c:number,side:number,length:number,stride:number,
+    height:number,air:number,rising:number,float:number){
+    const lift=Math.max(0,c);
+    const forward=length*s*stride;
+    const drop=.68+height-(.125+.115*this.runBlend)*lift*lift*stride;
+    const knee=Math.acos(clamp((forward*forward+drop*drop-.36**2-.32**2)/(2*.36*.32),-1,1));
+    const thigh=-Math.atan2(forward,drop)-Math.atan2(.32*Math.sin(knee),.36+.32*Math.cos(knee));
+    const lead=this.lead===side;
+    const tuck=clamp(.64+.38*rising+.28*float,0,1);
+    leg.upper.rotation.x=thigh*(1-air)+air*(lead?-.11-.85*tuck:.06+.17*rising);
+    leg.lower.rotation.x=knee*(1-air)+air*(lead?.19+.98*tuck:.13+.69*tuck);
+    leg.boot.rotation.x=(.25*lift*stride-thigh-knee)*(1-air)+air*(.23+.16*rising);
+  }
+
+  // Layer gestures on top of the normal gait and ease them out when a shift changes.
+  crewPose(dt:number,time:number,gesture:number,working:boolean){
+    this.gesture+=(gesture-this.gesture)*dampFactor(9,dt);
+    this.workBlend+=((working?1:0)-this.workBlend)*dampFactor(8,dt);
+    const g=this.gesture,w=this.workBlend;
+    const reach=Math.sin(time*Math.PI*.8);
+    this.armR.upper.rotation.x-=g*1.85+w*(.92+.26*reach);
+    this.armR.upper.rotation.z+=g*(.46+.24*Math.sin(time*6));
+    this.armR.lower.rotation.x-=g*.74+w*(.68-.4*reach);
+    this.armL.upper.rotation.x-=w*(.9-.17*reach);
+    this.armL.lower.rotation.x-=w*.48;
+    this.torso.rotation.x+=w*(.21+.06*reach);
+    this.helmet.rotation.x+=w*.26+g*.084*Math.sin(time*4);
   }
 
   dutyPose(time:number,rest:boolean,scout:boolean){

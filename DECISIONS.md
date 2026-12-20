@@ -647,3 +647,7 @@ Pedido do autor. O histórico acima fica como está; esta seção diz o que vale
 - **Skill nova:** `docs/skills/lunar-narrative-consistency/` (a pasta `.claude` é protegida para o Claude; mover para `.claude/skills/` para ela carregar sozinha).
 - **Nada de código mudou nesta revisão.** O texto do jogo ainda conta a versão anterior em alguns pontos, várias falas com voz gravada; a lista está no `LORE.md` §8 e vira a US-52.
 
+
+### Collins e Orla · 19/12/2026
+O LUNA-1 tem três moradores. O porto conserva doze camas, com nove vagas para futuros resgates. Dois cafés mantêm a produção normal. Os estoques de partidas antigas são limitados à lotação da equipe ao carregar. Os identificadores de progresso foram preservados.
+O traje do explorador usa cintura de 49,2 cm para peito de 60,2 cm, com bolsa à esquerda e antena à direita vistas de costas. A montagem agrupa peças estáticas por articulação e mantém o indicador de ar separado.

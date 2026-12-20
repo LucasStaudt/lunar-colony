@@ -182,9 +182,11 @@ export class CreatureSystem {
       if (r < c.plainsFrom - 4 || r > worldData.outerBoundsRadius - 4) continue;
       const id = !first && this.host.state.hasFlag(speciesFlags.pedrisco) && this.random() < 0.38 ? 'pedrisco' : 'saltador';
       this.quietSeconds = awakeningConfig.restSeconds;
+      if(first)this.host.rings.spawn(x,terrainHeight(x,z)+.08,z,0,1,0,2.25,1.5,{color:0xffc67e});
       for (let i = 0; i < count; i++) {
-        const ox = x + (this.random() - 0.5) * 4;
-        const oz = z + (this.random() - 0.5) * 4;
+        const angle=a+Math.PI*.5+i*2*Math.PI/count;
+        const ox = x + (first?Math.sin(angle)*2.25:(this.random() - 0.5) * 4);
+        const oz = z + (first?Math.cos(angle)*2.25:(this.random() - 0.5) * 4);
         const critter = this.add(new Creature(rollCreature(id, this.random), ox, oz, this.world(), this.random));
         critter.startEmerging(first ? 0.5 + i * 0.45 : i * 0.3);
       }

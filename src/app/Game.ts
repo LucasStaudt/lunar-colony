@@ -530,6 +530,7 @@ export class Game {
     this.creatures.render(alpha, frameDelta, elapsed, this.container.clientWidth, this.container.clientHeight);
     this.dayNight.update(realDelta, elapsed);
     this.suit.update(realDelta);
+    this.playerModel.setAirGauge(this.suit.gauge,this.suit.warning);
     this.jobs.update();
     this.meteors.update(frameDelta, elapsed);
     this.rover.update();

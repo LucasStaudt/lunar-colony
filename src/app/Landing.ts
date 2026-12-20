@@ -3,7 +3,7 @@ import type { GameServices } from './services.ts';
 import type { AudioEngine } from '../audio/AudioEngine.ts';
 import type { InputManager } from '../input/InputManager.ts';
 import type { Interactable } from '../interaction/InteractionSystem.ts';
-import { advancePower,finishWork,grid,landingTarget,lots,deployment,supplyRate,terminals } from '../progression/landing.ts';
+import { advancePower,finishWork,grid,landingTarget,lots,deployment,flightCrew,supplyRate,terminals } from '../progression/landing.ts';
 import { orbitSites } from '../progression/orbit.ts';
 import { LandingView } from '../world/LandingView.ts';
 import { terrainHeight } from '../world/terrainHeight.ts';
@@ -48,8 +48,8 @@ export class Landing {
     }else{
       this.host.sound('build');
       this.install(true);
-      const {beds,load}=grid(state);
-      hud.showToast(t('gridLoad',{beds,load}));
+      const {load}=grid(state);
+      hud.showToast(t('gridLoad',{beds:flightCrew.length,load}));
     }
     this.sync();
     return true;
@@ -89,14 +89,14 @@ export class Landing {
     if(!this.view.root.visible){this.label.hidden=true;return;}
     if(!this.active&&state.hasFlag(terminals.tower.id)){
       if(!state.hasFlag('archive-receiver')){
-        this.view.animate(19);
+        this.view.animate(19,dt);
         this.disperse=0;
       }else if(this.disperse>=0){
         this.disperse+=dt;
         if(this.disperse>=5.4&&this.disperse-dt<5.4)this.host.hud.showTransmission('LUNA-1',t(time>=dayCycleConfig.day?'crewNight':'crewDay'));
-        this.view.shifts(time,Math.max(0,this.disperse-6));
+        this.view.shifts(time,dt,Math.max(0,this.disperse-6));
         if(this.disperse>15)this.disperse=-1;
-      }else this.view.shifts(time);
+      }else this.view.shifts(time,dt);
     }
     const target=landingTarget(state);
     this.view.mark(target);
@@ -106,7 +106,7 @@ export class Landing {
     this.label.hidden=!near;
     if(near){
       const network=grid(state);
-      this.label.textContent=t('powerMeter',{kw:supplyRate(daylight).toFixed(1),percent:Math.floor(this.charge*100/6),load:network.load,beds:network.beds});
+      this.label.textContent=t('powerMeter',{kw:supplyRate(daylight).toFixed(1),percent:Math.floor(this.charge*100/6),load:network.load,beds:Math.min(network.beds,flightCrew.length)});
     }
   }
   frame(dt:number,input:InputManager,cam:PerspectiveCamera){
@@ -152,7 +152,7 @@ export class Landing {
       this.host.hud.showToast(t('flightDetail'));
       return;
     }
-    this.view.animate(this.age);
+    this.view.animate(this.age,dt);
     this.label.hidden=!locked;
     this.label.textContent=t(this.age<4?'descentLine':this.age<14?'unloadLine':this.age<18.9?'homeLine':this.age<23.8?'crewAskText':this.age<28.7?'crewReplyText':'crewGiftText')+'   ·   '+t('skipPort');
     if(this.age<8.6){

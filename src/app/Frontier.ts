@@ -63,7 +63,8 @@ export class Frontier {
   }
 
   private get stormPower(): number {
-    if (this.open) return 0;
+    if (this.host.state.hasFlag('nari-boss')) return 0;
+    if (this.open) return .16;
     if (this.tuned) return 0.72 - this.hits * 0.13;
     return this.host.state.colony.has('building-workshop') ? 0.8 : 1;
   }

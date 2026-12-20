@@ -34,7 +34,7 @@ function stone(i:number,north:boolean){
   const mark=piece(g,new OctahedronGeometry(.32),windowLight,0,4,0);
   return {g,ring,mark};
 }
-function child(){
+export function iriModel(){
   const g=new Group();
   piece(g,new SphereGeometry(.64,16,10),coral,0,0,0);
   piece(g,new SphereGeometry(.56,16,10),navy,0,.03,.3).scale.set(1,.74,.61);
@@ -56,7 +56,7 @@ function child(){
 export class PolarView{
   readonly root=new Group();
   private stones=[...records,...organ].map((p,i)=>({p,...stone(i%3,i<3)}));
-  private friend=child();
+  private friend=iriModel();
   constructor(){
     this.root.add(...this.stones.map(p=>p.g),this.friend);
     this.friend.position.set(iri.x,terrainHeight(iri.x,iri.z)+1.12,iri.z);

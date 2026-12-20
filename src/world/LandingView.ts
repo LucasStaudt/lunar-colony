@@ -1,7 +1,9 @@
-import {CapsuleGeometry,Group, CylinderGeometry, TorusGeometry, SphereGeometry, type CanvasTexture} from 'three';
+import {PlayerModel} from '../player/PlayerModel.ts';
+import {lerpAngle,dampFactor} from '../utils/math.ts';
+import {Group, CylinderGeometry, TorusGeometry, type CanvasTexture} from 'three';
 import {bar,buildArk,cyan,drum,enamel,lit,nameplate,navy,piece,rust,shell,steel,windowLight} from '../rendering/OrbitModels.ts';
 import {mergeStaticMeshes} from '../rendering/mergeStatic.ts';
-import {lots,type Lot} from '../progression/landing.ts';
+import {flightCrew,lots,type Lot} from '../progression/landing.ts';
 import {terrainHeight} from './terrainHeight.ts';
 
 function at(parent:Group,x:number,z:number){
@@ -71,7 +73,7 @@ export class LandingView{
   readonly bank=lit(0xf9a43d);
   private maps:CanvasTexture[]=[];
   private cabins=new Map<Lot,Group>();
-  private people:{body:Group,left:Group,right:Group,arms:Group[]}[]=[];
+  private people:PlayerModel[]=[];
   constructor(){
     this.root.add(this.marker);
     bar(this.marker,navy,0,.52,0,.85,1.04,.55);
@@ -184,45 +186,28 @@ export class LandingView{
     mergeStaticMeshes(this.ship);mergeStaticMeshes(this.jets);
     this.ship.traverse(o=>{o.castShadow=true;});
     this.ship.add(this.jets);
-    const colors=[rust,enamel(0x36aaaf),enamel(0xe7ae36)];
-    for(let i=0;i<12;i++){
-      const body=new Group(),left=new Group(),right=new Group(),trim=colors[i%3]!;
-      this.root.add(body);
-      const trunk=new Group();
-      body.add(trunk);trunk.position.y=.245;
-      piece(trunk,new CapsuleGeometry(.268,.21,3,12),shell,0,.85,0).scale.x=1.13;
-      bar(trunk,navy,0,.88,-.25,.36,.23,.074);
-      bar(trunk,trim,0,.85,-.294,.29,.073,.021);
-      bar(trunk,cyan,-.075,.934,-.294,.14,.028,.021);
-      piece(trunk,new CylinderGeometry(.307,.29,.091,12),trim,0,.63,0);
-      piece(trunk,new CylinderGeometry(.31,.31,.095,12),navy,0,1.104,0);
-      bar(trunk,steel,0,.88,.3,.54,.54,.23);
-      piece(trunk,new SphereGeometry(.308,24,16),shell,0,1.41,0);
-      piece(trunk,new SphereGeometry(.277,24,16),navy,0,1.426,-.122).scale.set(1,.77,.88);
-      bar(trunk,cyan,-.10,1.51,-.333,.122,.025,.018);
-      const arms:Group[]=[];
-      for(const [side,leg] of [[-1,left],[1,right]] as const){
-        const arm=new Group();
-        trunk.add(arm);arms.push(arm);arm.position.set(side*.37,1.09,0);
-        piece(arm,new CapsuleGeometry(.115,.335,3,8),shell,0,-.234,0);
-        piece(arm,new SphereGeometry(.14,8,6),trim,0,-.048,0);
-        piece(arm,new CylinderGeometry(.122,.122,.066,10),navy,0,-.404,0);
-        drum(trunk,trim,side*.303,1.405,0,.115,.09);
-        drum(trunk,steel,side*.35,1.405,0,.072,.025);
-        piece(trunk,new CapsuleGeometry(.074,.319,3,8),trim,side*.165,.873,.422);
-        bar(leg,steel,0,-.378,-.116,.196,.127,.042);
-        bar(arm,trim,0,-.52,0,.2,.13,.25);
-        body.add(leg);leg.position.set(side*.14,.797,0);
-        piece(leg,new CapsuleGeometry(.117,.471,3,8),shell,0,-.326,0);
-        piece(leg,new CylinderGeometry(.122,.122,.067,8),trim,0,-.54,0);
-        bar(leg,navy,0,-.711,-.06,.26,.16,.38);
-      }
-      mergeStaticMeshes(body);
-      body.traverse(o=>{o.castShadow=true;});
-      this.people.push({body,left,right,arms});
+    const colors=[0xf66121,0x36aaaf,0xe7ae36];
+    for(let i=0;i<flightCrew.length;i++){
+      const suit=new PlayerModel({accent:colors[i]!});
+      suit.root.name=flightCrew[i]!;
+      suit.root.visible=false;
+      this.root.add(suit.root);
+      this.people.push(suit);
     }
   }
-  animate(age:number){
+  private pose(suit:PlayerModel,x:number,y:number,z:number,yaw:number,dt:number,time:number,gesture:number,work=false){
+    const previous=suit.root.position;
+    const distance=Math.hypot(x-previous.x,z-previous.z);
+    const snap=!suit.root.visible||distance>1||dt<=0;
+    const facing=snap?yaw:lerpAngle(suit.root.rotation.y,yaw,dampFactor(12,dt));
+    const speed=snap?0:Math.min(3,distance/dt);
+    const position={x,y,z};
+    suit.root.visible=true;
+    suit.update({position,previousPosition:position,velocity:{x:0,y:0,z:speed},
+      grounded:true,landingSpeed:0,facing,previousFacing:facing},1,dt);
+    suit.crewPose(dt,time,gesture,work);
+  }
+  animate(age:number,dt=0){
     const p=lots.port;
     const u=Math.max(0,1-age/8);
     this.ship.position.set(p.x+9*u*u,terrainHeight(p.x,p.z)+2.37+32*u*u,p.z+6*u);
@@ -230,46 +215,34 @@ export class LandingView{
     this.jets.visible=u>0;
     this.jets.scale.y=.8+Math.sin(age*44)*.1;
     for(const [i,a] of this.people.entries()){
-      const k=Math.max(0,Math.min(1,(age-8.4-Math.floor(i/2)*.72)/6.4));
-      a.body.visible=k>0;
-      if(!a.body.visible)continue;
+      const k=Math.max(0,Math.min(1,(age-8.4-i*1.06)/6.4));
+      if(k<=0){a.root.visible=false;continue;}
       const lane=.7+(i%2?.55:-.55);
       const walk=Math.max(0,(k-.42)/.58);
       const stop=this.formation(i);
       const x=p.x+lane*(1-walk)+walk*(stop.x-p.x);
       const z=k<.42?p.z-1.55-3.08*k/.42:27.37+(stop.z-27.37)*walk;
-      const stride=k<1?Math.sin(k*43+i*.7):0;
-      a.body.position.set(x,terrainHeight(x,z)+Math.abs(stride)*.055+.14+Math.max(0,1-k/.42)*1.18,z);
-      a.body.rotation.y=k<.42?0:k<1?Math.atan2(p.x+lane-stop.x,27.37-stop.z):(stop.x+19)*.125;
-      a.arms[0]!.rotation.x=-.44*stride;
+      const y=terrainHeight(x,z)+.14+Math.max(0,1-k/.42)*1.18;
+      const yaw=k<.42?Math.PI:k<1?Math.atan2(stop.x-p.x-lane,stop.z-27.37):Math.PI+(stop.x+19)*.125;
       const wave=k===1&&((i===1&&age>18.9&&age<23.8)||(i===0&&age>=28.7));
-      a.arms[1]!.rotation.x=wave?2.24+.33*Math.sin(age*5):.44*stride;
-      a.left.rotation.x=.54*stride;a.right.rotation.x=-.54*stride;
+      this.pose(a,x,y,z,yaw,dt,age,wave?1:0);
     }
   }
   private formation(i:number){
-    const lane=[1,-1,2,-2,3,-3][i%6]!;
-    return {x:-19+lane*1.08,z:24.9+Math.floor(i/6)*1.3+(Math.abs(lane)-1)*.23};
+    return {x:[-18,-19.5,-16.65][i]!,z:i===0?24.9:25.35};
   }
-  shifts(time:number,leaving=10){
+  shifts(time:number,dt:number,leaving=10){
     for(const [i,a] of this.people.entries()){
       const r=route(i,time);
       const start=this.formation(i);
       const k=Math.min(1,Math.max(0,(leaving-i*.19)/6));
-      a.body.visible=!r.rest||k<1;
-      if(!a.body.visible)continue;
+      if(r.rest&&k>=1){a.root.visible=false;continue;}
       const moving=k<1||r.walking;
       const x=start.x+(r.x-start.x)*k,z=start.z+(r.z-start.z)*k;
-      const stride=Math.sin(time*7+i*.38);
-      const speak=r.chat&&!moving&&time%32<15&&Math.floor((time%32-5)/5)===i%2;
-      const sort=Math.sin((time+i%2)*Math.PI*.8);
-      const working=!moving&&!r.chat;
-      a.body.position.set(x,terrainHeight(x,z)+(moving&&k>0?Math.abs(stride)*.055:0)+(z>24.55?.14:0),z);
-      a.body.rotation.set(working?-.09-.07*sort:0,k===0?(x+19)*.125:k<1?Math.atan2(start.x-r.x,start.z-r.z):r.yaw,speak?.055*stride:0,'YXZ');
-      a.left.rotation.x=moving&&k>0?.55*stride:0;
-      a.right.rotation.x=-a.left.rotation.x;
-      a.arms[0]!.rotation.x=moving?-a.left.rotation.x:r.chat?0:1.16+.34*sort;
-      a.arms[1]!.rotation.x=moving?a.left.rotation.x:r.chat?(speak?1+.28*stride:.09):1.16+.34*sort;
+
+      const speak=r.chat&&!moving&&time%32<15&&Math.floor((time%32-5)/5)===Number(r.side>0);
+      const yaw=k===0?Math.PI+(x+19)*.125:k<1?Math.atan2(r.x-start.x,r.z-start.z):r.yaw+Math.PI;
+      this.pose(a,x,terrainHeight(x,z)+(z>24.55?.14:0),z,yaw,dt,time,speak?.46:0,!moving&&!r.chat);
     }
   }
   mark(point?:{x:number;z:number}){

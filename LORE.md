@@ -4,7 +4,7 @@ Fonte única da história, dos personagens e dos lugares. Quando outro documento
 
 Última revisão: 19/12/2026, 2ª parte (cânone revisado: tempestade eletrostática ligada ao Devorador, Houston sabia do asteroide, sementes dos Nári, passado de Collins, três tripulantes no LUNA-1).
 
-> **Cânone × jogo.** Esta revisão está à frente do jogo. Onde o texto atual de `strings.ts` (ou uma fala com voz gravada) ainda conta a versão anterior, a pendência está listada na seção 8 e na US-52 de `USER_STORIES.md`. Até lá, vale o que está aqui para qualquer texto novo.
+> **Cânone × jogo.** A revisão da US-52 foi aplicada aos diálogos, gravações e turnos. A seção 8 preserva a lista original de mudanças para conferência em partida.
 
 ---
 
@@ -168,7 +168,9 @@ Ordem dos objetivos (`progression/objectives.ts` e `progression/archive.ts`); en
 
 ---
 
-## 8. O que o jogo ainda conta diferente (pendências da US-52)
+## 8. Roteiro de conferência da US-52
+
+O trio ocupa três das doze camas. A bobina reduz a tempestade e a vitória sobre o Devorador dissipa a carga restante. A passagem entre lados opostos do horizonte permanece desativada no protótipo.
 
 | Tema | Onde está | O que mudar | Voz gravada? |
 |---|---|---|---|

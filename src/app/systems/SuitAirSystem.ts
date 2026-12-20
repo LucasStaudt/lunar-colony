@@ -48,6 +48,8 @@ export class SuitAirSystem {
   }
 
   /** True during the blackout fade (the player cannot move). */
+  get gauge(){return this.active?airFraction(this.air):1;}
+  get warning(){return this.active?airLevel(this.air):'ok';}
   get blackingOut(): boolean {
     return this.blackoutTimer > 0;
   }

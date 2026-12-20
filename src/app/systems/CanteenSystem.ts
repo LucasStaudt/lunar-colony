@@ -117,7 +117,7 @@ export class CanteenSystem implements InteractionHandler {
   reserveBreakfast(){
     const s=this.host.state;
     if(!this.placed||!s.hasFlag(flags.pantryStocked)||!s.stores.food)return;
-    const count=this.residents().length+(s.hasFlag(terminals.tower.id)?12:0);
+    const count=this.residents().length+(s.hasFlag(terminals.tower.id)?flightCrew.length:0);
     const gap=Math.max(0,count-this.pantry.meals);
     s.stores.food-=stock(this.pantry,Math.min(gap,s.stores.food));
   }
@@ -144,7 +144,7 @@ export class CanteenSystem implements InteractionHandler {
     const residents = this.residents();
     if (residents.length === 0) return;
     const state=this.host.state,box=state.stores;
-    const guests=state.hasFlag(terminals.tower.id)?12:0;
+    const guests=state.hasFlag(terminals.tower.id)?flightCrew.length:0;
     this.reserveBreakfast();
     const b = serveBreakfast(this.pantry, residents);
     if(guests){
@@ -216,10 +216,10 @@ export class CanteenSystem implements InteractionHandler {
   }
 
   private daysText(): string {
-    const residents = this.residents().length+(this.host.state.hasFlag(terminals.tower.id)?12:0);
+    const residents = this.residents().length+(this.host.state.hasFlag(terminals.tower.id)?flightCrew.length:0);
     if (this.pantry.meals === 0) return t('canteenTagEmpty');
     return t('canteenTagDays', { days: daysOfFood(this.pantry, Math.max(1, residents)) });
   }
 }
 
-import {terminals} from '../../progression/landing.ts';
+import {flightCrew,terminals} from '../../progression/landing.ts';
