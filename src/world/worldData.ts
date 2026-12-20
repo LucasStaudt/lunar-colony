@@ -48,12 +48,12 @@ export const worldData = {
   boundsRadius: 62,
   /** …until the Komarov Pass is open (M10): then the outer plains up to here. */
   outerBoundsRadius: 235,
-  horizonRadius: 254,
+  horizonRadius: 360,
   /** Terrain mesh side length; the area beyond the outer bounds is scenery (hills). */
-  terrainSize: 572,
-  terrainSegments: 440,
+  terrainSize: 858,
+  terrainSegments: 660,
   /** Horizon hills start rising here (outside every playable area). */
-  hillsStart: 242,
+  hillsStart: 352,
 
   /**
    * Komarov Pass (M10): a notch in the north rim of the home crater, the way
@@ -298,6 +298,9 @@ export const worldData = {
       { x: 0, z: -236, radius: 14 },
       { x: 244, z: 0, radius: 8 },
       { x: -244, z: 0, radius: 8 },
+       { x: 110, z: 155, radius: 32 },
+      { x: 140, z: 256, radius: 34 },
+      { x: -145, z: -256, radius: 34 },
       { x: 70, z: 96, radius: 11 },
       { x: 96, z: -40, radius: 4 },
       { x: 40, z: -112, radius: 4 },

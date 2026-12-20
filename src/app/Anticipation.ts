@@ -1,3 +1,4 @@
+import {chambers} from '../progression/chambers.ts';
 import { chimes, garden, playNote, bloom, tunedNotes } from '../progression/garden.ts';
 import { GardenView } from '../world/GardenView.ts';
 import type { GameState } from '../core/GameState.ts';
@@ -6,7 +7,7 @@ import type { InputManager } from '../input/InputManager.ts';
 import type { Interactable } from '../interaction/InteractionSystem.ts';
 import { type ItemId, itemDefinitions, itemIds } from '../inventory/itemDefinitions.ts';
 import { baseZone, buildReport, type ExpeditionSnapshot, type ReportUnlock } from '../progression/expeditionReport.ts';
-import { unlockedEntries, unseenCount } from '../progression/journal.ts';
+import { unlockedEntries } from '../progression/journal.ts';
 import { findFlags, journalEntries } from '../progression/journalEntries.ts';
 import { flags, glyphs, nextGlyph, scanGlyph, canAnswer } from '../progression/objectives.ts';
 import { mapHint, scan, scannerConfig, type SignalSource } from '../progression/signals.ts';
@@ -56,6 +57,8 @@ export interface AnticipationHost {
   onScan():{x:number;y:number;z:number};
   enterHollow():void;
   scanWithGuga(x: number, z: number): { x: number; z: number } | null;
+  routes(x:number,z:number): import('../ui/JournalView.ts').JournalModel['routes'];
+  trackRoute(id:string):void;
   objectiveTarget(): { x: number; z: number } | null;
   /** Cado on the map once rescued (null before). */
   survivorPosition(): { x: number; z: number } | null;
@@ -184,11 +187,21 @@ export class Anticipation {
     const target = nextGlyph(state);
     this.finds.lightGlyphs(elapsed, target?.id, state);
 
+    const up = input.consumePress('forward'), down = input.consumePress('back');
+    const confirm = input.consumePress('trackRoute');
+    const wasReading = this.journal.open;
     if (input.consumePress('journal')) this.toggleJournal(px, pz, facing);
     if (this.journal.open) {
       if (input.consumePress('page1')) this.journal.setTab('map');
       if (input.consumePress('page2')) this.journal.setTab('logs');
       if (input.consumePress('page3')) this.journal.setTab('finds');
+      if (wasReading && input.pointerLocked && this.journal.currentTab === 'map') {
+        if (up !== down) this.journal.moveRoute(up ? -1 : 1);
+        if (confirm) {
+          this.host.trackRoute(this.journal.selectedRoute);
+          this.journal.setOpen(false);
+        }
+      }
       this.markTabSeen();
     } else {
       input.consumePress('page1');
@@ -199,7 +212,7 @@ export class Anticipation {
     const tutorial = state.hasFlag(flags.crewHome) && !state.hasFlag(flags.luna3Heard);
     const gardenScan=state.hasFlag(flags.firstBreakfast) && state.hasFlag(flags.answered) && !state.hasFlag(garden.tuned)
       && (state.hasFlag(garden.traced) ? Math.hypot(px-garden.x,pz-garden.z)<15 : Math.hypot(px-worldData.base.x,pz-worldData.base.z)<=10);
-    const inRange = nearPolar(state,px,pz)||gardenScan || canAnswer(state, Math.hypot(px-worldData.base.x,pz-worldData.base.z)) || target && Math.hypot(target.x-px, target.z-pz) <= 6;
+    const inRange = nearPolar(state,px,pz)||(state.hasFlag(tree.id)&&tubes.some(p=>!state.hasFlag(p.id)&&Math.hypot(px-p.x,pz-Math.sign(p.z)*234)<53))||(state.hasFlag(tree.id)&&glassSites.some(p=>Math.hypot(px-p.x,pz-p.z)<=6))||gardenScan || canAnswer(state, Math.hypot(px-worldData.base.x,pz-worldData.base.z)) || target && Math.hypot(target.x-px, target.z-pz) <= 6;
     if (input.consumePress('scan') && input.pointerLocked && !this.journal.open && (tutorial || inRange || now >= this.scanCooldownUntil)) {
       this.scan(now, px, pz);
     }
@@ -219,8 +232,7 @@ export class Anticipation {
       for (let dx = -12; dx <= 12; dx += MAP_CELL / 2) for (let dz = -12; dz <= 12; dz += MAP_CELL / 2) if (dx * dx + dz * dz <= 144) state.visitedCells.add(cellKey(px + dx, pz + dz));
     }
 
-    const unseen = unseenCount(journalEntries, (f) => state.hasFlag(f), state.journalSeen);
-    hud.setJournalNote(unseen > 0 && !this.journal.open ? t('journalNew', { n: unseen }) : '');
+    hud.setJournalNote(!this.journal.open ? t('journalNew') : '');
 
     this.updateExpedition(px, pz);
     this.updateCraterVisits(px, pz);
@@ -237,6 +249,12 @@ export class Anticipation {
   }
 
   // ------------------------------------------------------------ scanner
+
+  markThreat(target:{x:number;z:number},player:{x:number;z:number},ms:number){
+    const now=performance.now(),dx=target.x-player.x,dz=target.z-player.z;
+    this.compass.startScan(now);
+    this.compass.addEcho('intruder',Math.atan2(dx,dz),Math.round(Math.hypot(dx,dz)),now,0,ms);
+  }
 
   private scan(now: number, px: number, pz: number): void {
     const { state } = this.host;
@@ -317,6 +335,7 @@ export class Anticipation {
     const has = (f: string): boolean => state.hasFlag(f);
     const unseen = new Set(unlockedEntries(journalEntries, has).filter((e) => !state.journalSeen.has(e.id)).map((e) => e.id));
     this.journal.setOpen(true, {
+      routes: this.host.routes(px,pz),
       map: this.mapModel(px, pz, facing),
       logs: unlockedEntries(journalEntries, has, 'logs'),
       finds: unlockedEntries(journalEntries, has, 'finds'),
@@ -338,8 +357,19 @@ export class Anticipation {
     const has = (f: string): boolean => state.hasFlag(f);
     const w = worldData.wreck;
     const places: MapPlace[] = [{ x: worldData.base.x, z: worldData.base.z, label: t('baseName'), kind: 'base' }];
+    if(has(flags.passOpened)&&!has(flags.roverRepaired))places.push({...worldData.rover,label:t('repairMap'),kind:'wreck'});
+    if(has(tree.id))for(const site of chambers){
+      places.push({...site,label:(has(site.id)?'✓ ':'')+t(site.key),kind:has(site.id)?'find':'beacon'});
+    }
     if(has(receiver.id))places.push({...core,label:'Yaping',kind:'beacon'});
+    if(has(contact.id)&&!has(watcher.id))places.push({...nestMouth,label:t('nestName'),kind:'beacon'});
     if(has(tree.id)){
+      for(const p of probes)places.push({...p,label:(has(p.id)?'✓ ':'')+t(p.key),kind:'wreck'});
+      for(const p of tubes)if(has(p.id))places.push({...p,label:t(p.key),kind:'find'});
+      for(const sites of [glassSites,basaltSites]){
+        const p=sites.find(site=>!has(site.id))??sites[2]!;
+        places.push({...p,label:(has(p.id)?'✓ ':'')+t(p.key),kind:'beacon'});
+      }
       places.push({x:0,z:-236,label:t('iceMap'),kind:'beacon'},{...south,label:t('pipesMap'),kind:'beacon'});
       for(const p of trials)places.push({...p,label:(has(p.id)?'✓ ':'')+t(p.key),kind:'beacon'});
       for(const p of gardens)if(has(p.id))places.push({...p,label:t('mapAir'),kind:'beacon'});
@@ -434,6 +464,6 @@ import {orbitTarget,orbitSites} from '../progression/orbit.ts';
 
 import {landingTarget,lots} from '../progression/landing.ts';
 
-import {bearingPoint,archiveTarget,trials,tree,gardens,core,receiver} from '../progression/archive.ts';
+import {bearingPoint,archiveTarget,contact,watcher,nestMouth,tubes,probes,glassSites,basaltSites,trials,tree,gardens,core,receiver} from '../progression/archive.ts';
 
 import {nearPolar,south} from '../progression/polar.ts';

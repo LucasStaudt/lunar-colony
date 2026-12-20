@@ -53,6 +53,8 @@ export interface RoverWorld {
 export interface RoverInput {
   /** -1 (back) .. 1 (forward). */
   throttle: number;
+  boost?:boolean;
+  hop?:boolean;
   /** -1 (left) .. 1 (right), from the driver's seat. */
   steer: number;
 }
@@ -71,15 +73,16 @@ export function stepRover(r: RoverState, dt: number, input: RoverInput, world: R
 
   // Engine and brakes only work with wheels on the ground.
   if (r.grounded) {
+    const previousSpeed=r.speed;
     const t = Math.max(-1, Math.min(1, input.throttle));
     if (t !== 0 && Math.sign(t) !== Math.sign(r.speed) && Math.abs(r.speed) > 0.2) {
       r.speed += Math.sign(t) * c.brake * dt;
     } else {
-      r.speed += t * c.accel * dt;
+      r.speed += t*c.accel*dt*(input.boost&&t>0?1.5:1);
     }
     if (t === 0) r.speed *= Math.max(0, 1 - c.drag * dt);
     if (Math.abs(r.speed) < 0.05 && t === 0) r.speed = 0;
-    r.speed = Math.max(-c.maxReverse, Math.min(c.maxForward, r.speed));
+    r.speed = Math.max(-c.maxReverse, Math.min(input.boost?c.maxForward*1.5:Math.max(c.maxForward,previousSpeed-5*dt),r.speed));
     // Steering scales with speed and flips in reverse, like a real car.
     const grip = Math.min(1, Math.abs(r.speed) / 4) * Math.sign(r.speed);
     // +steer = right. Yaw grows towards +X, which is the driver's LEFT
@@ -119,6 +122,7 @@ export function stepRover(r: RoverState, dt: number, input: RoverInput, world: R
     r.bumped = true;
   }
 
+  if(input.hop&&r.grounded&&r.y<=prevGround+.001)r.vy=1.85;
   // Vertical: ballistic in the air, glued to the ground while it climbs.
   const ground = world.heightAt(r.x, r.z);
   r.vy -= c.gravity * dt;

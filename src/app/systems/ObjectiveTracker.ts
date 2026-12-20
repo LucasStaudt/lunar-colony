@@ -8,6 +8,7 @@ import { cargoLayout, mesaLayout } from '../../world/arca7Layout.ts';
 import { worldData } from '../../world/worldData.ts';
 
 type Point = { x: number; z: number };
+type Detour = Pick<ObjectiveView,'id'|'titleKey'|'detailKey'> & {point:Point; done:string};
 
 /** Where the moving or story-owned targets are (each system knows its own). */
 export interface ObjectiveLocator {
@@ -22,6 +23,7 @@ export interface ObjectiveLocator {
   Anne(): Point;
   greenhouse(): Point | null;
   canteen(): Point | null;
+  iron(x:number,z:number):Point|null;
   /** Nearest untouched node of any of these items. */
   resource(items: ReadonlySet<ItemId>, x: number, z: number): Point | null;
 }
@@ -44,6 +46,81 @@ const ARRIVED_DISTANCE = 3.5;
  * story beats that depend only on position (base and ARCA-7).
  */
 export class ObjectiveTracker {
+  private pin = 'story';
+  private detour?: Detour;
+
+  private detours() {
+    const state = this.host.state;
+    const items: Detour[] = [];
+    const open = state.hasFlag(flags.passOpened);
+    for (const f of worldData.finds) {
+      if (state.hasFlag(f.flag) || (!open && Math.hypot(f.x, f.z) > worldData.boundsRadius)) continue;
+      const kind = 'text' in f ? f.text : f.kind;
+      const titleKey = ({probe:'mapProbe', marker:'mapMarker', supply:'mapSupply', camp:'mapCamp', cache:'mapCache'} as const)[kind];
+      const detailKey = 'reward' in f ? 'routeScrap' : kind === 'marker' ? 'routeSurvey' : 'routeInspect';
+      items.push({id:f.id, titleKey, detailKey, point:f, done:f.flag});
+    }
+    if (state.hasFlag(tree.id)) {
+      for (const site of chambers) {
+        if (!state.hasFlag(site.id)) items.push({id:site.id,point:site,done:site.id,titleKey:site.key,detailKey:site.detail});
+      }
+      for (const p of [...probes, ...trials, ...gardens]) {
+        if (!state.hasFlag(p.id)) items.push({id:p.id, point:p, done:p.id, titleKey:p.key,
+          detailKey:'detail' in p ? p.detail : 'plantCutting'});
+      }
+    }
+    return items;
+  }
+
+  /** Compute destinations only when opening the journal. The story keeps progressing independently. */
+  routes(px:number, pz:number) {
+    const state = this.host.state;
+    const story = currentObjective(state);
+    const storyPoint = story.target ? this.locateTarget(story.target, story, px, pz) : null;
+    const options = this.detours().filter(d => !storyPoint || Math.hypot(d.point.x-storyPoint.x,d.point.z-storyPoint.z)>1);
+    const routes = options.map(d => ({id:d.id, title:t(d.titleKey), point:d.point, hint:t(d.detailKey)}));
+    routes.sort((a,b) => Math.hypot(a.point.x-px,a.point.z-pz)-Math.hypot(b.point.x-px,b.point.z-pz));
+    if (state.hasFlag(flags.passOpened) && !state.hasFlag(flags.roverRepaired)) {
+      const repair = this.repairRoute(px,pz);
+      routes.unshift({id:'rover',title:t('repairTitle'),hint:t(repair.detailKey),
+        point:(repair.target && this.locateTarget(repair.target,repair,px,pz)) || worldData.rover});
+    }
+    return {pin:this.pin, choices:[
+      {id:'story', title:t(story.titleKey), hint:t(story.detailKey), point:storyPoint},
+      {id:'free', title:t('routeFree'), hint:t('routeFreeHint'), point:null},
+      ...routes
+    ]};
+  }
+
+  selectRoute(id:string) {
+    this.detour = this.detours().find(d=>d.id===id);
+    this.pin = (this.detour || id==='rover' || id==='free') ? id : 'story';
+  }
+
+  private campaignId='';
+  toggleRover(){
+    const {state,hud}=this.host;
+    if(!state.hasFlag(flags.passOpened)||state.hasFlag(flags.roverRepaired))return;
+    this.selectRoute(this.pin==='rover' ? 'story' : 'rover');
+    hud.showToast(t(this.pin==='rover'?'roverPinned':'roverBack'));
+  }
+  private repairRoute(px:number,pz:number):ObjectiveView{
+    const {state,locate}=this.host;
+    const checklist=ROVER_REPAIR.map(c=>({itemId:c.itemId,have:Math.min(c.quantity,state.inventory.count(c.itemId)),need:c.quantity}));
+    const missing=(key:ItemId)=>checklist.some(r=>r.itemId===key&&r.have<r.need);
+    const iron=missing('item-iron'),scrap=missing('item-scrap');
+    const found=state.hasFlag(flags.roverFound);
+    let target:ObjectiveTarget|undefined='rover';
+    let detailKey:ObjectiveView['detailKey']=found?'repairReady':'repairSearch';
+    if(found&&iron&&locate.iron(px,pz)){
+      target='iron';detailKey='repairIron';
+    }else if(found&&scrap){
+      target='resources';detailKey='repairScrap';
+    }else if(found&&iron){
+      target=undefined;detailKey='repairWait';
+    }
+    return {id:'rover-repair',titleKey:'repairTitle',detailKey,checklist,target};
+  }
   private objective: ObjectiveView | null = null;
 
   private readonly host: ObjectiveHost;
@@ -55,6 +132,7 @@ export class ObjectiveTracker {
   /** After loading a save: the next objective seen is not a "just finished" one. */
   forget(): void {
     this.objective = null;
+    this.selectRoute('story');this.campaignId='';
   }
 
   get current(): ObjectiveView | null {
@@ -73,14 +151,20 @@ export class ObjectiveTracker {
     if (Math.hypot(px - w.x, pz - w.z) < 16 && state.setFlag(flags.reachedWreck)) {
       this.host.celebrate({ stamp: t('discoveredStamp'), name: t('arca7Name'), description: t('arca7Description'), hints: [t('discoveryJournalHint')] });
     }
-    const objective = currentObjective(state);
-    const before = this.objective;
-    this.objective = objective;
-    if (before && before.id !== objective.id) this.host.onObjectiveDone?.(before.id);
+    const story=currentObjective(state);
+    if(this.campaignId&&this.campaignId!==story.id)this.host.onObjectiveDone?.(this.campaignId);
+    this.campaignId=story.id;
+    if ((this.pin==='rover' && state.hasFlag(flags.roverRepaired)) ||
+        (this.detour && state.hasFlag(this.detour.done))) this.selectRoute('story');
+    let objective = story;
+    if (this.pin==='rover') objective=this.repairRoute(px,pz);
+    else if (this.pin==='free') objective={id:'free',titleKey:'routeFree',detailKey:'routeFreeHint'};
+    else if (this.detour) objective=this.detour;
+    this.objective=objective;
     hud.setObjective({
       id: objective.id,
       title: t(objective.titleKey),
-      detail: t(objective.detailKey),
+      detail: this.pin==='free' ? '' : t(objective.detailKey),
       checklist: (objective.checklist ?? []).map((r) => ({ label: t(itemDefinitions[r.itemId].nameKey), have: r.have, need: r.need })),
     });
   }
@@ -103,6 +187,7 @@ export class ObjectiveTracker {
 
   /** World point the current objective is about (null = nowhere in particular). */
   targetPoint(px: number, pz: number): Point | null {
+    if (this.detour) return this.detour.point;
     const o = this.objective;
     if (!o?.target) return null;
     return this.locateTarget(o.target, o, px, pz);
@@ -116,6 +201,8 @@ export class ObjectiveTracker {
   private locateTarget(target: ObjectiveTarget, o: ObjectiveView, px: number, pz: number): Point | null {
     const locate = this.host.locate;
     switch (target) {
+      case 'iron':return locate.iron(px,pz);
+      case 'rover':return worldData.rover;
       case 'archive':return archiveTarget(this.host.state)??null;
       case 'landing':return landingTarget(this.host.state)??null;
       case 'orbit': return orbitTarget(this.host.state)??null;
@@ -165,6 +252,7 @@ export class ObjectiveTracker {
         return this.nearestFreePad(px, pz);
       case 'resources': {
         // Nearest untouched node of something still missing from the checklist.
+        if(o.id==='rover-repair')return locate.resource(new Set(['item-scrap']),px,pz);
         const missing = new Set((o.checklist ?? []).filter((r) => r.have < r.need).map((r) => r.itemId));
         return locate.resource(missing, px, pz);
       }
@@ -192,4 +280,7 @@ import {orbitTarget} from '../../progression/orbit.ts';
 
 import {landingTarget} from '../../progression/landing.ts';
 
-import {archiveTarget,bearingPoint} from '../../progression/archive.ts';
+import {chambers} from '../../progression/chambers.ts';
+import {archiveTarget,bearingPoint,probes,trials,tree,gardens} from '../../progression/archive.ts';
+
+import {ROVER_REPAIR} from './RoverSystem.ts';

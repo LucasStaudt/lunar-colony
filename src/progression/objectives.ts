@@ -96,7 +96,7 @@ export const Anne_OXYGEN = 2;
  * like "nearest resource I still need", depend on the live world).
  */
 import {archiveObjective} from './archive.ts';
-export type ObjectiveTarget = 'archive' | 'landing' | 'orbit' | 'garden' | 'glyph' | 'wreck' | 'resources' | 'free-pad' | 'cargo' | 'mesa' | 'pod' | 'base' | 'survivor' | 'pass' | 'camp' | 'chawla' | 'cell' | 'crew' | 'survey' | 'luna3' | 'oxygen' | 'Anne' | 'greenhouse' | 'canteen';
+export type ObjectiveTarget = 'rover' | 'iron' | 'archive' | 'landing' | 'orbit' | 'garden' | 'glyph' | 'wreck' | 'resources' | 'free-pad' | 'cargo' | 'mesa' | 'pod' | 'base' | 'survivor' | 'pass' | 'camp' | 'chawla' | 'cell' | 'crew' | 'survey' | 'luna3' | 'oxygen' | 'Anne' | 'greenhouse' | 'canteen';
 
 export interface ChecklistRow {
   readonly itemId: ItemId;

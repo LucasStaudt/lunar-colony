@@ -1,12 +1,14 @@
-import type { PerspectiveCamera } from 'three';
-import { clamp, dampFactor } from '../utils/math.ts';
+import type { PerspectiveCamera, Object3D } from 'three';
+import { clamp, dampFactor, smoothstep } from '../utils/math.ts';
 import { type CapsuleCollider, overlapsAny } from '../world/collision.ts';
 
 export const cameraRigConfig = {
   /** Radians per pixel of mouse movement. */
   sensitivity: 0.0025,
   /** Elevation angle limits (radians). Positive = camera above target. */
-  minPitch: -0.25,
+  minPitch: -1.48,
+  /** The camera boom settles near shoulder height as the gaze continues up. */
+  skyBoomPitch: -0.105,
   maxPitch: 1.2,
   initialPitch: 0.32,
   initialYaw: 0,
@@ -77,6 +79,27 @@ export class CameraRig {
 
   private orbitLimit=Infinity;
   // A separate focus keeps the player's exploration camera intact on return.
+  snapFocus(): void {
+    this.initialized=false;
+  }
+
+  /** Called after update, which always reconstructs the local pose from yaw and pitch. */
+  toWorldFrame(frame:Object3D):void {
+    this.camera.position.applyQuaternion(frame.quaternion).add(frame.position);
+    this.camera.quaternion.premultiply(frame.quaternion);
+    this.camera.updateMatrixWorld();
+  }
+
+  vaultCamera(){
+    const rig=new CameraRig(this.camera,()=>-30,[]);
+    rig.sensitivityScale=this.sensitivityScale;
+    rig.invertY=this.invertY;
+    rig.setShakeStrength(this.shakeStrength);
+    rig.pitch=.44;
+    rig.desiredDistance=rig.distance=rig.effectiveDistance=8;
+    return rig;
+  }
+
   arenaCamera(){
     const rig=new CameraRig(this.camera,()=>0,[]);
     rig.sensitivityScale=this.sensitivityScale;
@@ -151,9 +174,13 @@ export class CameraRig {
     this.distance += (this.desiredDistance - this.distance) * dampFactor(c.distanceSharpness, dt);
 
     // Direction from focus to camera.
-    const cosPitch = Math.cos(this.pitch);
+    // The boom and the sight line coincide during normal exploration. At low
+    // angles only the view keeps tilting, so neither zoom nor terrain pins it.
+    const gaze = smoothstep(0, 0.32, -this.pitch);
+    const boomPitch = this.pitch + (c.skyBoomPitch - this.pitch) * gaze;
+    const cosPitch = Math.cos(boomPitch);
     const dirX = Math.sin(this.yaw) * cosPitch;
-    const dirY = Math.sin(this.pitch);
+    const dirY = Math.sin(boomPitch);
     const dirZ = Math.cos(this.yaw) * cosPitch;
 
     // Shorten the boom if a structure/rock sits between player and camera.
@@ -170,13 +197,17 @@ export class CameraRig {
     if (d.y < minY) d.y = minY;
 
     this.camera.position.set(d.x, d.y, d.z);
-    this.camera.lookAt(this.focus.x, this.focus.y, this.focus.z);
+    // Ease out of terrain compensation near the horizon, keeping a stable yaw.
+    const groundPitch = Math.atan2(d.y - this.focus.y, cosPitch * this.effectiveDistance);
+    const compensation = 1 - smoothstep(-0.12, 0.12, -this.pitch);
+    const viewPitch = this.pitch + (groundPitch - boomPitch) * compensation;
+    this.camera.rotation.set(-viewPitch, this.yaw, 0, 'YXZ');
     this.applyShake(dt);
     this.applyFov(dt);
   }
 
   /** Visual-only offset on top of the framed position; decays on its own. */
-  private applyShake(dt: number): void {
+  applyShake(dt: number): void {
     if (this.trauma <= 0) return;
     const c = cameraRigConfig;
     this.trauma = Math.max(0, this.trauma - c.shakeDecay * dt);

@@ -591,7 +591,7 @@ body {
   box-shadow: var(--paper-shadow);
   transform: translateX(-50%) translateY(10px) rotate(-0.4deg);
   opacity: 0;
-  transition: opacity 0.4s, transform 0.4s;
+  transition: opacity 0.12s, transform 0.12s;
 }
 .hud-transmission.is-visible {
   opacity: 1;
@@ -606,14 +606,23 @@ body {
   line-height: 1.3;
   font-style: italic;
 }
-.hud-transmission.is-visible .hud-transmission-body {
-  /* Typewriter reveal over ~4 s regardless of length. */
-  clip-path: inset(0 0 0 0);
-  animation: hud-type 4s steps(60, end);
+@media (prefers-reduced-motion: no-preference) {
+  .hud-transmission.is-visible.is-revealing .hud-transmission-body {
+    animation: signal-return 0.85s ease-out;
+  }
+  .hud-transmission.is-visible.is-revealing .hud-card-header::after {
+    content: '↵ Enter';
+    float: right;
+    animation: signal-hint 0.85s forwards;
+  }
 }
-@keyframes hud-type {
-  from { clip-path: inset(0 100% 100% 0); }
-  to { clip-path: inset(0 0 0 0); }
+@keyframes signal-hint {
+  0%, 70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes signal-return {
+  from { opacity: 0.3; clip-path: inset(0 0 100% 0); }
+  to { opacity: 1; clip-path: inset(0); }
 }
 
 /* ---- Discovery ceremony: catalogue card + rubber stamp ---- */
@@ -1083,6 +1092,33 @@ body {
   opacity: 0.7;
 }
 
+.hud:has(.hud-journal.is-open) .hud-objective { visibility:hidden; }
+.field-routes {
+  display:grid;
+  grid-template-columns: minmax(0,1.35fr) minmax(220px,1fr);
+  gap:16px;
+}
+.field-chart { align-self:center; }
+.hud-journal .field-chart canvas.hud-journal-map { width:min(100%,52vh); height:auto; }
+.field-options { display:flex; flex-direction:column; max-height:55vh; }
+.field-destinations { overflow-y:auto; }
+.field-route {
+  display:flex; align-items:center; gap:8px;
+  padding:9px 10px; border-bottom:1px dashed #29242455;
+  font-size:17px; font-weight:600;
+}
+.field-route small { display:block; text-transform:uppercase; letter-spacing:1.5px; font-size:12px; }
+.field-route b { margin-left:auto; white-space:nowrap; }
+.field-route::before { content:''; flex:0 0 7px; height:7px; transform:rotate(45deg); }
+.field-route.is-tracked::before { background:#f58236; box-shadow:0 0 0 1px currentColor; }
+.field-route.is-selected { background:var(--petrol); color:var(--cream); }
+.field-hint { margin:10px 0 0; border-left:3px solid var(--orange); padding-left:9px; font-size:16px; }
+.hud-objective-detail:empty { display:none; }
+@media(max-width:620px) {
+  .field-routes { grid-template-columns:1fr; }
+  .hud-journal .field-chart canvas.hud-journal-map { width:min(96%,29vh); }
+  .field-options { max-height:32vh; }
+}
 /* ---- Expedition report ---- */
 .hud-report-rows {
   display: grid;

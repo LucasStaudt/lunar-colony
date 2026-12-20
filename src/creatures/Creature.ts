@@ -5,6 +5,7 @@ import { type MovingSphereCollider, moveSphereCollider, movingSphereCollider } f
 import { PedriscoModel } from './PedriscoModel.ts';
 import { type CreatureModel, SaltadorModel } from './SaltadorModel.ts';
 import { combatConfig, type CreatureStats, recover, species } from './species.ts';
+import { afterLunge, aggressionConfig, type Anger, isAngry, newAnger, provoke, tickAnger, wantsLunge } from './aggression.ts';
 
 /**
  * One creature in the world (M10). Moves only by hopping, with the same
@@ -41,6 +42,12 @@ export class Creature {
   visitTimer = 0;
   /** Seconds left of the stun. */
   stunTimer = 0;
+  /** Saltadores fight back when provoked or at night (creatures/aggression.ts). */
+  readonly anger: Anger = newAnger();
+  /** In the air on a lunge at the player (CreatureSystem checks the hit). */
+  lunging = false;
+  /** Length of the current crouch (a lunge crouches longer: the tell). */
+  private crouchTotal = CROUCH;
   /** Seconds left of running away. */
   private fleeTimer = 0;
   private calmTime = 0;
@@ -115,6 +122,9 @@ export class Creature {
   knock(ax: number, az: number, strength: number): void {
     this.controller.addVelocity(ax * strength, 1.6, az * strength);
     this.hitPop = 1;
+    if (this.lunging) afterLunge(this.anger, false);
+    this.lunging = false;
+    this.lungeEnded = false;
     this.phase = 'air';
     this.leftGround = false;
     this.airTime = 0;
@@ -127,12 +137,46 @@ export class Creature {
     this.stunTimer = combatConfig.stunSeconds;
   }
 
+  /** Pulsed but still on its feet: a Saltador gets angry instead of running. */
+  provoke(): boolean {
+    const temperament = species[this.stats.speciesId].temperament;
+    provoke(this.anger, temperament);
+    if (!isAngry(this.anger)) return false;
+    this.fleeTimer = 0;
+    return true;
+  }
+
+  /** The lunge came down this step; CreatureSystem calls landedHit or lungeMissed. */
+  lungeEnded = false;
+  get windingUp(){return this.lunging&&this.phase==='crouch';}
+  get canHit(){return (this.lunging && this.phase==='air') || this.lungeEnded;}
+
+  /** Missed: it lands where you were and has to wind up again. */
+  lungeMissed(): void {
+    this.lungeEnded = false;
+    afterLunge(this.anger, false);
+  }
+
+  /** The lunge connected: back off for a moment. */
+  landedHit(): void {
+    this.lunging = false;
+    this.lungeEnded = false;
+    afterLunge(this.anger, true);
+    this.fleeTimer = 1.4;
+  }
+
+  /** 0 calm, ~0.5 angry, 1 about to lunge (eyes). */
+  get rage(): number {
+    if (this.mode !== 'wild' || !isAngry(this.anger)) return 0;
+    return this.lunging || (this.phase === 'crouch' && this.crouchTotal > CROUCH) ? 1 : 0.5;
+  }
+
   scare(seconds = 4): void {
     this.calmTime = 0;
     this.fleeTimer = Math.max(this.fleeTimer, seconds);
   }
 
-  fixedUpdate(dt: number, playerX: number, playerZ: number, playerRunning: boolean): void {
+  fixedUpdate(dt: number, playerX: number, playerZ: number, playerRunning: boolean, night = false): void {
     if (this.mode === 'gone') return;
     if (this.emerge > 0) {
       this.emerge = Math.max(0, this.emerge - dt);
@@ -164,6 +208,8 @@ export class Creature {
     const patient = this.mode === 'wild' && this.stats.speciesId === 'pedrisco' && this.phase === 'rest'
       && !playerRunning && toPlayer >= 2.5 && toPlayer <= 4.5 && this.fleeTimer <= 0;
     this.calmTime = patient ? Math.min(1.3, this.calmTime + dt) : 0;
+    if (this.mode === 'wild') tickAnger(this.anger, dt, species[this.stats.speciesId].temperament, night, toPlayer);
+    const angry = this.mode === 'wild' && isAngry(this.anger);
     if (patient) this.phaseTimer = 0.35;
     if (this.mode === 'resident') {
       if (toPlayer > 14) this.away = true;
@@ -177,11 +223,12 @@ export class Creature {
     // Brain only decides at the start of a hop.
     if (this.phase === 'rest') {
       this.phaseTimer -= dt;
-      if (this.mode === 'wild' && playerRunning && toPlayer < 3.5) this.scare(2.5);
+      if (this.mode === 'wild' && !angry && playerRunning && toPlayer < 3.5) this.scare(2.5);
       // Timid ones (US-47 Pedrisco): running at them from farther off, or
       // walking right up to them, sends them rolling away. Walk up slowly.
       if (this.mode === 'wild' && species[this.stats.speciesId].temperament === 'timid' && ((playerRunning && toPlayer < species[this.stats.speciesId].sight) || toPlayer < 2.5)) this.scare(3);
-      if (this.phaseTimer <= 0) this.chooseHop(toPlayerX, toPlayerZ, toPlayer);
+      if (angry && this.fleeTimer <= 0 && wantsLunge(this.anger, toPlayer)) this.windUp(toPlayerX / toPlayer, toPlayerZ / toPlayer);
+      else if (this.phaseTimer <= 0) this.chooseHop(toPlayerX, toPlayerZ, toPlayer);
     }
     this.fleeTimer = Math.max(0, this.fleeTimer - dt);
 
@@ -199,6 +246,7 @@ export class Creature {
           this.hops++;
           moveX = this.hopDirX;
           moveZ = this.hopDirZ;
+
         }
         break;
       case 'air':
@@ -206,9 +254,20 @@ export class Creature {
         moveX = this.hopDirX;
         moveZ = this.hopDirZ;
         if (!this.controller.grounded) this.leftGround = true;
-        if ((this.leftGround && this.controller.grounded) || this.airTime > this.expectedAir * 2.5) {
+        // A lunge flies straight and fast (air control alone would make it a short hop).
+        if (this.lunging && this.leftGround) {
+          const v = this.controller.velocity;
+          v.x = this.hopDirX * aggressionConfig.lungeSpeed;
+          v.z = this.hopDirZ * aggressionConfig.lungeSpeed;
+        }
+        if ((this.leftGround && this.controller.grounded) || this.airTime > this.expectedAir * 2.5 || (this.lunging && this.airTime > 1.1)) {
           this.phase = 'land';
           this.phaseTimer = LAND;
+          if (this.lunging) {
+            // Landed (maybe on you: CreatureSystem decides hit or miss this step).
+            this.lunging = false;
+            this.lungeEnded = true;
+          }
           moveX = 0;
           moveZ = 0;
         }
@@ -226,11 +285,24 @@ export class Creature {
     this.step(dt, moveX, moveZ, jump, this.hopRun);
 
     // Resting near the player: look at them.
-    if (this.phase === 'rest' && toPlayer < 10 && this.fleeTimer <= 0) this.controller.facing = Math.atan2(toPlayerX, toPlayerZ);
+    if ((this.phase === 'rest' || (this.phase === 'crouch' && this.crouchTotal > CROUCH)) && toPlayer < 10 && this.fleeTimer <= 0) this.controller.facing = Math.atan2(toPlayerX, toPlayerZ);
+  }
+
+  /** The tell: a long crouch facing you, eyes red, then the lunge. */
+  private windUp(dirX: number, dirZ: number): void {
+    this.hopDirX = dirX;
+    this.hopDirZ = dirZ;
+    this.hopRun = true;
+    this.lunging = true;
+    this.controller.facing = Math.atan2(dirX, dirZ);
+    this.phase = 'crouch';
+    this.crouchTotal = aggressionConfig.windup;
+    this.phaseTimer = this.crouchTotal;
   }
 
   private restTime(toPlayer: number): number {
     if (this.fleeTimer > 0) return 0.05;
+    if (this.mode === 'wild' && isAngry(this.anger)) return 0.25;
     if (this.mode === 'follow') return toPlayer > 5 ? 0.05 : 0.6;
     if (this.mode === 'resident') return 1.5 + this.random() * 3.5;
     return 0.5 + this.random() * 1.8;
@@ -283,6 +355,7 @@ export class Creature {
     this.hopDirZ = dirZ;
     this.controller.facing = Math.atan2(dirX, dirZ);
     this.phase = 'crouch';
+    this.crouchTotal = CROUCH;
     this.phaseTimer = CROUCH;
   }
 
@@ -336,13 +409,16 @@ export class Creature {
     }
     this.model.root.visible = this.mode !== 'gone';
     let hop = 0;
-    if (this.phase === 'crouch') hop = (1 - this.phaseTimer / CROUCH) * 0.2;
+    if (this.phase === 'crouch') hop = (1 - this.phaseTimer / this.crouchTotal) * 0.2;
+    // The tell: a long crouch shivers in place.
+    if (this.phase === 'crouch' && this.crouchTotal > CROUCH) this.model.root.rotation.z = Math.sin(elapsed * 40) * 0.07;
     else if (this.phase === 'air') hop = 0.2 + 0.6 * Math.min(1, this.airTime / this.expectedAir);
     else if (this.phase === 'land') hop = 0.8 + (1 - this.phaseTimer / LAND) * 0.2;
     this.model.setFleeing?.(this.fleeTimer > 0 && this.mode === 'wild');
     this.model.roll?.(Math.hypot(c.position.x - c.previousPosition.x, c.position.z - c.previousPosition.z) * (dt * 60));
     this.model.pose(hop, elapsed, dt);
     this.model.setStunned(this.mode === 'stunned', elapsed);
+    this.model.setRage?.(this.rage, elapsed);
     this.hitPop = Math.max(0, this.hitPop - dt * 4);
     const pop = 1 + Math.sin(this.hitPop * Math.PI) * 0.18;
     this.model.root.scale.set(pop, 1 / pop, pop);

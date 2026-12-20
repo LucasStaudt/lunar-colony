@@ -1,3 +1,4 @@
+import { DamageResponse, impactTiming } from '../player/DamageResponse.ts';
 import { Hollow } from './Hollow.ts';
 import { Scene } from 'three';
 import { AudioEngine } from '../audio/AudioEngine.ts';
@@ -10,6 +11,7 @@ import { InputManager } from '../input/InputManager.ts';
 import { astronautConfig, playerConfig } from '../player/PlayerConfig.ts';
 import { type MoveIntent, PlayerController } from '../player/PlayerController.ts';
 import { PlayerModel } from '../player/PlayerModel.ts';
+import {chambers} from '../progression/chambers.ts';
 import { flags } from '../progression/objectives.ts';
 import { CameraRig } from '../rendering/CameraRig.ts';
 import { disposePaintedTextures } from '../rendering/paintedTextures.ts';
@@ -52,6 +54,7 @@ import { PulsadorActions } from './systems/PulsadorActions.ts';
 import { ResourceCollector } from './systems/ResourceCollector.ts';
 import { RoverSystem } from './systems/RoverSystem.ts';
 import { SuitAirSystem } from './systems/SuitAirSystem.ts';
+import { aggressionConfig } from '../creatures/aggression.ts';
 import { TimeEffects } from './systems/TimeEffects.ts';
 
 /**
@@ -78,6 +81,7 @@ export class Game {
 
   // Player
   private readonly player: PlayerController;
+  private readonly damage = new DamageResponse();
   private readonly playerModel = new PlayerModel();
   private readonly cameraRig: CameraRig;
   private readonly movement: MovementFeedback;
@@ -143,6 +147,7 @@ export class Game {
       columns: this.world.colliders.columns,
       boundsRadius: worldData.boundsRadius,
     });
+    this.playerModel.seedSuit.bindDamage(this.damage);
     this.scene.add(this.playerModel.root);
     this.cameraRig = new CameraRig(this.renderer.camera, terrainHeight, this.world.colliders.camera);
     this.cameraRig.placeBehind(playerConfig.spawn.facing, playerConfig.spawnCameraOffset);
@@ -161,6 +166,7 @@ export class Game {
       addSolid: (capsules, cols) => this.world.colliders.addSolid(capsules, cols),
       addMoving: (c) => this.world.colliders.addMoving(c),
       celebrate: (model) => this.celebrate(model),
+      freeze: seconds => this.loop.freeze(seconds),
       addTrauma: (amount) => this.cameraRig.addTrauma(amount),
       giveItems: (itemId, quantity) => giveItems(this.state, this.hud, itemId, quantity),
       spendItems: (itemId, quantity) => spendItems(this.state, this.hud, itemId, quantity),
@@ -176,6 +182,8 @@ export class Game {
       scanWithGuga: (x, z) => this.luna3.scanWithGuga(x, z),
       ...services,
       input: this.input,
+      routes: (x,z) => this.objectives.routes(x,z),
+      trackRoute: id => this.objectives.selectRoute(id),
       objectiveTarget: () => this.objectives.targetPoint(this.player.position.x, this.player.position.z),
       survivorPosition: () => (this.state.hasFlag(flags.rescued) ? this.rescue.survivor.position : null),
     });
@@ -192,7 +200,8 @@ export class Game {
         onCone: (origin, ax, az, range, cos) => {
           const slide = this.frontier.onPush(origin, ax, az, range, cos, this.state.hasFlag(flags.pulsadorUpgraded), this.elapsed);
           const creatures = this.creatures.onPush(origin, ax, az, range, cos);
-          return slide || creatures > 0;
+          const defended=this.jobs.watch.push(origin,ax,az,range,cos);
+          return slide || creatures > 0 || defended;
         },
       },
     });
@@ -249,8 +258,20 @@ export class Game {
       },
       firstSightingReady: () => this.state.hasFlag(flags.campFound) && Math.hypot(this.player.velocity.x, this.player.velocity.z) > 1.5,
       isNight: () => this.dayNight.isNight,
+      lungeHit: (nx, nz) => {
+        if (this.rover.driving || this.suit.blackingOut || this.intro.locked ||
+            this.dayNight.sleeping || this.anticipation.journalOpen) return false;
+        const a = aggressionConfig;
+        const hit = this.damage.receive(nx, nz, a.airLoss / 20, () => this.suit.puncture(a.airLoss));
+        if (!hit) return false;
+        this.player.knockback(hit.x, hit.z, a.knockBack, a.knockUp);
+        this.cameraRig.addTrauma(hit.shake);
+        this.loop.freeze(impactTiming.freeze);
+        this.hud.showToast(t('toastLungeHit', { seconds: a.airLoss }), 'warning');
+        return true;
+      },
     });
-    this.jobs = new CompanionJobs({ ...services, companions: () => this.creatures.companions() });
+    this.jobs = new CompanionJobs({ ...services, markThreat:(target,player,ms)=>this.anticipation.markThreat(target,player,ms), companions: () => this.creatures.companions() });
     // Anything solid added from now on keeps creatures out too.
     this.world.colliders.onSolidAdded((list) => this.creatures.addObstacles(list));
     this.meteors = new MeteorShower({
@@ -280,6 +301,7 @@ export class Game {
         Anne: () => this.luna3.AnnePoint,
         greenhouse: () => this.farming.point,
         canteen: () => this.canteen.counterPoint,
+        iron:(x,z)=>this.meteors.nearestIron(x,z),
         resource: (items, x, z) => this.resources.nearest(items, x, z),
       },
     });
@@ -381,6 +403,7 @@ export class Game {
   // ------------------------------------------------------------ simulation (fixed step)
 
   private readonly fixedUpdate = (step: number): void => {
+    this.damage.advance(step);
     if(this.hollow.active){
       this.dayNight.tick(step);
       this.farming.fixedUpdate(step,!this.dayNight.isNight);
@@ -395,6 +418,7 @@ export class Game {
     const locked = this.intro.locked || this.dayNight.sleeping || this.suit.blackingOut;
     const reading = this.anticipation.journalOpen;
     const driving = this.rover.driving;
+    const hop=driving&&!locked&&!reading&&input.consumePress('jump');
     const intent = this.intent;
     const { forward, strafe } = readMoveInput(input, fx, fz, { locked, reading, driving }, intent);
     if (!locked){
@@ -409,9 +433,11 @@ export class Game {
     const bz = player.position.z;
     const bvx = player.velocity.x;
     const bvz = player.velocity.z;
-    if (driving) this.rover.fixedUpdate(step, locked || reading ? 0 : forward, locked || reading ? 0 : strafe);
+    if (driving) this.rover.fixedUpdate(step, locked || reading ? 0 : forward, locked || reading ? 0 : strafe,hop,!locked&&!reading&&input.isDown('run'));
     else {
       this.rover.fixedUpdate(step, 0, 0);
+      player.edgeGraceBonus=this.state.hasFlag(chambers[2].id)?.16:0;
+      player.airControlScale=this.state.hasFlag(chambers[0].id)?1.35:1;
       player.fixedUpdate(step, intent);
     }
 
@@ -426,6 +452,7 @@ export class Game {
     if(!locked)this.farming.fixedUpdate(step,!this.dayNight.isNight);
     this.canteen.fixedUpdate(step);
     this.jobs.fixedUpdate(step);
+    if(!locked&&!reading)this.jobs.night(step,this.dayNight.clock,player.position);
     if (!locked) this.meteors.fixedUpdate(step);
     if (!locked) this.suit.fixedUpdate(step, intent.run && Math.hypot(intent.moveX, intent.moveZ) > 0.1);
     this.tool.afterStep(step);
@@ -504,11 +531,12 @@ export class Game {
     this.world.base.update(elapsed, frameDelta);
     this.rescue.update(alpha, frameDelta, elapsed);
     this.crater.update();
-    this.objectives.updateDirection(pp.x, pp.z, this.cameraRig.forwardX, this.cameraRig.forwardZ);
+    if(this.input.consumePress('roverMission')&&this.input.pointerLocked&&!this.intro.locked&&!this.anticipation.journalOpen&&!this.dayNight.sleeping)this.objectives.toggleRover();
     this.world.wreck.update(elapsed);
     this.resources.update(frameDelta, elapsed);
     this.construction.animate(frameDelta, elapsed);
     this.objectives.update(pp.x, pp.z);
+    this.objectives.updateDirection(pp.x, pp.z, this.cameraRig.forwardX, this.cameraRig.forwardZ);
     this.world.dust.update(frameDelta);
     this.world.dust.setViewportHeight(this.renderer.canvas.height);
     const rescues = Number(this.state.hasFlag(flags.survivorHome)) + Number(this.state.hasFlag(flags.crewHome)) + Number(this.state.hasFlag(flags.AnneHome));
@@ -540,7 +568,9 @@ export class Game {
     if (this.intro.updateCamera(realDelta, elapsed)) {
       this.input.consumeZoom();
     } else {
+      if(this.rover.driving)this.rover.followCamera(frameDelta,!!(this.look.x||this.look.y));
       this.cameraRig.update(frameDelta, this.look.x, this.look.y, this.input.consumeZoom(), this.rover.driving ? this.rover.focus : head);
+      if (!this.rover.driving) this.playerModel.lookUp(this.cameraRig.pitch);
       this.intro.blend(realDelta);
     }
     this.world.lighting.follow(head.x, head.y, head.z);

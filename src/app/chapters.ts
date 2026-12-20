@@ -10,7 +10,11 @@ import { worldData } from '../world/worldData.ts';
  * one) and is never written to storage, so the player's own save is safe.
  */
 export const chapterNames = ['oficina', 'planicies', 'chawla', 'luna3', 'estufa', 'refeitorio', 'sinais', 'jardim', 'subsolo','orbita','pouso','colonia','nari','horizonte','polos','devorador','prismas'] as const;
-export type ChapterName = (typeof chapterNames)[number];
+// Optional activities are available independently of campaign chapter order.
+import {chambers} from '../progression/chambers.ts';
+export const activityNames=['lucia','eixo','inercia','mares','ninho','limite','rover','mare','sonda','gruta','vidro','basalto','vigilia'] as const;
+const shortcuts:readonly string[]=[...chapterNames,...activityNames];
+export type ChapterName = (typeof chapterNames)[number] | (typeof activityNames)[number];
 
 /** Everything up to and including the workshop and the upgraded Pulsador. */
 const workshopFlags = [
@@ -32,13 +36,18 @@ const workshopFlags = [
 ];
 
 export function isChapter(name: string | null): name is ChapterName {
-  return name !== null && (chapterNames as readonly string[]).includes(name);
+  return name !== null && shortcuts.includes(name);
 }
 
 export function chapterSave(name: ChapterName, playerName = ''): SaveData {
   const selected=name;
-  const far=name==='horizonte'||name==='polos',nari=name==='prismas'||name==='nari'||name==='devorador'||far;
-  const settled=name==='colonia'||nari;
+  if(name==='lucia')name='chawla';
+  if(name==='eixo'||name==='inercia'||name==='mares')name='horizonte';
+  if(name==='rover'||name==='limite')name='planicies';
+  if(name==='ninho')name='devorador';
+  const explore=name==='mare'||name==='gruta'||name==='sonda';
+  const far=explore||name==='horizonte'||name==='polos'||name==='vidro'||name==='basalto',nari=name==='prismas'||name==='nari'||name==='devorador'||far;
+  const settled=name==='colonia'||name==='vigilia'||nari;
   const arrival=name==='pouso'||settled;
   const orbital=name==='orbita'||arrival;
   const underground=name==='subsolo'||orbital;
@@ -103,6 +112,12 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
     const cz = camp?.z ?? -100;
     player = { x: cx, z: cz - 3, facing: Math.atan2(st.x - cx, st.z - cz) };
   }
+  if(selected==='lucia'){
+    state.setFlag(flags.reachedChawla);
+    state.setFlag(flags.chawlaPowered);
+    for(const c of worldData.chawla.cells)state.setFlag(c.flag);
+    player={x:-27,z:-119,facing:Math.PI};
+  }
   if(underground){
     for(const key of [garden.traced,...chimes.map(c=>c.id),garden.tuned,garden.open])state.setFlag(key);
     player={x:garden.x,z:garden.z+2.35,facing:Math.PI};
@@ -128,7 +143,8 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
   if(selected==='prismas'){
     player={x:core.x+1.5,z:core.z+7.42,facing:-2.17};
   }
-  if(selected==='devorador'){
+  if(selected==='devorador'||selected==='ninho'){
+    player={x:110,z:126,facing:0};
     for(const entry of [...memories,contact])state.setFlag(entry.id);
   }
   if(far){
@@ -138,6 +154,35 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
   if(selected==='polos'){
     for(const trial of trials)state.setFlag(trial.id);
     player={x:-7,z:-232,facing:Math.PI};
+  }
+  if(explore||selected==='vidro'||selected==='basalto'){
+    for(const p of [...trials,...gardens,...records,south,iri])state.setFlag(p.id);
+    if(selected==='basalto')for(const p of glassSites)state.setFlag(p.id);
+    player=selected==='vidro'?{x:211,z:-179,facing:Math.PI}:{x:-215,z:174,facing:0};
+  }
+  if(explore){
+    for(const p of [...glassSites,...basaltSites])state.setFlag(p.id);
+    state.setFlag(flags.roverRepaired);
+    if(selected==='gruta')state.setFlag(probes[0].id);
+    player={x:140,z:selected==='gruta'?228:193.6,facing:0};
+    if(selected==='mare'){
+      for(const p of [...probes,tubes[0]])state.setFlag(p.id);
+      player={x:-145,z:-228,facing:Math.PI};
+    }
+  }
+  if(selected==='limite')player={x:164,z:-143,facing:2.29};
+  if(selected==='eixo'||selected==='inercia'||selected==='mares'){
+    const site=chambers[selected==='eixo'?2:selected==='inercia'?0:1];
+    player={x:site.x,z:site.z+2.25,facing:Math.PI};
+  }
+  if(selected==='rover'){
+    player={x:worldData.rover.x,z:worldData.rover.z+7,facing:Math.PI};
+    state.inventory.add('item-iron',3);
+  }
+  if(selected==='vigilia'){
+    state.setFlag('unlock-pulsador-3');
+    state.stores.scrap=10;
+    player={x:-4,z:10,facing:Math.PI};
   }
   return createSave(
     state,
@@ -149,12 +194,17 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
     },
     new Date(),
     {
+      ...(selected==='lucia'?{expedition:{Lucia:{x:-30,z:-126},Guga:{x:-27,z:-127}}}:{}),
+      ...(explore?{rover:{mode:'parked',x:player.x-4,z:player.z-1,yaw:player.facing}}:{}),
       // Mid-morning, so there is daylight to test in.
-      clock: { time: 240, nights: 0, lightSeconds:660 },
+      clock: { time: selected==='ninho'?840:selected==='vigilia'?675:240, nights: selected==='ninho'||selected==='vigilia'?1:0, lightSeconds:660 },
       farm: name === 'sinais' ? [{state:'growing',remaining:25,total:25,fertilised:false}] : [],
       // The first creature meeting stays a surprise (not pre-seen), except
       // once you have been as far as Chawla.
-      creatures: { firstDone: name === 'luna3' || name === 'estufa' || (name === 'refeitorio' || name === 'jardim') || name === 'sinais', companions: [] },
+      creatures: { firstDone: name === 'luna3' || name === 'estufa' || (name === 'refeitorio' || name === 'jardim') || name === 'sinais', companions: selected==='vigilia'?[
+        {speciesId:'saltador',rare:false,name:'Eco',role:'lookout',mode:'resident',x:6,z:12},
+        {speciesId:'saltador',rare:false,name:'Faísca',role:'guard',mode:'resident',x:7,z:14}
+      ]:[] },
     },
   );
 }
@@ -167,4 +217,5 @@ import {orbitSites} from '../progression/orbit.ts';
 
 import {lots,terminals} from '../progression/landing.ts';
 
-import {receiver,mirrors,memories,contact,watcher,core,tree,trials} from '../progression/archive.ts';
+import {records,south,iri} from '../progression/polar.ts';
+import {tubes,probes,basaltSites,gardens,glassSites,receiver,mirrors,memories,contact,watcher,core,tree,trials} from '../progression/archive.ts';

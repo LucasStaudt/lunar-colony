@@ -131,7 +131,7 @@ export class Farming {
       this.host.giveItems(SEED, farmConfig.seedsPerBed);
       this.host.dust.burst(view.point.x, view.point.y + 0.4, view.point.z, 10, 0.6, 0.3);
       if (state.setFlag(flags.firstHarvest)) {
-        this.host.celebrate({ stamp: t('firstHarvestStamp'), name: t('firstHarvestName'), description: t('firstHarvestDescription'), hints: [t('toastHarvested', { amount })] });
+        this.host.celebrate({ stamp: t('firstHarvestStamp'), name: t('firstHarvestName'), description: t('firstHarvestDescription'), hints: [t('toastHarvested', { amount }),t('bedUnlocked')] });
       } else hud.showToast(t('toastHarvested', { amount }));
       return true;
     }
@@ -146,7 +146,7 @@ export class Farming {
     if (state.setFlag(flags.firstPlanted)) {
       hud.showTransmission(t('signalStamp'), t('plantSignal'));
     }
-    hud.showToast(t(gel ? 'toastPlantedGel' : 'toastPlanted', { time: bed.total >= 60 ? `${Math.round(bed.total / 60)} min` : `${Math.round(bed.total)} s` }));
+    hud.showToast(t(!state.hasFlag(flags.firstHarvest)?(gel?'seedBeforeGel':'seedBefore'):gel?'toastPlantedGel':'toastPlanted', { time: bed.total >= 60 ? `${Math.round(bed.total / 60)} min` : `${Math.round(bed.total)} s` }));
     return true;
   }
 

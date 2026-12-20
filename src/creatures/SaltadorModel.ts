@@ -1,5 +1,5 @@
 import { mergeStaticMeshes } from '../rendering/mergeStatic.ts';
-import { DodecahedronGeometry, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, type MeshToonMaterial, OctahedronGeometry, SphereGeometry } from 'three';
+import { Color, DodecahedronGeometry, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, type MeshToonMaterial, OctahedronGeometry, SphereGeometry } from 'three';
 import { palette } from '../rendering/palette.ts';
 import { toon } from '../rendering/toon.ts';
 
@@ -25,6 +25,8 @@ export interface CreatureModel {
   setFleeing?(on: boolean): void;
   /** Optional: moved this far on the ground this frame (rolling). */
   roll?(distance: number): void;
+  /** Optional: angry look (0 calm, 0.5 angry, 1 about to lunge). */
+  setRage?(level: number, elapsed: number): void;
 }
 
 /** Pale moon-glass glow for the common ones (eyes and crystals). */
@@ -44,6 +46,8 @@ export class SaltadorModel implements CreatureModel {
   private readonly glow: MeshToonMaterial;
   /** Dizzy stars that circle the head while stunned. */
   private readonly stars = new Group();
+  private readonly calmColor: Color;
+  private readonly rageColor = new Color(palette.signalRed);
   private blinkTimer = 2 + Math.random() * 3;
   private blink = 0;
 
@@ -54,6 +58,7 @@ export class SaltadorModel implements CreatureModel {
     const glowColor = rare ? palette.mustard : GLOW;
     // Own copy (the toon cache is shared): each one pulses and dims on its own.
     this.glow = toon(glowColor, { emissive: glowColor, emissiveIntensity: 1.3 }).clone();
+    this.calmColor = new Color(glowColor);
 
     this.root.add(this.body);
     this.body.position.y = 0.38;
@@ -148,6 +153,14 @@ export class SaltadorModel implements CreatureModel {
     } else {
       this.body.rotation.z = Math.sin(elapsed * 1.7) * 0.055;
     }
+  }
+
+  /** Angry: eyes and crystals turn coral and flare (after pose, which sets the calm pulse). */
+  setRage(level: number, elapsed: number): void {
+    const k = level <= 0 ? 0 : level >= 1 ? 1 : 0.65;
+    this.glow.emissive.copy(this.calmColor).lerp(this.rageColor, k);
+    this.glow.color.copy(this.glow.emissive);
+    if (level >= 1) this.glow.emissiveIntensity = 1.8 + Math.sin(elapsed * 30) * 0.5;
   }
 
   /**

@@ -1,5 +1,7 @@
+import { DamageResponse, impactTiming } from '../player/DamageResponse.ts';
 import {Scene,Group,Color,HemisphereLight,DirectionalLight,MeshBasicMaterial,MeshLambertMaterial,
   ShaderMaterial,CylinderGeometry,TorusGeometry,Mesh,Vector3,type PerspectiveCamera} from 'three';
+import {buildVaultSky} from '../world/VaultSky.ts';
 import {EchoVault} from '../world/EchoVault.ts';
 import type {GameServices} from './services.ts';
 import type {InputManager} from '../input/InputManager.ts';
@@ -73,6 +75,7 @@ class Arena{
     }
     const body=this.beast;
     const species=wing?'wing':spike?'spine':'eater';
+    buildVaultSky(scene,species);
     const shell=faunaPart(body,species,this.eye);
     // Anchor each fracture to an actual vertex in the Blender shell.
     const vertices=shell.geometry.getAttribute('position');
@@ -113,8 +116,9 @@ class Arena{
   dispose(){this.vault?.dispose();disposeObject3D(this.scene);}
 }
 
-// The fight is a simulation inside the crystal. The real suit stays at the gate.
+// The suit stays tethered to the root at the nest while the player fights.
 export class Resonance{
+  private readonly damage = new DamageResponse();
   private view?:Arena;
   private camera?:CameraRig;
   private readonly runner=new PlayerController({...astronautConfig,spawn:{x:0,z:5,facing:Math.PI}},
@@ -163,6 +167,14 @@ export class Resonance{
   private stage=1;
   private intro=0;
   private end=0;
+  private readonly focusPoint=new Vector3();
+  private readonly releasePoint=new Vector3();
+  private complete(host:GameServices){
+    const epic=this.kind===watcher;
+    this.close();
+    if(epic)host.hud.showTransmission('Henrique · C-07',t('quietRoots'),5400);
+    else host.hud.showTransmission('Gabriel · C-07',t(this.kind===trials[0]?'eastAir':'westAir'),4600);
+  }
   private conductor?:AudioEngine;
   get active(){return !!this.view;}
   get scene(){return this.view?.scene;}
@@ -178,9 +190,11 @@ export class Resonance{
   start(id:string){
     this.kind=encounters.find(p=>p.id===id)!;
     this.view=new Arena(this.kind);
+    this.view.suit.seedSuit.bindDamage(this.damage);
     this.reset();
   }
   private reset(){
+    this.damage.reset();
     this.started=this.revealing=this.struck=this.hitWave=false;
     this.phase=this.time=this.x=0;this.z=5;
     this.runner.teleport(0,5);
@@ -209,20 +223,39 @@ export class Resonance{
       return;
     }
     if(input.consumePress('mute'))audio.cycleMode();
-    if(leave||(!this.hp&&use)){
+    const won=this.hp===0;
+    if(won){
+      const before=this.end;
+      this.end+=dt;
+      if(use||leave||this.end>=(epic?4.6:3.1)){
+        this.complete(host);return;
+      }
+      if(before<.76&&this.end>=.76){
+        v.suit.scanPulse();
+        this.scanAt=this.time+dt;
+        v.scan.position.set(this.x,.11,this.z);
+        host.sound('gardenSong');
+      }
+      if(epic){
+        for(const beat of [2.14,2.38,3.04]){
+          if(before<beat&&this.end>=beat)host.sound(beat===3.04?'bellTwo':'bellOne');
+        }
+      }
+    }else if(leave){
       this.close();return;
     }
-    if(!this.shields&&use){
+    if(!won&&!this.shields&&use){
       this.reset();
       this.intro=2.5;
     }
     const frameDt=dt;
+    this.damage.advance(dt);
+    this.camera??=worldRig.arenaCamera();
     if(epic){
-      this.camera??=worldRig.arenaCamera();
       this.conductor=audio;
       this.intro+=dt;
-      if(!this.hp)this.end+=dt;
-      if(ping)this.intro=Math.max(2.5,this.intro);
+
+      if(!won&&ping)this.intro=Math.max(2.5,this.intro);
     }
     if(!epic&&!this.intro){
       this.intro=1;
@@ -230,8 +263,10 @@ export class Resonance{
     }
     if(!this.started&&ping)this.started=true;
     const live=this.started&&this.hp>0&&this.shields>0;
-    if(!live)dt=0;
-    this.time+=dt;this.phase+=dt;
+    // Stop attacks on victory, not the avatar, camera or visual effects.
+    if(!live&&!won)dt=0;
+    this.time+=dt;
+    if(live)this.phase+=dt;
     const wing=this.kind===trials[0],spike=this.kind===trials[1];
     const warning=wing?.83:spike?1.12:1.38-.18*(this.stage-1);
     const impact=warning+1.24;
@@ -241,13 +276,14 @@ export class Resonance{
     if(live&&this.phase>=warning&&this.phase-dt<warning)
       host.sound(epic?'vault-lock':wing?'wing-call':'spine-call');
     if(epic){
-      const moving=this.hp>0&&this.shields>0;
+      const moving=won||this.shields>0;
       this.move(moving?frameDt:0,input,this.camera!);
     }else{
       const dir=(key:Parameters<InputManager['isDown']>[0])=>Number(input.isDown(key));
       const dx=dir('right')-dir('left'),dz=dir('back')-dir('forward');
       const speed=7.5/Math.max(1,Math.hypot(dx,dz));
-      this.x+=dx*speed*dt;this.z=Math.max(-1,this.z+dz*speed*dt);
+      this.x += dx * speed * dt + this.damage.stepX;
+      this.z = Math.max(-1, this.z + dz * speed * dt + this.damage.stepZ);
       const r=Math.max(1,Math.hypot(this.x,this.z)/9.1);
       this.x/=r;this.z/=r;
       if(jump&&this.time-this.jumpAt>.89)this.jumpAt=this.time;
@@ -257,7 +293,7 @@ export class Resonance{
     const p={x:this.x,y:h,z:this.z};
     const boss=v.beast;
     boss.position.set(wing?4*Math.sin(this.time*1.85):0,2+.22*Math.cos(this.time*3),-5);
-    const age=this.phase-impact,hit=this.time-this.shotAt;
+    const age=this.phase-impact+this.end,hit=this.time-this.shotAt;
     const lunge=Math.max(0,1-Math.abs(age)*2.6);
     const recoil=Math.max(0,1-hit*2.5);
     if(epic){
@@ -266,7 +302,19 @@ export class Resonance{
       boss.position.set(Math.sin(clock*1.8)*(.36+.51*this.stage),3.05+.18*Math.cos(clock*3)-lunge*.48+recoil*.8,-5.6-2.86*hidden+lunge*2.44-recoil-this.end*2);
       boss.rotation.x=.085+.21*hidden+lunge*.23-recoil*.44;
       boss.rotation.z=.068*Math.sin(clock*1.8)+.12*Math.sin(clock*4)*lunge;
-      v.vault!.draw(boss,clock,this.stage,this.aimX,this.aimZ,age,hit+this.end,this.end);
+      v.vault!.draw(boss,clock,this.stage,this.aimX,this.aimZ,age,hit,this.end);
+    }
+    if(won&&!epic){
+      const u=Math.min(1,this.end/1.75);
+      boss.position.copy(this.releasePoint);
+      if(wing){
+        boss.position.y+=u*(1-u)*6;
+        boss.position.z-=u*u*6;
+        boss.rotation.z=-u*.78;
+      }else{
+        boss.position.y-=u*u*3;
+        boss.rotation.x=u*.55;
+      }
     }
     boss.rotation.y=Math.atan2(this.x-boss.position.x,this.z+5)*.55;
     v.wings.forEach((g,i)=>g.rotation.z=(i?1:-1)*Math.sin((this.time+(epic?this.intro*.23:0))*(wing?8:3))*(wing?.54:.16));
@@ -275,27 +323,45 @@ export class Resonance{
       if(Math.hypot(this.runner.velocity.x,this.runner.velocity.z)<.15||fire)this.runner.facing=facing;
       v.suit.update(this.runner,1,frameDt);
     }else v.suit.update({position:p,previousPosition:p,velocity:this.runner.velocity,grounded:h<.1,landingSpeed:0,facing,previousFacing:facing},1,dt);
+    if(won){
+      v.suit.victoryPose(this.end,epic);
+      if(!epic&&Math.hypot(this.runner.velocity.x,this.runner.velocity.z)>.1){
+        v.suit.root.rotation.y=Math.atan2(this.runner.velocity.x,this.runner.velocity.z);
+      }
+    }
     if(this.phase<warning){this.aimX=this.x;this.aimZ=this.z;}
     v.warning.position.set(this.aimX,.09,this.aimZ);
     v.warning.visible=live&&this.phase<impact;
     v.warning.material.color.setHex(this.phase<warning?0xffb650:0xff4433);
-    const harm=()=>{
-      this.shields=Math.max(0,this.shields-1);
-      this.camera?.addTrauma(.56);
+    const harm = (dx: number, dz: number, intensity: number) => {
+      const hit = this.damage.receive(dx, dz, intensity, () => {
+        if (this.shields <= 0) return false;
+        this.shields--;
+        return true;
+      });
+      if (!hit) return;
+      if (epic) this.runner.knockback(hit.x, hit.z, 5.5 * intensity, 0.65);
+      this.camera?.addTrauma(hit.shake);
+      host.freeze(impactTiming.freeze);
       host.sound('push-hit');
     };
-    if(live&&this.phase>=impact&&this.phase-dt<impact){
+    if (live && this.phase >= impact && this.phase - dt < impact) {
       host.sound('meteor-impact');
-      if(Math.hypot(this.x-this.aimX,this.z-this.aimZ)<2.45||(this.stage===3&&Math.abs(this.x-this.aimX)<.75))harm();
+      const dx = this.x - this.aimX, dz = this.z - this.aimZ;
+      const distance = Math.hypot(dx, dz);
+      if (distance < 0.01) harm(this.x, this.z + 5, 1.35);
+      else if (distance < 2.45) harm(dx, dz, 1.35);
+      else if (this.stage === 3 && Math.abs(dx) < 0.75) harm(dx || 1, 0, 1.15);
     }
     const radius=(this.phase-impact)*8;
     v.wave.visible=live&&hasWave&&radius>0&&radius<17;
     v.wave.position.set(0,.24,-5);v.wave.scale.setScalar(Math.max(.01,radius));
     if(v.wave.visible&&!this.hitWave&&Math.abs(Math.hypot(this.x,this.z+5)-radius)<.6&&h<.44){
-      this.hitWave=true;harm();
+      this.hitWave=true;
+      harm(this.x, this.z + 5, 0.95);
     }
-    const open=this.phase>=impact&&!this.struck;
-    if(live&&!this.struck&&ping){
+    const open=live&&this.shields>0&&this.phase>=impact&&!this.struck;
+    if(live&&this.shields>0&&!this.struck&&ping){
       if(!this.revealing)this.cursorX=this.cursorY=0;
       this.scanAt=this.time;this.revealing=true;
       v.suit.scanPulse();host.sound('radar');
@@ -304,7 +370,9 @@ export class Resonance{
     v.scan.visible=this.time-this.scanAt<.62;
     v.scan.scale.setScalar(.15+16*(this.time-this.scanAt));
     v.eye.color.setHex(this.revealing?0x55ffe2:open?0xf4ffff:epic?0xff2009:0xff7744);
-    boss.scale.setScalar(epic?Math.max(.001,(1.36+this.stage*.1+recoil*.24)*(1-this.end*.86)):!this.hp?.55:this.struck?.86:1);
+    const fade=Math.max(0,1-this.end/(epic?1.16:1.75));
+    boss.visible=fade>0;
+    boss.scale.setScalar(Math.max(.001,fade*(epic?1.36+this.stage*.1+recoil*.24:this.struck&&!won?.86:1)));
     if(epic){
       // Carry the shard out of the shell before the collapsing beast vanishes.
       const crystal=v.heart,release=Math.min(1,this.end*1.45);
@@ -313,6 +381,17 @@ export class Resonance{
       crystal.position.lerp(new Vector3(0,2.2,-3.2),release);
       crystal.scale.setScalar(.62+.42*release+.045*Math.sin(this.intro*5));
       crystal.rotation.y=this.intro*1.7;
+    }
+    if(epic&&won&&this.end>.7){
+      const u=Math.min(1,(this.end-.7)/1.35);
+      const ease=u*u*(3-2*u);
+      v.heart.position.lerp(this.focusPoint.set(this.x,1.63,this.z-.91),ease);
+      v.heart.position.y+=Math.sin(u*Math.PI)*1.64;
+      v.heart.scale.setScalar(Math.max(.001,1-ease*.58-Math.max(0,this.end-2.45)*1.24));
+      if(this.end>=2.45&&this.end-dt<2.45){
+        v.suit.scanPulse();this.scanAt=this.time;
+        v.scan.position.set(this.x,.11,this.z);
+      }
     }
     if(epic){
       const rig=this.camera!;
@@ -325,7 +404,11 @@ export class Resonance{
       rig.update(frameDt,this.revealing?0:this.look.x,this.revealing?0:this.look.y,zoom,p);
     }else{
       cam.position.set(0,17,14).multiplyScalar(Math.max(1,1.25/cam.aspect));
-      cam.lookAt(0,0,0);
+      const focus=won?Math.min(1,this.end/1.4):0;
+      const zoomIn=focus*focus*(3-2*focus);
+      cam.position.lerp(this.focusPoint.set(this.x,3.3,this.z+6),zoomIn);
+      cam.lookAt(this.x*zoomIn,1.15*zoomIn,this.z*zoomIn);
+      this.camera.applyShake(frameDt);
     }
     cam.updateMatrixWorld();
     const scanning=live&&this.shields>0&&this.revealing;
@@ -362,14 +445,20 @@ export class Resonance{
           this.hp--;this.struck=true;this.revealing=false;
           this.shotAt=this.time;
           this.mark.hidden=this.sight.hidden=true;
-          if(!this.hp){host.state.setFlag(this.kind.id);host.sound('gardenSong');}
+          if(!this.hp){
+            this.damage.reset();
+            this.releasePoint.copy(boss.position);
+            this.camera?.addTrauma(.34);
+            v.wave.visible=v.shellScan.visible=false;
+            host.state.setFlag(this.kind.id);
+          }
         }else this.missUntil=this.time+.48;
       }
     }
     v.beam.visible=this.time-this.pulseAt<.155;
-    if(!live)v.beam.visible=false;
+    if(!live&&!won)v.beam.visible=false;
     if(!this.hp||!this.shields)this.mark.hidden=this.sight.hidden=true;
-    if(this.phase>cycle){
+    if(live&&this.hp>0&&this.phase>cycle){
       if(epic&&this.hp>0)this.stage=1+Math.floor((6-this.hp)/2);
       this.phase=0;this.revealing=this.struck=this.hitWave=false;
     }
@@ -377,9 +466,11 @@ export class Resonance{
     this.tip.textContent=t(!this.hp?(this.kind===watcher?'bossWon':'trialWon'):!this.shields?'retryWave':!this.started?(epic?'startHunt':'startWave'):
       this.phase<warning?(this.stage===3?'splitSoon':hasWave?'waveSoon':'aimSoon'):this.phase<impact?'dodgeNow':
       this.revealing?aligned?'lockOrla':this.time<this.missUntil?'missOrla':'fireNow':this.struck?(hasWave?'waveSoon':'hitNow'):'pingNow');
-    if(scanning&&!open&&this.phase<warning&&this.stage===1&&!spike)this.tip.textContent=t('shieldOrla');
+    if(!this.hp)this.panel.textContent=t(this.kind.key)+'   ·   '+t('projectionClear');
+    if(!won&&scanning&&!open&&this.phase<warning&&this.stage===1&&!spike)this.tip.textContent=t('shieldOrla');
   }
   private close(){
+    this.damage.reset();
     this.mark.hidden=this.sight.hidden=true;
     this.conductor?.leaveHunt();
     this.conductor=undefined;

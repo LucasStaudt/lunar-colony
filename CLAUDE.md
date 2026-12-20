@@ -145,6 +145,6 @@ Uma tarefa não está pronta apenas porque o código foi escrito.
 - documentação/decisão atualizada quando necessário;
 - resumo honesto de limitações.
 
-## 11. Primeiro objetivo
+## 11. Onde o trabalho está
 
-Comece apenas pela **Milestone 0 do `ROADMAP.md`**. Não implemente gameplay antes de a base do projeto estar funcionando e ser verificada.
+A Milestone 0 e a campanha já existem. O que fazer agora está em `BACKLOG.md` (coluna "Fazendo" e fases) e os critérios de pronto em `USER_STORIES.md`. Uma US por rodada, terminando com build, testes, conferência no navegador e documentação.

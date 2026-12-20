@@ -4,6 +4,7 @@ import type { GameState } from '../../core/GameState.ts';
 import { type ItemId, itemDefinitions } from '../../inventory/itemDefinitions.ts';
 import type { PlayerController } from '../../player/PlayerController.ts';
 import { type AirEvent, airFraction, airLevel, blackoutLoss, newSuitAir, refill, restoreAir, setCapacity, type SuitAir, suitAirConfig, tickAir } from '../../player/suitAir.ts';
+import {chambers} from '../../progression/chambers.ts';
 import { flags } from '../../progression/objectives.ts';
 import type { CameraRig } from '../../rendering/CameraRig.ts';
 import type { HUD } from '../../ui/HUD.ts';
@@ -70,7 +71,8 @@ export class SuitAirSystem {
   }
 
   private get tankCapacity(): number {
-    return (this.host.state.hasFlag(flags.suitTankUpgraded) ? suitAirConfig.upgradedCapacity : suitAirConfig.capacity)+(this.host.state.hasFlag(iri.id)?60:0);
+    return (this.host.state.hasFlag(flags.suitTankUpgraded) ? suitAirConfig.upgradedCapacity : suitAirConfig.capacity)+
+      (this.host.state.hasFlag(iri.id)?60:0)+(this.host.state.hasFlag(chambers[1].id)?60:0);
   }
 
   snapshot(): { air: number } {
@@ -96,6 +98,18 @@ export class SuitAirSystem {
     } else {
       this.alarmTimer = 0;
     }
+  }
+
+  /**
+   * A creature punctured the suit: lose `seconds` of air at once (warnings
+   * and, at zero, the usual blackout). Returns true if anything was lost.
+   */
+  puncture(seconds: number): boolean {
+    const p = this.host.player.position;
+    if (!this.active || this.blackoutTimer > 0 || this.isSafe(p.x, p.z)) return false;
+    for (const event of tickAir(this.air, seconds, false, false)) this.onEvent(event);
+    this.host.sound('suit-leak');
+    return true;
   }
 
   /** Low on air, outside: the HUD shows the way back. */
@@ -133,7 +147,7 @@ export class SuitAirSystem {
     if(this.host.state.hasFlag(tree.id)){
       if(this.host.state.hasFlag(south.id)&&Math.hypot(x,Math.abs(z)-236)<12)return true;
       if(Math.hypot(x-tree.x,z-tree.z)<=6)return true;
-      for(const p of [...gardens,...trials])if(this.host.state.hasFlag(p.id)&&Math.hypot(x-p.x,z-p.z)<=6)return true;
+      for(const p of [...gardens,...trials,...glassSites])if(this.host.state.hasFlag(p.id)&&Math.hypot(x-p.x,z-p.z)<=6)return true;
     }
     for(const p of [{...lots.home,id:lots.port.id}]){
       if(this.host.state.hasFlag(p.id)&&Math.hypot(x-p.x,z-p.z)<5)return true;
@@ -203,6 +217,6 @@ import {orbitSites} from '../../progression/orbit.ts';
 
 import {lots} from '../../progression/landing.ts';
 
-import {tree,gardens,trials} from '../../progression/archive.ts';
+import {tree,gardens,trials,glassSites} from '../../progression/archive.ts';
 
 import {iri,south} from '../../progression/polar.ts';

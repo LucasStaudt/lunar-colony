@@ -3,6 +3,9 @@ import { drawFieldMap, type FieldMapModel } from './fieldMap.ts';
 import { t } from './strings.ts';
 
 export interface JournalModel {
+  readonly routes: {pin:string; choices:readonly {
+    id:string; title:string; hint:string; point:{x:number;z:number}|null;
+  }[]};
   readonly map: FieldMapModel;
   readonly logs: readonly JournalEntry[];
   readonly finds: readonly JournalEntry[];
@@ -20,6 +23,8 @@ export class JournalView {
   private readonly tabs = new Map<JournalTab, HTMLButtonElement>();
   private readonly body: HTMLDivElement;
   private readonly title: HTMLHeadingElement;
+  private routeIndex = 0;
+  private readonly hint: HTMLParagraphElement;
   private readonly canvas: HTMLCanvasElement;
   private tab: JournalTab = 'map';
   private model: JournalModel | null = null;
@@ -42,7 +47,7 @@ export class JournalView {
     this.canvas.className = 'hud-journal-map';
     this.canvas.width = 640;
     this.canvas.height = 640;
-    this.el('p', 'hud-journal-hint', this.root).textContent = t('journalHint');
+    this.hint = this.el('p', 'hud-journal-hint', this.root);
   }
 
   get open(): boolean {
@@ -50,7 +55,11 @@ export class JournalView {
   }
 
   setOpen(open: boolean, model?: JournalModel): void {
-    if (model) this.model = model;
+    if (model) {
+      this.model = model;
+      this.tab = 'map';
+      this.routeIndex = Math.max(0, model.routes.choices.findIndex(r => r.id === model.routes.pin));
+    }
     this.root.classList.toggle('is-open', open);
     if (open) this.render();
   }
@@ -64,6 +73,46 @@ export class JournalView {
     return this.tab;
   }
 
+  get selectedRoute(): string {
+    return this.model?.routes.choices[this.routeIndex]?.id ?? 'story';
+  }
+
+  moveRoute(delta:number): void {
+    const count = this.model?.routes.choices.length;
+    if (!count) return;
+    this.routeIndex = (this.routeIndex + delta + count) % count;
+    this.render();
+  }
+
+  private renderRoutes(m:JournalModel): void {
+    const layout = this.el('div', 'field-routes', this.body);
+    const chart = this.el('div', 'field-chart', layout);
+    chart.appendChild(this.canvas);
+    const selected = m.routes.choices[this.routeIndex]!;
+    drawFieldMap(this.canvas, {...m.map, objective:selected.point, objectiveLabel:''});
+    if (!m.map.surveyed) this.el('p','hud-journal-note',chart).textContent=t('mapUnsurveyed');
+    const options = this.el('div', 'field-options', layout);
+    const list = this.el('div', 'field-destinations', options);
+    let current: HTMLElement | undefined;
+    m.routes.choices.forEach((route, i) => {
+      const item = this.el('div', 'field-route', list);
+      if (route.id === m.routes.pin) item.classList.add('is-tracked');
+      if (i === this.routeIndex) {
+        current = item;
+        item.classList.add('is-selected');
+      }
+      const title = this.el('span', '', item);
+      if (route.id === 'story') this.el('small','',title).textContent=t('routeStory');
+      title.append(route.title);
+      if (route.point) {
+        const meters = Math.hypot(route.point.x-m.map.player.x, route.point.z-m.map.player.z);
+        this.el('b','',item).textContent = Math.round(meters)+' m';
+      }
+    });
+    this.el('p','field-hint',options).textContent = selected.hint;
+    current?.scrollIntoView({block:'nearest'});
+  }
+
   private render(): void {
     this.title.textContent = t('journalTitle'); // the crew name can change after construction
     const m = this.model;
@@ -74,10 +123,9 @@ export class JournalView {
       button.classList.toggle('has-new', entries.some((e) => m.unseen.has(e.id)));
     }
     this.body.replaceChildren();
+    this.hint.textContent = t(this.tab === 'map' ? 'routeKeys' : 'journalHint');
     if (this.tab === 'map') {
-      this.body.appendChild(this.canvas);
-      drawFieldMap(this.canvas, m.map);
-      if (!m.map.surveyed) this.el('p', 'hud-journal-note', this.body).textContent = t('mapUnsurveyed');
+      this.renderRoutes(m);
       return;
     }
     const entries = this.tab === 'logs' ? m.logs : m.finds;

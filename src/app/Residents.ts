@@ -10,16 +10,14 @@ import {terrainHeight} from '../world/terrainHeight.ts';
 import {bar,cyan,navy,rust,shell,steel,windowLight} from '../rendering/OrbitModels.ts';
 import {mergeStaticMeshes} from '../rendering/mergeStatic.ts';
 import {dayCycleConfig} from '../world/dayCycle.ts';
+import {CrewStations} from '../world/CrewStations.ts';
 import {t} from '../ui/strings.ts';
 
 type Member={survivor:Survivor;model:PlayerModel};
 const store={x:-4,z:14,id:'crew-stores'};
-const jobs=[
-  {flag:flags.pulsadorUpgraded,spots:[[.7,20.8],[.4,23.1],[2,21.5]]},
-  {flag:flags.luna3Heard,spots:[[12,16.7],[15,20],[19,18.5]]},
-  {flag:flags.crewHome,spots:[[4.8,7.5],[7,7.7],[6.2,9]]},
-  {flag:flags.firstPlanted,spots:[[1.7,3.5],[1.6,5.6],[2,7]]},
-] as const;
+// Who has moved into the base (order: Cado, Guga, Lucia, Anne). Where each
+// one works and what they hold lives in world/CrewStations.ts.
+const homeFlags=[flags.pulsadorUpgraded,flags.luna3Heard,flags.crewHome,flags.firstPlanted] as const;
 const topics=['crewTea','crewEarth','crewSeeds','crewBunks','crewLight','crewBoots'] as const;
 const replies=['replyTea','replyEarth','replySeeds','replyBunks','replyLight','replyBoots'] as const;
 export class Residents {
@@ -32,11 +30,14 @@ export class Residents {
   private pieces:Group[]=[];
   private readonly caption=document.createElement('div');
   private readonly projection=new Vector3();
-  private readonly destinations=new Map<Member,number>();
+  private readonly destinations=new Map<Member,string>();
+  private readonly stations:CrewStations;
+  private readonly at:number[]=[-1,-1,-1,-1];
   private readonly chat={id:'luna-chat',x:-15.5,z:21.4};
   private readonly load=bar(this.chest,cyan,0,.82,.4,1,.08,.04);
   constructor(host:GameServices,members:Member[]){
     this.host=host;this.members=members;
+    this.stations=new CrewStations(host.scene);
     this.caption.className='crew-note';
     this.caption.hidden=true;
     host.hud.container.append(this.caption);
@@ -164,25 +165,35 @@ export class Residents {
       }));
       this.traysSolid=true;
     }
+    // Playtest 19/12: each resident walks to a real work station (a bench,
+    // the radio, the sieve, the planter) and works there with a tool in hand.
+    const night=time>=dayCycleConfig.day;
     this.members.forEach((m,i)=>{
-      const job=jobs[i]!;
-      if(!s.hasFlag(job.flag)||m.survivor.mode!=='idle')return;
+      this.at[i]=-1;
+      const props=this.stations.memberProps[i]!;
+      props.visible=near&&s.hasFlag(homeFlags[i]!);
+      if(!s.hasFlag(homeFlags[i]!)||m.survivor.mode!=='idle'){m.model.taskPose(null,time);return;}
       // The fine EVA meshes are a few pixels tall across the far craters.
       const pos=m.survivor.position;
       m.model.root.visible=(x-pos.x)**2+(z-pos.z)**2<85*85;
-      const night=time>=dayCycleConfig.day;
-      const step=night?0:Math.floor((time+i*6)/16)%3;
-      const [tx,tz]=job.spots[step]!;
-      if(this.destinations.get(m)!==step){
-        this.destinations.set(m,step);
-        m.survivor.walkTo(tx,tz);
+      const step=Math.floor((time+i*6)/16)%3;
+      const job=this.stations.station(i,step,night);
+      const key=`${night?'n':step}`;
+      if(this.destinations.get(m)!==key){
+        this.destinations.set(m,key);
+        m.model.taskPose(null,time);
+        m.survivor.walkTo(job.x,job.z);
         return;
       }
       if(!near)return;
-      const p=m.survivor.position;
-      if(Math.hypot(x-p.x,z-p.z)>2.6)m.model.root.rotation.y=[-1.6,1.3,0,-1.6][i]!;
-      m.model.dutyPose(time+i,night,i===1);
+      // Talking to the player: turn and stop working. Otherwise face the job.
+      const close=Math.hypot(x-pos.x,z-pos.z)<=2.6;
+      if(close){m.model.taskPose(null,time);return;}
+      m.model.root.rotation.y=job.facing;
+      m.model.taskPose(job.task,time+i);
+      this.at[i]=night?-1:step;
     });
+    this.stations.update(time,this.at);
   }
 }
 

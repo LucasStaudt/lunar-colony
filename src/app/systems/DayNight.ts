@@ -78,7 +78,7 @@ export class DayNight implements InteractionHandler {
   isAvailable(id: string): boolean | undefined {
     const house=[{...lots.home,id:lots.port.id}].find(p=>id===p.id+'-bed');
     if(!house&&id!==BED_ID)return;
-    return !this.sleeping&&canSleep(this.clock)&&(!house||this.host.state.hasFlag(house.id));
+    return this.host.state.hasFlag(flags.firstHarvest)&&!this.sleeping&&canSleep(this.clock)&&(!house||this.host.state.hasFlag(house.id));
   }
 
   promptFor(id:string){

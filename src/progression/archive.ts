@@ -11,7 +11,7 @@ export const memories=[
   {id:'nari-sign',question:'askSign',first:'signOne',second:'signTwo'},
 ] as const;
 export const contact={...core,id:'nari-contact',promptKey:'talkNari'} as const;
-export const watcher={...core,id:'nari-boss',promptKey:'faceWatcher',key:'bossName',detail:'bossGoal'} as const;
+export const watcher={x:110,z:175,id:'nari-boss',promptKey:'faceWatcher',key:'bossName',detail:'bossGoal'} as const;
 export const trials=[
   {id:'rim-wings',x:244,z:0,promptKey:'faceWings',key:'wingName',detail:'wingGoal'},
   {id:'rim-spines',x:-244,z:0,promptKey:'faceSpines',key:'spineName',detail:'spineGoal'}
@@ -32,16 +32,54 @@ export function turnsLeft(s:GameState,m:typeof mirrors[number]){
   while(n>0&&s.hasFlag(m.id+'-'+n))n--;
   return n;
 }
+export const glassSites=[211,223,211].map((x,i)=>({
+  x,z:-184-i*35,id:'glass-'+(i+1),key:'glassValley',detail:'glassGuide'
+} as const));
+export const basaltSites=[184,219,255].map((z,i)=>({
+  x:-215,z,id:'basalt-'+(i+1),key:'basaltRoad',detail:'basaltGuide'
+} as const));
+// Wrecks are charted. Cavern mouths only show up on a nearby scan.
+export const probes=[
+  {id:'probe-swallow',x:140,z:196,key:'swallowTitle',detail:'probeHint',promptKey:'probeRead',log:'swallowLog'},
+  {id:'probe-diver',x:-145,z:-196,key:'diverTitle',detail:'probeHint',promptKey:'probeRead',log:'diverLog'}
+] as const;
+export const tubes=[
+  {id:'rover-hop',x:140,z:280,key:'bellCave',promptKey:'extractLens',log:'bellLog'},
+  {id:'rover-drive',x:-145,z:-280,key:'tideCave',promptKey:'extractLens',log:'tideLog'}
+] as const;
+export const nestMouth={x:110,z:134};
+export function forks(p:typeof tubes[number]){
+  const d=Math.sign(p.z);
+  return [-1,1].map((side,i)=>({
+    x:p.x+side*5.8,z:d*256,id:p.id+'-tone-'+i,beats:i===0?(d>0?1:2):(d>0?2:1)
+  }));
+}
+export const relics=[...probes,...tubes];
 export function archiveTarget(s:GameState){
   if(!s.hasFlag(terminals.tower.id))return;
   if(!s.hasFlag(receiver.id))return receiver;
   const mirror=mirrors.find(m=>turnsLeft(s,m));
   if(!s.hasFlag(core.id)&&mirror)return mirror;
   if(!s.hasFlag(contact.id))return contact;
-  if(!s.hasFlag(watcher.id))return watcher;
+  if(!s.hasFlag(watcher.id))return s.hasFlag('nest-entered')?{...watcher,detail:'nestInside' as const}:{...watcher,...nestMouth};
   if(!s.hasFlag(core.id))return core;
   if(!s.hasFlag(tree.id))return tree;
-  return trials.find(g=>!s.hasFlag(g.id))??polarTarget(s)??gardens.find(g=>!s.hasFlag(g.id));
+  return trials.find(g=>!s.hasFlag(g.id))??polarTarget(s)??gardens.find(g=>!s.hasFlag(g.id))
+    ??glassSites.find(p=>!s.hasFlag(p.id))??basaltSites.find(p=>!s.hasFlag(p.id))
+    ??nextSurvey(s);
+}
+function nextSurvey(s:GameState){
+  for(const i of [0,1] as const){
+    const probe=probes[i],tube=tubes[i];
+    if(!s.hasFlag(probe.id))return probe;
+    // Aim at the trail, never at the buried sample itself.
+    if(!s.hasFlag(tube.id)){
+      const next=forks(tube).find(n=>!s.hasFlag(n.id));
+      if(!next)return {...tube,detail:'lensGuide' as const};
+      if(s.hasFlag(tube.id+'-entered'))return {...tube,x:next.x,z:next.z,detail:i?'tideOrder' as const:'bellOrder' as const};
+      return {...tube,z:Math.sign(tube.z)*224,detail:'trailGuide' as const};
+    }
+  }
 }
 export function archiveObjective(s:GameState):ObjectiveView{
   const p=archiveTarget(s);

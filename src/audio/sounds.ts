@@ -10,6 +10,7 @@ import type { SoundKit } from './AudioEngine.ts';
  * and the clean beeps of the helmet's own electronics.
  */
 export type SoundCue =
+  | 'lunge-warn' | 'suit-leak'
   | 'vault-lock' | 'vault-break' | 'wing-call' | 'spine-call'
   | 'rock-chirp' | 'rock-hurt' | 'rock-defeat'
   | 'step'
@@ -229,6 +230,14 @@ export const soundRecipes: Record<SoundCue, Recipe> = {
       tone(kit,{at,type:'triangle',freq:at?622:466,to:at?490:350,decay:.23,gain:.17});
     }
     voice(kit.ctx,kit.out,'rock',kit.now+.18,.35,.81,.14,.61);
+  },
+  'lunge-warn':kit=>{
+    voice(kit.ctx,kit.out,'salt',kit.now,.52,.85,0,.26);
+    voice(kit.ctx,kit.out,'salt',kit.now+.28,.48,1.28,0,.3);
+  },
+  'suit-leak':kit=>{
+    noise(kit,{filter:'highpass',freq:4200,to:1700,attack:.015,decay:.58,gain:.2});
+    tone(kit,{type:'triangle',at:.08,freq:880,to:440,decay:.3,gain:.14});
   },
   'wing-call':kit=>{
     voice(kit.ctx,kit.out,'salt',kit.now,.69,.72);

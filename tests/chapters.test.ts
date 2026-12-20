@@ -230,11 +230,17 @@ test('work is bounded, a long skip matches short steps, stock survives a save',(
   assert.deepEqual(loaded.stores,state.stores);
   assert.equal(readStores({bed:NaN,food:1000}).food,32);
 });
-test('each pair takes a break, works both posts and sleeps at night',()=>{
-  for(let i=0;i<12;i++){
+// Three on the LUNA-1 crew since 19/12 (Daiana, Ricardo, Luci): in each 32 s
+// turn two of them talk and the third sorts parts; nobody works at night.
+test('two talk while the third sorts parts, everyone takes turns and sleeps at night',()=>{
+  for(let j=0;j<6;j++){
+    const turns=[0,1,2].map(i=>route(i,j*32+15));
+    assert.equal(turns.filter(r=>r.chat).length,2);
+    assert.equal(turns.filter(r=>!r.chat&&!r.rest).length,1);
+  }
+  for(let i=0;i<3;i++){
     const turns=Array.from({length:6},(_,j)=>route(i,j*32+15));
-    assert.equal(turns.filter(r=>r.chat).length,1);
-    assert.equal(turns.filter(r=>!r.chat&&!r.rest).length,2);
+    assert.ok(turns.some(r=>!r.chat),`${i} also works`);
     assert.ok(route(i,690).rest);
   }
 });

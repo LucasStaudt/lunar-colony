@@ -6,7 +6,8 @@ import { IMPACT_REACH, impactPaint, terrainHeight } from './terrainHeight.ts';
 import { worldData } from './worldData.ts';
 
 /** Tiles per side. Each tile is culled on its own when it is off screen. */
-export const TERRAIN_TILES = 8;
+export const TERRAIN_TILES = 12;
+const frost=new Color(0x80cde3),lava=new Color(0x744554);
 // All tiles share exactly the same edge lattice, including the four outer corners.
 export function tileSegments(_i:number,_j:number):number {
   return Math.round(worldData.terrainSegments/TERRAIN_TILES);
@@ -25,6 +26,17 @@ function regolithColor(x: number, z: number, h: number, out: Color, light: Color
   const { burn, lip } = impactPaint(x, z);
   if (lip > 0) out.lerp(light, lip * 0.7);
   if (burn > 0) out.lerp(dark, burn * 0.75);
+  if(x*z<0&&Math.abs(x)>155&&Math.abs(z)>149){
+    const w=(1-smoothstep(18,58,Math.abs(Math.abs(x)-215)))*(1-smoothstep(37,69,Math.abs(Math.abs(z)-219)));
+    out.lerp(x>0?frost:lava,w*(.68+.19*patch));
+  }
+  const nest=z>120&&z<200;
+  const offset=Math.abs(x-(nest?110:z>0?140:-145));
+  const depth=Math.abs(z)-(nest?134:234);
+  if(depth> -5&&depth<56&&offset<12){
+    const w=smoothstep(-5,6,depth)*(1-smoothstep(9,12,offset))*(1-smoothstep(49,56,depth));
+    out.multiplyScalar(1-.92*w);
+  }
   const band=Math.abs(Math.sqrt(x*x+z*z)-(worldData.horizonRadius-4));
   if(band<14)out.lerp(mid,.92*(1-smoothstep(4,14,band)));
   return out;
@@ -93,9 +105,9 @@ function buildTile(x0: number, z0: number, size: number, segments: number, palet
   // boundary vertex so changing either neighbour's detail cannot open a gap.
   const full=indices.length;
   for(let j=0;j<segments;){
-    const endZ=segments-j<=4?segments:j+3;
+    const endZ=segments-j<=6?segments:j+5;
     for(let i=0;i<segments;){
-      const endX=segments-i<=4?segments:i+3;
+      const endX=segments-i<=6?segments:i+5;
       const a=j*n+i,b=j*n+endX,d=endZ*n+i,e=endZ*n+endX;
       if(i&&j&&endX<segments&&endZ<segments)indices.push(a,d,b,b,d,e);
       else{

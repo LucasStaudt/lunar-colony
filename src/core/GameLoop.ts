@@ -24,6 +24,12 @@ export class GameLoop {
   private frameId: number | null = null;
   private lastTime = 0;
   private accumulator = 0;
+  private freezeLeft = 0;
+
+  /** Hold the last rendered frame without changing slow motion or accruing physics debt. */
+  freeze(seconds: number): void {
+    this.freezeLeft = Math.max(this.freezeLeft, seconds);
+  }
   /** Game-time multiplier (1 = normal). Used for short slow-motion beats. */
   timeScale = 1;
   /** Pause menu open: nothing advances, but frames still render. */
@@ -54,11 +60,17 @@ export class GameLoop {
     this.frameId = requestAnimationFrame(this.tick);
 
     const { fixedStep, maxFrameDelta } = this.options;
-    const realDelta = Math.max(0,Math.min((now - this.lastTime) / 1000, maxFrameDelta));
+    let realDelta = Math.max(0,Math.min((now - this.lastTime) / 1000, maxFrameDelta));
     this.lastTime = now;
     if (this.paused) {
       this.callbacks.render(this.accumulator / fixedStep, 0, 0);
       return;
+    }
+    if (this.freezeLeft > 0) {
+      const held = Math.min(realDelta, this.freezeLeft);
+      this.freezeLeft -= held;
+      realDelta -= held;
+      if (realDelta <= 0) return;
     }
     const frameDelta = realDelta * this.timeScale;
     this.accumulator += frameDelta;
@@ -66,6 +78,10 @@ export class GameLoop {
     while (this.accumulator >= fixedStep) {
       this.callbacks.fixedUpdate(fixedStep);
       this.accumulator -= fixedStep;
+      if (this.freezeLeft > 0) {
+        this.accumulator %= fixedStep;
+        break;
+      }
     }
 
     this.callbacks.render(this.accumulator / fixedStep, frameDelta, realDelta);

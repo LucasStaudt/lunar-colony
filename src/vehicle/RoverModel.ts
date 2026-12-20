@@ -25,6 +25,14 @@ const WHEEL_SPOTS = [
  */
 export class RoverModel {
   readonly root = new Group();
+  private springs=new Group();
+  private jet=new Group();
+  private exhaust=new Group();
+  setModules(hop:boolean,boost:boolean,lit:boolean){
+    this.springs.visible=hop;
+    this.jet.visible=boost;
+    this.exhaust.visible=boost&&lit;
+  }
   private readonly body = new Group();
   private readonly wheels: Group[] = [];
   private readonly lights: Sprite[] = [];
@@ -169,6 +177,32 @@ export class RoverModel {
 
     // US-03: was ~145 draw calls (each tread block its own); merge per joint.
     mergeStaticMeshes(this.root);
+    const copper=new MeshBasicMaterial({color:0xffa337}),blue=new MeshBasicMaterial({color:0x74fff2});
+    for(const side of [-1,1]){
+      for(const z of [-1.1,1.1]){
+        const hub=new Mesh(new CylinderGeometry(.22,.22,.12,8),copper);
+        hub.rotation.z=Math.PI/2;
+        hub.position.set(side*1.24,.5,z);
+        this.springs.add(hub);
+      }
+      const pod=new Mesh(new CylinderGeometry(.19,.24,.72,8),toon(0x233347));
+      pod.rotation.x=Math.PI/2;
+      pod.position.set(side*.64,.86,-1.48);
+      this.jet.add(pod);
+      const nozzle=new Mesh(new CylinderGeometry(.13,.16,.09,8),blue);
+      nozzle.rotation.x=Math.PI/2;
+      nozzle.position.set(side*.64,.86,-1.86);
+      this.jet.add(nozzle);
+      const plume=new Mesh(new CylinderGeometry(.15,.02,.73,7),blue);
+      plume.rotation.x=Math.PI/2;
+      plume.position.set(side*.64,.86,-2.22);
+      this.exhaust.add(plume);
+    }
+    for(const part of [this.springs,this.jet,this.exhaust]){
+      mergeStaticMeshes(part);
+      this.body.add(part);
+      part.visible=false;
+    }
   }
 
   /** Show the astronaut in the seat (driving) or not (parked, stuck). */

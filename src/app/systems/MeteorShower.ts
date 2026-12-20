@@ -85,7 +85,10 @@ export class MeteorShower implements InteractionHandler {
       get boundsRadius() {
         return host.boundsRadius();
       },
-      isFree: (x, z) => !overlapsAny(x, terrainHeight(x, z) + 0.6, z, 0.9, host.staticColliders),
+      isFree: (x,z) => !worldData.buildPads.some(p=>Math.hypot(x-p.x,z-p.z)<p.radius+5)
+        && !(Math.abs(x-110)<16&&z>123&&z<193)
+        && !(Math.abs(x-(z>0?140:-145))<16&&Math.abs(z)>217&&Math.abs(z)<295)
+        && !overlapsAny(x,terrainHeight(x,z)+.6,z,3.6,host.staticColliders),
     };
 
     const ringTexture = dashedRingTexture();
@@ -179,7 +182,7 @@ export class MeteorShower implements InteractionHandler {
   skipTime(seconds: number): void {
     if (!this.host.state.hasFlag(flags.reachedBase)) return;
     for (const f of this.falling) this.hide(f);
-    if (skipMeteors(this.state, seconds, this.area, this.random) > 0) {
+    if (skipMeteors(this.state,seconds,this.area,this.random,impact=>this.dig(impact)) > 0) {
       window.setTimeout(() => this.host.hud.showToast(t('toastMeteorsSlept')), 3200);
     }
   }
@@ -223,7 +226,15 @@ export class MeteorShower implements InteractionHandler {
 
   restore(raw: unknown): void {
     this.state = restoreMeteors(raw);
-    this.craters.set(restoreCraters(typeof raw === 'object' && raw !== null ? (raw as { craters?: unknown }).craters : undefined));
+    const marks=restoreCraters(typeof raw === 'object' && raw !== null ? (raw as { craters?: unknown }).craters : undefined);
+    // Older builds left unpaired fragments after sleep. Recover safe, exposed sites only.
+    for(const f of this.state.fragments){
+      if(marks.some(c=>Math.hypot(c.x-f.x,c.z-f.z)<.2))continue;
+      if(Math.hypot(f.x-this.area.baseX,f.z-this.area.baseZ)<meteorConfig.baseClear||
+        Math.hypot(f.x+15,f.z-24)<19||Math.hypot(f.x,f.z)>worldData.horizonRadius-3||!this.area.isFree(f.x,f.z))continue;
+      marks.push({x:f.x,z:f.z,r:3});
+    }
+    this.craters.set(marks);
     // Developer shortcut: ?chuva starts a shower's warning a few seconds after loading.
     if (new URLSearchParams(window.location.search).has('chuva')) this.state.untilNext = meteorConfig.warning + 3;
   }
@@ -268,11 +279,26 @@ export class MeteorShower implements InteractionHandler {
     this.host.sound('meteor-incoming', { at: impact });
   }
 
+  nearestIron(x:number,z:number){
+    let best:Fragment|null=null,distance=Infinity;
+    for(const f of this.state.fragments){
+      const d=(x-f.x)**2+(z-f.z)**2;
+      if(d<distance){distance=d;best=f;}
+    }
+    return best;
+  }
+
+  private groundChanged=false;
+  private dig(impact:Impact){
+    this.groundChanged=true;
+    this.craters.add({x:Math.round(impact.x*10)/10,z:Math.round(impact.z*10)/10,r:2.6+Math.random()*.9});
+  }
+
   private strike(impact: Impact): void {
     const f = this.falling.find((v) => v.impact === impact);
     if (f) this.hide(f);
     const { dust, rings, player } = this.host;
-    this.craters.add({ x: Math.round(impact.x * 10) / 10, z: Math.round(impact.z * 10) / 10, r: 2.6 + Math.random() * 0.9 });
+    this.dig(impact);
     const y = terrainHeight(impact.x, impact.z);
     dust.crown(impact.x, y, impact.z, 9);
     dust.burst(impact.x, y, impact.z, 40, 4.5, 0.7);
@@ -303,9 +329,11 @@ export class MeteorShower implements InteractionHandler {
   /** Fragment views follow the state's list (index by index). */
   private syncFragments(elapsed: number): void {
     const list = this.state.fragments;
+    const refresh=this.groundChanged;
+    this.groundChanged=false;
     this.fragments.forEach((view, i) => {
       const fragment = list[i] ?? null;
-      if (view.fragment !== fragment) {
+      if (view.fragment !== fragment || refresh) {
         view.fragment = fragment;
         view.root.visible = fragment !== null;
         if (fragment) {

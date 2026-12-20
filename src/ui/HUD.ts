@@ -211,6 +211,7 @@ export class HUD {
 
     // Radio transmission (teletype strip).
     this.transmission = this.el('div', 'hud-transmission', this.root);
+    window.addEventListener('keydown', this.finishReveal);
 
     // Discovery ceremony: a catalogue card stamped "DESCOBERTO".
     this.discovery = this.el('div', 'hud-discovery', this.root);
@@ -394,19 +395,26 @@ export class HUD {
     this.el('div', 'hud-panel-hint', this.buildCard).textContent = t('buildCancelHint');
   }
 
-  /** Radio message that types in and fades after a while. */
-  showTransmission(header: string, body: string, durationMs = Math.max(TRANSMISSION_DURATION_MS, body.length * 55)): void {
-    this.queueCard(() => this.renderTransmission(header, body), durationMs);
+  /** Routine radio is immediately readable. Only scripted reveals opt in. */
+  showTransmission(header: string, body: string, durationMs = Math.max(TRANSMISSION_DURATION_MS, body.length * 55),
+                   style: 'instant' | 'reveal' = 'instant'): void {
+    this.queueCard(() => this.renderTransmission(header, body, style === 'reveal'), durationMs);
   }
 
-  private renderTransmission(header: string, body: string): void {
+  private readonly finishReveal = (event: KeyboardEvent): void => {
+    if (event.code === 'Enter' && !event.repeat && this.pausedAt === null) {
+      this.transmission.classList.remove('is-revealing');
+    }
+  };
+
+  private renderTransmission(header: string, body: string, reveal: boolean): void {
     this.onCue('radio');
     this.discovery.classList.remove('is-visible');
     this.transmission.replaceChildren();
     this.el('div', 'hud-card-header', this.transmission).textContent = header;
     const p = this.el('p', 'hud-transmission-body', this.transmission);
     p.textContent = body;
-    p.style.setProperty('--chars', String(body.length));
+    this.transmission.classList.toggle('is-revealing', reveal);
     this.transmission.classList.remove('is-visible');
     void this.transmission.offsetWidth;
     this.transmission.classList.add('is-visible');
@@ -656,6 +664,7 @@ export class HUD {
   }
 
   dispose(): void {
+    window.removeEventListener('keydown', this.finishReveal);
     window.clearInterval(this.tickTimer);
     this.sleepVeil.remove();
     this.root.remove();

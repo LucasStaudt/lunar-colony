@@ -265,7 +265,7 @@ Pergunta-chave após o teste: **“O que você gostaria de descobrir ou desbloqu
 - **Concorrência em cozy/base building:** reforçar o diferencial de destroços, sobreviventes, criaturas e gravidade lunar.
 - **Movimento flutuante frustrante:** testar parâmetros cedo e oferecer controle responsivo.
 - **Rotina repetitiva:** automatizar infraestrutura e evitar barras de necessidades constantes.
-- **NPCs muito caros de desenvolver:** começar com um especialista resgatável e comportamento simples. *Hoje:* nove humanos com nome (Cado, Guga, Lucia, Anne, Henrique, Gabriel, Bia, Tomás, Rita) e duas Nári; o LUNA-1 foi reduzido de doze figurantes para três personagens (19/12/2026).
+- **NPCs muito caros de desenvolver:** começar com um especialista resgatável e comportamento simples. *Hoje:* nove humanos com nome (Cado, Guga, Lucia, Anne, Henrique, Gabriel, Daiana, Ricardo, Luci) e duas Nári; o LUNA-1 foi reduzido de doze figurantes para três personagens (19/12/2026).
 - **Multiplayer consumir o projeto:** não desenvolver antes de validar o single-player.
 - **Three.js não ser a engine final:** tratar o protótipo como prova de conceito, com lógica organizada para facilitar reimplementação, sem prometer portabilidade automática.
 - **Marketing antes de existir jogo:** não vender a visão final com base em mockups que não correspondem ao gameplay.

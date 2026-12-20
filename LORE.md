@@ -25,7 +25,7 @@ Houston descobre que o asteroide **2061 QK** vai atingir a Terra e guarda o segr
 | Base Collins | Uma estação de pesquisa humana de geologia em Gagarin. Sismógrafos registram tremores **em grupos de três** perto de Shepard. A equipe abre o **poço C-07** para investigar. O registro da base fala de "poeira que sobe sozinha" na borda e de anéis que aparecem no regolito sem ninguém por perto. |
 | ~1 ano antes | Houston detecta o **2061 QK** numa rota que não fecha com a física conhecida: a trajetória dobra perto da Lua. O comando decide **não divulgar**. As missões que vêm a seguir são apresentadas como pesquisa. |
 | 6 meses antes | O observatório manda dois pulsos à Lua; no dia seguinte, três. A Lua **conta de volta** e o telescópio registra três símbolos no pó: **anéis** (a Terra, e "ouvimos vocês"), **pétalas** (a data do impacto) e **espiral** (a rocha, puxada para dentro). Houston entende o aviso e manda as missões. |
-| Missões | **ARCA-7** (Cado, Guga, Lucia) leva o relé. **LUNA-3** (o jogador e Anne) vai rastrear o emissor. **LUNA-1** (Bia, Tomás e Rita) leva um porto dobrável. **LUNA-2** escolta o LUNA-1. Collins é evacuada; Henrique e Gabriel ficam para terminar a leitura do poço. A ARCA-7 já estava em trânsito quando o alerta oficial chegou. |
+| Missões | **ARCA-7** (Cado, Guga, Lucia) leva o relé. **LUNA-3** (o jogador e Anne) vai rastrear o emissor. **LUNA-1** (Daiana, Ricardo e Luci) leva um porto dobrável. **LUNA-2** escolta o LUNA-1. Collins é evacuada; Henrique e Gabriel ficam no poço C-07 para terminar a leitura dos tremores. O rádio automático de Collins registra isso, e é a primeira coisa que o jogador ouve ao chegar à base. A ARCA-7 já estava em trânsito quando o alerta oficial chegou. |
 | A tempestade | Com tanta atividade perto da Lua, o Devorador acorda. Uma **tempestade eletrostática** sobe da superfície (poeira carregada e levitada, sem vento: não há ar) e apaga motores e painéis. A ARCA-7 cai perto de Collins; a cápsula de fuga sai vazia e vira abrigo de Cado. O LUNA-3 se parte na descida: a cabine com o jogador cai em Gagarin; o módulo com Anne, a leste de Glenn. O tanque do LUNA-2 rompe; o piloto desvia a nave antes de explodir e a caixa-preta guarda a frequência do LUNA-1. O LUNA-1 fica preso em órbita: a cada descida, o campo apaga o painel. O guincho do poço C-07 tomba e prende Henrique e Gabriel lá embaixo. |
 | Dia 01 | O jogador acorda nos destroços do LUNA-3 e vê o 2061 QK atingir o interior do Brasil. A última transmissão de Houston corta no meio: "Se alguém me ouve… proteja a tripula—". |
 | Campanha | Capítulo 4. |
@@ -46,12 +46,12 @@ Houston descobre que o asteroide **2061 QK** vai atingir a Terra e guarda o segr
 | **Lucia** | Médica da ARCA-7. Machucou o tornozelo e manca. | Seca e gentil; humor de hospital. | `Lucia` (antes `valentina`) |
 | **Henrique** | Geólogo de Collins (traje turquesa). Ficou na evacuação para fechar a leitura do poço C-07; é quem sabe o que Collins já tinha visto. | Didático, empolgado com pedra. | — |
 | **Gabriel** | Técnico de suporte à vida de Collins (traje rosa). Faz o filtro de esporos funcionar. | Nervoso, competente. | — |
-| **Bia** | Piloto do LUNA-1 (traje laranja). Guardou mensagens de despedida que nunca conseguiu enviar e trouxe a última fita de Houston. | Firme no rádio, quebra em particular. | — *(nome proposto)* |
-| **Tomás** | Navegador do LUNA-1. Sente falta de flutuar para dormir. | Sonhador, distraído. | — *(nome proposto)* |
-| **Rita** | Técnica de suporte de vida do LUNA-1. Canta para as batatas (e jura que uma respondeu). | Expansiva, faz amizade com tudo. | — *(nome proposto)* |
+| **Daiana** | Piloto do LUNA-1 (traje laranja). Guardou mensagens de despedida que nunca conseguiu enviar e trouxe a última fita de Houston. | Firme no rádio, quebra em particular. | — |
+| **Ricardo** | Navegador do LUNA-1. Sente falta de flutuar para dormir. | Sonhador, distraído. | — |
+| **Luci** | Técnica de suporte de vida do LUNA-1. Canta para as batatas (e jura que uma respondeu). | Expansiva, faz amizade com tudo. | — |
 | **Houston** | A voz da missão e do observatório. Sabia do asteroide antes de todos. Só fala por rádio e gravação. | Sempre cortada e distante; a última frase fica incompleta até o fim. | — |
 
-**Mudanças de nome:** Sally → Cado, Yuri → Guga, Valentina / Christina Koch → Lucia, Mae / Peggy → Anne (18–19/12/2026). A tripulação não homenageia pessoas reais; os **lugares** continuam com nomes de astronautas.
+**Mudanças de nome:** Sally → Cado, Yuri → Guga, Valentina / Christina Koch → Lucia, Mae / Peggy → Anne (18–19/12/2026); no LUNA-1, Bia, Tomás e Rita → Daiana, Ricardo e Luci (19/12/2026). A tripulação não homenageia pessoas reais; os **lugares** continuam com nomes de astronautas.
 
 ### Nári
 
@@ -102,17 +102,17 @@ Ordem dos objetivos (`progression/objectives.ts` e `progression/archive.ts`); en
 
 **Ato 5 — Shepard e o subsolo** (`jardim`, `subsolo`)
 12. O som sob Collins; os **sinos de Shepard**; a semente dourada (uma semente de Orla) abre o jardim que respira.
-13. Poço C-07: **Henrique** e **Gabriel**, prismas de âmbar, o esporo do filtro. Henrique conta o que Collins tinha medido antes da evacuação. Primeiro contato com a **Guardiã**: "Falem baixo. Ele sente a raiz vibrar."
+13. Poço C-07: **Henrique** e **Gabriel**, que o rádio de Collins dava como sem resposta desde o Ato 1. A semente abre a passagem e o scanner acha os dois trajes. Prismas de âmbar, o esporo do filtro. Henrique conta o que Collins tinha medido antes da evacuação. **Eles ficam lá embaixo por escolha:** Gabriel mantém o filtro que faz o jardim de Shepard respirar (os pontos de ar), e Henrique escuta o Devorador pelas raízes. É a estação de pesquisa do subsolo. Primeiro contato com a **Guardiã**: "Falem baixo. Ele sente a raiz vibrar."
 
 **Ato 6 — LUNA-1** (`orbita`, `pouso`, `colonia`)
-14. Caixa-preta do LUNA-2; antena; à noite, chamar o LUNA-1. **Bia** responde: são três.
+14. Caixa-preta do LUNA-2; antena; à noite, chamar o LUNA-1. **Daiana** responde: são três.
 15. Cápsula de suprimentos com o porto dobrável e o reciclador de ar.
-16. Porto (pista, balizas, painéis, abrigo com leitos de sobra para quem ainda vier), bateria, autorização de pouso. Bia, Tomás e Rita ficam em Collins e fazem turnos.
+16. Porto (pista, balizas, painéis, abrigo com leitos de sobra para quem ainda vier), bateria, autorização de pouso. Daiana, Ricardo e Luci ficam em Collins e fazem turnos.
 
 **Ato 7 — Orla** (`prismas`, `nari`, `devorador`)
-17. Bia entrega a última fita de Houston; o resto do eco vem de **Yaping**. Três prismas.
+17. Daiana entrega a última fita de Houston; o resto do eco vem de **Yaping**. Três prismas.
 18. A **Guardiã** responde a três perguntas (quem são, por que arriscaram, por que símbolos) e conta do pai e da rocha. Entrega a **Lança** e a **Lente de Orla**. O jogador promete: "Fica com a Iri. Eu cuido disso."
-19. **Devorador de Ecos**, numa projeção da Guardiã (perder não custa nada). Quando ele cai, a poeira assenta pela primeira vez desde a queda. Iri acorda.
+19. **Devorador de Ecos**, na Garganta Surda, a sudeste de Yaping. A raiz protege o traje na entrada do ninho durante o confronto (perder não custa nada). Quando ele cai, a poeira assenta pela primeira vez desde a queda. Iri acorda.
 20. O Coração volta, e com ele a gravação completa de Houston, que os Nári guardaram. Ela termina a frase da abertura: "…proteja a tripulação. Eles não sabiam. Eu sabia, e mandei vocês mesmo assim. Me perdoa. Se alguém receber isso… me conta uma coisa. O que foi que nasceu aí?"
 21. O jogador planta em **Collins** uma **semente de árvore de Orla** com o Coração. A Guardiã e Iri vêm até a borda. A resposta para Houston: "Houston… nasceu uma árvore. E debaixo dela, hoje, cabe a nossa casa." A Guardiã completa a pergunta do pai: "Deu tempo." Créditos: **fim da campanha**.
 
@@ -137,7 +137,7 @@ Ordem dos objetivos (`progression/objectives.ts` e `progression/archive.ts`); en
 | **Crateras Armstrong, Tereshkova, Aldrin, Ride, Jemison, Leonov** | Em volta de Gagarin; Leonov, Ride e Tereshkova guardam os símbolos. |
 | **Crateras Lovell, Mukai, Glenn** | Planícies; tripé e mudas opcionais. |
 | **Shepard** | Raiz dos Nári, sinos, jardim que respira, berçário. |
-| **Yaping** | Prismas, cristal central e o túnel do Devorador. |
+| **Yaping** | Prismas e cristal central. A Garganta Surda fica a sudeste, longe do ponto de contato. |
 | **Arcos leste e oeste**, **polos** | Pós-jogo. |
 
 ---
@@ -163,7 +163,7 @@ Ordem dos objetivos (`progression/objectives.ts` e `progression/archive.ts`); en
 - **Pé no chão primeiro:** até o Ato 4, o estranho aparece só em sinais pequenos (poeira que sobe, anéis, tremores em três). Nada de alienígena dito com todas as letras antes dos símbolos.
 - **Os Nári avisam:** cada símbolo e cada fala deles é um aviso ou uma pergunta, nunca enfeite.
 - **Houston** é sempre uma voz cortada; a culpa de Houston só aparece inteira no fim.
-- **Humor pequeno** vem da tripulação (o parafuso Jorge, o coador que virou vaso, Rita cantando para as batatas).
+- **Humor pequeno** vem da tripulação (o parafuso Jorge, o coador que virou vaso, Luci cantando para as batatas).
 - **Nomes e chaves:** todo nome novo entra aqui antes de entrar no jogo. Renomear muda só o texto; ids salvos (`flag-*`, `log-*`, `find-*`) ficam. Skill: `docs/skills/lunar-narrative-consistency/`.
 
 ---
@@ -174,10 +174,25 @@ O trio ocupa três das doze camas. A bobina reduz a tempestade e a vitória sobr
 
 | Tema | Onde está | O que mudar | Voz gravada? |
 |---|---|---|---|
-| LUNA-1 com doze pessoas | `orbitReply`, `homeLine`, `orbitDone`, `welcomeTitle`, `welcomeStory`, `portTitle`, `airGiftBody`, `airHomes`, `crewMeals`, `crewAskText`; `colony/shifts.ts` (turnos por 12); mapa de leitos | Três tripulantes com nome (Bia, Tomás, Rita); abrigo com leitos de sobra | Sim: `orbitReply` e `orbitSupply` (orbitRadio `reply`, `supply`), `homeLine` (landingRadio `home`), `crewAskText`/`crewGiftText` (welcomeRadio) |
-| Conversas da tripulação sem nome | `crewTea`…`replyBoots` | Atribuir a Bia, Tomás e Rita | Não |
+| ~~LUNA-1 com doze pessoas~~ ✅ | — | Feito (19/12): três tripulantes com nome (Daiana, Ricardo, Luci) nas falas, no código e nos testes | Regravada `orbitReply` (orbitRadio `reply`) com Daiana, Ricardo e Luci. |
+| ~~Conversas da tripulação sem nome~~ ✅ | `crewTea`…`replyBoots` | Feito: atribuídas a Daiana, Ricardo e Luci | Não |
+| ~~Henrique e Gabriel sem origem~~ ✅ | `baseRadioBody`, `havenBody`, `belowReward` | Feito (19/12): o rádio de Collins já fala deles; o fim do capítulo diz por que ficam | Não |
 | Nári guardando "suas sementes" | `keeperBody`, `echoLog`, `rootDetail` ("semente da Terra") | Sementes de Orla; a árvore é de Orla | Não |
 | Tempestade comum / "campo eletromagnético" sem causa | `introLine3`, `wreckBody`, `orbitFuture`, `orbitField`, `welcomeStory`, `henriqueBody`, `havenBody`, `baseRadioBody` | Tempestade eletrostática; ligar ao Devorador quando ele aparece (`signOne`, `heartFear`, `bossWon`) | Não (só texto) |
 | Houston não sabia | `briefBody`, `earthLine`, `introWitness` | Houston sabia; a gravação final completa a frase | Sim: `earthLine` (provável archiveRadio `earthLog`), `introWitness` (dialogue) |
 | Guardiã sem a frase do pai no fim | `lossOne`, `replyLine`, créditos | "Deu tempo." no plantio | Sim: `replyLine` (provável archiveRadio `answer`) |
 | Ganchos pé no chão | registro de Collins, gravador de Cado, primeiro encontro | Tremores em três, poeira que sobe, anéis | Não |
+
+### Expedições após o enraizamento
+- Vale de Vidro, a nordeste. Três geodos guardam bolhas de ar. O scanner sintoniza cada um com a rede da árvore.
+- Estrada de Basalto, a sudoeste. Três arcos naturais conduzem a vibração das passadas até Collins. Percorrer a rota em ordem calibra o alerta noturno.
+- Saltadores selvagens às vezes procuram sucata à noite. Um Saltador acolhido pode vigiar ou defender o depósito.
+
+### As duas sondas de prospecção
+Antes do voo tripulado, duas sondas terrestres não tripuladas investigaram anomalias sísmicas. A Andorinha caiu a sudeste perto da Gruta do Sino. A Mergulhão perdeu uma esteira a noroeste, perto da Galeria da Maré. Os gravadores preservaram pistas sobre veios ressonantes e sobre a primeira resposta dos Nári. As amostras alimentam a suspensão de salto e o motor auxiliar do rover. Não há vítimas ou novas tripulações.
+
+Na Garganta Surda, a raiz vibra junto ao ninho. A Guardiã recolhe o Coração pela raiz até Yaping quando a couraça se rompe.
+Nos dois tubos de prospecção, um pilar divide o salão. Duas conchas ressonantes abrem a matriz do cristal. O Sino responde a uma batida seguida de duas. A Maré responde na ordem inversa.
+
+### Limite do sinal e rotas de Collins
+O traje e o rover seguem o perímetro de retorno de Collins. Sem sinal de navegação, a trava de segurança impede que avancem pelo lado distante. Quando o Coração cria raízes na base, a rede dos Nári passa a transmitir o sinal pelo solo e abre o Vale de Vidro. Depois da primeira colheita o plantão pode se revezar no habitat. A recuperação do rover é opcional após a abertura da passagem.

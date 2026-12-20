@@ -1,3 +1,4 @@
+import {chambers} from './chambers.ts';
 import type { JournalEntry } from './journal.ts';
 import { flags, glyphs } from './objectives.ts';
 
@@ -11,7 +12,9 @@ export const findFlags = {
 
 /** Every page of the field journal, in the order they read best. */
 export const journalEntries: readonly JournalEntry[] = [
+  ...chambers.map(site=>({id:site.id,tab:'finds' as const,flag:site.id,titleKey:site.key,bodyKey:site.detail})),
   // Logs (things heard or read)
+  ...relics.map(p=>({id:p.id,tab:'finds' as const,flag:p.id,titleKey:p.key,bodyKey:p.log})),
   { id: 'log-gagarin', tab: 'logs', flag: flags.reachedBase, titleKey: 'briefTitle', bodyKey: 'briefBody' },
   { id: 'log-collins', tab: 'logs', flag: flags.reachedBase, titleKey: 'baseRadioHeader', bodyKey: 'baseRadioBody' },
   { id: 'log-relay', tab: 'logs', flag: flags.signalReceived, titleKey: 'transmissionHeader', bodyKey: 'transmissionBody' },
@@ -42,6 +45,8 @@ export const journalEntries: readonly JournalEntry[] = [
   ...memories.map(m=>({id:'log-'+m.id,tab:'logs' as const,flag:m.id,titleKey:m.question,bodyKey:m.first,continued:m.second})),
   {id:'log-poles',tab:'logs',flag:'polar-song',titleKey:'southTitle',bodyKey:'polarLog'},
   {id:'log-filter',tab:'logs',flag:'iri-air',titleKey:'iriReward',bodyKey:'iriEnd'},
+  {id:'log-east-air',tab:'logs',flag:'rim-wings',titleKey:'wingName',bodyKey:'eastAir'},
+  {id:'log-west-air',tab:'logs',flag:'rim-spines',titleKey:'spineName',bodyKey:'westAir'},
   {id:'log-iri',tab:'logs',flag:'nari-boss',titleKey:'iriTitle',bodyKey:'iriLog'},
   {id:'log-archive',tab:'logs',flag:'archive-core',titleKey:'echoTitle',bodyKey:'echoLog'},
   {id:'log-home',tab:'logs',flag:'archive-tree',titleKey:'afterTitle',bodyKey:'homeLog'},
@@ -76,3 +81,5 @@ import {orbitSites} from './orbit.ts';
 import {lots,terminals} from './landing.ts';
 
 import {contact,memories} from './archive.ts';
+
+import {relics} from './archive.ts';

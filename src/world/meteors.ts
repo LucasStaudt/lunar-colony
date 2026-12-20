@@ -19,7 +19,7 @@ export const meteorConfig = {
   /** Distance of impacts from the player [min, max] (m). */
   ring: [8, 42] as const,
   /** Never closer than this to the base centre (no damage to the base yet). */
-  baseClear: 14,
+  baseClear: 24,
   /** The ground marker shows this long before the hit (time to step aside). */
   markerLead: 1.8,
   /** Most fragments lying around at once (oldest go first). */
@@ -165,7 +165,18 @@ export function tickMeteors(s: MeteorState, dt: number, active: boolean, px: num
  * Sleeping skips time: a shower due in that window still falls (quietly,
  * around the base) and leaves its fragments. Returns how many landed.
  */
-export function skipMeteors(s: MeteorState, seconds: number, area: ShowerArea, random: () => number): number {
+export function skipMeteors(s: MeteorState, seconds: number, area: ShowerArea, random: () => number, onLand?:(impact:Impact)=>void): number {
+  if(seconds<=0)return 0;
+  if(s.phase==='falling'){
+    const pending=s.impacts;
+    s.impacts=[];s.phase='idle';s.phaseTime=0;
+    for(const impact of pending){
+      addFragment(s,impact.x,impact.z,random);
+      onLand?.(impact);
+    }
+    s.untilNext=between(random,meteorConfig.gap);
+    return pending.length;
+  }
   if (s.phase !== 'idle') {
     s.phase = 'idle';
     s.impacts = [];
@@ -174,7 +185,7 @@ export function skipMeteors(s: MeteorState, seconds: number, area: ShowerArea, r
   s.untilNext -= seconds;
   if (s.untilNext > 0) return 0;
   const impacts = planShower(area.baseX, area.baseZ, area, random);
-  for (const i of impacts) addFragment(s, i.x, i.z, random);
+  for (const i of impacts){addFragment(s,i.x,i.z,random);onLand?.(i);}
   s.untilNext = between(random, meteorConfig.gap);
   return impacts.length;
 }

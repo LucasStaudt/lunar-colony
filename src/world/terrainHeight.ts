@@ -19,6 +19,24 @@ function naturalHeight(x: number, z: number): number {
     if (t < 3) h += craterProfile(t, crater);
   }
 
+  // Keep the tunnel floors below their ridges, including the split around each column.
+  if((x>84&&x<136&&z>112&&z<201)||(Math.abs(z)>212&&Math.abs(z)<306)){
+    const nest=z<201&&z>0, v=Math.abs(z)-(nest?134:234);
+    const u=Math.abs(x-(nest?110:z>0?140:-145));
+    if(u<26){
+      const w=smoothstep(-16,5,v)*(1-smoothstep(50,67,v));
+      h+=w*(1-smoothstep(15,26,u))*(9*smoothstep(8,15,u)-3.4);
+    }
+  }
+  if(x>155&&z< -149){
+    const u=Math.abs(x-215-7*Math.cos((z+219)*.09));
+    const rim=Math.max(0,1-Math.abs(u-23)/15);
+    h+=(1-smoothstep(33,69,Math.abs(z+219)))*(rim*rim*(10+2*Math.sin(z*.27))-2*(1-smoothstep(8,22,u)));
+  }else if(x< -155&&z>149){
+    const u=Math.abs(x+215);
+    const w=(1-smoothstep(28,58,u))*(1-smoothstep(37,69,Math.abs(z-219)));
+    h+=w*(smoothstep(6,25,u)*(6+2*Math.sin(z*.31))+1.3*Math.sin((z-184)*Math.PI/17.5));
+  }
   // Distant hills on the horizon, outside the playable area.
   const d = Math.sqrt(x * x + z * z);
   h += smoothstep(worldData.hillsStart, worldData.hillsStart + 40, d) * (14 + fbm(x * 0.02, z * 0.02) * 20);

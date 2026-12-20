@@ -1,18 +1,15 @@
 # BACKLOG — quadro de tarefas
 
-Quadro no estilo Trello, mantido no repositório para ficar versionado junto com o código. **Cada cartão está quebrado em histórias de usuário (US) com critérios de aceite em `USER_STORIES.md`.** Claude atualiza este arquivo a cada rodada: move cartões entre colunas e marca o que foi feito. Prioridade de cima para baixo. Detalhes do porquê de cada item em `ANALISE_CRITICA.md` (v2, 30/11/2026), seção 9 = calendário até a demo.
+Quadro no estilo Trello, mantido no repositório para ficar versionado junto com o código. **Cada cartão está quebrado em histórias de usuário (US) com critérios de aceite em `USER_STORIES.md`.** Claude atualiza este arquivo a cada rodada: move cartões entre colunas e marca o que foi feito. Prioridade de cima para baixo.
 
 Legenda: **P1** = agora · **P2** = em seguida · **P3** = depois · ⏳ em andamento · ✅ feito
 
 ## 🔨 Fazendo
 
-- ⏳ **US-03 desempenho:** desenhos −44% (13/12); depois da 1ª medição do autor (46 FPS), terreno em blocos (−44% de triângulos) e resolução automática. Falta medir de novo.
-- ✅ **Playtest 13/12 (US-43 a US-45):** começo ao lado do LUNA-3 com mais destroços, células de energia corrigidas e redesenhadas, meteoro que abre buraco de verdade e fragmento novo.
-- ⏳ **US-47 a Lua acorda (17/12):** cada objetivo concluído pode trazer criaturas; espécie nova **Pedrisco** (redesenhado pelo autor como geodo). Falta a 2ª espécie (Fole, US-11).
-- ✅ **Campanha do autor (18–19/12):** Houston, Nári, LUNA-1, Devorador de Ecos, árvore em Collins e pós-jogo. Ver `LORE.md`.
-- ✅ **Estabilização (US-48 a US-51, 19/12):** saves antigos convertidos, testes verdes (162), corrida de teste só no dev, assets registrados.
-- 📝 **Cânone revisado (19/12):** `LORE.md` reescrito (tempestade eletrostática, Houston sabia, sementes de Orla, três do LUNA-1). Falta levar ao jogo: **US-52**.
-- Próximas: **US-52 cânone no jogo**, **US-46 mapa maior**, **US-11 Fole**, **US-05 construção livre**.
+- ⏳ **US-03 desempenho:** desenhos −44% (13/12), terreno em blocos e resolução automática. Falta o autor medir de novo.
+- ⏳ **US-47 a Lua acorda:** criaturas depois dos objetivos e o Pedrisco. Falta a 2ª espécie nova (Fole, US-11).
+- ⏳ **US-52 cânone no jogo:** nomes do LUNA-1 (Daiana, Ricardo, Luci) e a origem de Henrique e Gabriel já estão nas falas (19/12). Chamada de Daiana regravada. Conferir os demais diálogos e as pistas de `LORE.md` §8 em uma partida completa.
+- Próximas: **US-46 mapa maior**, **US-11 Fole**, **US-05 construção livre**.
 
 ## 📋 A fazer (em ordem)
 
@@ -52,29 +49,11 @@ Legenda: **P1** = agora · **P2** = em seguida · **P3** = depois · ⏳ em anda
 
 ## ✅ Feito (recente)
 
-- ✅ **US-01 Contador de FPS** (F3 ou Opções) e **US-02 `Game.ts` enxuto** (726 → 478 linhas; cenário, save, interação, opções e entrada em arquivos próprios). Lista de US em `USER_STORIES.md`.
-- ✅ **Fila de avisos:** no máximo 3 fitas, logo abaixo do cartão Carga; perigo passa na frente; repetidos viram "×2"; cartões grandes um de cada vez, com 4 s mínimos antes de trocar.
-- ✅ **Nome: Moonhold** + logo (lua com uma cúpula laranja no lugar do segundo O; também é o ícone da aba). Falta: busca de marca registrada (INPI/USPTO) antes da página da Steam, e renomear o repositório quando quiser (muda o endereço do Pages).
-- ✅ **Tela de título, pausa de verdade e opções:** Esc congela o mundo e salva; opções de volume (geral/efeitos/música), sensibilidade, inverter câmera e gráficos (Alta/Média/Baixa), salvas no navegador.
-- ✅ **Refeitório:** a Anne pede depois da 1ª colheita; despensa (1 batata = 1 refeição); café da manhã a cada amanhecer; quem come traz ajuda do dia, quem fica com fome não traz nada (sem morte). Atalho `?capitulo=refeitorio`.
-- ✅ Playtest (01/12, 2ª rodada): rover bate em pessoas, caixas, criaturas e mesas de pedra; marcador de objetivo em amarelo-farol, maior e pulsando; o deslizamento do Passo Komarov fecha de parede a parede (não dá para passar antes de empurrar).
-- ✅ Playtest (01/12): pulo duplo/triplo em cima de estruturas; A/D do rover invertidos; rover deixa rastro; **marcador de objetivo na tela**, **marcador de volta para o ar**, medidor com minutos restantes e **cartões de Dica** (marcador e ar).
-- ✅ O tiro é só no clique do mouse (o F saiu, pedido do autor).
-- ✅ Análise crítica v2 (`ANALISE_CRITICA.md`): estado atual, mercado, o que faria comprar, plano até a demo.
-- ✅ Rover da Base Collins (ideia do autor: um carro): os rastros levam até ele, conserta com ferro e sucata, dirige com física lunar (quica e voa), cabine pressurizada.
-- ✅ Chuva de meteoros (ideia do autor): aviso no rádio, círculos de impacto, rastros no céu, crateras, empurrão de perto, fragmentos de **ferro**. Primeiro uso do ferro: tanque maior do traje com o Cado (4 ferros, ar de 5 → 8 min). Próximos materiais da Terra (cobre, vidro…) entram com as construções de nível 2.
-- ✅ Funções das criaturas (1ª parte): **garimpo** (cava na base e enche um monte de regolito e sucata) e **carga** (vai com você, +1 em cada coleta). E no companheiro troca a função.
-- ✅ Ar do traje: dura ~5 min fora da base (menos correndo), recarrega perto da base e da Chawla ligada, avisos em 30% e 10%, alarme, e desmaio com perda de metade dos materiais brutos.
-- ✅ Pegadas na direção certa (bico para a frente).
-- ✅ Áudio — trilha ambiente gerada por código (clara de dia, menor e escura à noite). **M** alterna: tudo / só efeitos / mudo.
-- ✅ Recuo do tiro (ideia do autor): na Lua, o Pulsador também te empurra para trás no chão, não só no ar.
-- ✅ Saltadores redesenhados como criaturas de pedra-da-lua com cristais.
-- ✅ Batata em 1 min, dormir faz crescer, timers da estufa na tela.
-- ✅ Áudio — efeitos sonoros: 22 sons sintetizados no código (sem arquivos de terceiros), som com direção para criaturas, **M** liga/desliga.
-- ✅ Clean code do `Game.ts`: de 1.349 para 592 linhas, regras em `src/app/systems/`, colisão e "E" centralizados. Comportamento conferido no navegador antes e depois.
-- ✅ M12b — Estufa da Anne (plantar, gel como adubo, colher).
-- ✅ Painel solar com caixa em cima; Cado não fica preso andando.
-- ✅ Pulsador começa com 1 carga; Cado melhora para 2.
-- ✅ Saltadores saem da terra no primeiro encontro.
-- ✅ M12a — Sinal do LUNA-3 e resgate da Anne.
-- ✅ Publicação no GitHub Pages.
+Só as últimas entregas; o resto está no histórico do git e em `DECISIONS.md`.
+
+- ✅ **Vida na colônia (19/12):** os moradores trabalham em postos com ferramenta na mão (solda, chave, binóculo, peneira, regador, pá, prancheta) e descansam à noite (US-53). Saltadores provocados ou de noite revidam: aviso de olhos vermelhos, salto, derrubada e −20 s de ar, sem morte (US-54).
+- ✅ **Cânone revisado (19/12):** `LORE.md` reescrito; skill de consistência narrativa em `docs/skills/`.
+- ✅ **Estabilização (US-48 a US-51, 19/12):** saves antigos convertidos, testes verdes, corrida de teste só no dev, assets registrados.
+- ✅ **Campanha do autor (18–19/12):** Houston, Nári, LUNA-1, Devorador de Ecos, árvore em Collins e pós-jogo.
+- ✅ **Playtest 13/12 (US-43 a US-45):** começo com cara de abandono, células de energia, meteoro que abre buraco.
+- ✅ **US-01 contador de FPS** e **US-02 `Game.ts` enxuto**.

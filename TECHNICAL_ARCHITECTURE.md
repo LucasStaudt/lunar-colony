@@ -330,6 +330,8 @@ Cada arco da história tem um sistema em `src/app/`, uma regra pura em `src/prog
 | Orla e o Devorador | `Archive.ts`, `NariContact.ts`, `Resonance.ts` | `archive.ts` | `world/ArchiveView.ts`, `NariView.ts`, `EchoVault.ts`, `effects/RimStorm.ts`, `Fireball.ts` |
 | Pós-jogo | `Archive.ts` | `archive.ts`, `polar.ts` | `world/PolarView.ts` |
 | Fauna e traje novos | `creatures/Fauna.ts`, `player/SuitGear.ts`, `SeedSuit.ts` | — | `creatures/FaunaMesh.ts`, `player/SuitMesh.ts` (malhas do Blender) |
+| Rotina dos moradores (US-53) | `Residents.ts` | `world/CrewStations.ts` (`crewStations`, `station()`) | `CrewStations` (objetos dos postos e efeitos), `player/HandTools.ts`, `PlayerModel.taskPose` |
+| Criaturas que revidam (US-54) | `creatures/CreatureSystem.ts` (acerto do salto), `systems/SuitAirSystem.puncture` | `creatures/aggression.ts` | `SaltadorModel.setRage` (olhos vermelhos) |
 
 ## 16. Preparação para multiplayer futuro
 

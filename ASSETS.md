@@ -27,4 +27,4 @@ Todo o resto (texturas, decalques, partículas, efeitos sonoros e trilha ambient
 | `lunar-playtest-check` (própria) | — | do projeto |
 
 ### Revisão de vozes de Orla
-Falas em português geradas localmente com os mesmos pesos Kokoro v1 (Apache-2.0) já registrados acima. Anne, Bia e Guardiã usam pf_dora, Tomás usa pm_alex e Houston usa pm_santa. Arquivos em src/audio: dialogue, orbitRadio, landingRadio, welcomeRadio e archiveRadio. O modelo de voz não acompanha o jogo.
+Falas em português geradas localmente com os mesmos pesos Kokoro v1 (Apache-2.0) já registrados acima. Anne, a piloto do LUNA-1 (Daiana, antes Bia) e a Guardiã usam pf_dora, o navegador (Ricardo, antes Tomás) usa pm_alex e Houston usa pm_santa. A chamada de Daiana em `orbitRadio.reply` foi regravada com pf_dora, citando Ricardo e Luci. Arquivos em src/audio: dialogue, orbitRadio, landingRadio, welcomeRadio e archiveRadio. O modelo de voz não acompanha o jogo.

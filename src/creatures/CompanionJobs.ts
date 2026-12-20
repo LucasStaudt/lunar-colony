@@ -11,6 +11,8 @@ import type { HUD } from '../ui/HUD.ts';
 import { type StringKey, t } from '../ui/strings.ts';
 import { terrainHeight } from '../world/terrainHeight.ts';
 import { worldData } from '../world/worldData.ts';
+import {NightWatch} from './NightWatch.ts';
+import type {ShockRings} from '../effects/ShockRings.ts';
 import type { Creature } from './Creature.ts';
 import { carrierBonus, type DigPile, newPile, nextRole, pileTotal, restorePile, roleConfig, tickDig } from './roles.ts';
 
@@ -37,6 +39,8 @@ export interface CompanionJobsHost {
   readonly hud: HUD;
   readonly scene: Scene;
   readonly dust: DustSystem;
+  readonly rings:ShockRings;
+  markThreat(target:{x:number;z:number},player:{x:number;z:number},ms:number):void;
   /** The creatures you brought home (following or resident). */
   companions(): Creature[];
   giveItems(itemId: ItemId, quantity: number): number;
@@ -59,7 +63,9 @@ export class CompanionJobs implements InteractionHandler {
   private shownStones = -1;
   private readonly random = Math.random;
 
+  readonly watch:NightWatch;
   constructor(host: CompanionJobsHost) {
+    this.watch=new NightWatch(host);
     this.host = host;
     for (let i = 0; i < MAX_COMPANIONS; i++) {
       this.points.push({ id: `companion-${i}`, x: 0, y: -1000, z: 0, range: 2.2, promptKey: 'promptCompanionRole' });
@@ -115,8 +121,13 @@ export class CompanionJobs implements InteractionHandler {
     this.dig(dt);
   }
 
+  night(dt:number,clock:import('../world/dayCycle.ts').DayClock,player:{x:number;z:number}){
+    this.watch.tick(dt,clock,player,this.pile);
+  }
+
   /** Sleeping skips time: the diggers kept working. */
   skipTime(seconds: number): void {
+    this.watch.cancel();
     this.dig(seconds);
   }
 
@@ -142,6 +153,7 @@ export class CompanionJobs implements InteractionHandler {
   }
 
   restore(raw: unknown): void {
+    this.watch.cancel();
     this.pile = restorePile(raw);
   }
 
@@ -197,7 +209,7 @@ export class CompanionJobs implements InteractionHandler {
   }
 
   private switchRole(c: Creature): void {
-    c.role = nextRole(c.role);
+    c.role = nextRole(c.role,c.stats.speciesId==='saltador');
     const atBase = Math.hypot(c.position.x - worldData.base.x, c.position.z - worldData.base.z) < 12;
     if (c.role === 'carrier') c.mode = 'follow';
     else if (atBase) {
@@ -205,7 +217,7 @@ export class CompanionJobs implements InteractionHandler {
       c.home = { x: worldData.base.x + (this.random() - 0.5) * 6, z: worldData.base.z + (this.random() - 0.5) * 6 };
     }
     // A digger away from the base keeps following you until you get there.
-    this.host.hud.showToast(t(c.role === 'digger' ? (atBase ? 'toastRoleDigger' : 'toastRoleDiggerAway') : 'toastRoleCarrier', { name: c.name }));
+    this.host.hud.showToast(t(c.role==='lookout'?'toastLookout':c.role==='guard'?'toastGuard':c.role === 'digger' ? (atBase ? 'toastRoleDigger' : 'toastRoleDiggerAway') : 'toastRoleCarrier', { name: c.name }));
     this.host.sound(c.stats.speciesId==='pedrisco'?'rock-chirp':'creature-chirp', { at: c.position });
   }
 }

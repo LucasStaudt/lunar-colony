@@ -6,7 +6,8 @@
  *    you collect.
  * (Lookout and defender come with the night attacks; the Fole is its own species.)
  */
-export type CompanionRole = 'digger' | 'carrier';
+export type CompanionRole = 'digger' | 'carrier' | 'lookout' | 'guard';
+export const roleLabels={digger:'roleDigger',carrier:'roleCarrier',lookout:'roleLookout',guard:'roleGuard'} as const;
 
 export const roleConfig = {
   /** One digger finds something every this many seconds. */
@@ -61,7 +62,9 @@ export function tickDig(pile: DigPile, dt: number, diggers: number, random: () =
   return added;
 }
 
-export function nextRole(role: CompanionRole): CompanionRole {
+export function nextRole(role: CompanionRole, saltador=false): CompanionRole {
+  if(saltador&&role==='carrier')return 'lookout';
+  if(saltador&&role==='lookout')return 'guard';
   return role === 'digger' ? 'carrier' : 'digger';
 }
 
@@ -71,7 +74,7 @@ export function carrierBonus(carriersNear: number): number {
 }
 
 export function isRole(v: unknown): v is CompanionRole {
-  return v === 'digger' || v === 'carrier';
+  return v === 'digger' || v === 'carrier' || v==='lookout' || v==='guard';
 }
 
 /** From a save (anything odd → empty pile). */

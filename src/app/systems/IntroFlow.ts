@@ -36,7 +36,7 @@ const MIN_HEAD_DISTANCE = 2.4;
  * A new game's opening: the crew-name card, the cinematic (Intro.ts), then a
  * smooth camera glide from its last shot to the usual place behind the player.
  */
-/** Camera below the helmet, looking up (CameraRig minPitch is -0.25). */
+/** Low view behind the helmet, with Earth above the horizon. */
 const START_PITCH = -0.22;
 
 export class IntroFlow {

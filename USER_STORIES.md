@@ -9,7 +9,7 @@ Tudo o que falta até a demo e o lançamento (**sem data fixa** desde 19/12/2026
 - **Ligação com o quadro:** o `BACKLOG.md` continua sendo o quadro, agora por fase (os meses ao lado dos épicos são só o plano antigo). Este arquivo detalha cada cartão em US. Os números entre colchetes, como [cartão 6], são os do BACKLOG.
 - **Quem faz:** marcadas com 👤 são do autor (decisões, contas, pessoas). As demais, Claude implementa.
 
-Última atualização: 19/12/2026.
+Última atualização: 19/12/2026 (US-53, US-54, US-52 em andamento).
 
 ---
 
@@ -17,17 +17,11 @@ Tudo o que falta até a demo e o lançamento (**sem data fixa** desde 19/12/2026
 
 ### US-01 · Contador de FPS ✅
 *Como desenvolvedor, quero ver FPS, tempo de quadro e quantidade de desenhos na tela, para medir o desempenho antes e depois de cada mudança.*
-- **F3** liga e desliga um painel discreto no canto: FPS (média de 1 s), ms por quadro (média e pior caso) e draw calls e triângulos do último quadro.
-- Opção **"Mostrar FPS"** em Opções → Gráficos, salva no navegador.
-- Com o painel desligado, o custo é zero.
-- P1 · P
+- Feito: painel F3 (FPS, ms, desenhos, triângulos) e opção em Opções → Gráficos.
 
 ### US-02 · `Game.ts` enxuto ✅
 *Como desenvolvedor, quero o `Game.ts` só montando as peças, para achar e mudar cada sistema sem medo.*
-- `Game.ts` com **menos de 500 linhas** (estava com 726).
-- Save, interação e montagem do cenário em arquivos próprios.
-- Comportamento idêntico: `npm test` passa e o roteiro de regressão no navegador dá o mesmo resultado.
-- P1 · M
+- Feito: `Game.ts` só monta e liga os sistemas; regras em `src/app/systems/`.
 
 ### US-03 · Orçamento de desempenho ⏳
 *Como jogador com notebook comum, quero o jogo liso, para a física em baixa gravidade ser gostosa e não travada.*
@@ -309,24 +303,15 @@ Tudo o que falta até a demo e o lançamento (**sem data fixa** desde 19/12/2026
 
 ### US-43 · Começo com cara de abandono ✅
 *Como jogador, quero acordar ao lado do LUNA-3 destruído e ver a Terra, para sentir o tamanho do desastre logo de cara.*
-- O astronauta acorda **ao lado** da nave, não com ela entre a câmera e a Terra (ela escondia a Terra e puxava a câmera para perto).
-- Mais destroços em volta: painéis do casco arrancados, tanque de combustível que rolou, asa solar quebrada, cabos, sino do propulsor, caixa estourada, o sulco que a nave cavou ao deslizar e um campo de pedaços pequenos. O caminho até a base fica livre.
-- A marca de queimado embaixo da nave é uma mancha macia (a elipse escura de borda dura parecia uma sombra quebrada).
-- P1 · P
+- Feito: acordar ao lado do LUNA-3 com destroços em volta e a Terra à vista.
 
 ### US-44 · Células de energia que se entendem ✅
 *Como jogador, quero ver que a célula de energia é uma bateria caída, para saber o que pegar.*
-- Corrigido: as células **subiam sozinhas** enquanto o jogo estava pausado (a flutuação somava altura a cada quadro).
-- Novo visual: bateria deitada meio enterrada num montinho de poeira, tampas de metal, três barras de carga acesas e um feixe de luz fraco para cima.
-- P1 · P
+- Feito: bateria caída e meio enterrada, sem flutuar na pausa.
 
 ### US-45 · Meteoro que deixa buraco de verdade ✅
 *Como jogador, quero que o meteoro abra um buraco no chão, para a chuva mudar o lugar onde eu moro.*
-- O chão afunda de verdade: bacia com borda levantada, onde dá para andar, dirigir e pular. Fundo queimado e borda clara pintados no próprio terreno (sem o disco branco de borda dura).
-- Fragmento novo: núcleo em brasa aparecendo entre lascas escuras de rocha, um pedaço de ferro brilhante, brasas subindo e brilho pulsando.
-- Rastro de meteoro nunca fica parado no céu (se a chuva acabar ou o jogo carregar no meio, ele some).
-- As 24 crateras mais recentes ficam salvas e voltam ao carregar.
-- P1 · P
+- Feito: crateras de verdade no terreno (as 24 mais recentes ficam salvas) e fragmento novo.
 
 ### US-46 · Mapa maior ⬜
 *Como jogador, quero mais Lua para explorar, para cada saída do rover levar a um lugar novo.*
@@ -350,42 +335,52 @@ Tudo o que falta até a demo e o lançamento (**sem data fixa** desde 19/12/2026
 
 ### US-48 · Saves de antes de 18/12 continuam valendo ✅
 *Como jogador que já tinha progresso, quero abrir meu save depois da atualização sem perder o resgate da Anne.*
-- Na renomeação, as chaves `flag-mae-free`, `flag-mae-home` e os campos de escolta `yuri`, `valentina`, `mae` mudaram de nome. Ao carregar, uma migração em `SaveSchema` converte os nomes antigos para os novos (sem renomear o código de novo).
-- Teste: um save com `flag-mae-home` abre com a Anne em casa e o objetivo correto.
-- **Feito (19/12):** `migrateLegacyKeys` converte flags, páginas do diário vistas (`log-mae`, `find-mae`), posições de escolta e a lista de quem passou fome. Teste em `tests/save.test.ts`.
-- P1 · P
+- Feito: `migrateLegacyKeys` em `SaveSchema.ts`, com teste em `tests/save.test.ts`.
 
 ### US-49 · Testes verdes ✅
 *Como autor, quero `npm test` passando, para confiar que uma mudança não quebrou outra parte.*
-- 6 falhas em 19/12: estatísticas do Pedrisco, capítulos (`nari`), ordem do pouso (`solar` × `port`), reservas de material, carga solar à noite e níveis de criatura.
-- Para cada uma: decidir se o teste ficou velho (design mudou → atualizar o teste) ou se é bug (→ corrigir o código). Registrar a decisão em `DECISIONS.md`.
-- **Feito (19/12):** as 6 eram testes do design antigo (níveis, pouso em seis etapas, kit de reserva, capítulos novos sem resultado esperado). Testes atualizados; 162 passam, 0 falham.
-- P1 · P
+- Feito: as 6 falhas eram testes do design antigo; atualizados.
 
 ### US-50 · Versão publicada sem atalhos de teste ✅
 *Como jogador, quero a velocidade normal de corrida, não a de teste.*
-- `sprintMultiplier` volta a 1 antes de cada publicação, ou passa a depender de `import.meta.env.DEV` (só no `npm run dev`).
-- **Feito (19/12):** 15 m/s só no `npm run dev`; o build publicado corre a 7,5 m/s.
-- P1 · P
+- Feito: 15 m/s só no `npm run dev`; publicado corre a 7,5 m/s.
 
 ### US-51 · Vozes e malhas registradas ✅
 *Como autor que vai vender o jogo, quero a origem de todo recurso anotada.*
-- `ASSETS.md` registra: vozes geradas com Kokoro v1 (modelo, licença, quais vozes), malhas do Blender (autoria), amostras de `VaultSamples.ts`.
-- Confirmar que a licença das vozes permite uso comercial.
-- **Feito (19/12):** o autor confirmou que malhas e amostras foram geradas com o ChatGPT; registrado em `ASSETS.md`, com a nota sobre a declaração de IA na Steam.
-- P1 · P
+- Feito: `ASSETS.md` registra vozes (Kokoro, Apache-2.0), malhas e amostras (ChatGPT).
 
 ---
 
 ## Épico M — O cânone revisado no jogo (19/12)
 
-### US-52 · O jogo conta a história do `LORE.md` ⬜
+### US-52 · O jogo conta a história do `LORE.md` ⏳
 *Como jogador, quero que as falas contem a mesma história do começo ao fim, para os Nári e o Devorador não parecerem vindos do nada.*
-- Aplicar no `strings.ts` (pt e en) a tabela do `LORE.md` §8: LUNA-1 com três (Bia, Tomás, Rita), sementes de Orla, tempestade eletrostática ligada ao Devorador, Houston que sabia, a frase completa no fim e o "Deu tempo." da Guardiã.
+- **Feito (19/12):** LUNA-1 com três nas falas e no código, com os nomes novos do autor (**Daiana, Ricardo e Luci**; antes Bia, Tomás e Rita). Henrique e Gabriel ganharam origem: o rádio de Collins já diz que ficaram no poço C-07 e não respondem, a Anne liga o poço ao rádio, e o fim do capítulo explica por que ficam lá embaixo (filtro do jardim e escuta das raízes).
+- Aplicar no `strings.ts` (pt e en) o resto da tabela do `LORE.md` §8: sementes de Orla, tempestade eletrostática ligada ao Devorador, Houston que sabia, a frase completa no fim e o "Deu tempo." da Guardiã.
 - Falas com voz gravada (abertura, rádio do LUNA-1, arquivo de Houston) precisam de voz nova gerada com licença comercial gratuita; até lá, a fala antiga fica.
-- `colony/shifts.ts` e o medidor de leitos passam a contar três moradores do LUNA-1 (o abrigo pode continuar com leitos de sobra).
 - Ganchos pé no chão nos Atos 1–2: registro de Collins com tremores em três e poeira que sobe; gravador de Cado com a poeira "dançando"; Saltadores saindo do chão em anel.
 - Nenhum id salvo muda (skill `lunar-narrative-consistency`); `npm test` passa.
+- P1 · M
+
+---
+
+## Épico N — Vida na colônia (playtest de 19/12)
+
+### US-53 · Moradores com tarefas de verdade ✅
+*Como jogador, quero ver os moradores fazendo alguma coisa reconhecível, para a base parecer viva (antes eles mexiam os braços no vazio).*
+- Cada morador tem três postos de dia, com objeto no mundo e ferramenta na mão: Cado solda na bancada (faíscas), aperta o gerador e anota; Guga opera o rádio (luzes piscando), ajusta a antena e vigia com binóculo; Lucia peneira regolito (poeira), descansa e cuida da maleta médica; Anne rega (gotas), planta de joelhos e separa sementes.
+- Trocam de posto a cada ~16 s e andam até lá; à noite cada um fica num posto fixo (Guga de plantão no rádio, os outros descansando).
+- Param o gesto e olham para você quando você chega perto.
+- Código: `src/world/CrewStations.ts`, `src/player/HandTools.ts`, `PlayerModel.taskPose`.
+- P1 · M
+
+### US-54 · Criaturas que revidam (sem morte) ✅
+*Como jogador, quero que os Saltadores reajam quando eu os ataco e sejam um perigo de noite, para o Pulsador e a noite terem peso.*
+- Um Saltador atingido pelo Pulsador sem ficar atordoado fica **irritado** por 14 s; de noite, os que chegam a menos de 7 m ficam irritados sozinhos. O Pedrisco é tímido e nunca ataca.
+- O aviso: agacha 0,6 s tremendo, com olhos e cristais vermelhos. Depois salta em você.
+- Se acertar: te empurra para trás, a câmera treme e o traje perde **20 s de ar** (aviso na tela). Depois ele recua 3,5 s antes de tentar de novo; depois de 3 acertos se acalma até você se afastar.
+- Nunca mata: o pior caso é o ar acabar e o desmaio de sempre (acorda na base, perde metade dos materiais brutos). Dirigindo o rover ou dentro de área pressurizada, nada acontece.
+- Código: `src/creatures/aggression.ts` (regras, testadas em `tests/aggression.test.ts`).
 - P1 · M
 
 ---

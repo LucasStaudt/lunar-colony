@@ -1,3 +1,4 @@
+import {ReturnLimit} from '../effects/ReturnLimit.ts';
 import { RimStorm } from '../effects/RimStorm.ts';
 import type { SoundCue } from '../audio/sounds.ts';
 import type { Scene } from 'three';
@@ -40,9 +41,12 @@ export class Frontier {
   readonly slide = new Rockslide();
   private readonly host: FrontierHost;
   private readonly storm = new RimStorm();
+  private limit=new ReturnLimit();
+  private warnedOuter=false;
   private nextStatic = 0;
   private nextWarning = 0;
   private nearRim = false;
+  private roverDelay=-1;
   private hits = 0;
   private farToastAt = -100;
   private briefTimer = -1;
@@ -50,7 +54,7 @@ export class Frontier {
 
   constructor(host: FrontierHost) {
     this.host = host;
-    host.scene.add(this.slide.root, this.storm.root);
+    host.scene.add(this.slide.root, this.storm.root,this.limit.root);
     host.addColliders(this.slide.colliders);
   }
 
@@ -145,11 +149,25 @@ export class Frontier {
     this.host.addTrauma(0.32);
     const c = this.slide.center;
     for (let i = 0; i < 4; i++) dust.burst(c.x + (i - 1.5) * 2, c.y - 1.2, c.z, 12, 3.2, 0.8);
+    this.roverDelay=12;
     hud.showToast(t('passDescription'));
     window.setTimeout(() => hud.showTransmission(`${t('sallyName')} · ${t('sallyRole')}`, t('sallyPassOpen')), 3500);
   }
 
   update(dt: number, elapsed: number, x: number, z: number, playing: boolean): void {
+    if(playing&&this.roverDelay>0){
+      this.roverDelay-=dt;
+      if(this.roverDelay<=0&&!this.host.state.hasFlag(flags.roverRepaired))this.host.hud.showToast(t('roverHintRepair'));
+    }
+    const blocked=this.open&&!this.host.state.hasFlag('archive-tree');
+    this.limit.update(x,z,elapsed,blocked);
+    const gap=worldData.outerBoundsRadius-Math.hypot(x,z);
+    if(gap>30)this.warnedOuter=false;
+    if(blocked&&playing&&gap<14&&!this.warnedOuter){
+      this.warnedOuter=true;
+      this.host.sound('warning');
+      this.host.hud.showTransmission(t('watchRadio'),t(x>0&&z<0?'valleyLimit':'signalLimit'),6300);
+    }
     const power = this.stormPower;
     this.storm.update(elapsed, dt, power, this.tuned);
     if (!this.open && playing && dt > 0) {

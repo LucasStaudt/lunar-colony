@@ -651,3 +651,17 @@ Pedido do autor. O histórico acima fica como está; esta seção diz o que vale
 ### Collins e Orla · 19/12/2026
 O LUNA-1 tem três moradores. O porto conserva doze camas, com nove vagas para futuros resgates. Dois cafés mantêm a produção normal. Os estoques de partidas antigas são limitados à lotação da equipe ao carregar. Os identificadores de progresso foram preservados.
 O traje do explorador usa cintura de 49,2 cm para peito de 60,2 cm, com bolsa à esquerda e antena à direita vistas de costas. A montagem agrupa peças estáticas por articulação e mantém o indicador de ar separado.
+
+## Vida na colônia, criaturas que revidam e nomes do LUNA-1 (20/12/2026)
+
+Pedidos do playtest do autor (19/12, noite).
+
+- **Moradores com tarefas (US-53):** eles "mexiam os braços no nada". Agora cada um tem três postos com objeto no mundo e ferramenta na mão (solda, chave, binóculo, peneira, regador, pá, prancheta), troca de posto a cada ~16 s e tem um posto fixo à noite. As ferramentas são caixas toon pequenas, sem malha nova (`HandTools.ts`); os objetos dos postos aparecem só quando a pessoa já está em casa (`CrewStations.ts`). As poses ficam em `PlayerModel.taskPose` e substituem o antigo `dutyPose`. O cartão de turnos do LUNA-1 (`LandingView`) não mudou.
+- **Saltadores revidam, sem morte (US-54):** "os monstros pequenos não fazem nada, não matam, não tiram vida". A regra *cozy* (§13) continua: ninguém morre. O custo é **ar do traje**, que já existia e já tinha um fim seguro (desmaio e volta à base). Um Saltador provocado ou de noite avisa (agacha 0,6 s com olhos vermelhos), salta, derruba e tira 20 s de ar. Escolhas: (1) **ar e não "vida"**, para não criar uma barra nova e porque o ar já é a tensão do jogo; (2) **aviso longo e salto reto**, para dar para desviar (num teste parado, cerca de 2 de 3 saltos acertam; andando de lado, nenhum); (3) **calma depois de 3 acertos**, para não virar uma sequência sem saída; (4) **Pedrisco nunca ataca**, para a captura por confiança continuar valendo. Regras puras em `creatures/aggression.ts`, com testes.
+- **LUNA-1: Daiana, Ricardo e Luci** (decisão do autor; substitui Bia, Tomás e Rita, propostos no mesmo dia). Nenhum id salvo mudou: os nomes só existem nas falas, em `flightCrew` e nos testes. A fala gravada `orbitRadio.reply` ainda diz os nomes antigos até ser regravada.
+- **Henrique e Gabriel com origem:** o autor achou que eles "saíram do nada". O rádio automático de Collins, que o jogador ouve ao chegar à base (e fica no diário), passa a dizer que os dois ficaram no poço C-07 e não respondem. Quando a semente abre o poço, a Anne liga uma coisa à outra. O fim do capítulo diz por que eles ficam lá embaixo: Gabriel mantém o filtro do jardim de Shepard e Henrique escuta o Devorador pelas raízes.
+- **Limpeza dos documentos:** `FIRST_PROMPT_FOR_CLAUDE.md` saiu (era o pedido da Milestone 0). O README virou um resumo com links (as regras estão no GAME_DESIGN e a história no LORE). O ROADMAP resume os marcos 0–12 numa tabela. O BACKLOG e as US concluídas ficaram com uma linha cada. Este arquivo não foi encurtado: é o histórico.
+
+### Fim das projeções e aviso do Saltador
+O último tiro encerra o perigo. Movimento e gravidade continuam durante a resposta do Pulsador. A projeção termina sozinha em 3,1 s nos arcos e 4,6 s em Yaping. E permite voltar antes. Henrique acompanha as vibrações e Gabriel confirma a liberação de oxigênio nos arcos.
+O agachamento do Saltador é uma janela de esquiva, inclusive a curta distância. O dano começa no salto. A perda de ar tem um som próprio.

@@ -13,6 +13,8 @@ export const keyBindings = {
   tool: [],
   scan: ['KeyQ'],
   journal: ['KeyJ'],
+  trackRoute: ['Enter'],
+  roverMission: ['KeyV'],
   /**
    * Slide on slopes. C, not Ctrl: Ctrl+W would close the browser tab while
    * running forward (browsers don't let pages block it).

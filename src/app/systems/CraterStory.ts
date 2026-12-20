@@ -120,7 +120,7 @@ export class CraterStory implements InteractionHandler {
       if (!state.setFlag(flags.heardLog)) return true;
       site.setLogHeard();
       this.addBeaconCollider();
-      hud.showTransmission(t('logHeader'), t('logBody'));
+      hud.showTransmission(t('logHeader'), t('logBody'), undefined, 'reveal');
       this.host.addTrauma(0.1);
       return true;
     }

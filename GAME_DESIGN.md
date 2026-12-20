@@ -374,8 +374,10 @@ Resgatar um NPC deve abrir uma função real, não apenas uma linha de diálogo.
 | **Guga** (comandante, ARCA-7) | Rádio | Rastrear o LUNA-3 e decifrar os símbolos |
 | **Lucia** (médica, ARCA-7) | Peneira regolito enquanto o tornozelo sara | Regolito diário |
 | **Anne** (piloto e bióloga, LUNA-3) | Sementes, estufa, refeitório | Comida e a colônia de verdade |
-| **Henrique e Gabriel** (Collins) | Estação do subsolo | Filtro de esporos; recarga mais rápida do Pulsador |
-| **Bia, Tomás e Rita** (LUNA-1) | Turnos de produção | Sucata, regolito, ferro e batatas diários. *O jogo ainda mostra "doze"; o cânone agora é três (US-52).* |
+| **Henrique e Gabriel** (Collins) | Estação do subsolo (ficam lá: Gabriel mantém o filtro do jardim de Shepard e Henrique escuta o Devorador pelas raízes) | Filtro de esporos; recarga mais rápida do Pulsador |
+| **Daiana, Ricardo e Luci** (LUNA-1) | Turnos de produção | Sucata, regolito, ferro e batatas diários. |
+
+**Rotina dos moradores de Collins (US-53, 19/12/2026):** cada um tem três postos com um objeto no mundo e uma ferramenta na mão, e troca de posto a cada ~16 s (anda até lá). Cado: soldar na bancada (faíscas), apertar o gerador, anotar na caixa. Guga: rádio (luzes piscando), ajustar a antena, vigiar com binóculo. Lucia: peneirar regolito (poeira), descansar sentada, cuidar da maleta médica. Anne: regar (gotas), plantar de joelhos, separar sementes. À noite cada um fica num posto fixo: Guga de plantão no rádio, os outros descansando. Quando o jogador chega a 2,6 m, a pessoa para e olha para ele. Postos em `src/world/CrewStations.ts`.
 
 Os Nári (Guardiã e Iri) não são moradores: são aliados de outro povo. Detalhes em `LORE.md`.
 
@@ -457,7 +459,19 @@ Combate letal não existe. Tiro trairia o tom acolhedor e o posicionamento *cozy
 | Territorial | avisa em 3 estágios legíveis (postura → som → investida) | dar espaço, ou repelir/atordoar com o Pulsador |
 | Enxame pequeno | incômodo, obstrui a visão | luz (lanterna/estrutura iluminada) dispersa |
 
-Criaturas nunca morrem: recuam, se acalmam ou viram aliadas. Avisos usam forma, som e animação, não só cor (vermelho só para perigo real — `ART_BIBLE.md`).
+Criaturas não morrem pelo confronto em si: recuam, se acalmam ou viram aliadas (a exceção histórica é derrotar uma atordoada, que vira poeira e gel). Avisos usam forma, som e animação, não só cor (vermelho só para perigo real — `ART_BIBLE.md`).
+
+### Saltadores que revidam (US-54, 19/12/2026)
+
+Pedido do autor: "os monstros pequenos não fazem nada". Agora o Saltador tem o estágio **territorial** da tabela acima, sem quebrar o *cozy*: ninguém morre.
+
+- **Quando fica irritado:** ao levar um empurrão do Pulsador sem ficar atordoado (14 s irritado, em vez de fugir); e **de noite**, quando chega a menos de 7 m do jogador. O **Pedrisco** é tímido e nunca ataca.
+- **O aviso (legível):** agacha 0,6 s tremendo, de frente para você, com olhos e cristais em vermelho. Depois salta em linha reta a 6 m/s, de até 6,5 m.
+- **Se acertar:** empurra o astronauta para trás e para cima, a câmera treme e o traje perde **20 s de ar** (um tanque cheio aguenta 15 acertos; com o tanque maior, 24). Ele recua um instante e só tenta de novo depois de 3,5 s.
+- **Como evitar:** sair da linha do salto, correr, entrar no rover, ficar em área pressurizada (nada acontece lá) ou empurrar até atordoar (e então capturar ou derrotar).
+- **Fim do confronto:** depois de 3 acertos ele se acalma e só volta a se irritar quando você se afastar e reencontrá-lo; de dia a irritação passa sozinha.
+- **Pior caso:** o ar acaba e acontece o desmaio de sempre (§9): acorda na base, perde metade dos materiais brutos. Nunca há morte nem fim de jogo.
+- Números em `src/creatures/aggression.ts` (testados em `tests/aggression.test.ts`).
 
 ### Encontros grandes ("chefes" como quebra-cabeça)
 

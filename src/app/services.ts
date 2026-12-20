@@ -27,6 +27,7 @@ export interface GameServices {
   addMoving(c: CapsuleCollider): void;
   /** Discovery ceremony: slow-motion beat, ring, stamped card. */
   celebrate(model: DiscoveryModel): void;
+  freeze(seconds: number): void;
   addTrauma(amount: number): void;
   /** Gives items; returns how many fit. */
   giveItems(itemId: ItemId, quantity: number): number;

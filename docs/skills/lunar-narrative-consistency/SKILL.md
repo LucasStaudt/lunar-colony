@@ -16,14 +16,14 @@ description: Use antes de criar ou mudar qualquer fala, nome de personagem, text
 | **Lucia** (médica, manca) | Valentina, Christina Koch |
 | **Anne** (piloto e bióloga do LUNA-3) | Mae, Peggy |
 | **Henrique** (geólogo de Collins), **Gabriel** (suporte à vida de Collins) | — |
-| **Bia**, **Tomás**, **Rita** (os três do LUNA-1) | "os doze" |
+| **Daiana**, **Ricardo**, **Luci** (os três do LUNA-1) | "os doze"; Bia, Tomás, Rita (nomes de 19/12, trocados no mesmo dia) |
 | **Houston** (voz da missão e do observatório) | — |
 | **Nári** (o povo), **a Guardiã de Shepard**, **Iri** | — |
 | **Devorador de Ecos**, **Coração de Orla**, **Lança / Lente de Orla** | — |
 
 Lugares têm nomes de astronautas (Gagarin, Collins, Komarov, Chawla, Shepard, Yaping…). Pessoas não.
 
-Gênero: Cado é homem; Anne, Lucia, Bia, Rita, a Guardiã e Iri são mulheres; Guga, Henrique, Gabriel e Tomás são homens. Confira adjetivos e pronomes (pt e en).
+Gênero: Cado é homem; Anne, Lucia, Daiana, Luci, a Guardiã e Iri são mulheres; Guga, Henrique, Gabriel e Ricardo são homens. Confira adjetivos e pronomes (pt e en).
 
 ## 2. Chaves de save são permanentes
 
@@ -38,7 +38,7 @@ Gênero: Cado é homem; Anne, Lucia, Bia, Rita, a Guardiã e Iri são mulheres; 
 |---|---|
 | Nári (Guardiã, Iri) | Simples e concreto (raiz, pétala, jardim, barulho). Avisam e perguntam; nunca místico vago. A Guardiã fala baixo; Iri brinca com números e notas. |
 | Houston | Cortado, distante, com culpa que só aparece inteira no fim. Frases incompletas. |
-| Tripulação | Humor pequeno e cotidiano (o parafuso Jorge, o coador que virou vaso, Rita cantando para as batatas). |
+| Tripulação | Humor pequeno e cotidiano (o parafuso Jorge, o coador que virou vaso, Luci cantando para as batatas). |
 | Jogador (diário) | Curto, primeira pessoa, sem explicar demais. |
 
 Pé no chão até o Ato 4: antes dos símbolos, o estranho só aparece em sinais pequenos (poeira que sobe, anéis, tremores em três).

@@ -74,6 +74,8 @@ export class PlayerController implements PlayerState {
   private standingOnObstacle = false;
 
   private readonly config: PlayerConfig;
+  airControlScale = 1;
+  edgeGraceBonus = 0;
   private readonly world: CollisionWorld;
   private coyoteTimer = 0;
   private jumpBufferTimer = 0;
@@ -131,7 +133,7 @@ export class PlayerController implements PlayerState {
 
   /** True while a normal jump is still possible (on the ground or within coyote time). */
   get canGroundJump(): boolean {
-    return this.grounded || this.airTime < this.config.coyoteTime;
+    return this.grounded || this.airTime < this.config.coyoteTime + this.edgeGraceBonus;
   }
 
   /**
@@ -161,6 +163,21 @@ export class PlayerController implements PlayerState {
     this.velocity.z += z;
   }
 
+  /** Apply a damage impulse along the normalized outward direction. */
+  knockback(nx: number, nz: number, speed: number, lift: number): void {
+    this.sliding = false;
+    this.slideBuffer = this.jumpBufferTimer = 0;
+    this.carryMomentum = false;
+    // Replace inward momentum, keeping a little sideways drift. All movement
+    // still passes through the normal fixed-step collision solver.
+    const v = this.velocity;
+    const drift = Math.max(-2, Math.min(2, (nz * v.x - nx * v.z) * 0.2));
+    v.x = nz * drift;
+    v.z = -nx * drift;
+    if (this.grounded) this.ignoreJumpCut = true;
+    this.shove(nx * speed, this.grounded ? lift : 0, nz * speed);
+  }
+
   /**
    * A push that lifts you off the ground (the Pulsador's recoil on foot): you
    * fly a little with air control instead of ground braking eating it at once.
@@ -187,7 +204,7 @@ export class PlayerController implements PlayerState {
     const wasGrounded = this.grounded;
 
     // Timers
-    this.coyoteTimer = wasGrounded ? c.coyoteTime : Math.max(0, this.coyoteTimer - dt);
+    this.coyoteTimer = wasGrounded ? c.coyoteTime + this.edgeGraceBonus : Math.max(0, this.coyoteTimer - dt);
     this.jumpBufferTimer = intent.jumpPressed ? c.jumpBufferTime : Math.max(0, this.jumpBufferTimer - dt);
 
     // Horizontal velocity
@@ -199,7 +216,7 @@ export class PlayerController implements PlayerState {
     if (this.sliding) this.slideHorizontal(dt, intent);
     else if (!wasGrounded && this.carryMomentum) this.steerKeepingSpeed(dt, intent, targetX, targetZ);
     else {
-      const accel = wasGrounded ? (hasInput ? c.groundAcceleration : c.groundDeceleration) : c.airAcceleration;
+      const accel = wasGrounded ? (hasInput ? c.groundAcceleration : c.groundDeceleration) : c.airAcceleration * this.airControlScale;
       this.accelerateHorizontal(targetX, targetZ, accel * dt);
     }
 
@@ -330,12 +347,12 @@ export class PlayerController implements PlayerState {
     const targetSpeed = Math.hypot(targetX, targetZ);
     if (speed <= targetSpeed) {
       this.carryMomentum = false;
-      this.accelerateHorizontal(targetX, targetZ, this.config.airAcceleration * dt);
+      this.accelerateHorizontal(targetX, targetZ, this.config.airAcceleration * this.airControlScale * dt);
       return;
     }
     if (targetSpeed === 0) return; // no input: keep flying straight
     const k = speed / Math.hypot(intent.moveX, intent.moveZ);
-    this.accelerateHorizontal(intent.moveX * k, intent.moveZ * k, this.config.airAcceleration * dt);
+    this.accelerateHorizontal(intent.moveX * k, intent.moveZ * k, this.config.airAcceleration * this.airControlScale * dt);
   }
 
   /** Moves horizontal velocity towards target as a 2D vector (no axis bias). */

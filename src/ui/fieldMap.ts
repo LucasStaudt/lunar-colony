@@ -46,10 +46,15 @@ export function drawFieldMap(canvas: HTMLCanvasElement, m: FieldMapModel): void 
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const size = canvas.width;
-  const WORLD_HALF = m.expanded ? worldData.horizonRadius + 19 : 64;
-  const s = size / (WORLD_HALF * 2);
-  const px = (x: number): number => (x + WORLD_HALF) * s;
-  const pz = (z: number): number => (z + WORLD_HALF) * s;
+  const target = m.objective;
+  const full = m.expanded ? worldData.horizonRadius + 19 : 64;
+  const half = target ? Math.max(38, Math.max(Math.abs(target.x-m.player.x),
+    Math.abs(target.z-m.player.z)) * 0.68) : full;
+  const cx = target ? (target.x+m.player.x)/2 : 0;
+  const cz = target ? (target.z+m.player.z)/2 : 0;
+  const s = size / (half * 2);
+  const px = (x: number): number => (x - cx + half) * s;
+  const pz = (z: number): number => (z - cz + half) * s;
   const random = createRandom(7);
   const font = "'Barlow Condensed', 'Arial Narrow', sans-serif";
 
@@ -59,12 +64,17 @@ export function drawFieldMap(canvas: HTMLCanvasElement, m: FieldMapModel): void 
   // Faint 10 m grid, like graph paper.
   ctx.strokeStyle = 'rgba(42,38,34,0.08)';
   ctx.lineWidth = 1;
-  for (let v = -WORLD_HALF; v <= WORLD_HALF; v += m.expanded ? 50 : 10) {
+  const grid = half > 160 ? 50 : half > 80 ? 20 : 10;
+  for (let x = Math.ceil((cx-half)/grid)*grid; x <= cx+half; x+=grid) {
     ctx.beginPath();
-    ctx.moveTo(px(v), 0);
-    ctx.lineTo(px(v), size);
-    ctx.moveTo(0, pz(v));
-    ctx.lineTo(size, pz(v));
+    ctx.moveTo(px(x), 0);
+    ctx.lineTo(px(x), size);
+    ctx.stroke();
+  }
+  for (let z = Math.ceil((cz-half)/grid)*grid; z <= cz+half; z+=grid) {
+    ctx.beginPath();
+    ctx.moveTo(0, pz(z));
+    ctx.lineTo(size, pz(z));
     ctx.stroke();
   }
 
@@ -123,7 +133,7 @@ export function drawFieldMap(canvas: HTMLCanvasElement, m: FieldMapModel): void 
   ctx.globalAlpha = 1;
 
   // ---- crater names, in small italic caps along the top of each rim
-  if (m.craterLabels) {
+  if (m.craterLabels && half < 90) {
     ctx.fillStyle = 'rgba(42,38,34,0.7)';
     ctx.textAlign = 'center';
     ctx.font = `italic 600 ${Math.round(size * 0.026)}px ${font}`;
@@ -150,11 +160,31 @@ export function drawFieldMap(canvas: HTMLCanvasElement, m: FieldMapModel): void 
   }
   ctx.setLineDash([]);
 
+  // A bearing line, not a path through obstacles.
+  if (target) {
+    ctx.save();
+    ctx.setLineDash([9,8]);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = css.orange;
+    ctx.beginPath();
+    ctx.moveTo(px(m.player.x), pz(m.player.z));
+    ctx.lineTo(px(target.x), pz(target.z));
+    ctx.stroke();
+    ctx.restore();
+  }
+
   // ---- known places
   ctx.font = `700 ${Math.round(size * 0.034)}px ${font}`;
+  const labels: {left:number;right:number;y:number}[] = [];
+  const avoid = (x:number,y:number) => labels.push({left:px(x)-18,right:px(x)+18,y:pz(y)});
+  avoid(m.player.x,m.player.z);
+  if (target) avoid(target.x,target.z);
+  labels.push({left:0,right:110+10*s,y:size-18},{left:size-50,right:size,y:26});
+  for (const p of m.places) labels.push({left:px(p.x)-7,right:px(p.x)+7,y:pz(p.z)});
   for (const p of m.places) {
     const x = px(p.x);
     const y = pz(p.z);
+    if (x<0 || x>size || y<0 || y>size) continue;
     if (p.kind === 'beacon') {
       ctx.strokeStyle = css.signalRed;
       ctx.lineWidth = 2.5;
@@ -183,10 +213,21 @@ export function drawFieldMap(canvas: HTMLCanvasElement, m: FieldMapModel): void 
       ctx.stroke();
       ctx.fillStyle = css.ink;
     }
-    // Labels near the right edge go on the left of the symbol.
-    const right = x > size * 0.72;
-    ctx.textAlign = right ? 'right' : 'left';
-    ctx.fillText(p.label.toUpperCase(), right ? x - 10 : x + 10, y);
+    const label = p.label.toUpperCase();
+    const width = ctx.measureText(label).width;
+    if (half>140 && p.kind!=='base') continue;
+    for (const sign of [1,-1]) {
+      const left = sign>0 ? x+15 : x-15-width, right=left+width;
+      if (left<4 || right>size-4 || y<18 || y>size-18) continue;
+      if (labels.some(box=>Math.abs(y-box.y)<30 && left<box.right+6 && right>box.left-6)) continue;
+      labels.push({left,right,y});
+      ctx.textAlign = 'left';
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = css.cream;
+      ctx.strokeText(label,left,y);
+      ctx.fillText(label,left,y);
+      break;
+    }
   }
 
   // ---- current objective: a little orange flag
@@ -196,6 +237,13 @@ export function drawFieldMap(canvas: HTMLCanvasElement, m: FieldMapModel): void 
     ctx.strokeStyle = css.ink;
     ctx.lineWidth = 2;
     ctx.beginPath();
+    ctx.arc(ox, oy, 12, 0, 2*Math.PI);
+    ctx.strokeStyle = css.orange;
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.strokeStyle = css.ink;
+    ctx.lineWidth = 2;
     ctx.moveTo(ox, oy);
     ctx.lineTo(ox, oy - 20);
     ctx.stroke();

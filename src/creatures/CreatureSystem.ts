@@ -10,7 +10,7 @@ import type { PlayerController } from '../player/PlayerController.ts';
 import { palette } from '../rendering/palette.ts';
 import type { DiscoveryModel, HUD } from '../ui/HUD.ts';
 import { t, type StringKey } from '../ui/strings.ts';
-import { type CompanionRole, isRole } from './roles.ts';
+import { type CompanionRole, isRole, roleLabels } from './roles.ts';
 import { createRandom } from '../utils/math.ts';
 import type { CapsuleCollider, ColumnCollider } from '../world/collision.ts';
 import { moveSphereCollider, movingSphereCollider } from '../world/collision.ts';
@@ -20,6 +20,7 @@ import { Creature } from './Creature.ts';
 import { encounterConfig, type EncounterState, newEncounterState, tickEncounters } from './encounters.ts';
 import {core,receiver} from '../progression/archive.ts';
 import { awakeningConfig, planWakeUp } from './awakening.ts';
+import { aggressionConfig } from './aggression.ts';
 import { applyHit, dropAmount, isSpeciesId, maxHpFor, rollCreature, type SpeciesId, species } from './species.ts';
 import { itemDefinitions } from '../inventory/itemDefinitions.ts';
 
@@ -67,6 +68,8 @@ export interface CreatureHost {
   startled():void;
   firstSightingReady(): boolean;
   isNight(): boolean;
+  /** An angry Saltador's lunge connected: knock the astronaut back (nx, nz away from it) and puncture the suit. */
+  lungeHit(nx: number, nz: number): boolean;
   sound(cue: SoundCue, options?: PlayOptions): void;
 }
 
@@ -337,6 +340,14 @@ export class CreatureSystem {
       }
       c.knock(ax, az, result === 'stunned' ? 2.5 : 5);
       this.host.sound(c.stats.speciesId==='pedrisco'?'rock-hurt':'creature-hurt', { at: p });
+      // A Saltador that is still on its feet fights back (aggression.ts); the timid run.
+      if (result === 'hurt' && c.provoke()) {
+        if (!state.hasFlag('flag-hint-angry')) {
+          state.setFlag('flag-hint-angry');
+          hud.showToast(t('toastAngryHint'), 'warning');
+        }
+        continue;
+      }
       if (result === 'stunned') {
         c.stun();
         if (!state.hasFlag('flag-hint-stun')) {
@@ -394,6 +405,7 @@ export class CreatureSystem {
     const p = player.position;
     moveSphereCollider(this.playerCollider, p.x, p.y + 0.6, p.z);
     const fromCenter = Math.hypot(p.x, p.z);
+    const night = this.host.isNight();
     const wild = this.creatures.filter((c) => c.mode === 'wild' || c.mode === 'stunned').length;
     this.quietSeconds = Math.max(0, this.quietSeconds - dt);
     // Let the player work the prisms without new encounters taking over E.
@@ -408,9 +420,27 @@ export class CreatureSystem {
     let bestD = Infinity;
     for (const c of [...this.creatures]) {
       const hopsBefore = c.hops;
-      c.fixedUpdate(dt, p.x, p.z, running);
+      const preparing=c.windingUp;
+      c.fixedUpdate(dt, p.x, p.z, running, night);
+      if(!preparing&&c.windingUp)this.host.sound('lunge-warn',{at:c.position});
+      if (c.canHit) {
+        const lp = c.position;
+        const dx = p.x - lp.x;
+        const dz = p.z - lp.z;
+        const flat = Math.hypot(dx, dz);
+        // Coming down next to (or on) you counts too: it may land on your shoulders.
+        const reach = aggressionConfig.reach + (c.lungeEnded ? 0.45 : 0);
+        if (flat < reach && Math.abs(lp.y - p.y) < 1.6) {
+          c.landedHit();
+          const hit = this.host.lungeHit(flat > 0.01 ? dx / flat : -forwardX, flat > 0.01 ? dz / flat : -forwardZ);
+          if (hit) {
+            this.host.dust.burst(p.x, p.y + 0.6, p.z, 14, 1.4, 0.6);
+            this.host.sound('push-hit', { at: lp });
+          }
+        } else if (c.lungeEnded) c.lungeMissed();
+      }
       // Now and then a hop comes with a chirp (sound only: never the gameplay random).
-      if (c.hops !== hopsBefore && Math.random() < 0.3) this.host.sound(c.stats.speciesId==='pedrisco'?'rock-chirp':'creature-chirp', { at: c.position });
+      if (!c.lunging && c.hops !== hopsBefore && Math.random() < 0.3) this.host.sound(c.stats.speciesId==='pedrisco'?'rock-chirp':'creature-chirp', { at: c.position });
       if (c.digging && this.random() < dt * 9) {
         const cp = c.position;
         this.host.dust.burst(cp.x + (this.random() - 0.5) * 0.6, cp.y, cp.z + (this.random() - 0.5) * 0.6, 6, 1.3, 0.7);
@@ -439,7 +469,7 @@ export class CreatureSystem {
           c.controller.teleport(p.x - forwardX * 3, p.z - forwardZ * 3);
         }
         // Diggers settle at the base; carriers stay with you.
-        if (c.role === 'digger' && Math.hypot(cp.x - base.x, cp.z - base.z) < 12) {
+        if (c.role !== 'carrier' && Math.hypot(cp.x - base.x, cp.z - base.z) < 12) {
           c.mode = 'resident';
           c.home = { x: base.x + (this.random() - 0.5) * 6, z: base.z + (this.random() - 0.5) * 6 };
           this.host.hud.showToast(t('toastCompanionHome', { name: c.name }));
@@ -492,7 +522,7 @@ export class CreatureSystem {
       tag.root.classList.toggle('is-companion', companion);
       tag.root.classList.toggle('is-rare', s.rare);
       tag.bar.style.width = `${Math.round((s.hp / s.maxHp) * 100)}%`;
-      const status = c.mode === 'stunned' ? t('creatureStunned') : c.acceptsOffer ? t('creatureTrust') : companion ? t(c.role === 'digger' ? 'roleDigger' : 'roleCarrier') : '';
+      const status = c.mode === 'stunned' ? t('creatureStunned') : c.acceptsOffer ? t('creatureTrust') : companion ? t(roleLabels[c.role]) : '';
       if (tag.status.textContent !== status) tag.status.textContent = status;
     }
   }
@@ -525,8 +555,8 @@ export class CreatureSystem {
       const speciesId = s.speciesId;
       const rare = s.rare === true;
       const maxHp = maxHpFor(species[speciesId], rare);
-      const role: CompanionRole = isRole(s.role) ? s.role : 'digger';
-      const resident = s.mode !== 'follow' && role === 'digger';
+      const role: CompanionRole = isRole(s.role) && (speciesId==='saltador'||s.role==='carrier') ? s.role : 'digger';
+      const resident = s.mode !== 'follow' && role !== 'carrier';
       // Residents back at the base; followers next to the player.
       const x = resident ? base.x + (this.random() - 0.5) * 6 : p.x + (this.random() - 0.5) * 3;
       const z = resident ? base.z + (this.random() - 0.5) * 6 : p.z + (this.random() - 0.5) * 3;
