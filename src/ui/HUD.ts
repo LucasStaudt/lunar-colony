@@ -88,6 +88,23 @@ export class HUD {
   private readonly controlsList: HTMLUListElement;
   private readonly discovery: HTMLDivElement;
   private readonly tool: HTMLDivElement;
+  private readonly fuel=this.makeFuel();
+  private makeFuel(){
+    const meter=document.createElement('div');
+    meter.className='jet-fuel';
+    meter.hidden=true;
+    return meter;
+  }
+
+  setFuel(value:number|null){
+    this.fuel.hidden=value===null;
+    if(value===null)return;
+    const text=t('jetKey')+' '+Math.round(value*100)+'%';
+    if(this.fuel.textContent!==text)this.fuel.textContent=text;
+    this.fuel.style.setProperty('--jet-color',value<.2?'#ff583c':value<.52?'#ffbf4b':'#75f4d5');
+    this.fuel.style.setProperty('--charge',Math.round(value*100)+'%');
+  }
+
   private readonly airMeter: HTMLDivElement;
   private readonly airFill: HTMLDivElement;
   private readonly airText: HTMLSpanElement;
@@ -116,6 +133,7 @@ export class HUD {
 
   constructor(container: HTMLElement, onStart: () => void) {
     this.root = this.el('div', 'hud', container);
+    this.root.append(this.fuel);
 
     // Title / pause card: the Moonhold cover, then a page from the field log.
     const start = this.el('div', 'hud-prompt', this.root);

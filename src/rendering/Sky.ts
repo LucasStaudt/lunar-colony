@@ -16,6 +16,7 @@ import {
   SRGBColorSpace,
   Vector3,
 } from 'three';
+import {gasGiant} from './OrbitalSky.ts';
 import { createRandom, fbm, smoothstep } from '../utils/math.ts';
 import { css, palette } from './palette.ts';
 
@@ -51,6 +52,7 @@ export function createSky(starCount: number, radius: number, sunDirection: Vecto
     new PointsMaterial({ size: 1.6, sizeAttenuation: false, vertexColors: true, fog: false }),
   );
   sky.add(stars, galacticArc(radius * 0.99));
+  sky.add(gasGiant(radius*.81,new Vector3(-.64,.67,-1)));
 
   // Sun: a crisp white-hot disc, a warm corona and long thin rays (no air on
   // the Moon: the sun is sharp, not a soft blob). Built along +Z inside a

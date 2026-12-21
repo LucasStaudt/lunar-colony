@@ -12,6 +12,8 @@ export const findFlags = {
 
 /** Every page of the field journal, in the order they read best. */
 export const journalEntries: readonly JournalEntry[] = [
+  {id:'log-vesper',tab:'finds',flag:'vesper',titleKey:'vesperColony',bodyKey:'vesperLog'},
+  {id:'log-nivea',tab:'finds',flag:'nivea',titleKey:'niveaColony',bodyKey:'niveaLog'},
   ...chambers.map(site=>({id:site.id,tab:'finds' as const,flag:site.id,titleKey:site.key,bodyKey:site.detail})),
   // Logs (things heard or read)
   ...relics.map(p=>({id:p.id,tab:'finds' as const,flag:p.id,titleKey:p.key,bodyKey:p.log})),
@@ -31,18 +33,23 @@ export const journalEntries: readonly JournalEntry[] = [
   { id: 'log-luna3', tab: 'logs', flag: flags.luna3Heard, titleKey: 'logLuna3Title', bodyKey: 'GugaLuna3Signal' },
   { id: 'log-Anne', tab: 'logs', flag: flags.reachedModule, titleKey: 'logAnneTitle', bodyKey: 'AnneIntercom' },
   { id: 'log-seeds', tab: 'logs', flag: flags.AnneHome, titleKey: 'seedLogTitle', bodyKey: 'seedLogBody' },
-  { id: 'log-table', tab: 'logs', flag: flags.firstBreakfast, titleKey: 'endName', bodyKey: 'endBody' },
   { id:'log-reply', tab:'logs', flag:flags.answered, titleKey:'replyTitle', bodyKey:'replyBody' },
+  {id:'log-shifts',tab:'logs',flag:flags.AnneHome,titleKey:'crewLog',bodyKey:'crewBody'},
+  { id: 'log-table', tab: 'logs', flag: flags.firstBreakfast, titleKey: 'endName', bodyKey: 'endBody' },
+  ...glyphs.map(g => ({ id: g.id, tab: 'logs' as const, flag: g.id, titleKey: g.title, bodyKey: g.body })),
   {id:'log-trace',tab:'logs',flag:garden.traced,titleKey:'traceTitle',bodyKey:'traceBody'},
   {id:'log-haven',tab:'logs',flag:garden.open,titleKey:'havenTitle',bodyKey:'havenBody'},
   ...([['henrique','henriqueTitle','henriqueBody'],['shoal','sporeTitle','sporeBody'],['gabriel','gabrielTitle','gabrielBody'],['keeper','keeperTitle','keeperBody']] as const)
     .map(([site,titleKey,bodyKey])=>({id:'log-'+site,tab:'logs' as const,flag:hollow[site].flag,titleKey,bodyKey})),
-  {id:'log-orla',tab:'logs',flag:contact.id,titleKey:'orlaGear',bodyKey:'orlaManual'},
+  {id:'log-lift',tab:'logs',flag:hollow.lift.flag,titleKey:'belowDone',bodyKey:'belowReward'},
+  {id:'log-luna2',tab:'logs',flag:orbitSites.recorder.id,titleKey:'wreckLog',bodyKey:'wreckBody'},
+  {id:'log-luna1',tab:'logs',flag:orbitSites.dish.id,titleKey:'orbitDone',bodyKey:'orbitField'},
+  {id:'log-recycler',tab:'logs',flag:orbitSites.cargo.id,titleKey:'airGift',bodyKey:'airGiftBody'},
   {id:'log-power',tab:'logs',flag:terminals.battery.id,titleKey:'gridOnline',bodyKey:'gridBody'},
   {id:'log-homes',tab:'logs',flag:lots.port.id,titleKey:'mapHomes',bodyKey:'airHomes'},
   {id:'log-welcome',tab:'logs',flag:terminals.tower.id,titleKey:'welcomeTitle',bodyKey:'welcomeStory'},
-  {id:'log-shifts',tab:'logs',flag:flags.survivorHome,titleKey:'crewLog',bodyKey:'crewBody'},
   ...memories.map(m=>({id:'log-'+m.id,tab:'logs' as const,flag:m.id,titleKey:m.question,bodyKey:m.first,continued:m.second})),
+  {id:'log-orla',tab:'logs',flag:contact.id,titleKey:'orlaGear',bodyKey:'orlaManual'},
   {id:'log-poles',tab:'logs',flag:'polar-song',titleKey:'southTitle',bodyKey:'polarLog'},
   {id:'log-filter',tab:'logs',flag:'iri-air',titleKey:'iriReward',bodyKey:'iriEnd'},
   {id:'log-east-air',tab:'logs',flag:'rim-wings',titleKey:'wingName',bodyKey:'eastAir'},
@@ -50,11 +57,6 @@ export const journalEntries: readonly JournalEntry[] = [
   {id:'log-iri',tab:'logs',flag:'nari-boss',titleKey:'iriTitle',bodyKey:'iriLog'},
   {id:'log-archive',tab:'logs',flag:'archive-core',titleKey:'echoTitle',bodyKey:'echoLog'},
   {id:'log-home',tab:'logs',flag:'archive-tree',titleKey:'afterTitle',bodyKey:'homeLog'},
-  {id:'log-lift',tab:'logs',flag:hollow.lift.flag,titleKey:'belowDone',bodyKey:'belowReward'},
-  {id:'log-luna2',tab:'logs',flag:orbitSites.recorder.id,titleKey:'wreckLog',bodyKey:'wreckBody'},
-  {id:'log-luna1',tab:'logs',flag:orbitSites.dish.id,titleKey:'orbitDone',bodyKey:'orbitField'},
-  {id:'log-recycler',tab:'logs',flag:orbitSites.cargo.id,titleKey:'airGift',bodyKey:'airGiftBody'},
-  ...glyphs.map(g => ({ id: g.id, tab: 'logs' as const, flag: g.id, titleKey: g.title, bodyKey: g.body })),
   // Finds (places and things)
   { id: 'find-arca7', tab: 'finds', flag: flags.reachedWreck, titleKey: 'arca7Name', bodyKey: 'arca7Description' },
   { id: 'find-pulsador', tab: 'finds', flag: flags.hasPulsador, titleKey: 'pulsadorName', bodyKey: 'pulsadorDescription' },

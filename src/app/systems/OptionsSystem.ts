@@ -68,7 +68,7 @@ export class OptionsSystem {
   private apply(reset = true): void {
     const { audio, cameraRig, renderer, lighting } = this.host;
     const s = this.settings;
-    audio.setLevels(s.master, s.sfx, s.music);
+    audio.setLevels(s.master, s.sfx, s.music, s.footsteps);
     cameraRig.sensitivityScale = s.sensitivity;
     cameraRig.invertY = s.invertY;
     const g = graphicsPreset(s.graphics);

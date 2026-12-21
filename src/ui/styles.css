@@ -1119,6 +1119,15 @@ body {
   .hud-journal .field-chart canvas.hud-journal-map { width:min(96%,29vh); }
   .field-options { max-height:32vh; }
 }
+.jet-fuel {
+  position:absolute; bottom:3%; right:2%; padding:5px 12px 8px;
+  background:#111d30ed; color:var(--cream); font-size:16px; font-weight:700;
+  text-transform:uppercase; letter-spacing:.06em;
+}
+.jet-fuel::after {
+  content:''; position:absolute; left:0; bottom:0; height:4px;
+  background:var(--jet-color,#75f4d5); width:var(--charge);
+}
 /* ---- Expedition report ---- */
 .hud-report-rows {
   display: grid;
@@ -1829,3 +1838,20 @@ body {
 .orla-mark::before {content:'';position:absolute;inset:35%;border:2px solid white;transform:rotate(45deg)}
 .orla-sight {width:24px;height:24px;background:linear-gradient(white,white) center/2px 100% no-repeat,linear-gradient(white,white) center/100% 2px no-repeat}
 
+
+.dispatch {
+  position:absolute;top:50%;left:3%;transform:translateY(-50%);z-index:10;
+  background:#f4e9d4;color:#142638;border:2px solid #112134;
+  font:600 clamp(15px,2.6vh,22px)/1.16 'Barlow Condensed',sans-serif;
+  box-shadow:5px 6px #11213466;white-space:pre-wrap;pointer-events:none;
+  width:min(365px,90vw);
+}
+.dispatch div{padding:.32em 1em}
+.dispatch div:first-child{background:#13233c;color:#fff0d6;letter-spacing:.08em;font-weight:700;padding-block:.68em}
+.dispatch div:nth-child(2){background:#256166;color:#e1fff2}
+.dispatch div:nth-child(3){padding-top:.7em}
+.dispatch div:nth-child(4),.dispatch div:last-child{font-size:.86em;color:#385566;padding-bottom:.7em}
+.dispatch div:nth-child(5),.dispatch div:nth-child(8){border-top:1px dashed #717270;padding-top:.58em}
+.dispatch div:nth-child(7),.dispatch div:nth-child(9){padding-bottom:.6em}
+.dispatch div:last-child{background:#e5d7bd;padding-top:.65em}
+@media(max-height:460px){.dispatch div{padding-block:.16em!important}}

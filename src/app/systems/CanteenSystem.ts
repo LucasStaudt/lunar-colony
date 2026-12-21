@@ -1,3 +1,4 @@
+import {staff} from '../../colony/freight.ts';
 import { type Camera, Vector3 } from 'three';
 import type { PlayOptions } from '../../audio/AudioEngine.ts';
 import type { SoundCue } from '../../audio/sounds.ts';
@@ -6,7 +7,7 @@ import { type BuildPad, buildingYaw, padTopY } from '../../colony/placement.ts';
 import type { GameState } from '../../core/GameState.ts';
 import type { Interactable, InteractionHandler } from '../../interaction/InteractionSystem.ts';
 import { type ItemId, itemDefinitions } from '../../inventory/itemDefinitions.ts';
-import { flags } from '../../progression/objectives.ts';
+import { flags, nextGlyph } from '../../progression/objectives.ts';
 import type { HUD } from '../../ui/HUD.ts';
 import { type StringKey, t } from '../../ui/strings.ts';
 
@@ -117,7 +118,7 @@ export class CanteenSystem implements InteractionHandler {
   reserveBreakfast(){
     const s=this.host.state;
     if(!this.placed||!s.hasFlag(flags.pantryStocked)||!s.stores.food)return;
-    const count=this.residents().length+(s.hasFlag(terminals.tower.id)?flightCrew.length:0);
+    const count=this.residents().length+(s.hasFlag(terminals.tower.id)?staff(this.host.state.network,'moon'):0);
     const gap=Math.max(0,count-this.pantry.meals);
     s.stores.food-=stock(this.pantry,Math.min(gap,s.stores.food));
   }
@@ -144,7 +145,7 @@ export class CanteenSystem implements InteractionHandler {
     const residents = this.residents();
     if (residents.length === 0) return;
     const state=this.host.state,box=state.stores;
-    const guests=state.hasFlag(terminals.tower.id)?flightCrew.length:0;
+    const guests=state.hasFlag(terminals.tower.id)?staff(this.host.state.network,'moon'):0;
     this.reserveBreakfast();
     const b = serveBreakfast(this.pantry, residents);
     if(guests){
@@ -166,7 +167,7 @@ export class CanteenSystem implements InteractionHandler {
           ? t('breakfastNobodyFed', { hungry: names(b.hungry) })
           : t('breakfastSomeHungry', { fed: names(b.fed), hungry: names(b.hungry) });
     const hints: string[] = [];
-    if(guests)hints.push(t('crewMeals',{n:box.crewFed}));
+    if (guests) hints.push(t('crewMeals', { n: box.crewFed, total: guests }));
     if (given.length > 0) hints.push(t('breakfastShare', { items: given.join(' · ') }));
     hints.push(t(b.hungry.length > 0 ? 'breakfastHungryHint' : 'breakfastStockHint'));
     const show = () => {
@@ -175,10 +176,13 @@ export class CanteenSystem implements InteractionHandler {
     };
     if (delayMs > 0) window.setTimeout(show, delayMs);
     else show();
-    // The last objective of this version: say so (playtest: "fiquei preso").
     if (first) {
-      const end = () =>
-        this.host.hud.showDiscovery({ stamp: t('endStamp'), name: t('endName'), description: t('endBody'), hints: [t('endHint1'), t('endHint2')] });
+      const end = () => {
+        const clue = state.hasFlag(flags.answered) ? 'endHint2' : nextGlyph(state) ? 'sigilDetail' : 'replyDetail';
+        this.host.hud.showDiscovery({
+          stamp: t('endStamp'), name: t('endName'), description: t('endBody'), hints: [t(clue)],
+        });
+      };
       window.setTimeout(end, delayMs + 500);
     }
   }
@@ -216,10 +220,10 @@ export class CanteenSystem implements InteractionHandler {
   }
 
   private daysText(): string {
-    const residents = this.residents().length+(this.host.state.hasFlag(terminals.tower.id)?flightCrew.length:0);
+    const residents = this.residents().length+(this.host.state.hasFlag(terminals.tower.id)?staff(this.host.state.network,'moon'):0);
     if (this.pantry.meals === 0) return t('canteenTagEmpty');
     return t('canteenTagDays', { days: daysOfFood(this.pantry, Math.max(1, residents)) });
   }
 }
 
-import {flightCrew,terminals} from '../../progression/landing.ts';
+import {terminals} from '../../progression/landing.ts';

@@ -1,3 +1,4 @@
+import type {Terrain} from './Soundscape.ts';
 import { chordAt, type Mood, moodFor, musicConfig, noteHz, phrase, phraseDelay } from './composition.ts';
 
 /** How far ahead (s) notes are scheduled, so a slow frame never cuts them. */
@@ -23,6 +24,8 @@ export class AmbientMusic {
   private readonly padFilter: BiquadFilterNode;
   private readonly padGain: GainNode;
   private readonly melodyBus: GainNode;
+  private terrain:Terrain='moon';
+  private filterAt=0;
   private chordIndex = 0;
   private nextChordAt = 0;
   private nextPhraseAt = 0;
@@ -85,11 +88,23 @@ export class AmbientMusic {
   }
 
   /** Per frame. `daylight` 0..1 from the day cycle. */
-  update(daylight: number): void {
+  update(daylight: number,terrain:Terrain='moon'): void {
     const now = this.ctx.currentTime;
+    if(terrain!==this.terrain){
+      this.terrain=terrain;
+      this.chordIndex=-1;
+      this.nextChordAt=now+.09;
+      this.nextPhraseAt=now+1.4;
+    }
+    if(terrain!=='moon')daylight=terrain==='vesper'?.78:.18;
     this.mood = moodFor(daylight);
+    if(this.nextPhraseAt<now-.2)this.nextPhraseAt=now+1.2;
+    if(this.nextChordAt<now-.2)this.nextChordAt=now+.1;
     // Brighter pad by day, muffled at night.
-    this.padFilter.frequency.setTargetAtTime(500 + daylight * 700, now, 3);
+    if(now>=this.filterAt){
+      this.padFilter.frequency.setTargetAtTime(500+daylight*700,now,3);
+      this.filterAt=now+.35;
+    }
 
     if (now + LOOKAHEAD >= this.nextChordAt) {
       this.chordIndex++;
@@ -104,9 +119,13 @@ export class AmbientMusic {
     }
 
     if (now + LOOKAHEAD >= this.nextPhraseAt) {
-      const notes = phrase(this.mood, Math.random);
-      notes.forEach((midi, i) => this.glass(midi, this.nextPhraseAt + i * musicConfig.noteStep));
-      this.nextPhraseAt += notes.length * musicConfig.noteStep + phraseDelay(this.mood, Math.random);
+      // The same fourth resolves upward in the desert and falls back on the ice.
+      const answer=this.chordIndex%2===1;
+      const notes=terrain==='vesper'?(answer?[69,66,64]:[62,69,71,66]):
+        terrain==='nivea'?(answer?[81,77,74]:[74,81,84,79]):
+        terrain==='vault'?[50,57,64]:phrase(this.mood, Math.random);
+      notes.forEach((midi, i) => this.glass(midi, this.nextPhraseAt + (terrain==='moon'?i*musicConfig.noteStep:([0,.45,1.34,2.12][i]??0))));
+      this.nextPhraseAt += terrain==='moon'?notes.length*musicConfig.noteStep+phraseDelay(this.mood, Math.random):musicConfig.chordSeconds;
     }
     // After a long pause (tab in the background) do not try to catch up.
     if (this.nextPhraseAt < now) this.nextPhraseAt = now + 1;
@@ -120,13 +139,15 @@ export class AmbientMusic {
     g.gain.setValueAtTime(0.0001, at);
     g.gain.linearRampToValueAtTime(this.mood === 'night' ? 0.035 : 0.045, at + 0.02);
     g.gain.exponentialRampToValueAtTime(0.0001, at + 3);
-    g.connect(this.melodyBus);
+    const pan=ctx.createStereoPanner();
+    pan.pan.value=.29*Math.sin(at*.91);
+    g.connect(pan).connect(this.melodyBus);
     for (const [mult, level] of [
       [1, 1],
       [2, 0.25],
     ] as const) {
       const o = ctx.createOscillator();
-      o.type = 'sine';
+      o.type = this.terrain==='vesper'?'triangle':'sine';
       o.frequency.value = noteHz(midi) * mult;
       const lv = ctx.createGain();
       lv.gain.value = level;

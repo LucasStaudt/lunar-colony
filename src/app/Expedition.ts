@@ -100,7 +100,7 @@ export class Expedition {
     };
     this.Guga = member(expeditionPoi.Guga, palette.mustard, 1, 'promptTalkGuga');
     // Twisted ankle: slower, so the player has to wait for her.
-    this.Lucia = member(expeditionPoi.Lucia, palette.inkSoft, 0.62, 'promptTalkLucia', 1);
+    this.Lucia = member(expeditionPoi.Lucia, palette.inkSoft, 0.75, 'promptTalkLucia', 1);
 
     this.cellPoints = worldData.chawla.cells.map((c) => {
       const p = cellPosition(c);

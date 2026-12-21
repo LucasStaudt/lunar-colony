@@ -5,6 +5,7 @@ export const keyBindings = {
   left: ['KeyA', 'ArrowLeft'],
   right: ['KeyD', 'ArrowRight'],
   jump: ['Space'],
+  jet: ['KeyF'],
   run: ['ShiftLeft', 'ShiftRight'],
   interact: ['KeyE'],
   inventory: ['Tab', 'KeyI'],

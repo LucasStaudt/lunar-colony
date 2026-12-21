@@ -8,7 +8,7 @@ import { cargoLayout, mesaLayout } from '../../world/arca7Layout.ts';
 import { worldData } from '../../world/worldData.ts';
 
 type Point = { x: number; z: number };
-type Detour = Pick<ObjectiveView,'id'|'titleKey'|'detailKey'> & {point:Point; done:string};
+type Detour = Pick<ObjectiveView,'id'|'titleKey'|'detailKey'> & {point:Point; done?:string};
 
 /** Where the moving or story-owned targets are (each system knows its own). */
 export interface ObjectiveLocator {
@@ -23,6 +23,7 @@ export interface ObjectiveLocator {
   Anne(): Point;
   greenhouse(): Point | null;
   canteen(): Point | null;
+  hopper(x:number,z:number):Point|null;
   iron(x:number,z:number):Point|null;
   /** Nearest untouched node of any of these items. */
   resource(items: ReadonlySet<ItemId>, x: number, z: number): Point | null;
@@ -48,6 +49,15 @@ const ARRIVED_DISTANCE = 3.5;
 export class ObjectiveTracker {
   private pin = 'story';
   private detour?: Detour;
+  private job?: Contract;
+
+  private jobPoint(job:Contract,x:number,z:number){
+    return job===contracts[0]?this.host.locate.hopper(x,z):this.host.locate.greenhouse();
+  }
+
+  private jobTitle(job:Contract){
+    return t(job.key)+' · '+progressOf(this.host.state,job)+'/'+job.goal;
+  }
 
   private detours() {
     const state = this.host.state;
@@ -61,6 +71,7 @@ export class ObjectiveTracker {
       items.push({id:f.id, titleKey, detailKey, point:f, done:f.flag});
     }
     if (state.hasFlag(tree.id)) {
+      items.push({id:portal.id,point:portal,titleKey:portal.key,detailKey:portal.detail});
       for (const site of chambers) {
         if (!state.hasFlag(site.id)) items.push({id:site.id,point:site,done:site.id,titleKey:site.key,detailKey:site.detail});
       }
@@ -85,16 +96,21 @@ export class ObjectiveTracker {
       routes.unshift({id:'rover',title:t('repairTitle'),hint:t(repair.detailKey),
         point:(repair.target && this.locateTarget(repair.target,repair,px,pz)) || worldData.rover});
     }
+    const jobs=state.hasFlag(tree.id)?contracts.filter(job=>!state.hasFlag(job.id)).map(job=>({
+      id:job.id,title:this.jobTitle(job),hint:t(job.detail),point:this.jobPoint(job,px,pz)
+    })):[];
     return {pin:this.pin, choices:[
       {id:'story', title:t(story.titleKey), hint:t(story.detailKey), point:storyPoint},
       {id:'free', title:t('routeFree'), hint:t('routeFreeHint'), point:null},
-      ...routes
+      ...jobs,...routes
     ]};
   }
 
   selectRoute(id:string) {
     this.detour = this.detours().find(d=>d.id===id);
-    this.pin = (this.detour || id==='rover' || id==='free') ? id : 'story';
+    const state=this.host.state;
+    this.job=contracts.find(job=>state.hasFlag(tree.id)&&id===job.id&&!state.hasFlag(id));
+    this.pin = (this.job || this.detour || id==='rover' || id==='free') ? id : 'story';
   }
 
   private campaignId='';
@@ -154,16 +170,17 @@ export class ObjectiveTracker {
     const story=currentObjective(state);
     if(this.campaignId&&this.campaignId!==story.id)this.host.onObjectiveDone?.(this.campaignId);
     this.campaignId=story.id;
-    if ((this.pin==='rover' && state.hasFlag(flags.roverRepaired)) ||
-        (this.detour && state.hasFlag(this.detour.done))) this.selectRoute('story');
+    if ((this.job&&state.hasFlag(this.job.id)) || (this.pin==='rover' && state.hasFlag(flags.roverRepaired)) ||
+        (this.detour?.done && state.hasFlag(this.detour.done))) this.selectRoute('story');
     let objective = story;
-    if (this.pin==='rover') objective=this.repairRoute(px,pz);
+    if(this.job)objective={id:this.job.id,titleKey:this.job.key,detailKey:this.job.detail};
+    else if (this.pin==='rover') objective=this.repairRoute(px,pz);
     else if (this.pin==='free') objective={id:'free',titleKey:'routeFree',detailKey:'routeFreeHint'};
     else if (this.detour) objective=this.detour;
     this.objective=objective;
     hud.setObjective({
       id: objective.id,
-      title: t(objective.titleKey),
+      title: this.job?this.jobTitle(this.job):t(objective.titleKey),
       detail: this.pin==='free' ? '' : t(objective.detailKey),
       checklist: (objective.checklist ?? []).map((r) => ({ label: t(itemDefinitions[r.itemId].nameKey), have: r.have, need: r.need })),
     });
@@ -187,6 +204,7 @@ export class ObjectiveTracker {
 
   /** World point the current objective is about (null = nowhere in particular). */
   targetPoint(px: number, pz: number): Point | null {
+    if(this.job)return this.jobPoint(this.job,px,pz);
     if (this.detour) return this.detour.point;
     const o = this.objective;
     if (!o?.target) return null;
@@ -280,6 +298,7 @@ import {orbitTarget} from '../../progression/orbit.ts';
 
 import {landingTarget} from '../../progression/landing.ts';
 
+import {portal,contracts,progressOf,type Contract} from '../../progression/afterglow.ts';
 import {chambers} from '../../progression/chambers.ts';
 import {archiveTarget,bearingPoint,probes,trials,tree,gardens} from '../../progression/archive.ts';
 

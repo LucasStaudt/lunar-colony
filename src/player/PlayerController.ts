@@ -74,6 +74,7 @@ export class PlayerController implements PlayerState {
   private standingOnObstacle = false;
 
   private readonly config: PlayerConfig;
+  runScale = 1;
   airControlScale = 1;
   edgeGraceBonus = 0;
   private readonly world: CollisionWorld;
@@ -209,7 +210,7 @@ export class PlayerController implements PlayerState {
 
     // Horizontal velocity
     const hasInput = intent.moveX !== 0 || intent.moveZ !== 0;
-    const speed = intent.run ? c.runSpeed : c.walkSpeed;
+    const speed = intent.run ? c.runSpeed*this.runScale : c.walkSpeed;
     const targetX = intent.moveX * speed;
     const targetZ = intent.moveZ * speed;
     this.updateSlide(dt, intent, wasGrounded);

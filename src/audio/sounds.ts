@@ -10,10 +10,14 @@ import type { SoundKit } from './AudioEngine.ts';
  * and the clean beeps of the helmet's own electronics.
  */
 export type SoundCue =
+  | 'boss-slam' | 'shield-hit'
   | 'lunge-warn' | 'suit-leak'
   | 'vault-lock' | 'vault-break' | 'wing-call' | 'spine-call'
   | 'rock-chirp' | 'rock-hurt' | 'rock-defeat'
-  | 'step'
+  | 'step' | 'ice-step' | 'sand-step' | 'vault-step'
+  | 'jet-on' | 'jet-off' | 'rover-on' | 'rover-off'
+  | 'depart' | 'dock' | 'portal' | 'fault' | 'valve' | 'thaw'
+  | 'amber' | 'water' | 'harvest' | 'turn-gravity'
   | 'takeoff'
   | 'land'
   | 'radar'
@@ -138,20 +142,33 @@ function noise(kit: SoundKit, s: NoiseSpec): void {
 /** A little random spread around 1 (pitch variation). */
 const vary = (kit: SoundKit, amount: number): number => 1 + (kit.random() - 0.5) * 2 * amount;
 
+// A soft brush of the sole. Keep pitched transients for jumps and hard landings.
+function boot(kit:SoundKit,k:number,hz:number){
+  const weight=(.56+.44*k)*vary(kit,.17);
+  const cutoff=hz*vary(kit,.19);
+  noise(kit,{filter:'lowpass',freq:cutoff,to:190,attack:.024,decay:.215,gain:.24*weight});
+  noise(kit,{at:.018,filter:'bandpass',freq:cutoff*1.55,to:380,attack:.038,decay:.17,gain:.062*weight});
+}
+
+function latch(kit:SoundKit,at:number,hz:number){
+  noise(kit,{filter:'bandpass',at,freq:hz*3.2,q:1.4,decay:.043,gain:.14});
+  tone(kit,{freq:hz,to:hz*.78,at,decay:.073,gain:.064,type:'triangle'});
+}
+
 export const soundRecipes: Record<SoundCue, Recipe> = {
   // --- Body (heard through the boots)
-  step: (kit) => {
-    const v = vary(kit, 0.12);
-    noise(kit, { filter: 'lowpass', freq: 380 * v, to: 140, decay: 0.09, gain: 0.16 });
-    tone(kit, { freq: 72 * v, to: 50, decay: 0.08, gain: 0.12 });
-  },
+  step:(kit,k)=>boot(kit,k,485),
+  'ice-step':(kit,k)=>boot(kit,k,965),
+  'sand-step':(kit,k)=>boot(kit,k,700),
+  'vault-step':(kit,k)=>boot(kit,k,370),
   takeoff: (kit) => {
     noise(kit, { filter: 'bandpass', freq: 500, to: 1100, q: 1.2, attack: 0.02, decay: 0.16, gain: 0.08 });
     tone(kit, { freq: 85, to: 60, decay: 0.1, gain: 0.08 });
   },
   land: (kit, k) => {
     noise(kit, { filter: 'lowpass', freq: 300 + 300 * k, to: 90, decay: 0.18 + 0.15 * k, gain: 0.12 + 0.2 * k });
-    tone(kit, { freq: 95, to: 38, decay: 0.2 + 0.15 * k, gain: 0.12 + 0.28 * k });
+    if(k>.24)latch(kit,.047,314*vary(kit,.12));
+    tone(kit, { freq: 95, to: 38, decay: 0.2 + 0.15 * k, gain: 0.095 + 0.21 * k });
   },
 
   // --- Pulsador
@@ -168,9 +185,12 @@ export const soundRecipes: Record<SoundCue, Recipe> = {
   push: (kit) => {
     noise(kit, { filter: 'bandpass', freq: 1700, to: 260, q: 1.1, decay: 0.38, gain: 0.36 });
     tone(kit, { freq: 120, to: 46, decay: 0.32, gain: 0.34 });
-    tone(kit, { type: 'square', freq: 58, to: 40, decay: 0.07, gain: 0.05 });
+    latch(kit,0,914);
+    tone(kit,{freq:655*vary(kit,.058),to:185,decay:.216,gain:.107,echo:.21});
   },
-  'push-hit': (kit) => {
+  'push-hit': (kit,k) => {
+    latch(kit,.019,790*vary(kit,.13));
+    noise(kit,{filter:'bandpass',freq:1900,to:420,decay:.135,gain:.16*k});
     const v = vary(kit, 0.1);
     tone(kit, { type: 'triangle', freq: 190 * v, to: 115 * v, decay: 0.16, gain: 0.22 });
     noise(kit, { filter: 'lowpass', freq: 900, to: 200, decay: 0.12, gain: 0.16 });
@@ -235,8 +255,20 @@ export const soundRecipes: Record<SoundCue, Recipe> = {
     voice(kit.ctx,kit.out,'salt',kit.now,.52,.85,0,.26);
     voice(kit.ctx,kit.out,'salt',kit.now+.28,.48,1.28,0,.3);
   },
+  'boss-slam':kit=>{
+    voice(kit.ctx,kit.out,'drum',kit.now,.54,.72);
+    voice(kit.ctx,kit.out,'rock',kit.now+.056,.39,.58,.06,.98);
+    noise(kit,{filter:'lowpass',freq:1620,to:115,decay:.76,gain:.45});
+    tone(kit,{freq:96,to:37,decay:.71,gain:.21});
+    for(let i=0;i<5;i++)noise(kit,{filter:'bandpass',freq:1260*vary(kit,.58),at:.12+kit.random()*.46,decay:.15,gain:.145});
+  },
+  'shield-hit':kit=>{
+    voice(kit.ctx,kit.out,'steel',kit.now,.49,.77,0,.31);
+    for(const [i,freq] of [660,415,277].entries())tone(kit,{at:.043+i*.069,type:'triangle',freq,decay:.218,gain:.107});
+  },
   'suit-leak':kit=>{
-    noise(kit,{filter:'highpass',freq:4200,to:1700,attack:.015,decay:.58,gain:.2});
+    tone(kit,{freq:148,to:59,decay:.177,gain:.205});
+    noise(kit,{filter:'highpass',freq:4200,to:1700,attack:.015,decay:.58,gain:.105});
     tone(kit,{type:'triangle',at:.08,freq:880,to:440,decay:.3,gain:.14});
   },
   'wing-call':kit=>{
@@ -249,6 +281,7 @@ export const soundRecipes: Record<SoundCue, Recipe> = {
     voice(kit.ctx,kit.out,'steel',kit.now+.13,.41,.54);
   },
   'vault-break': kit=>{
+    voice(kit.ctx,kit.out,'steel',kit.now,.44,1.27,0,.42);
     for(const [i,f] of [220,329.63,440,659.25,880].entries())tone(kit,{freq:f,at:i*.088,decay:.95,gain:.11,echo:.36});
     noise(kit,{filter:'highpass',freq:2500,to:8300,decay:.42,gain:.17});
   },
@@ -266,11 +299,9 @@ export const soundRecipes: Record<SoundCue, Recipe> = {
     for (const at of [0.65, 0.86, 1.12]) tone(kit, { type: 'triangle', freq: 840, at, decay: at > 1 ? 0.52 : 0.14, gain: 0.09 });
     [630, 756, 945, 1260].forEach((freq, i) => tone(kit, { type: 'triangle', freq, at: 1.85 + i * 0.11, decay: 0.42, gain: 0.055 }));
   },
-  radio: (kit) => {
-    noise(kit, { filter: 'bandpass', freq: 2600, q: 2.5, attack: 0.01, decay: 0.28, gain: 0.1 });
-    tone(kit, { freq: 1240, at: 0.05, decay: 0.05, gain: 0.07, echo: 0.4 });
-    tone(kit, { freq: 1240, at: 0.14, decay: 0.05, gain: 0.07, echo: 0.4 });
-    noise(kit, { filter: 'bandpass', freq: 1900, q: 3, at: 0.22, decay: 0.12, gain: 0.04 });
+  radio:kit=>{
+    noise(kit,{filter:'bandpass',freq:2350,to:1520,q:2,decay:.17,gain:.079});
+    tone(kit,{freq:880,at:.018,decay:.084,gain:.043});
   },
   discovery: (kit) => {
     // Rising pentatonic arpeggio over a soft low note, with echo.
@@ -278,9 +309,74 @@ export const soundRecipes: Record<SoundCue, Recipe> = {
     notes.forEach((f, i) => tone(kit, { type: 'triangle', freq: f, at: i * 0.085, decay: 0.55, gain: 0.08, echo: 0.55 }));
     tone(kit, { freq: 261.63, attack: 0.08, decay: 1.4, gain: 0.08, echo: 0.3 });
   },
-  'ui-open': (kit) => tone(kit, { freq: 520, to: 760, decay: 0.07, gain: 0.05 }),
-  'ui-close': (kit) => tone(kit, { freq: 700, to: 480, decay: 0.07, gain: 0.05 }),
+  'ui-open':kit=>{
+    latch(kit,0,703);
+    tone(kit,{freq:880,at:.036,decay:.123,gain:.036});
+  },
+  'ui-close':kit=>latch(kit,0,453),
 
+  'jet-on':kit=>{
+    latch(kit,0,718);
+    noise(kit,{at:.018,filter:'bandpass',freq:470,to:2100,attack:.049,decay:.27,gain:.22});
+    tone(kit,{freq:96,to:266,decay:.26,gain:.089});
+  },
+  'jet-off':kit=>{
+    noise(kit,{filter:'bandpass',freq:1900,to:350,decay:.24,gain:.138});
+    latch(kit,.097,430);
+  },
+  'rover-on':kit=>{
+    latch(kit,0,500);latch(kit,.113,310);
+    tone(kit,{type:'triangle',at:.12,freq:42,to:123,attack:.12,decay:.48,gain:.106});
+    tone(kit,{freq:587,at:.32,decay:.16,gain:.045});
+  },
+  'rover-off':kit=>{
+    tone(kit,{type:'triangle',freq:108,to:39,decay:.45,gain:.095});
+    latch(kit,.21,350);
+  },
+  depart:kit=>{
+    latch(kit,0,490);latch(kit,.09,622);
+    noise(kit,{filter:'lowpass',at:.12,freq:280,to:1450,attack:.49,decay:2.24,gain:.43});
+    noise(kit,{filter:'bandpass',at:.22,freq:660,to:119,attack:.68,decay:2.9,gain:.3});
+    tone(kit,{type:'triangle',freq:46,to:127,attack:.28,decay:2.66,gain:.143});
+    tone(kit,{freq:135,to:498,at:.24,attack:.51,decay:1.95,gain:.047,echo:.24});
+  },
+  dock:kit=>{
+    noise(kit,{filter:'bandpass',freq:920,to:270,attack:.02,decay:.34,gain:.16});
+    latch(kit,.064,392);latch(kit,.18,291);
+    for(const [i,freq] of [440,587,880].entries())tone(kit,{freq,at:.23+i*.094,decay:.44,gain:.071,echo:.15});
+  },
+  portal:kit=>{
+    noise(kit,{filter:'bandpass',freq:175,to:2600,q:1.35,attack:.28,decay:1.36,gain:.22});
+    for(const [i,freq] of [146.83,220,293.66,440,659.25].entries()){
+      tone(kit,{freq:freq*.93,to:freq,at:i*.065,attack:.125,decay:1.72,gain:.075,echo:.38});
+    }
+  },
+  fault:kit=>{
+    for(const [i,freq] of [493,370,370].entries())tone(kit,{freq,type:'triangle',at:i*.18,decay:.21,gain:.082});
+  },
+  valve:kit=>{
+    for(let i=0;i<5;i++)latch(kit,i*.058,460+i*39);
+    noise(kit,{filter:'bandpass',freq:3100,to:472,at:.22,attack:.07,decay:1.27,gain:.234});
+  },
+  thaw:kit=>{
+    for(let i=0;i<7;i++)tone(kit,{freq:800+kit.random()*1400,decay:.21,gain:.038,at:i*.069,echo:.18});
+    noise(kit,{filter:'lowpass',freq:1660,to:170,attack:.16,decay:.64,gain:.27});
+  },
+  amber:kit=>{
+    for(const at of [0,.102,.16])latch(kit,at,360*vary(kit,.22));
+    for(const [i,freq] of [587,881,1394].entries())tone(kit,{at:.12+i*.044,freq,decay:.59,gain:.059,echo:.23});
+  },
+  water:kit=>{
+    for(const [i,freq] of [442,660,880].entries())tone(kit,{at:i*.126,freq,to:freq*1.91,decay:.16,gain:.068,echo:.31});
+  },
+  harvest:kit=>{
+    noise(kit,{filter:'bandpass',freq:2100,to:500,attack:.042,decay:.31,gain:.16});
+    for(const [i,freq] of [294,440,587].entries())tone(kit,{at:.075+i*.096,freq,to:freq*1.08,decay:.24,gain:.071});
+  },
+  'turn-gravity':kit=>{
+    noise(kit,{filter:'bandpass',freq:110,to:1330,q:1.4,attack:.23,decay:.64,gain:.25});
+    tone(kit,{freq:74,to:294,attack:.14,decay:.68,gain:.11,echo:.24});
+  },
   // --- Machines
   build: kit=>{
     // Two sprung latches, then the sleeve clicks into its seat.
@@ -318,13 +414,14 @@ export const soundRecipes: Record<SoundCue, Recipe> = {
   },
 
   plant: (kit) => {
+    for(const at of [.024,.07,.135])noise(kit,{at,filter:'bandpass',freq:1090*vary(kit,.45),decay:.094,gain:.097});
     noise(kit, { filter: 'lowpass', freq: 700, to: 200, decay: 0.2, gain: 0.1 });
     tone(kit, { type: 'triangle', freq: 440, to: 660, at: 0.08, decay: 0.2, gain: 0.06, echo: 0.3 });
   },
 
   'air-alarm': (kit) => {
-    tone(kit, { type: 'square', freq: 1480, decay: 0.08, gain: 0.04 });
-    tone(kit, { type: 'square', freq: 1480, at: 0.14, decay: 0.08, gain: 0.04 });
+    tone(kit, { type: 'triangle', freq: 1046, decay: 0.08, gain: 0.04 });
+    tone(kit, { type: 'triangle', freq: 1046, at: 0.14, decay: 0.08, gain: 0.04 });
   },
   'air-refill': (kit) => {
     noise(kit, { filter: 'highpass', freq: 1800, to: 3200, attack: 0.15, decay: 1.2, gain: 0.07 });
@@ -371,7 +468,7 @@ export const soundRecipes: Record<SoundCue, Recipe> = {
     noise(kit, { filter: 'bandpass', freq: 1940, to: 320, q: 2.2, attack: 1.48, decay: 0.34, gain: 0.26 });
   },
   'meteor-impact': (kit) => {
-    tone(kit, { freq: 138, to: 36, decay: 0.94, gain: 0.46 });
+    tone(kit, { freq: 138, to: 36, decay: 0.94, gain: 0.35 });
     tone(kit, { type: 'triangle', freq: 81, to: 46, at: 0.095, decay: 1.38, gain: 0.21 });
     for (let i = 0; i < 6; i++) noise(kit, { filter: 'bandpass', freq: 1100 * vary(kit, 0.65), at: 0.18 + kit.random() * 0.62, decay: 0.12, gain: 0.16 });
     noise(kit, { filter: 'lowpass', freq: 1200, to: 80, decay: 1.1, gain: 0.45 });
@@ -390,11 +487,11 @@ export const soundRecipes: Record<SoundCue, Recipe> = {
     voice(kit.ctx,kit.out,'salt',kit.now,.53,1.47*vary(kit,.09));
   },
   'rock-hurt':kit=>{
-    voice(kit.ctx,kit.out,'rock',kit.now,.54,1.32);
+    voice(kit.ctx,kit.out,'rock',kit.now,.49,1.32*vary(kit,.085));
     voice(kit.ctx,kit.out,'steel',kit.now,.43,.86);
   },
   'creature-defeat':kit=>{
-    voice(kit.ctx,kit.out,'salt',kit.now,.57,.62);
+    voice(kit.ctx,kit.out,'salt',kit.now,.52,.62*vary(kit,.09));
     noise(kit,{filter:'lowpass',freq:720,to:120,at:.34,decay:.9,gain:.31});
   },
   'rock-defeat':kit=>{

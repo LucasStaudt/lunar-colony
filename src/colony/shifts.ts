@@ -1,3 +1,4 @@
+import {staff} from './freight.ts';
 import type {GameState} from '../core/GameState.ts';
 import {flags} from '../progression/objectives.ts';
 import {flightCrew,terminals} from '../progression/landing.ts';
@@ -47,7 +48,8 @@ export function work(s:GameState,seconds:number,beds:Bed[]){
     b.seconds+=span;seconds-=span;
     if(b.seconds<75)continue;
     b.seconds=0;
-    const extra=arrived?(b.crewFed>=2?2:1):0;
+    const local=staff(s.network,'moon');
+    const extra=arrived&&local?(local===3&&b.crewFed>=2?2:1):0;
     const team=s.hasFlag(flags.crewHome);
     b.scrap=Math.min(24,b.scrap+1+Number(team)+extra);
     b.soil=Math.min(24,b.soil+(team?2:0)+extra);

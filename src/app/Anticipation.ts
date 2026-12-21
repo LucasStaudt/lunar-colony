@@ -1,3 +1,4 @@
+import {portal} from '../progression/afterglow.ts';
 import {chambers} from '../progression/chambers.ts';
 import { chimes, garden, playNote, bloom, tunedNotes } from '../progression/garden.ts';
 import { GardenView } from '../world/GardenView.ts';
@@ -358,6 +359,7 @@ export class Anticipation {
     const w = worldData.wreck;
     const places: MapPlace[] = [{ x: worldData.base.x, z: worldData.base.z, label: t('baseName'), kind: 'base' }];
     if(has(flags.passOpened)&&!has(flags.roverRepaired))places.push({...worldData.rover,label:t('repairMap'),kind:'wreck'});
+    if(has(tree.id))places.push({...portal,label:t(portal.key),kind:'beacon'});
     if(has(tree.id))for(const site of chambers){
       places.push({...site,label:(has(site.id)?'✓ ':'')+t(site.key),kind:has(site.id)?'find':'beacon'});
     }

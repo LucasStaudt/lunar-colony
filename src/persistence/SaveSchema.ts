@@ -1,3 +1,4 @@
+import {readNetwork} from '../colony/freight.ts';
 import { type BuildingId, buildingDefinitions } from '../colony/buildingDefinitions.ts';
 import type { PlacedBuilding } from '../colony/ColonyState.ts';
 import type { GameState } from '../core/GameState.ts';
@@ -39,6 +40,7 @@ export interface SaveData {
   playerName?: string;
   gridCharge?:number;
   stores?:unknown;
+  network?:unknown;
   /** Day clock (added after v1; optional, checked by restoreClock). */
   clock?: { time: number; nights: number; lightSeconds?: number };
   /** Creatures (added after v1; optional, checked by CreatureSystem.restore). */
@@ -88,6 +90,7 @@ export function createSave(state: GameState, world: WorldSnapshot, now = new Dat
     playerName: state.playerName,
     gridCharge:state.gridCharge,
     stores:{...state.stores},
+    network:readNetwork(state,state.network),
     ...(clock ? { clock: { time: clock.time, nights: clock.nights, ...(clock.lightSeconds ? { lightSeconds:clock.lightSeconds } : {}) } } : {}),
     ...(creatures !== undefined ? { creatures } : {}),
     ...(expedition !== undefined ? { expedition } : {}),
@@ -207,6 +210,7 @@ export function applySave(state: GameState, data: SaveData): void {
   for (const id of data.journalSeen) if (isStr(id)) state.journalSeen.add(id);
   for (const c of data.visitedCells) if (isNum(c)) state.visitedCells.add(c);
   state.stores=readStores(data.stores);
+  state.network=readNetwork(state,data.network);
   if(isNum(data.gridCharge))state.gridCharge=Math.min(6,Math.max(0,data.gridCharge));
   if (isStr(data.playerName)) state.playerName = sanitizePlayerName(data.playerName);
 }

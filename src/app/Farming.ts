@@ -1,3 +1,4 @@
+import {contracts,recordJob} from '../progression/afterglow.ts';
 import type { PlayOptions } from '../audio/AudioEngine.ts';
 import type { SoundCue } from '../audio/sounds.ts';
 import { type Camera, ConeGeometry, Group, Mesh, MeshBasicMaterial, type Scene, SphereGeometry, Vector3 } from 'three';
@@ -128,6 +129,8 @@ export class Farming {
     if (bed.state === 'ready') {
       const amount = harvest(bed) + (state.hasFlag(flags.answered) ? 1 : 0);
       this.host.giveItems(POTATO, amount);
+      this.host.sound('harvest');
+      if(recordJob(state,contracts[1]))hud.showToast(t('farmDone'));
       this.host.giveItems(SEED, farmConfig.seedsPerBed);
       this.host.dust.burst(view.point.x, view.point.y + 0.4, view.point.z, 10, 0.6, 0.3);
       if (state.setFlag(flags.firstHarvest)) {

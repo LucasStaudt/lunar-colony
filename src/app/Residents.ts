@@ -1,3 +1,4 @@
+import {present} from '../colony/freight.ts';
 import {Group,Vector3,type PerspectiveCamera} from 'three';
 import type {GameServices} from './services.ts';
 import type {Survivor} from '../npc/Survivor.ts';
@@ -14,6 +15,7 @@ import {CrewStations} from '../world/CrewStations.ts';
 import {t} from '../ui/strings.ts';
 
 type Member={survivor:Survivor;model:PlayerModel};
+import {collectBonus} from '../progression/afterglow.ts';
 const store={x:-4,z:14,id:'crew-stores'};
 // Who has moved into the base (order: Cado, Guga, Lucia, Anne). Where each
 // one works and what they hold lives in world/CrewStations.ts.
@@ -71,7 +73,7 @@ export class Residents {
     return [store,this.chat].map(p=>({...p,y:terrainHeight(p.x,p.z)+.6,range:2.55,promptKey:p===store?'crewCollect':'crewListen'}));
   }
   private pair(){
-    if(this.receiving)return -1;
+    if(this.receiving||flightCrew.some((_,i)=>route(i,this.time).chat&&!present(this.host.state.network,i,'moon')))return -1;
     for(let i=0;i<flightCrew.length;i++){
       const r=route(i,this.time);
       if(r.chat&&!r.rest&&!r.walking)return r.pair;
@@ -95,7 +97,7 @@ export class Residents {
       const n=b[key]?this.host.giveItems(item,b[key]):0;
       b[key]-=n;return n;
     };
-    const scrap=take('scrap','item-scrap'),soil=take('soil','item-regolith'),food=take('food','item-potato'),iron=take('iron','item-iron');
+    const scrap=take('scrap','item-scrap'),soil=take('soil','item-regolith'),food=take('food','item-potato'),iron=take('iron','item-iron')+collectBonus(state,n=>this.host.giveItems('item-iron',n));
     const left=b.scrap+b.soil+b.food+b.iron;
     if(scrap+soil+food+iron){
       this.host.sound('pickup');
@@ -113,7 +115,7 @@ export class Residents {
       const count=b.scrap+b.soil+b.iron+b.food;
       if(count)line=t('stockLine',{a:b.scrap,b:b.soil,c:b.iron,d:b.food});
       else line=t(this.time>=dayCycleConfig.day?'crewOff':'crewPending',{n:Math.ceil(75-b.seconds)});
-    }else if(!this.receiving&&this.trays.visible&&this.time<dayCycleConfig.day&&Math.abs(z-21)<3&&Math.abs(x-(station(this.time)<2?-26.28:-4.72))<3.3&&this.time%32>=5&&this.time%32<27){
+    }else if(!this.receiving&&flightCrew.some((_,i)=>!route(i,this.time).chat&&present(s.network,i,'moon'))&&this.trays.visible&&this.time<dayCycleConfig.day&&Math.abs(z-21)<3&&Math.abs(x-(station(this.time)<2?-26.28:-4.72))<3.3&&this.time%32>=5&&this.time%32<27){
       px=x< -15.5?-26.28:-4.72;pz=21;h=2.56;
       line=t('crewSort',{n:Math.ceil(75-b.seconds)});
     }else if(this.trays.visible&&Math.hypot(x-this.chat.x,z-this.chat.z)<8){
@@ -139,6 +141,7 @@ export class Residents {
     this.time=time;
     const s=this.host.state,b=s.stores;
     const near=Math.hypot(x+9,z-15)<72;
+    const sorting=flightCrew.some((_,i)=>!route(i,time).chat&&present(s.network,i,'moon'));
     this.chest.visible=near&&s.hasFlag(flags.survivorHome);
     if(this.chest.visible&&!this.chestSolid){
       const {x,y,z}=this.chest.position;
@@ -149,7 +152,7 @@ export class Residents {
     this.load.scale.x=.12+.88*Math.min(1,(b.scrap+b.food+b.soil+b.iron)/14);
     this.trays.visible=near&&s.hasFlag(terminals.tower.id);
     for(const [i,part] of this.pieces.entries()){
-      part.visible=i===station(time)&&this.trays.visible&&!receiving&&time<dayCycleConfig.day&&time%32>=5&&time%32<27;
+      part.visible=sorting&&i===station(time)&&this.trays.visible&&!receiving&&time<dayCycleConfig.day&&time%32>=5&&time%32<27;
       if(!part.visible)continue;
       const side=i<2?-1:1,tx=-15.5+side*10.78,tz=20.1+2*(i%2);
       const k=((time+Number(side>0))%2.5)/2.5;

@@ -5,6 +5,9 @@ import type {InputManager} from '../input/InputManager.ts';
 import type {Interactable} from '../interaction/InteractionSystem.ts';
 import {NariContact} from './NariContact.ts';
 import {chambers} from '../progression/chambers.ts';
+import {portal} from '../progression/afterglow.ts';
+import {PlanetRun} from './PlanetRun.ts';
+import {transitArch} from '../world/Outpost.ts';
 import {ChamberRun} from './ChamberRun.ts';
 import {vaultGate} from '../world/GravityVault.ts';
 import {Resonance} from './Resonance.ts';
@@ -123,9 +126,20 @@ export class Archive{
   private battle:Resonance;
   private readonly container:HTMLElement;
   private run?:ChamberRun;
+  private expedition?:PlanetRun;
+  private portal?:ReturnType<typeof transitArch>;
   private readonly gates:ReturnType<typeof vaultGate>[]=[];
   private updateGates(time:number) {
     if(this.age>=0||!this.host.state.hasFlag(tree.id))return;
+    if(!this.portal){
+      this.portal=transitArch();
+      this.host.scene.add(this.portal.root);
+      for(const side of [-1,1]){
+        const x=portal.x+2.35*side,z=portal.z,y=terrainHeight(x,z);
+        this.host.addSolid([capsuleCollider(portal.id+side,{x,y,z},{x,y:y+3.1,z},.23)]);
+      }
+    }
+    this.portal.dial.rotation.z=time*.4;
     chambers.forEach((site,i)=>{
       let gate=this.gates[i];
       if(!gate){
@@ -144,8 +158,9 @@ export class Archive{
       if(done)gate.light.color.setHex(0x426377);
     });
   }
-  get scene(){return this.run?.view.scene??this.talk.scene??this.battle.scene;}
-  get active(){return !!this.run||this.age>=0||this.talk.active||this.battle.active;}
+  get soundFrame(){return this.expedition?.soundFrame??{terrain:this.run?'vault' as const:'quiet' as const};}
+  get scene(){return this.expedition?.scene??this.run?.view.scene??this.talk.scene??this.battle.scene;}
+  get active(){return !!this.expedition||!!this.run||this.age>=0||this.talk.active||this.battle.active;}
   constructor(container:HTMLElement,host:GameServices,audio:AudioEngine){
     this.container=container;
     this.talk=new NariContact(container);
@@ -157,11 +172,12 @@ export class Archive{
     container.append(this.label);
   }
   interactables():Interactable[]{
-    return [...chambers,receiver,...mirrors,contact,watcher,core,tree,...gardens,...trials,...organ,iri,...relics].map(p=>({...p,y:terrainHeight(p.x,p.z)+.7,range:3}));
+    return [portal,...chambers,receiver,...mirrors,contact,watcher,core,tree,...gardens,...trials,...organ,iri,...relics].map(p=>({...p,y:terrainHeight(p.x,p.z)+.7,range:3}));
   }
   isAvailable(id:string){
     const s=this.host.state;
     const m=mirrors.find(p=>p.id===id);
+    if(id===portal.id)return this.age<0&&s.hasFlag(tree.id);
     if(chambers.some(site=>site.id===id))return this.age<0&&s.hasFlag(tree.id)&&!s.hasFlag(id);
     if(id===watcher.id)return s.hasFlag(contact.id)&&s.hasFlag('nest-entered')&&!s.hasFlag(id)&&!s.hasFlag(core.id);
     if(relics.some(p=>p.id===id))return s.hasFlag(tree.id)&&!s.hasFlag(id);
@@ -175,6 +191,10 @@ export class Archive{
   }
   use(id:string){
     if(!this.isAvailable(id))return false;
+    if(id===portal.id){
+      this.expedition=new PlanetRun(this.container,this.host);
+      return true;
+    }
     const chamber=chambers.find(site=>site.id===id);
     if(chamber){
       this.run=new ChamberRun(this.container,chamber,this.host);
@@ -293,6 +313,14 @@ export class Archive{
     this.view.update(s,time,x,z,this.age);
   }
   frame(dt:number,input:InputManager,cam:PerspectiveCamera,rig:import('../rendering/CameraRig.ts').CameraRig){
+    if(this.expedition){
+      if(input.consumePress('mute')&&input.pointerLocked)this.audio.cycleMode();
+      if(this.expedition.frame(dt,input,rig)){
+        this.expedition.dispose();
+        this.expedition=undefined;
+      }
+      return;
+    }
     if(this.run){
       if(input.consumePress('mute')&&input.pointerLocked)this.audio.cycleMode();
       if(this.run.frame(dt,input,rig,this.host)){
@@ -321,7 +349,7 @@ export class Archive{
       this.age=-1;
       this.label.hidden=true;
       this.update(0,x,z);
-      this.host.celebrate({stamp:'COLLINS',name:t('afterTitle'),description:t('groveStory'),hints:[t('airGrove'),t('signalOpen')]});
+      this.host.celebrate({stamp:'COLLINS',name:t('afterTitle'),description:t('groveStory'),hints:[t('signalOpen'),t('guardianGift')]});
       return;
     }
     this.update(a,x,z);
@@ -332,5 +360,5 @@ export class Archive{
     cam.lookAt(x,y+.7+Math.min(1,a/4)*2,z);
     cam.updateMatrixWorld();
   }
-  dispose(){this.run?.dispose();this.polar?.dispose();this.talk.dispose();this.battle.dispose();this.view?.dispose();this.label.remove();}
+  dispose(){this.expedition?.dispose();this.run?.dispose();this.polar?.dispose();this.talk.dispose();this.battle.dispose();this.view?.dispose();this.label.remove();}
 }

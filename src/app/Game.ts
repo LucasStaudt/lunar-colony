@@ -1,3 +1,5 @@
+import {JetWash} from '../rendering/JetWash.ts';
+import {advanceNetwork} from '../colony/freight.ts';
 import { DamageResponse, impactTiming } from '../player/DamageResponse.ts';
 import { Hollow } from './Hollow.ts';
 import { Scene } from 'three';
@@ -11,6 +13,8 @@ import { InputManager } from '../input/InputManager.ts';
 import { astronautConfig, playerConfig } from '../player/PlayerConfig.ts';
 import { type MoveIntent, PlayerController } from '../player/PlayerController.ts';
 import { PlayerModel } from '../player/PlayerModel.ts';
+import {contracts} from '../progression/afterglow.ts';
+import {Jetpack} from '../player/Jetpack.ts';
 import {chambers} from '../progression/chambers.ts';
 import { flags } from '../progression/objectives.ts';
 import { CameraRig } from '../rendering/CameraRig.ts';
@@ -81,6 +85,8 @@ export class Game {
 
   // Player
   private readonly player: PlayerController;
+  private readonly jet=new Jetpack();
+  private readonly wash=new JetWash('moon');
   private readonly damage = new DamageResponse();
   private readonly playerModel = new PlayerModel();
   private readonly cameraRig: CameraRig;
@@ -148,7 +154,7 @@ export class Game {
       boundsRadius: worldData.boundsRadius,
     });
     this.playerModel.seedSuit.bindDamage(this.damage);
-    this.scene.add(this.playerModel.root);
+    this.scene.add(this.playerModel.root,this.wash.root);
     this.cameraRig = new CameraRig(this.renderer.camera, terrainHeight, this.world.colliders.camera);
     this.cameraRig.placeBehind(playerConfig.spawn.facing, playerConfig.spawnCameraOffset);
     this.cameraRig.setShakeStrength(gameConfig.feel.shakeStrength);
@@ -214,6 +220,7 @@ export class Game {
       onPulsadorTaken: () => this.tool.onPickedUp(),
     });
     this.dayNight = new DayNight({ ...services, faceBed:yaw=>this.cameraRig.placeBehind(yaw), lighting: this.world.lighting, sky: this.world.sky, renderer: this.renderer, base: this.world.base, saveNow: () => this.saves.saveNow(), onTimeSkipped: (seconds) => {
+        advanceNetwork(this.state,seconds);
         this.landing.generate(seconds,this.dayNight.isNight?1:0);
         this.farming.fixedUpdate(seconds,this.dayNight.isNight);
         this.canteen.reserveBreakfast();
@@ -299,6 +306,7 @@ export class Game {
         oxygen: (x, z) => this.luna3.nearestOxygen(x, z),
         luna3: () => this.luna3.modulePoint,
         Anne: () => this.luna3.AnnePoint,
+        hopper: (x,z)=>this.creatures.nearestHopper(x,z),
         greenhouse: () => this.farming.point,
         canteen: () => this.canteen.counterPoint,
         iron:(x,z)=>this.meteors.nearestIron(x,z),
@@ -404,6 +412,11 @@ export class Game {
 
   private readonly fixedUpdate = (step: number): void => {
     this.damage.advance(step);
+    if(this.input.pointerLocked&&!this.dayNight.sleeping){
+      const flight=this.state.network.flight;
+      advanceNetwork(this.state,step);
+      if(flight&&!this.state.network.flight)this.audio.play('dock');
+    }
     if(this.hollow.active){
       this.dayNight.tick(step);
       this.farming.fixedUpdate(step,!this.dayNight.isNight);
@@ -436,6 +449,15 @@ export class Game {
     if (driving) this.rover.fixedUpdate(step, locked || reading ? 0 : forward, locked || reading ? 0 : strafe,hop,!locked&&!reading&&input.isDown('run'));
     else {
       this.rover.fixedUpdate(step, 0, 0);
+      player.runScale=this.state.hasFlag(contracts[0].id)?1.25:1;
+      if(this.state.hasFlag('archive-tree')){
+        const thrust=input.isDown('jet')&&!locked&&!reading&&!this.construction.active;
+        if(this.jet.step(player,step,thrust))this.audio.play('jet-on');
+        if(this.jet.firing){
+          intent.jumpHeld=intent.blockSlide=true;
+          intent.jumpPressed=false;
+        }
+      }
       player.edgeGraceBonus=this.state.hasFlag(chambers[2].id)?.16:0;
       player.airControlScale=this.state.hasFlag(chambers[0].id)?1.35:1;
       player.fixedUpdate(step, intent);
@@ -464,6 +486,10 @@ export class Game {
   private readonly render = (alpha: number, frameDelta: number, realDelta: number): void => {
     // The title/pause card is up (mouse released, no opening playing): the world waits.
     this.loop.paused = !this.input.pointerLocked && !this.intro.locked;
+    const silent=this.loop.paused||this.intro.locked||this.dayNight.sleeping||this.landing.active||this.orbit.active;
+    this.audio.scene(silent?{terrain:'quiet'}:this.archive.active?this.archive.soundFrame:
+      this.hollow.active?{terrain:'vault'}:this.rover.driving?this.rover.soundFrame:
+      {terrain:'moon',jet:this.jet.firing});
     this.elapsed += frameDelta;
     const elapsed = this.elapsed;
     this.time.update(realDelta);
@@ -546,6 +572,10 @@ export class Game {
     this.playerModel.setRescues(rescues);
     this.rover.setRescues(rescues);
     this.playerModel.update(this.player, alpha, frameDelta);
+    const equipped=this.state.hasFlag('archive-tree')&&!this.rover.driving;
+    const nozzle=this.playerModel.jetVisual(equipped,this.jet.firing,this.jet.fuel);
+    this.wash.update(frameDelta,nozzle,this.jet.fuel,terrainHeight,this.world.colliders.columns);
+    this.hud.setFuel(equipped?this.jet.fuel:null);
     const head = this.playerModel.root.position;
     this.world.crashSite.update(frameDelta);
     this.world.earth.update(elapsed, frameDelta);

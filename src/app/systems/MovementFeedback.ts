@@ -52,7 +52,7 @@ export class MovementFeedback {
       if (this.strideDistance >= stride) {
         this.strideDistance -= stride;
         this.stamp(this.leftFoot);
-        this.sound('step');
+        this.sound('step',{intensity:running?1:.64});
         // Kick from the boot that just pushed off, backwards against the motion.
         const v = player.velocity;
         const f = player.facing;

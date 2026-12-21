@@ -94,9 +94,9 @@ export class Landing {
       }else if(this.disperse>=0){
         this.disperse+=dt;
         if(this.disperse>=5.4&&this.disperse-dt<5.4)this.host.hud.showTransmission('LUNA-1',t(time>=dayCycleConfig.day?'crewNight':'crewDay'));
-        this.view.shifts(time,dt,Math.max(0,this.disperse-6));
+        this.view.shifts(time,dt,state.network,Math.max(0,this.disperse-6));
         if(this.disperse>15)this.disperse=-1;
-      }else this.view.shifts(time,dt);
+      }else this.view.shifts(time,dt,state.network);
     }
     const target=landingTarget(state);
     this.view.mark(target);

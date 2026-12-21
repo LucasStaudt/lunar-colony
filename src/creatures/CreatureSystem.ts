@@ -1,3 +1,4 @@
+import {contracts,recordJob} from '../progression/afterglow.ts';
 import { type Camera, type Scene, Vector3 } from 'three';
 import type { PlayOptions } from '../audio/AudioEngine.ts';
 import type { SoundCue } from '../audio/sounds.ts';
@@ -86,6 +87,15 @@ interface Tag {
  * companions following you home, name/HP tags, save/restore.
  */
 export class CreatureSystem {
+  nearestHopper(x:number,z:number){
+    let nearest=null, distance=Infinity;
+    for(const c of this.creatures){
+      if(c.stats.speciesId!=='saltador'||(c.mode!=='wild'&&c.mode!=='stunned'))continue;
+      const d=Math.hypot(c.position.x-x,c.position.z-z);
+      if(d<distance){nearest=c.position;distance=d;}
+    }
+    return nearest;
+  }
   readonly creatures: Creature[] = [];
   private readonly host: CreatureHost;
   private readonly random = createRandom(Date.now() % 100000);
@@ -329,11 +339,13 @@ export class CreatureSystem {
       dust.burst(p.x, p.y + 0.3, p.z, 12, 1.2, 0.5);
       rings.spawn(p.x, p.y + 0.4, p.z, ax, 0, az, 1.2, 0.3, { color: palette.mustard });
       if (result === 'defeated') {
+        const completed=c.stats.speciesId==='saltador'&&recordJob(state,contracts[0]);
         const amount = dropAmount(c.stats, this.random);
         const given = this.host.giveItems(species[c.stats.speciesId].drop.itemId, amount);
         for (let i = 0; i < 3; i++) dust.burst(p.x, p.y + 0.4, p.z, 16, 1.6, 0.9);
         rings.spawn(p.x, p.y + 0.4, p.z, 0, 1, 0, 1.6, 0.4, { color: palette.cream });
         hud.showToast(t('toastDefeated', { species: t(species[c.stats.speciesId].nameKey), amount: given, item: t(itemDefinitions[species[c.stats.speciesId].drop.itemId].nameKey) }));
+        if(completed)hud.showToast(t('huntDone'));
         this.host.sound(c.stats.speciesId==='pedrisco'?'rock-defeat':'creature-defeat', { at: p });
         this.drop(c);
         continue;

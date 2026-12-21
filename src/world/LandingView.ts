@@ -1,3 +1,4 @@
+import {present,type network} from '../colony/freight.ts';
 import {PlayerModel} from '../player/PlayerModel.ts';
 import {lerpAngle,dampFactor} from '../utils/math.ts';
 import {Group, CylinderGeometry, TorusGeometry, type CanvasTexture} from 'three';
@@ -69,6 +70,7 @@ export class LandingView{
   readonly root=new Group();
   readonly marker=new Group();
   readonly ship=new Group();
+  private readonly freight=new Group();
   readonly jets=new Group();
   readonly bank=lit(0xf9a43d);
   private maps:CanvasTexture[]=[];
@@ -168,7 +170,16 @@ export class LandingView{
   }
   arrive(){
     if(this.ship.parent)return;
-    this.root.add(this.ship);
+    this.root.add(this.ship,this.freight);
+    this.freight.visible=false;
+    const p=lots.port;
+    this.freight.position.set(p.x,terrainHeight(p.x,p.z),p.z);
+    for(const x of [-3.6,-1.2,1.2,3.6]){
+      bar(this.freight,navy,x,1.18,0,2.32,2.2,2.64);
+      bar(this.freight,rust,x,2.28,0,2.38,.22,2.72);
+      bar(this.freight,cyan,x,1.57,-1.33,1.2,.15,.04);
+    }
+    mergeStaticMeshes(this.freight);
     const ark=new Group();this.ship.add(ark);
     this.maps.push(buildArk(ark,true));
     for(const x of [-2.1,2.1])for(const z of [-1.24,1.24]){
@@ -231,8 +242,11 @@ export class LandingView{
   private formation(i:number){
     return {x:[-18,-19.5,-16.65][i]!,z:i===0?24.9:25.35};
   }
-  shifts(time:number,dt:number,leaving=10){
+  shifts(time:number,dt:number,net:ReturnType<typeof network>,leaving=10){
+    this.ship.visible=!net.flight;
+    this.freight.visible=!!net.flight;
     for(const [i,a] of this.people.entries()){
+      if(!present(net,i,'moon')){a.root.visible=false;continue;}
       const r=route(i,time);
       const start=this.formation(i);
       const k=Math.min(1,Math.max(0,(leaving-i*.19)/6));
@@ -240,7 +254,7 @@ export class LandingView{
       const moving=k<1||r.walking;
       const x=start.x+(r.x-start.x)*k,z=start.z+(r.z-start.z)*k;
 
-      const speak=r.chat&&!moving&&time%32<15&&Math.floor((time%32-5)/5)===Number(r.side>0);
+      const speak=flightCrew.every((_,j)=>!route(j,time).chat||present(net,j,'moon'))&&r.chat&&!moving&&time%32<15&&Math.floor((time%32-5)/5)===Number(r.side>0);
       const yaw=k===0?Math.PI+(x+19)*.125:k<1?Math.atan2(r.x-start.x,r.z-start.z):r.yaw+Math.PI;
       this.pose(a,x,terrainHeight(x,z)+(z>24.55?.14:0),z,yaw,dt,time,speak?.46:0,!moving&&!r.chat);
     }

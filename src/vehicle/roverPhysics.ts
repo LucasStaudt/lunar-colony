@@ -7,15 +7,15 @@ import { type CapsuleCollider, type ColumnCollider, resolveSphere } from '../wor
  */
 export const roverConfig = {
   /** m/s² of throttle, and of braking when pushing against the motion. */
-  accel: 6,
-  brake: 12,
+  accel: 14,
+  brake: 28,
   /** Top speeds (m/s). */
-  maxForward: 12,
-  maxReverse: 4,
+  maxForward: 22,
+  maxReverse: 6,
   /** Rolling drag (fraction of speed lost per second with no throttle). */
-  drag: 0.6,
+  drag: 1.15,
   /** Steering (rad/s) at full speed; less when slow, none when stopped. */
-  turnRate: 1.6,
+  turnRate: 2.05,
   /** Lunar gravity (m/s²), same as everything else on the Moon. */
   gravity: 1.62,
   /** Body as a sphere for collisions (m). */
@@ -82,7 +82,7 @@ export function stepRover(r: RoverState, dt: number, input: RoverInput, world: R
     }
     if (t === 0) r.speed *= Math.max(0, 1 - c.drag * dt);
     if (Math.abs(r.speed) < 0.05 && t === 0) r.speed = 0;
-    r.speed = Math.max(-c.maxReverse, Math.min(input.boost?c.maxForward*1.5:Math.max(c.maxForward,previousSpeed-5*dt),r.speed));
+    r.speed = Math.max(-c.maxReverse, Math.min(input.boost?c.maxForward*1.5:Math.max(c.maxForward,previousSpeed-9*dt),r.speed));
     // Steering scales with speed and flips in reverse, like a real car.
     const grip = Math.min(1, Math.abs(r.speed) / 4) * Math.sign(r.speed);
     // +steer = right. Yaw grows towards +X, which is the driver's LEFT
@@ -132,7 +132,7 @@ export function stepRover(r: RoverState, dt: number, input: RoverInput, world: R
     if (r.vy < -1) r.landed = -r.vy;
     r.y = ground;
     // Climbing gives upward speed; over a crest it carries the rover off the ground.
-    r.vy = Math.min(7, Math.max(0, (ground - prevGround) / dt));
+    r.vy = Math.min(3.2, Math.max(0, (ground - prevGround) / dt));
     r.grounded = true;
   } else {
     // Hovering a hair above a downslope still counts as on the wheels (engine works).

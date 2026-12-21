@@ -113,6 +113,7 @@ export class RoverSystem implements InteractionHandler {
     return this.collider;
   }
 
+  get soundFrame(){return {terrain:'moon' as const,speed:this.rover.speed,airborne:!this.rover.grounded};}
   get driving(): boolean {
     return this.mode === 'driving';
   }
@@ -158,6 +159,7 @@ export class RoverSystem implements InteractionHandler {
     }
     if(r.grounded)r.speed=0;
     this.mode='parked';
+    this.host.sound('rover-off');
     this.host.player.leaveVehicle(r.x+out[0]*2.6,r.z+out[1]*2.6,r.y,r.vy);
     this.update();
     this.host.playerModel.root.visible = true;
@@ -189,7 +191,7 @@ export class RoverSystem implements InteractionHandler {
     const hop=driving&&jump&&r.grounded&&this.host.state.hasFlag('rover-hop');
     const boost=driving&&run&&throttle>0&&this.host.state.hasFlag('rover-drive');
     if(hop){
-      this.host.sound('push');
+      this.host.sound('pulse-jump');
       this.host.dust.crown(r.x,r.y,r.z,2);
     }
     stepRover(r,dt,driving?{throttle,steer,hop,boost}:{throttle:0,steer:0},this.world);
@@ -250,7 +252,7 @@ export class RoverSystem implements InteractionHandler {
   update(): void {
     const r = this.rover;
     const tilt = this.mode === 'stuck' ? { pitch: 0, roll: 0 } : roverTilt(r, terrainHeight);
-    this.model.setModules(this.host.state.hasFlag('rover-hop'),this.host.state.hasFlag('rover-drive'),r.speed>12.1);
+    this.model.setModules(this.host.state.hasFlag('rover-hop'),this.host.state.hasFlag('rover-drive'),r.speed>roverConfig.maxForward+.1);
     this.model.setPose(r.x, r.y, r.z, r.yaw, tilt.pitch, tilt.roll);
     this.point.x = r.x;
     this.point.y = r.y;
@@ -307,7 +309,7 @@ export class RoverSystem implements InteractionHandler {
     if(jump||drive)this.host.hud.showToast(t(jump&&drive?'bothMods':jump?'hopMod':'driveMod'));
     this.host.playerModel.root.visible = false;
     this.host.hud.setInteractPrompt(null);
-    this.host.sound('helmet');
+    this.host.sound('rover-on');
     this.applyMode();
   }
 

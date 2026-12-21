@@ -100,6 +100,9 @@ export class OpeningScore {
       const cutoff=now+Math.min(buffer.duration/rate,end-t);
       amp.gain.setValueAtTime(anne ? .89 : .73,cutoff-.015);
       amp.gain.linearRampToValueAtTime(0,cutoff);
+      this.music.gain.cancelScheduledValues(now);
+      this.music.gain.setTargetAtTime(.54,now,.055);
+      this.music.gain.setTargetAtTime(1,cutoff,.38);
       amp.connect(this.speech);
       voice.start(now);
       voice.stop(cutoff);
@@ -108,6 +111,7 @@ export class OpeningScore {
 
   stop(): void {
     for(const bus of [this.music,this.speech]){
+      bus.gain.cancelScheduledValues(this.ctx.currentTime);
       bus.gain.setTargetAtTime(0,this.ctx.currentTime,.009);
       setTimeout(()=>bus.disconnect(),100);
     }

@@ -57,7 +57,7 @@ Houston descobre que o asteroide **2061 QK** vai atingir a Terra e guarda o segr
 
 | Personagem | Quem é | Voz e tom |
 |---|---|---|
-| **Os Nári** | Jardineiros da lua de Orla. Viajam em naves-semente com **sementes das suas árvores e da sua flora**, para fazer jardins onde ainda não há vida. Vieram preparar a Lua para quem escapasse da Terra. Quase todos dormem nas raízes de Shepard. | Frases simples e concretas: raiz, pétala, jardim, barulho. Nunca místico vago. |
+| **Os Nári** | Jardineiros da lua de Orla. Viajam em naves-semente com **sementes das suas árvores e da sua flora**, para fazer jardins onde ainda não há vida. Quando viram a nova trajetória da rocha, decidiram preparar a Lua para quem escapasse da Terra. Quase todos dormem nas raízes de Shepard. | Frases simples e concretas: raiz, pétala, jardim, barulho. Nunca místico vago. |
 | **A Guardiã de Shepard** | A única Nári acordada. Desenhou o aviso no pó, repetiu os três pulsos de Houston e cuida de Iri. Perdeu o pai e o mundo por causa de uma rocha, e a última coisa que ouviu dele foi uma pergunta cortada no rádio. Tem medo de ir atrás do Devorador e perder a irmã. | Fala baixo (ele ouve). Pergunta mais do que afirma. |
 | **Iri** | Irmã pequena da Guardiã, de coroa laranja. Bateu o ritmo dos três pulsos no casco a viagem inteira. Dorme até o Coração voltar. | Brincalhona, conta notas e tubos. |
 
@@ -96,7 +96,7 @@ Ordem dos objetivos (`progression/objectives.ts` e `progression/archive.ts`); en
 8. Estufa com as quatro batatas-semente de Anne (`estufa`); primeiro plantio.
 
 **Ato 4 — O aviso** (`sinais`)
-9. O rádio capta os três pulsos de Houston voltando do chão. **Anéis de Leonov**, **Flor de Ride**, **Espiral de Tereshkova**. Guga decifra: "Terceiro planeta. Colisão iminente. Ainda estão aí?" O jogador percebe que alguém avisou a Terra **antes**.
+9. Os tubos de irrigação vibram com os três pulsos de Houston voltando do chão. **Anéis de Leonov**, **Flor de Ride**, **Espiral de Tereshkova**. Guga decifra o aviso em etapas. Terceiro planeta, data do impacto, trajetória. "Ainda estão aí?" O jogador percebe que alguém avisou a Terra **antes**.
 10. Responder com os três pulsos; voltam quatro. As raízes chegam à estufa: cada canteiro rende uma batata a mais.
 11. Refeitório (`refeitorio`), despensa, primeiro café. A quarta nota vem "de baixo da base".
 
@@ -114,14 +114,19 @@ Ordem dos objetivos (`progression/objectives.ts` e `progression/archive.ts`); en
 18. A **Guardiã** responde a três perguntas (quem são, por que arriscaram, por que símbolos) e conta do pai e da rocha. Entrega a **Lança** e a **Lente de Orla**. O jogador promete: "Fica com a Iri. Eu cuido disso."
 19. **Devorador de Ecos**, na Garganta Surda, a sudeste de Yaping. A raiz protege o traje na entrada do ninho durante o confronto (perder não custa nada). Quando ele cai, a poeira assenta pela primeira vez desde a queda. Iri acorda.
 20. O Coração volta, e com ele a gravação completa de Houston, que os Nári guardaram. Ela termina a frase da abertura: "…proteja a tripulação. Eles não sabiam. Eu sabia, e mandei vocês mesmo assim. Me perdoa. Se alguém receber isso… me conta uma coisa. O que foi que nasceu aí?"
-21. O jogador planta em **Collins** uma **semente de árvore de Orla** com o Coração. A Guardiã e Iri vêm até a borda. A resposta para Houston: "Houston… nasceu uma árvore. E debaixo dela, hoje, cabe a nossa casa." A Guardiã completa a pergunta do pai: "Deu tempo." Créditos: **fim da campanha**.
+21. O jogador planta em **Collins** uma **semente de árvore de Orla** que voltou presa ao Coração. A Guardiã e Iri vêm até a borda. A resposta para Houston: "Houston… nasceu uma árvore. E debaixo dela, hoje, cabe a nossa casa." A Guardiã completa a pergunta do pai: "Deu tempo." Créditos: **fim da campanha**.
 
 **Pós-jogo — Raízes** (`horizonte`, `polos`)
 - Plantios em 20 s; árvores recarregam o ar a até 6 m.
 - Mudas de Orla em **Glenn**, **Lovell** e **Mukai**.
 - Arcos: **Asa de Vidro** (leste) e **Espinhal** (oeste).
 - Polos: notas do gelo cantante e órgão de Orla; visita de Iri e o filtro (+60 s de ar).
-- **Horizonte:** cruzar o limite leva ao outro lado da Lua.
+- **Horizonte**. A árvore estende o sinal de Collins ao Vale de Vidro. A travessia entre bordas continua desativada.
+
+**Pós-jogo — Colônias**
+- A semente presa ao Coração germina em Collins. A árvore reabre as rotas das naves-semente. A Guardiã enxerta nas botas uma raiz que recarrega o jetpack em contato com o solo.
+- O portal leva a Véspera e Nívea. Calor do âmbar e água sob o gelo permitem enraizar as mudas de Orla. São as raízes que formam os abrigos.
+- O LUNA-1 usa as rotas dos Nári para transportar equipes e cargas. Em Collins o âmbar aquece a fundição e a água irriga as batatas. Entre colônias, água resfria Véspera e âmbar aquece Nívea.
 
 ---
 
@@ -168,7 +173,7 @@ Ordem dos objetivos (`progression/objectives.ts` e `progression/archive.ts`); en
 
 ---
 
-## 8. Roteiro de conferência da US-52
+## 8. Histórico de conferência da US-52
 
 O trio ocupa três das doze camas. A bobina reduz a tempestade e a vitória sobre o Devorador dissipa a carga restante. A passagem entre lados opostos do horizonte permanece desativada no protótipo.
 

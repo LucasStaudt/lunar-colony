@@ -1,3 +1,4 @@
+import {plumeColor} from '../rendering/JetWash.ts';
 import {SeedSuit} from './SeedSuit.ts';
 import { mergeStaticMeshes } from '../rendering/mergeStatic.ts';
 import {
@@ -81,6 +82,42 @@ export class PlayerModel {
   private readonly tools = new Map<ToolKind, Group>();
   /** 0 = normal gait, 1 = a strong limp on the right leg (Lucia's twisted ankle). */
   private readonly limp: number;
+  private jets?:Group;
+  private plume?:Group;
+
+  private flame?:MeshBasicMaterial;
+  jetVisual(equipped:boolean,active:boolean,charge=1) {
+    if(equipped&&!this.jets){
+      this.jets=new Group();
+      this.plume=new Group();
+      this.torso.add(this.jets);
+      this.jets.add(this.plume);
+      const flame=this.flame=new MeshBasicMaterial({color:0x78ffed});
+      const core=new MeshBasicMaterial({color:0xfff9dd});
+      for(const side of [-1,1]){
+        const x=side*.275;
+        const nozzle=new Mesh(new CylinderGeometry(.082,.102,.27,8),this.dark);
+        nozzle.position.set(x,.26,-.32);
+        this.jets.add(nozzle);
+        const band=new Mesh(new CylinderGeometry(.105,.103,.057,8),flame);
+        band.position.set(x,.174,-.32);
+        this.jets.add(band);
+        const jet=new Mesh(new CylinderGeometry(.102,.008,1,8),flame);
+        jet.position.set(x,-.5,0);
+        const hot=new Mesh(new CylinderGeometry(.108,.008,.47,8),core);
+        hot.position.set(x,-.235,0);
+        this.plume.add(jet,hot);
+      }
+      this.plume.position.set(0,.13,-.32);
+    }
+    if(this.jets&&this.plume){
+      this.jets.visible=equipped;
+      this.plume.visible=active;
+      if(this.flame)plumeColor(this.flame.color,charge);
+      this.plume.scale.y=1.39+.09*Math.sin(this.time*40);
+      if(equipped&&active)return this.plume;
+    }
+  }
   private airBlend = 0;
   private runBlend = 0;
   private squash = 0;

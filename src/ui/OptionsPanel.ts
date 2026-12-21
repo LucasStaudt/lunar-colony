@@ -2,7 +2,7 @@ import { type GameSettings, type GraphicsQuality, sensitivityToSlider, sliderToS
 import { type StringKey, t } from './strings.ts';
 
 /**
- * The options page of the title/pause card: three volume sliders, mouse
+ * The options page of the title/pause card: four volume sliders, mouse
  * sensitivity, invert camera and graphics quality. Every change applies at
  * once (and is saved by the caller); "Voltar" returns to the card.
  */
@@ -27,6 +27,7 @@ export class OptionsPanel {
     this.heading('optionsSound');
     this.slider('optionsMaster', () => Math.round(this.settings.master * 100), (v) => (this.settings.master = v / 100), (v) => `${v}%`);
     this.slider('optionsSfx', () => Math.round(this.settings.sfx * 100), (v) => (this.settings.sfx = v / 100), (v) => `${v}%`);
+    this.slider('optionsSteps', () => Math.round(this.settings.footsteps * 100), (v) => (this.settings.footsteps = v / 100), (v) => `${v}%`);
     this.slider('optionsMusic', () => Math.round(this.settings.music * 100), (v) => (this.settings.music = v / 100), (v) => `${v}%`);
     this.heading('optionsControls');
     this.slider(

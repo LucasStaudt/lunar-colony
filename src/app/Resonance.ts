@@ -121,16 +121,19 @@ export class Resonance{
   private readonly damage = new DamageResponse();
   private view?:Arena;
   private camera?:CameraRig;
+  private readonly feet=new Footfalls();
   private readonly runner=new PlayerController({...astronautConfig,spawn:{x:0,z:5,facing:Math.PI}},
     {heightAt:()=>0,obstacles:[],boundsRadius:9.25});
   private readonly look={x:0,y:0};
   private readonly intent:MoveIntent={moveX:0,moveZ:0,run:false,jumpHeld:false,jumpPressed:false};
-  private move(dt:number,input:InputManager,rig:CameraRig){
+  private move(dt:number,input:InputManager,rig:CameraRig,host:GameServices){
     const player=this.runner;
     readMoveInput(input,rig.forwardX,rig.forwardZ,{locked:false,reading:false,driving:false},this.intent);
     const steps=Math.ceil(dt*60);
     for(let i=0;i<steps;i++){
+      const grounded=player.grounded;
       player.fixedUpdate(dt/steps,this.intent);
+      this.feet.after(player,grounded,dt/steps,'vault-step',host.sound);
       this.intent.jumpPressed=this.intent.slidePressed=false;
       // Keep the encounter's nest out of the walkable part of the disc.
       if(player.position.z< -1.45){
@@ -277,7 +280,7 @@ export class Resonance{
       host.sound(epic?'vault-lock':wing?'wing-call':'spine-call');
     if(epic){
       const moving=won||this.shields>0;
-      this.move(moving?frameDt:0,input,this.camera!);
+      this.move(moving?frameDt:0,input,this.camera!,host);
     }else{
       const dir=(key:Parameters<InputManager['isDown']>[0])=>Number(input.isDown(key));
       const dx=dir('right')-dir('left'),dz=dir('back')-dir('forward');
@@ -343,10 +346,10 @@ export class Resonance{
       if (epic) this.runner.knockback(hit.x, hit.z, 5.5 * intensity, 0.65);
       this.camera?.addTrauma(hit.shake);
       host.freeze(impactTiming.freeze);
-      host.sound('push-hit');
+      host.sound('shield-hit');
     };
     if (live && this.phase >= impact && this.phase - dt < impact) {
-      host.sound('meteor-impact');
+      host.sound('boss-slam');
       const dx = this.x - this.aimX, dz = this.z - this.aimZ;
       const distance = Math.hypot(dx, dz);
       if (distance < 0.01) harm(this.x, this.z + 5, 1.35);
@@ -483,3 +486,5 @@ export class Resonance{
 import {faunaPart} from '../creatures/Fauna.ts';
 
 import {heartSeed} from '../world/HeartSeed.ts';
+
+import {Footfalls} from '../audio/Footfalls.ts';

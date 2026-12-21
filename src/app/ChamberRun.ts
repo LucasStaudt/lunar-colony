@@ -1,3 +1,4 @@
+import {Footfalls} from '../audio/Footfalls.ts';
 import {flags} from '../progression/objectives.ts';
 import type {InputManager} from '../input/InputManager.ts';
 import type {CameraRig} from '../rendering/CameraRig.ts';
@@ -23,6 +24,7 @@ export class ChamberRun {
   private readonly tuning={...playerConfig,spawn:{x:0,z:0,facing:Math.PI},gravity:3.5,jumpSpeed:5.2,airAcceleration:16,runSpeed:6.2};
   private readonly player:PlayerController;
   private rig?:CameraRig;
+  private readonly feet=new Footfalls();
   private readonly intent:MoveIntent={moveX:0,moveZ:0,run:false,jumpPressed:false,jumpHeld:false};
   private readonly look={x:0,y:0};
   private readonly panel=document.createElement('div');
@@ -149,7 +151,9 @@ export class ChamberRun {
         }
       }
       this.updateHeights(dt/steps);
+      const grounded=actor.grounded;
       actor.fixedUpdate(dt/steps,this.intent);
+      this.feet.after(actor,grounded,dt/steps,'vault-step',host.sound);
       this.intent.jumpPressed=false;
       if(actor.position.y<this.pads[this.checkpoint]!.top-4.5){
         this.restore();
@@ -167,7 +171,7 @@ export class ChamberRun {
       }
       if(this.axis?.charged&&tile.role==='pivot'&&swap){
         this.axis.begin(actor);
-        host.sound('radar');
+        host.sound('turn-gravity');
       }
       if(tile.role==='seal'&&this.heavy&&!this.seals.has(index)){
         this.seals.add(index);

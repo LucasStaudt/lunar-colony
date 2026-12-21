@@ -1,3 +1,4 @@
+import {network} from '../colony/freight.ts';
 import { ColonyState } from '../colony/ColonyState.ts';
 import { Inventory } from '../inventory/Inventory.ts';
 import type { ResourceNode } from '../resources/resourceNodes.ts';
@@ -25,6 +26,7 @@ export class GameState {
   playerName = '';
   gridCharge=0;
   stores=newStores();
+  network=network();
 
   /** All node ids with a remaining amount (for saving). */
   nodeEntries(): [string, number][] {

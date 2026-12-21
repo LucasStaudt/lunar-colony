@@ -29,6 +29,7 @@ export class Hollow {
   private x=0;
   private z=9;
   private facing=Math.PI;
+  private stride=0;
   private jump=0;
   private speedY=0;
   active=false;
@@ -66,10 +67,16 @@ export class Hollow {
     const speed=(down('run')?7.6:4.3)/Math.max(1,Math.hypot(dx,dz));
     const vx=dx*speed,vz=dz*speed;
     if(dx||dz)this.facing=Math.atan2(dx,dz);
-    if(input.consumePress('jump') && locked && !this.descent && this.jump===0)this.speedY=3.5;
+    if(input.consumePress('jump') && locked && !this.descent && this.jump===0){this.speedY=3.5;audio.play('takeoff');}
+    const height=this.jump;
     this.speedY-=dt*6;
     this.jump=Math.max(0,this.jump+dt*this.speedY);
-    if(!this.jump)this.speedY=0;
+    if(!this.jump){
+      if(height>0)audio.play('land',{intensity:.42});
+      this.speedY=0;
+      if(locked&&!this.descent)this.stride+=Math.hypot(vx,vz)*dt;
+      if(this.stride>=1.26){this.stride%=1.26;audio.play('vault-step',{intensity:.65});}
+    }
     this.x+=vx*dt; this.z+=vz*dt;
     // Keep suits, the pumps and the archive clear of the walking path.
     for (const p of [hollow.henrique,hollow.gabriel,hollow.keeper]){

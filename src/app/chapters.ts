@@ -11,8 +11,9 @@ import { worldData } from '../world/worldData.ts';
  */
 export const chapterNames = ['oficina', 'planicies', 'chawla', 'luna3', 'estufa', 'refeitorio', 'sinais', 'jardim', 'subsolo','orbita','pouso','colonia','nari','horizonte','polos','devorador','prismas'] as const;
 // Optional activities are available independently of campaign chapter order.
+import {portal} from '../progression/afterglow.ts';
 import {chambers} from '../progression/chambers.ts';
-export const activityNames=['lucia','eixo','inercia','mares','ninho','limite','rover','mare','sonda','gruta','vidro','basalto','vigilia'] as const;
+export const activityNames=['raizes','rotas','portal','lucia','eixo','inercia','mares','ninho','limite','rover','mare','sonda','gruta','vidro','basalto','vigilia'] as const;
 const shortcuts:readonly string[]=[...chapterNames,...activityNames];
 export type ChapterName = (typeof chapterNames)[number] | (typeof activityNames)[number];
 
@@ -42,6 +43,7 @@ export function isChapter(name: string | null): name is ChapterName {
 export function chapterSave(name: ChapterName, playerName = ''): SaveData {
   const selected=name;
   if(name==='lucia')name='chawla';
+  if(name==='portal'||name==='rotas'||name==='raizes')name='horizonte';
   if(name==='eixo'||name==='inercia'||name==='mares')name='horizonte';
   if(name==='rover'||name==='limite')name='planicies';
   if(name==='ninho')name='devorador';
@@ -171,6 +173,19 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
     }
   }
   if(selected==='limite')player={x:164,z:-143,facing:2.29};
+  if(selected==='rotas'){
+    for(const site of ['vesper','nivea'] as const){
+      state.setFlag(site);
+      for(let i=0;i<3;i++)state.setFlag(site+'-site-'+i);
+      state.network[site].stock=3;
+    }
+    state.network.crew=['moon','vesper','nivea'];
+  }
+  if(selected==='raizes'){
+    for(let i=0;i<3;i++)state.setFlag('vesper-site-'+i);
+    state.setFlag('jet-guided');
+  }
+  if(selected==='portal'||selected==='rotas'||selected==='raizes')player={x:portal.x,z:portal.z+2.1,facing:Math.PI};
   if(selected==='eixo'||selected==='inercia'||selected==='mares'){
     const site=chambers[selected==='eixo'?2:selected==='inercia'?0:1];
     player={x:site.x,z:site.z+2.25,facing:Math.PI};
