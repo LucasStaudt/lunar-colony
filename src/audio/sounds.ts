@@ -38,11 +38,13 @@ export type SoundCue =
   | 'bellOne' | 'bellTwo' | 'bellThree' | 'gardenSong'
   | 'collins-echo'
   | 'reply'
+  | 'rootBreath' | 'prismChime'
+  | 'deafArrival' | 'seismicBeat'
   | 'glyph'
   | 'mayday'
   | 'homecoming'
   | 'luna-call'
-  | 'luna-mugs'
+  | 'luna-mugs' | 'mug-tap' | 'mug-long'
   | 'discovery'
   | 'ui-open'
   | 'ui-close'
@@ -303,6 +305,19 @@ export const soundRecipes: Record<SoundCue, Recipe> = {
   reply: kit => {
     [392,588,523.25,392,588,523.25,784].forEach((freq,i) => tone(kit,{freq,at:[0,.29,.58,1.55,1.84,2.13,2.68][i]!,decay:i===6?2:.6,gain:.14,echo:.28}));
   },
+  rootBreath: kit => [147,220,294].forEach((freq,i)=>
+    tone(kit,{freq,to:freq*1.04,at:i*.33,decay:1.5,gain:.044,echo:.3})),
+  prismChime: kit => [1175,880,1568,587].forEach((freq,i)=>
+    tone(kit,{freq,at:i*.14,decay:1.25,gain:.037,echo:.46})),
+  // Everything sinks, then two beats of something very large.
+  deafArrival: kit => {
+    tone(kit, { type: 'triangle', freq: 210, to: 44, attack: .05, decay: 1.3, gain: .11 });
+    for (const [at, gain] of [[1.35, .3], [1.68, .2]] as const) tone(kit, { freq: 52, to: 36, at, attack: .012, decay: .4, gain });
+  },
+  seismicBeat: kit => {
+    for (const [at, gain] of [[.2, .3], [.6, .2]] as const) tone(kit, { freq: 50, to: 34, at, attack: .012, decay: .42, gain });
+    noise(kit, { filter: 'bandpass', freq: 3100, q: 5, at: .18, decay: .5, gain: .035 });
+  },
   glyph: (kit) => {
     [392, 588, 523.25].forEach((freq,i) => tone(kit, { freq, at: .24*i, decay: .65, gain: .08, echo: .36 }));
   },
@@ -327,6 +342,11 @@ export const soundRecipes: Record<SoundCue, Recipe> = {
   'luna-mugs': (kit) => {
     for (const at of [0.65, 0.86, 1.12]) tone(kit, { type: 'triangle', freq: 840, at, decay: at > 1 ? 0.52 : 0.14, gain: 0.09 });
     [630, 756, 945, 1260].forEach((freq, i) => tone(kit, { type: 'triangle', freq, at: 1.85 + i * 0.11, decay: 0.42, gain: 0.055 }));
+  },
+  'mug-tap': (kit) => tone(kit, { type: 'triangle', freq: 840, decay: 0.15, gain: 0.17 }),
+  'mug-long': (kit) => {
+    tone(kit, { type: 'triangle', freq: 840, decay: 0.95, gain: 0.17, echo: 0.3 });
+    tone(kit, { type: 'triangle', freq: 1680, decay: 0.4, gain: 0.04 });
   },
   radio:kit=>{
     noise(kit,{filter:'bandpass',freq:2350,to:1520,q:2,decay:.17,gain:.079});

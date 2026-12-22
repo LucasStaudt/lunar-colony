@@ -7,6 +7,7 @@ import type { DustSystem } from '../effects/DustSystem.ts';
 import type { ShockRings } from '../effects/ShockRings.ts';
 import type { Interactable } from '../interaction/InteractionSystem.ts';
 import type { ItemId } from '../inventory/itemDefinitions.ts';
+import {astronautConfig} from '../player/PlayerConfig.ts';
 import type { PlayerController } from '../player/PlayerController.ts';
 import { palette } from '../rendering/palette.ts';
 import type { DiscoveryModel, HUD } from '../ui/HUD.ts';
@@ -19,6 +20,7 @@ import { terrainHeight } from '../world/terrainHeight.ts';
 import { worldData } from '../world/worldData.ts';
 import { Creature } from './Creature.ts';
 import { encounterConfig, type EncounterState, newEncounterState, tickEncounters } from './encounters.ts';
+import {flags} from '../progression/objectives.ts';
 import {core,receiver} from '../progression/archive.ts';
 import { awakeningConfig, planWakeUp } from './awakening.ts';
 import { aggressionConfig } from './aggression.ts';
@@ -26,7 +28,7 @@ import { applyHit, dropAmount, isSpeciesId, maxHpFor, rollCreature, type Species
 import { itemDefinitions } from '../inventory/itemDefinitions.ts';
 
 /** Story flag: the player has met the species (journal page). */
-export const speciesFlags: Readonly<Record<SpeciesId, string>> = { saltador: 'flag-species-saltador', pedrisco: 'flag-species-pedrisco' };
+export const speciesFlags: Readonly<Record<SpeciesId, string>> = { saltador: flags.saltadorSeen, pedrisco: 'flag-species-pedrisco' };
 
 export const CAPTURE_ID = 'creature-capture';
 
@@ -69,8 +71,8 @@ export interface CreatureHost {
   startled():void;
   firstSightingReady(): boolean;
   isNight(): boolean;
-  /** An angry Saltador's lunge connected: knock the astronaut back (nx, nz away from it) and puncture the suit. */
-  lungeHit(nx: number, nz: number): boolean;
+  /** Shared suit protection applies to both grazes and lunges. */
+  creatureHit(nx:number,nz:number,kind:'contact'|'lunge'):boolean;
   sound(cue: SoundCue, options?: PlayOptions): void;
 }
 
@@ -170,6 +172,7 @@ export class CreatureSystem {
   }
 
   private drop(c: Creature): void {
+    this.touching.delete(c);
     c.remove();
     this.host.scene.remove(c.model.root);
     const i = this.host.playerColliders.indexOf(c.collider);
@@ -214,6 +217,8 @@ export class CreatureSystem {
       if (first) this.firstSighting();
       return;
     }
+    // No valid position this frame. Keep the first meeting pending.
+    if(first)this.encounters.firstDone=false;
   }
 
   /**
@@ -408,6 +413,23 @@ export class CreatureSystem {
   }
 
   private reaction=-1;
+  private readonly touching=new Set<Creature>();
+  private checkContact(c:Creature,attacking:boolean){
+    const p=this.host.player.position,b=c.position;
+    const {radius,height}=astronautConfig;
+    // The creature's sphere meets either the boots or helmet. Allow a small
+    // skin because both controllers have already separated solid bodies.
+    const offset=b.y+.4-p.y;
+    const dy=Math.min(Math.abs(offset-radius),Math.abs(offset-height+radius));
+    const gap=Math.hypot(p.x-b.x,dy,p.z-b.z)-radius-c.collider.radius;
+    if(gap>.24 || c.mode!=='wild' || c.emerge>0){
+      this.touching.delete(c);
+      return false;
+    }
+    if(gap>.045 || this.touching.has(c))return false;
+    this.touching.add(c);
+    return !attacking;
+  }
   fixedUpdate(dt: number, running: boolean, forwardX: number, forwardZ: number): void {
     if(this.reaction>=0){
       this.reaction-=dt;
@@ -436,11 +458,13 @@ export class CreatureSystem {
     const base = worldData.base;
     let best: Creature | null = null;
     let bestD = Infinity;
+    let scrape:Creature|undefined;
     for (const c of [...this.creatures]) {
       const hopsBefore = c.hops;
       const preparing=c.windingUp;
       c.fixedUpdate(dt, p.x, p.z, running, night);
       if(!preparing&&c.windingUp)this.host.sound('lunge-warn',{at:c.position});
+      if(this.checkContact(c,c.canHit) && !scrape)scrape=c;
       if (c.canHit) {
         const lp = c.position;
         const dx = p.x - lp.x;
@@ -450,7 +474,7 @@ export class CreatureSystem {
         const reach = aggressionConfig.reach + (c.lungeEnded ? 0.45 : 0);
         if (flat < reach && Math.abs(lp.y - p.y) < 1.6) {
           c.landedHit();
-          const hit = this.host.lungeHit(flat > 0.01 ? dx / flat : -forwardX, flat > 0.01 ? dz / flat : -forwardZ);
+          const hit = this.host.creatureHit(flat > 0.01 ? dx / flat : -forwardX, flat > 0.01 ? dz / flat : -forwardZ,'lunge');
           if (hit) {
             this.host.dust.burst(p.x, p.y + 0.6, p.z, 14, 1.4, 0.6);
             this.host.sound('push-hit', { at: lp });
@@ -497,6 +521,14 @@ export class CreatureSystem {
       if ((canOffer || (c.mode === 'stunned' && d <= 2.6)) && Math.abs(cp.y - p.y) <= 2.2 && d < bestD) {
         bestD = d;
         best = c;
+      }
+    }
+    // Resolve grazes last so a simultaneous lunge always takes priority.
+    if(scrape){
+      const dx=p.x-scrape.position.x,dz=p.z-scrape.position.z;
+      const overlap=Math.hypot(dx,dz)<.01;
+      if(this.host.creatureHit(overlap?-forwardX:dx,overlap?-forwardZ:dz,'contact')){
+        this.host.dust.burst(p.x,p.y+.42,p.z,6,.68,.23);
       }
     }
     this.captureCreature = best;

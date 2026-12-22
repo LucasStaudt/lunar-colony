@@ -5,6 +5,7 @@ import { OptionsPanel } from './OptionsPanel.ts';
 import type { GameSettings } from '../settings/settings.ts';
 import { type ItemId, itemDefinitions, itemIds } from '../inventory/itemDefinitions.ts';
 import { type StringKey, t } from './strings.ts';
+import { JetMeter } from './JetMeter.ts';
 import type { WaypointPlacement } from './waypoint.ts';
 
 const TRANSMISSION_DURATION_MS = 11000;
@@ -88,21 +89,10 @@ export class HUD {
   private readonly controlsList: HTMLUListElement;
   private readonly discovery: HTMLDivElement;
   private readonly tool: HTMLDivElement;
-  private readonly fuel=this.makeFuel();
-  private makeFuel(){
-    const meter=document.createElement('div');
-    meter.className='jet-fuel';
-    meter.hidden=true;
-    return meter;
-  }
-
-  setFuel(value:number|null){
-    this.fuel.hidden=value===null;
-    if(value===null)return;
-    const text=t('jetKey')+' '+Math.round(value*100)+'%';
-    if(this.fuel.textContent!==text)this.fuel.textContent=text;
-    this.fuel.style.setProperty('--jet-color',value<.2?'#ff583c':value<.52?'#ffbf4b':'#75f4d5');
-    this.fuel.style.setProperty('--charge',Math.round(value*100)+'%');
+  private readonly fuel=new JetMeter();
+  /** Energy of the jetpack on the Moon (null hides it). */
+  setFuel(value:number|null,recharging:boolean):void{
+    this.fuel.set(value,recharging);
   }
 
   private readonly airMeter: HTMLDivElement;
@@ -137,7 +127,10 @@ export class HUD {
 
   constructor(container: HTMLElement, onStart: () => void) {
     this.root = this.el('div', 'hud', container);
-    this.root.append(this.fuel);
+    this.root.append(this.fuel.root);
+    this.fieldLine.className='crew-note field-line';
+    this.fieldLine.hidden=true;
+    this.root.append(this.fieldLine);
 
     // Title / pause card: the Moonhold cover, then a page from the field log.
     const start = this.el('div', 'hud-prompt', this.root);
@@ -480,6 +473,20 @@ export class HUD {
 
   /** Short ceremony when a new tool/thing is found (GAME_DESIGN: cerimônia). */
   /** True while a discovery/tip card or a radio message is on screen (tips wait for these). */
+  private readonly fieldLine=document.createElement('div');
+  private lineTime=0;
+  get hasFieldLine(){return this.lineTime>0;}
+  showFieldLine(text:string,spoken=false){
+    if(spoken && !this.radioBusy && !this.cardBusy)this.onSpeech('',text);
+    this.fieldLine.textContent=text;
+    this.lineTime=4;
+  }
+  updateFieldLine(dt:number){
+    const clear=dt>0 && !this.cardBusy && !this.inventoryOpen && !this.radioBusy;
+    if(clear)this.lineTime=Math.max(0,this.lineTime-dt);
+    this.fieldLine.hidden=!clear || !this.hasFieldLine;
+    return clear && !this.hasFieldLine;
+  }
   get radioBusy(){return this.transmission.classList.contains('is-visible');}
 
   get cardBusy(): boolean {

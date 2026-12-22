@@ -25,6 +25,7 @@ export interface PushTargets {
 }
 
 export interface PulsadorHost {
+  onPulse(kind:'jump'|'push'):void;
   readonly state: GameState;
   readonly hud: HUD;
   readonly scene: Scene;
@@ -68,9 +69,13 @@ export class PulsadorActions {
   handleInput(intent: MoveIntent, toolPressed: boolean, building: boolean): void {
     if (intent.jumpPressed && this.owned && this.canPulseJumpNow() && this.pulsador.tryPulseJump()) {
       intent.jumpPressed = false;
+      this.host.onPulse('jump');
       this.pulseJump(intent.moveX, intent.moveZ);
     }
-    if (toolPressed && this.owned && !building && this.pulsador.tryPush()) this.push();
+    if (toolPressed && this.owned && !building && this.pulsador.tryPush()) {
+      this.host.onPulse('push');
+      this.push();
+    }
   }
 
   /** Fixed step, after the player moved: charges refill on the ground. */

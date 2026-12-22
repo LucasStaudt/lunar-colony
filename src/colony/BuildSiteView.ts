@@ -36,11 +36,11 @@ export class BuildSiteView {
 
   constructor() {
     this.root.name = 'build-sites';
-    const ink = toon(palette.inkSoft);
+    const side = toon(palette.regolithShadow);
     worldData.buildPads.forEach((pad, i) => {
-      const top = toon(0xffffff, { map: buildPadTexture(`PAD-R${i + 1}`) });
+      const top = toon(0xffffff, { map: buildPadTexture(i + 1) });
       // Box face order: +x, -x, +y (top), -y, +z, -z
-      const materials: Material[] = [ink, ink, top, ink, ink, ink];
+      const materials: Material[] = [side, side, top, side, side, side];
       const slab = new Mesh(new BoxGeometry(PAD_SIZE, PAD_THICKNESS, PAD_SIZE), materials);
       slab.position.set(pad.x, padSlabCenterY(pad), pad.z);
       slab.rotation.y = pad.yaw;

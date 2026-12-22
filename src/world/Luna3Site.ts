@@ -195,7 +195,13 @@ export class Luna3Site {
     const az = -Math.sin(yaw);
     const b = worldData.luna3.boulder;
     return {
-      capsules: [capsuleCollider('luna3-module', { x: m.x - ax * 3, y, z: m.z - az * 3 }, { x: m.x + ax * 3, y, z: m.z + az * 3 }, 1.8)],
+      capsules: [
+        capsuleCollider('luna3-module', { x: m.x - ax * 3, y, z: m.z - az * 3 }, { x: m.x + ax * 3, y, z: m.z + az * 3 }, 1.8),
+        ...worldData.luna3.survey.map((s) => {
+          const p = surveyPosition(s);
+          return capsuleCollider(`${s.id}-tripod`, { x: p.x, y: p.y, z: p.z }, { x: p.x, y: p.y + 1.3, z: p.z }, 0.24);
+        }),
+      ],
       columns: [{ id: 'luna3-boulder', x: b.x, z: b.z, radius: b.radius * 0.92, top: boulderTop() }],
     };
   }

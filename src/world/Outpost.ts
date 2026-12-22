@@ -1,10 +1,10 @@
 import {JetWash} from '../rendering/JetWash.ts';
 import {
-  CatmullRomCurve3,TubeGeometry,Color,Group,Scene,DirectionalLight,HemisphereLight,Vector3,PlaneGeometry,Mesh,
+  CatmullRomCurve3,TubeGeometry,Color,Group,Scene,DirectionalLight,HemisphereLight,Vector3,Mesh,
   CylinderGeometry,OctahedronGeometry,TorusGeometry,SphereGeometry,
   MeshBasicMaterial,BackSide,Float32BufferAttribute,BufferGeometry,Points,PointsMaterial
 } from 'three';
-import {blocked,present,duration,type network} from '../colony/freight.ts';
+import {blocked,capacity,cycle,present,duration,type network} from '../colony/freight.ts';
 import {flightCrew} from '../progression/landing.ts';
 import {bar,enamel,lit,piece,buildArk} from '../rendering/OrbitModels.ts';
 import {mergeStaticMeshes} from '../rendering/mergeStatic.ts';
@@ -12,9 +12,16 @@ import {nebulaDome} from '../rendering/OrbitalSky.ts';
 import {PlayerModel} from '../player/PlayerModel.ts';
 import {createRandom} from '../utils/math.ts';
 import {disposeObject3D} from '../utils/dispose.ts';
-import {portal,type Planet} from '../progression/afterglow.ts';
+import {planets,type Gate,type Planet} from '../progression/afterglow.ts';
+import {NiveaView} from './NiveaView.ts';
+import {lake,niveaHeight,niveaGround} from './niveaLand.ts';
+import {VesperView} from './VesperView.ts';
+import {garage,vesperHeight} from './vesperLand.ts';
+import {FieldRover} from '../app/FieldRover.ts';
+import type {SoundCue} from '../audio/sounds.ts';
 import {terrainHeight} from './terrainHeight.ts';
-import type {ColumnCollider} from './collision.ts';
+import {HarvestBloom} from './HarvestBloom.ts';
+import {capsuleCollider,type CapsuleCollider,type ColumnCollider} from './collision.ts';
 
 // The same keyed stones mark both ends of a seed-ship route.
 function waystones(parent:Group,r:number,y:number){
@@ -28,8 +35,10 @@ function waystones(parent:Group,r:number,y:number){
   }
 }
 
-export function transitArch(tree:{x:number;z:number}){
-  const root=new Group(),frame=new Group(),light=lit(0x85ffdc);
+// Each arch burns in the colour of its world and carries a small globe of it.
+export function transitArch(tree:{x:number;z:number},portal:Gate){
+  const world=planets.find(p=>p.id===portal.site)!;
+  const root=new Group(),frame=new Group(),light=lit(world.id==='nivea'?0x8fe9ff:0xffb04d);
   root.position.set(portal.x,terrainHeight(portal.x,portal.z),portal.z);
   root.add(frame);
   waystones(frame,2.43,2.15);
@@ -43,6 +52,13 @@ export function transitArch(tree:{x:number;z:number}){
     const a=2*Math.PI*i/7;
     piece(dial,new OctahedronGeometry(.16),light,Math.sin(a)*1.85,Math.cos(a)*1.85,0);
   }
+  const globe=new Group();
+  root.add(globe);
+  piece(globe,new SphereGeometry(.62,18,12),enamel(world.soil),0,0,0);
+  if(world.id==='nivea'){
+    for(const side of [-1,1])piece(globe,new SphereGeometry(.64,18,5,0,Math.PI*2,0,.62),enamel(0xf4ffff),0,0,0).rotation.x=side<0?Math.PI:0;
+  }else for(const y of [-.24,.06,.33])piece(globe,new CylinderGeometry(Math.sqrt(.4-(y+.05)**2),Math.sqrt(.4-(y-.05)**2),.1,18),enamel(world.rock),0,y,0);
+  mergeStaticMeshes(globe);
   const roots=[-1,1].map(side=>{
     const points=Array.from({length:33},(_,i)=>{
       const t=i/32;
@@ -65,6 +81,10 @@ export function transitArch(tree:{x:number;z:number}){
     }
     route.visible=charge>0;
     route.geometry.setDrawRange(0,Math.floor(72*charge)*36);
+    globe.visible=charge>0;
+    globe.scale.setScalar(Math.max(.001,charge));
+    globe.position.y=5.55+.09*Math.sin(time*1.4);
+    globe.rotation.y=time*.5;
     dial.rotation.z=time*.4;
     dial.children.forEach((gem,i)=>gem.visible=charge>(i+.5)/7);
   }
@@ -94,10 +114,14 @@ function polarSky(ice:boolean,sky:number){
   return shell;
 }
 
+// Clear of the arch ring and of the doors. One bloom per shelter, one per crew seat.
+const bloomSpots=[{x:-9.1,z:6.4},{x:4.3,z:6.5},{x:9.1,z:6.4}];
+
 export class Outpost {
   readonly scene=new Scene();
   readonly suit=new PlayerModel();
   readonly columns:ColumnCollider[]=[];
+  readonly solids:CapsuleCollider[]=[];
   private readonly springs: Group[] = [];
   private readonly pulse = new Mesh(new TorusGeometry(1,.018,5,48),lit(0x9affff));
   readonly nodes: {id:string;x:number;y:number;z:number;core:Mesh;light:MeshBasicMaterial}[]=[];
@@ -113,16 +137,39 @@ export class Outpost {
   readonly ice:boolean;
   readonly wash:JetWash;
   private readonly workers=new Map<number,PlayerModel>();
+  private readonly arrivals=new Map<number,number>();
   private readonly shuttle=new Group();
   private readonly machine=new Group();
   private readonly dial=new Group();
   private readonly warning=lit(0x65fcea);
   private map?:ReturnType<typeof buildArk>;
-  private readonly bots:Group[]=[];
+  private readonly shoots:Mesh[]=[];
+  readonly blooms:HarvestBloom[]=[];
+  /** Feet of the traveller: a lake chamber or a tunnel has its own floor under the ground above. */
+  bodyY=0;
+  readonly nivea?:NiveaView;
+  readonly vesper?:VesperView;
+  rover?:FieldRover;
+  get blockers(){return (this.nivea??this.vesper)!.blockers;}
+  private readonly skies=new Group();
+  get below(){return this.ice&&this.bodyY<lake.level-1&&Math.hypot(this.suit.root.position.x-lake.x,this.suit.root.position.z-lake.z)<lake.roof;}
   readonly heightAt=(x:number,z:number)=>{
-    const r=Math.min(1,Math.hypot(x,z)/18);
-    return r*(this.ice?1.5*Math.sin(x*.17)*Math.cos(z*.13):2.1*Math.sin((x+z)*.12)+Math.sin(z*.32));
+    return this.ice?niveaHeight(x,z,this.bodyY):vesperHeight(x,z,this.bodyY);
   };
+  /** Would the camera sit inside rock or ice here? */
+  readonly solidAt=(x:number,y:number,z:number)=>{
+    const p=this.suit.root.position;
+    if(!this.ice)return VesperView.solid(x,y,z,this.bodyY,p.x,p.z);
+    if(this.below)return y>lake.level-1.1||niveaHeight(x,z,this.bodyY)-.4>y;
+    return niveaGround(x,z)-.9>y;
+  };
+  /** LUNA-1 brings it with the first crew. */
+  bringRover(sound:(cue:SoundCue)=>void){
+    if(this.rover||this.ice)return;
+    this.rover=new FieldRover({heightAt:this.heightAt,obstacles:this.solids,columns:this.columns,boundsRadius:246,gravity:this.world.gravity,steepLimit:1.15},garage,sound);
+    this.solids.push(this.rover.solid);
+    this.scene.add(this.rover.model.root);
+  }
 
   constructor(world:Planet){
     this.world=world;
@@ -134,23 +181,30 @@ export class Outpost {
     const sun=new DirectionalLight(0xffe0b0,2.1);
     sun.position.set(12,16,6);
     scene.add(sun,new HemisphereLight(0xfff6ed,0xad97bc,1.68),this.suit.root,this.beacon,this.guide);
-    scene.add(polarSky(ice,world.sky), nebulaDome(432, ice ? 1.6 : -.84, ice ? .76 : .54));
-    const land=new PlaneGeometry(190,190,138,138);
-    land.rotateX(-Math.PI/2);
-    const points=land.getAttribute('position');
-    for(let i=0;i<points.count;i++)points.setY(i,this.heightAt(points.getX(i),points.getZ(i)));
-    land.computeVertexNormals();
-    scene.add(new Mesh(land,enamel(world.soil)));
+    this.skies.add(polarSky(ice,world.sky), nebulaDome(432, ice ? 1.6 : -.84, ice ? .76 : .54));
+    scene.add(this.skies);
+    if(ice){
+      this.nivea=new NiveaView();
+      scene.add(this.nivea.root);
+      this.columns.push(...this.nivea.columns);
+      this.solids.push(...this.nivea.solids);
+    }else{
+      this.vesper=new VesperView();
+      scene.add(this.vesper.root);
+      this.solids.push(...this.vesper.solids);
+    }
     const set=new Group(),light=lit(world.glow),rock=enamel(world.rock),navy=enamel(0x1b344a);
     const ivory=enamel(0xffebc7),orange=enamel(0xe16328);
     const random=createRandom(ice?432:731);
     const spire=new CylinderGeometry(ice?.04:.69,1,1,ice?5:8);
     for(let i=0;i<95;i++){
-      const a=i*2.4,r=54+random()*26,h=5+random()*(ice?19:12);
-      const m=piece(set,spire,rock,r*Math.sin(a),h*.44-3,r*Math.cos(a));
-      m.scale.set(5+random()*5,h,6);
+      // Both worlds are wide: the horizon stands far beyond the last ledge.
+      const far=2.6;
+      const a=i*2.4,r=288+random()*46,h=(5+random()*(ice?19:12))*far;
+      const m=piece(set,spire,rock,r*Math.sin(a),h*.44+11,r*Math.cos(a));
+      m.scale.set((5+random()*5)*far,h,6*far);
       m.rotation.z=ice?.35*Math.cos(a):0;
-      if(ice)piece(set,new OctahedronGeometry(1.2),light,m.position.x,h*.88-3,m.position.z);
+      if(ice)piece(set,new OctahedronGeometry(1.2),light,m.position.x,h*.88+11,m.position.z);
     }
     const coords=ice?[[19,-14],[-25,1],[6,-33]]:[[-15,-10],[22,-7],[0,-32]];
     coords.forEach(([u,v],i)=>{
@@ -229,6 +283,8 @@ export class Outpost {
       blade.scale.set(.34,1.12,.29);
       blade.rotation.z=-side*.58;
     }
+    for(const side of [-1,1])
+      this.solids.push(capsuleCollider('arch'+side,{x:side*1.8,y:ringY+.1,z:4},{x:side*1.95,y:ringY+2.6,z:4},.32));
     this.beacon.add(this.seed);
     piece(this.seed,new OctahedronGeometry(.44),light,0,0,0).scale.y=1.54;
     piece(this.guide,new CylinderGeometry(.42,.01,.7,5),lit(0xfff7d3),0,0,0);
@@ -267,13 +323,16 @@ export class Outpost {
       this.modules.push(module);
       mergeStaticMeshes(module);
       scene.add(module);
-      const bot=new Group();
-      bar(bot,ivory,0,.5,0,.86,.72,.64);
-      bar(bot,navy,0,.59,.34,.72,.39,.12);
-      bar(bot,light,0,.63,.42,.39,.1,.06);
-      for(const side of [-1,1])bar(bot,orange,.47*side,.3,0,.17,.5,.75);
-      this.bots.push(bot);
-      scene.add(bot);
+      const spot=bloomSpots[i]!,ground=this.heightAt(spot.x,spot.z);
+      const joint=path[13]!,shoot=[];
+      for(let j=0;j<=8;j++){
+        const u=j/8,rx=joint.x+(spot.x-joint.x)*u,rz=joint.z+(spot.z-joint.z)*u+.3*Math.sin(Math.PI*u);
+        shoot.push(new Vector3(rx,this.heightAt(rx,rz)+.06,rz));
+      }
+      this.shoots.push(piece(scene,new TubeGeometry(new CatmullRomCurve3(shoot),16,.09,6,false),leaf,0,0,0));
+      const bloom=new HarvestBloom(scene,i,ice,stem,leaf,light);
+      bloom.root.position.set(spot.x,ground,spot.z);
+      this.blooms.push(bloom);
     }
     mergeStaticMeshes(set);
     scene.add(set);
@@ -285,6 +344,11 @@ export class Outpost {
     if(age===0)this.pulse.position.set(origin.x,origin.y,origin.z);
     this.pulse.position.y=this.heightAt(this.pulse.position.x,this.pulse.position.z)+.24;
     this.pulse.scale.setScalar(.35+age*11);
+  }
+  /** The sky is a finite shell: keep it centred on the traveller. */
+  follow(p:{x:number;y:number;z:number}){
+    this.bodyY=p.y;
+    this.skies.position.set(p.x,0,p.z);
   }
   draw(time:number,has:(id:string)=>boolean,target:{x:number;z:number;y?:number},age=6,echo=false){
     for(const [i,n] of this.nodes.entries()){
@@ -316,17 +380,19 @@ export class Outpost {
       const k=u*u*(3-2*u);
       m.visible=growing&&u>0;
       m.scale.set(Math.sqrt(k),k,Math.sqrt(k));
-      const bot=this.bots[i]!;
-      bot.visible=m.visible&&age>4.5;
+      // The side shoot leaves the root first, then the bud rises out of it.
+      const shoot=Math.max(0,Math.min(1,(age-start-1.1)/.9)),bud=Math.max(0,Math.min(1,(age-start-1.8)/1.4));
+      this.shoots[i]!.visible=growing&&shoot>0;
+      this.shoots[i]!.geometry.setDrawRange(0,Math.floor(16*shoot)*36);
+      this.blooms[i]!.grow(growing?bud*bud*(3-2*bud):0);
       if(!m.visible)return;
-      const a=time*.43+i*2.1;
-      const x=m.position.x+2.1*Math.sin(a),z=7+1.5*Math.cos(a);
-      bot.position.set(x,this.heightAt(x,z),z);
-      bot.rotation.y=Math.atan2(2.1*Math.cos(a),-1.5*Math.sin(a));
       if(k>.85&&!this.columns.some(c=>c.id==='dome'+i))
-        this.columns.push({id:'dome'+i,x:m.position.x,z:m.position.z,radius:2.7,top:m.position.y+3.3});
+        this.columns.push({id:'dome'+i,x:m.position.x,z:m.position.z,radius:2.7,top:m.position.y+3.3},
+          {id:'bloom'+i,x:bloomSpots[i]!.x,z:bloomSpots[i]!.z,radius:.62,top:this.blooms[i]!.root.position.y+1.1});
     });
   }
+  /** Someone just came through the arch: walk to a shelter, then start the first shift. */
+  welcome(i:number,time:number){this.arrivals.set(i,time);}
   operate(net:ReturnType<typeof network>,time:number,dt:number){
     const id=this.world.id,plant=net[id],halted=blocked(plant);
     for(let i=0;i<flightCrew.length;i++){
@@ -342,17 +408,29 @@ export class Outpost {
         this.workers.set(i,actor);
       }
       actor.root.visible=true;
-      const phase=(time+4*i)%16;
+      const since=this.arrivals.get(i);
+      if(since!==undefined&&time-since<3.6){
+        const k=(time-since)/3.6,goal=(i-1)*7,x=goal*k,z=5.1+3.8*k;
+        const position={x,y:this.heightAt(x,z),z},facing=Math.atan2(goal,3.8);
+        actor.update({position,previousPosition:position,velocity:{x:0,y:0,z:Math.hypot(goal,3.8)/3.6},
+          grounded:true,landingSpeed:0,facing,previousFacing:facing},1,dt);
+        continue;
+      }
+      const phase=since===undefined?(time+4*i)%16:(time-since-3.6)%16;
       const walking=phase<3||phase>=9&&phase<12;
-      const x=(i-1)*7,z=8.6-4*Math.min(1,phase/3,Math.max(0,(12-phase)/3));
+      // Out of the shelter door, up to the bloom, and back inside to pack.
+      const spot=bloomSpots[i]!,door=(i-1)*7;
+      const near=Math.min(1,phase/3,Math.max(0,(12-phase)/3));
+      const x=door+(spot.x-door)*near,z=8.9+(spot.z+1.02-8.9)*near;
       const position={x,y:this.heightAt(x,z),z};
-      const facing=phase<9?Math.PI:0;
-      actor.update({position,previousPosition:position,velocity:{x:0,y:0,z:walking?1.33:0},
+      const dx=spot.x-door,dz=spot.z+1.02-8.9,pace=Math.hypot(dx,dz)/3;
+      const facing=walking?(phase<3?Math.atan2(dx,dz):Math.atan2(-dx,-dz)):phase<9?Math.PI:0;
+      actor.update({position,previousPosition:position,velocity:{x:0,y:0,z:walking?pace:0},
         grounded:true,landingSpeed:0,facing,previousFacing:facing},1,dt);
-      actor.crewPose(dt,time+i,halted?.55:0,!walking&&!halted&&plant.stock<12);
-      const bot=this.bots[i]!;
-      bot.position.set(x,this.heightAt(x,3.85),3.85);
+      actor.crewPose(dt,time+i,halted?.55:0,!walking&&phase<9&&!halted&&plant.stock<capacity);
     }
+    for(const [i,bloom] of this.blooms.entries())
+      bloom.tend(dt,time,plant.stock,plant.work/cycle,!halted&&present(net,i,id));
     this.dial.position.y=1.75;
     const active=!halted&&plant.stock<12&&net.crew.some((_,i)=>present(net,i,id));
     if(this.ice)this.dial.rotation.z=active?.28*Math.sin(4*time):0;
@@ -374,6 +452,17 @@ export class Outpost {
     const a=trip.from===id?u:1-u;
     this.shuttle.position.set(44*a-8,6+27*a*a,17);
     this.shuttle.rotation.set(0,trip.from===id?0:Math.PI,.16+.42*a);
+  }
+  /** Props that come and go: the radiator crate waiting to be fetched, and the extractor once built. */
+  solidify(){
+    const set=(id:string,on:boolean,make:()=>CapsuleCollider)=>{
+      const i=this.solids.findIndex(c=>c.id===id);
+      if(on&&i<0)this.solids.push(make());
+      else if(!on&&i>=0)this.solids.splice(i,1);
+    };
+    const {x,y,z}=this.cargo.position,m=this.machine.position;
+    set('cargo',this.cargo.visible,()=>capsuleCollider('cargo',{x:x-.36,y:y+.46,z},{x:x+.36,y:y+.46,z},.38));
+    set('machine',this.machine.visible,()=>capsuleCollider('machine',{x:m.x,y:m.y+.4,z:m.z},{x:m.x,y:m.y+1.5,z:m.z},.58));
   }
   dispose(){this.map?.dispose();disposeObject3D(this.scene);}
 }

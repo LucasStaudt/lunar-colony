@@ -1,3 +1,4 @@
+import { leonov, leonovTank } from '../world/Leonov.ts';
 import type { Group, Scene } from 'three';
 import { DustSystem } from '../effects/DustSystem.ts';
 import { Footprints } from '../effects/Footprints.ts';
@@ -7,7 +8,7 @@ import { Lighting } from '../rendering/Lighting.ts';
 import { bootPrintTexture, treadTexture } from '../rendering/paintedTextures.ts';
 import { createSky } from '../rendering/Sky.ts';
 import { t } from '../ui/strings.ts';
-import { arcaSpur, shelves } from '../world/ArcaSpur.ts';
+import { airCylinder, arcaSpur, shelves } from '../world/ArcaSpur.ts';
 import { Arca7Site } from '../world/Arca7Site.ts';
 import { type CargoLayout, cargoColliders, cargoLayout, loosePropDefs, mesaCameraCollider, type MesaLayout, mesaLayout } from '../world/arca7Layout.ts';
 import { ColliderSet } from '../world/ColliderSet.ts';
@@ -63,13 +64,16 @@ export class CraterWorld {
     scene.add(this.sky, this.crashSite.root, this.spur.root);
 
     // What collides in the crater
+    const {x:tx,z:tz} = leonovTank;
+    const refill = airCylinder('leonov-tank',tx,terrainHeight(tx,tz),tz);
+    scene.add(refill.root);
     const rocks = createRocks();
     const wreckSections = resolveWreckSections();
     this.cargo = cargoLayout();
     this.mesa = mesaLayout();
     const statics = [
       ...rockColliders(rocks),
-      this.spur.solid,
+      this.spur.solid, refill.solid,
       ...this.spur.rocks,
       ...baseColliders(),
       ...wreckColliders(wreckSections),
@@ -78,7 +82,7 @@ export class CraterWorld {
       ...podColliders(podLayout()),
       ...CrashSiteView.colliders(),
     ];
-    const columns = [this.mesa, ...shelves];
+    const columns = [this.mesa, ...shelves, leonov];
     this.props = new LooseProps([...loosePropDefs(), podLayout().slab], terrainHeight, statics, columns, worldData.boundsRadius);
     this.colliders = new ColliderSet(statics, this.props.colliders(), [mesaCameraCollider(this.mesa), ...this.spur.camera], columns);
     const rocksMesh = createRocksMesh(rocks);

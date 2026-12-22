@@ -88,6 +88,8 @@ export const buildingDefinitions: Readonly<Record<BuildingId, BuildingDefinition
     colliders: [
       // Grow module (behind the pods)
       { ax: -0.9, ay: 0.9, az: -0.6, bx: 0.9, by: 0.9, bz: -0.6, radius: 0.85 },
+      // The row of growing pods
+      { ax: -1.2, ay: 0.24, az: 1, bx: 1.2, by: 0.24, bz: 1, radius: 0.36 },
     ],
     requiresUnlock: 'unlock-greenhouse',
   },
@@ -106,6 +108,10 @@ export const buildingDefinitions: Readonly<Record<BuildingId, BuildingDefinition
     colliders: [
       // Long module behind the table
       { ax: -0.95, ay: 0.95, az: -0.55, bx: 0.95, by: 0.95, bz: -0.55, radius: 0.95 },
+      // Table and its two benches
+      { ax: -0.47, ay: 0.5, az: 1.3, bx: 0.47, by: 0.5, bz: 1.3, radius: 0.28 },
+      { ax: -0.55, ay: 0.29, az: 0.82, bx: 0.55, by: 0.29, bz: 0.82, radius: 0.16 },
+      { ax: -0.55, ay: 0.29, az: 1.78, bx: 0.55, by: 0.29, bz: 1.78, radius: 0.16 },
     ],
     requiresUnlock: 'unlock-canteen',
   },

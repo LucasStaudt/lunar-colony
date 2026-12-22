@@ -678,3 +678,76 @@ Pedido do autor: melhorar o som do jogo, dos personagens e das cutscenes.
 - **Silêncio como recurso:** a trilha para no impacto da Terra, e "Deu tempo." é ouvida sem música.
 - **Cartões esperam a voz terminar.** Opções ganhou o volume **Vozes**.
 - **Limite conhecido:** a conferência foi por medição (volume, distorção, transcrição automática). Atuação e gosto precisam do ouvido do autor. Falas-chave podem ser trocadas por gravação de pessoas, mantendo o nome do arquivo.
+
+## Flores de colheita e hitboxes dos objetos menores (22/12/2026)
+
+- **Robôs das colônias removidos:** o autor achou "estranho e feio", sem saber o que eram. Eram enfeite, sem nome nem função. As **flores de colheita** usam a mesma raiz que forma os abrigos e mostram o estoque (`freight.ts`), que só existia em texto.
+- **Colisão conferida por medição:** uma varredura em grade de 20 cm comparou a malha visível na altura do corpo com os colisores, nas duas direções (o que se atravessa e parede invisível).
+- **Medidas num lugar só:** `world/propColliders.ts`, dados puros com teste.
+- **Móveis da equipe só bloqueiam o jogador** (`addMoving`), porque os moradores sentam neles e passam rente.
+- **Ainda aproximado:** as saias irregulares dos três degraus de Gagarin (até ~0,8 m) e o rochedo da ARCA-7. Mudar isso mexe nos saltos; decidir jogando.
+
+## Ambientes e paradas (22/12/2026)
+
+- **Recusado pelo autor no mesmo dia:** Planícies Azuis (chão azul e ondas de lava congeladas) e marcos com placas pintadas. Motivos: feio e estranho, sem sentido na história, e a Lua ainda não tem nada montado. Saíram também o campo de golfe e a pedra que acendia as ondas, pelo mesmo motivo.
+- **Setas no chão entre os símbolos:** removidas no mesmo dia, junto com o impulso de corrida. O cartão de objetivo já dá a direção.
+- **Flor noturna fora da base:** ficava atrás da oficina e tirava a sensação de Lua logo no começo. Foi para o pico oeste de Gagarin e só existe depois do primeiro encontro com os Saltadores. O id `field-bud` não mudou.
+- **Base com cara de Lua:** o habitat fica meio enterrado em regolito, que protege da radiação. O piso pintado virou solo batido com restos de tinta e borda que some na poeira. Os quadrados de construção são solo nivelado com quatro estacas, sem moldura nem código. A placa "ARCA-7" saiu, porque ninguém sinalizaria uma nave que acabou de cair.
+- **Caixas de medição removidas:** a G-05 parecia dinamite e a G-04, um detonador, e ninguém as tinha posto ali. Agora é o jogador quem finca uma estaca de amostra ao esgotar cada depósito de regolito. O estado vem do próprio depósito, sem campo novo no save.
+- **Morros do gelo:** cor quase cinza no horizonte. O azul fica nas colunas de gelo, vistas de perto.
+- **Regra que fica:** antes de pôr algo na Lua, responder quem deixou aquilo ali e por quê. Cor e relevo novos só com causa na história (raiz, cristal, ninho).
+- **"Surda" virou mecânica de som:** um filtro tira os agudos dos efeitos e quase toda a música perto do ninho. As vozes não são abafadas.
+- **Paradas fora do scanner e da lista de rotas:** dependem do olhar. Ficam nos maiores trechos vazios medidos entre os pontos principais.
+- **Ids salvos novos (não renomear):** `region-*`, `way-*`.
+
+## Portais e gravidade dos planetas (22/12/2026)
+
+- **Um arco por mundo** (`gates` em `afterglow.ts`), com cor e globo próprios. O portal único escolhia o destino sozinho e a troca por 1 e 2 dentro do planeta confundia. O arco de Véspera manteve o id `nari-transit`; o de Nívea é `nari-transit-nivea`.
+- **Gravidade:** Lua 1,62, Véspera 5,5 e Nívea 0,95 m/s². O jato ganha força extra em gravidade alta, senão não segurava uma queda em Véspera. Teste em `tests/planets.test.ts`.
+- **Equipe escolhida no lugar:** ao fundar a colônia, ou ao chegar em uma vazia, o cartão "Quem fica aqui?" aparece sozinho. A pessoa chega na hora pelo arco (`settle`). O J continua para cargas e trocas.
+
+## Corte de escopo e Nívea aberta (22/12/2026)
+
+- **Esconder em vez de apagar:** `src/progression/scope.ts` tem uma chave por conteúdo. Trocar `false` por `true` traz de volta. O que já foi ganho em um save continua valendo.
+- **Uma parada por região externa:** `glass-1` e `basalt-1` ficaram. O aviso antecipado de Saltadores agora vem só do arco de basalto, e o ar do Vale de Vidro alcança 14 m em volta da agulha.
+- **Nívea com 500 m** (`niveaLand.ts` para regras e alturas, `NiveaView.ts` para o visual). O chão da colônia não mudou de lugar.
+- **Colisão igual ao desenho:** `terrainGrid.ts` guarda as alturas em grade e interpola os mesmos triângulos da malha. Assim os pés não afundam nas paredes do cânion.
+- **Lago em duas camadas:** a altura do chão depende da altura do corpo. Acima vale o gelo, abaixo vale a câmara.
+- **Recompensa muda o jogo, não o inventário:** nave (+60% de jato), raiz do lago (+25% de corrida, que antes vinha do contrato de caça) e espelho (água 50% mais rápida em Nívea). As duas primeiras valem em todos os mundos.
+- **Ids salvos novos (não renomear):** `nivea-ship`, `nivea-lake`, `nivea-mirror`.
+
+## Véspera aberta (22/12/2026)
+
+- **O contrário de Nívea:** gravidade forte, distância vencida de rover e altura vencida em degraus de jato. Alturas e regras em `vesperLand.ts`, visual em `VesperView.ts`.
+- **De onde vem o rover:** o LUNA-1 traz quando a colônia é fundada. Ele espera ao lado do arco a cada visita, então não se perde (`FieldRover.ts`). Usa a mesma física do rover da Lua, com a gravidade do planeta.
+- **Rio de Brasa não mata:** joga a pessoa ou o rover de volta para a margem.
+- **Paredão é parede:** `steepLimit` impede andar ou dirigir em encostas acima de uns 50°. Vale só nos dois planetas; a Lua não mudou. O fundo do cânion de Nívea ganhou montes a cada 52 m para sair com o primeiro jato.
+- **Câmera:** o braço encurta quando há rocha no caminho, em vez de pular para cima do paredão.
+- **Recompensas em todos os mundos:** forja (+50% de altura no pulo), roda de vento (jato recarrega no ar em metade do tempo) e ossada (rover 25% mais rápido).
+- **Ids salvos novos (não renomear):** `vesper-forge`, `vesper-wind`, `vesper-bones`.
+
+## Borda da Lua com o rover (22/12/2026)
+
+- **Decisão do autor:** Vale de Vidro e Estrada de Basalto abrem quando o rover é consertado, e não só depois da árvore.
+- **Motivo na história:** a trava já dizia que o sinal de Collins não alcançava. A antena do rover estica o sinal, e o Cadó avisa pelo rádio uma vez.
+- **Duas direções, não o círculo inteiro** (`progression/reach.ts`): as cavernas, os polos e os arcos leste e oeste só fazem sentido depois da árvore. O limite muda aos poucos com a direção, para a borda guiar o rover em vez de jogá-lo.
+- **Quem fala:** antes da árvore, o Cadó. O Gabriel pode ainda estar no poço.
+- **Recompensas iguais às de antes:** ar em volta da agulha e alarme de Saltadores 12 s antes.
+- **Id salvo novo (não renomear):** `outer-signal`.
+
+## A Terra caindo responde à fala (22/12/2026)
+
+- **Problema apontado pelo autor:** o Cadó dizia "Olha pra cima… É a Terra caindo" e o céu ficava vazio por 12 a 17 segundos.
+- **Céu imediato:** destroços cruzam o horizonte desde o começo da fala, em toda chuva (`FarRain.ts`). São só visuais, sem círculo nem dano.
+- **Primeira chuva:** aviso de 3,2 s e primeiro impacto uns 2 s depois, na direção em que o jogador olha. A câmera sobe sozinha durante a fala e volta; qualquer movimento do mouse cancela.
+- **Outras chuvas:** aviso de 8 s (eram 12) para dar tempo de se proteger, e o primeiro círculo aparece assim que ela começa.
+- **Rádio ocupado:** a chuva espera a conversa atual acabar, para fala e céu saírem juntos.
+
+## Primeiro café e energia do jato (22/12/2026, retorno de quem jogou)
+
+- **"Espere o café da manhã" era ruim e confusa:** pedia para esperar, sem marcador nem ação, e dormir de dia só levava até a noite. Agora a missão é "Chame todo mundo para o café". O jogador bate o toque da Anne no balcão (E três vezes: curto, curto, longo), a equipe larga o trabalho, vem para a mesa e brinda. A quarta nota treme o chão e abre a missão seguinte.
+- **Primeira mesa não gasta a despensa** e todos comem. Os cafés dos dias seguintes continuam no amanhecer, como antes.
+- **O amanhecer não resolve a primeira mesa sozinho**, para o jogador não perder a cena.
+- **Regra que fica:** missão da história nunca é "espere". Se algo precisa de tempo, o jogador recebe outra coisa para fazer ou um jeito de apressar.
+- **Energia do jato visível em todo lugar:** o mesmo medidor na Lua, em Véspera e em Nívea (`JetMeter.ts`), com nome, número e barra grossa. Antes, nos planetas, era só um número pequeno no texto do canto.
+- **Porquê de cada mundo dito com todas as letras:** o texto do portal e o da chegada da equipe contam que a água de Nívea vira comida e o âmbar de Véspera vira ferro. A função já existia, mas ninguém percebia. Comidas novas e itens raros ficaram no `BACKLOG.md`.

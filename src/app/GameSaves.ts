@@ -9,8 +9,9 @@ import type { CameraRig } from '../rendering/CameraRig.ts';
 import type { HUD } from '../ui/HUD.ts';
 import { setPlayerName, t } from '../ui/strings.ts';
 import type { LooseProps } from '../world/LooseProps.ts';
-import { worldData } from '../world/worldData.ts';
+import { reachAt } from '../progression/reach.ts';
 import type { Anticipation } from './Anticipation.ts';
+import {OpeningSession} from './OpeningSession.ts';
 import { chapterSave, isChapter } from './chapters.ts';
 import type { Expedition } from './Expedition.ts';
 import type { Farming } from './Farming.ts';
@@ -63,6 +64,7 @@ export interface SaveParts {
  */
 export class GameSaves {
   readonly auto: AutoSave;
+  observation?:OpeningSession;
   private readonly p: SaveParts;
 
   constructor(parts: SaveParts) {
@@ -75,6 +77,12 @@ export class GameSaves {
     const { hud, state, player, objectives } = this.p;
     // Developer shortcut: ?capitulo=oficina|planicies|chawla|luna3|estufa|refeitorio (never saved).
     const chapter = new URLSearchParams(window.location.search).get('capitulo');
+    if (chapter === 'observacao') {
+      this.auto.disabled=true;
+      this.observation=new OpeningSession();
+      hud.setStartNotice(t('observationNotice'));
+      return false;
+    }
     if (chapter === 'abertura') {
       this.auto.disabled = true;
       hud.setStartNotice(t('chapterNotice'));
@@ -130,7 +138,7 @@ export class GameSaves {
 
     p.frontier.restore();
     // Player body: back where they were (inside the world bounds), camera behind.
-    const bounds = p.frontier.open ? (state.hasFlag('archive-tree')?worldData.horizonRadius:worldData.outerBoundsRadius) : worldData.boundsRadius;
+    const bounds = reachAt(state, w.player.x, w.player.z);
     const r = Math.hypot(w.player.x, w.player.z);
     const k = r > bounds - 1 ? (bounds - 1) / r : 1;
     p.player.teleport(w.player.x * k, w.player.z * k, w.player.y);

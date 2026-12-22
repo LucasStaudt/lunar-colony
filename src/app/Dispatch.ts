@@ -1,4 +1,4 @@
-import {assign,blocked,limit,capacity,cycle,other,send,staff,type Port,type Site} from '../colony/freight.ts';
+import {assign,blocked,pace,limit,capacity,cycle,other,send,staff,type Port,type Site} from '../colony/freight.ts';
 import {flightCrew} from '../progression/landing.ts';
 import {currentLocale,t} from '../ui/strings.ts';
 import type {GameState} from '../core/GameState.ts';
@@ -6,6 +6,31 @@ import type {GameState} from '../core/GameState.ts';
 const label=(pt:string,en:string)=>currentLocale==='pt-BR'?pt:en;
 const port=(p:Port)=>p==='moon'?label('Lua','Moon'):p==='vesper'?'Véspera':'Nívea';
 const product=(p:Site)=>p==='vesper'?label('âmbar','amber'):label('água','water');
+
+/** Shown on site while nobody works there: one key sends a person through the arch. */
+export class CrewPick {
+  readonly box=document.createElement('div');
+  private last='';
+  constructor(container:HTMLElement){
+    this.box.className='dispatch crew-pick';
+    this.box.hidden=true;
+    container.append(this.box);
+  }
+  draw(s:GameState,id:Site){
+    const net=s.network;
+    const lines=[label('Quem fica em ','Who stays on ')+port(id)+'?',
+      ...flightCrew.map((name,i)=>(i+1)+'     '+name+'   ·   '+(net.flight?.passenger===i?label('Em voo','In transit'):label('está em: ','now on: ')+port(net.crew[i]!))),
+      label('Chega na hora, pelo portal','Arrives at once, through the gate')];
+    const text=lines.join('\n');
+    if(text===this.last)return;
+    this.last=text;
+    this.box.replaceChildren(...lines.map(line=>{
+      const row=document.createElement('div');
+      row.textContent=line;
+      return row;
+    }));
+  }
+}
 
 export class Dispatch {
   readonly box=document.createElement('div');
@@ -40,7 +65,7 @@ export class Dispatch {
     if(blocked(f))return id==='vesper'?label('Extrator superaquecido','Extractor overheated'):label('Bomba congelada','Frozen pump');
     if(f.stock>=capacity)return label('Estoque cheio','Storage full');
     if(!count)return label('Sem equipe','No crew');
-    return '+1 '+product(id)+' · '+Math.ceil((cycle-f.work)/count)+' s';
+    return '+1 '+product(id)+' · '+Math.ceil((cycle-f.work)/(count*pace(s,id)))+' s';
   }
   trip(s:GameState){
     const f=s.network.flight;

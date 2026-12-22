@@ -1,3 +1,4 @@
+import { leonov } from '../world/Leonov.ts';
 import { passDetail } from './komarov.ts';
 import { type BuildingDefinition, buildingDefinitions } from '../colony/buildingDefinitions.ts';
 import { hollow } from './hollow.ts';
@@ -11,10 +12,26 @@ export const CHAWLA_CELLS = 3;
 
 // Same coordinates for the relief, the objective arrow and the scanner.
 export const glyphs = [
-  { id: 'glyph-arc', x: 156, z: -76, title: 'sigilOne', body: 'signalOne' },
+  { id: 'glyph-arc', x: leonov.x, z: leonov.z, title: 'sigilOne', body: 'signalOne' },
   { id: 'glyph-line', x: 76, z: -184, title: 'sigilTwo', body: 'signalTwo' },
   { id: 'glyph-orbit', x: -66, z: -199, title: 'sigilThree', body: 'signalThree' },
 ] as const;
+
+export const petals = [
+  {id:'ride-west', x:glyphs[1].x-5, z:glyphs[1].z-1, cue:'bellOne'},
+  {id:'ride-east', x:glyphs[1].x+5, z:glyphs[1].z+1, cue:'bellThree'},
+] as const;
+
+export function glyphAim(state:GameState,x:number,z:number){
+  const g=nextGlyph(state);
+  if(g!==glyphs[1])return g;
+  let best=Infinity, aim:typeof petals[number]|undefined;
+  for(const p of petals){
+    const d=Math.hypot(x-p.x,z-p.z);
+    if(!state.hasFlag(p.id)&&d<best){aim=p;best=d;}
+  }
+  return aim??g;
+}
 
 export function nextGlyph(state: GameState) {
   if (!state.hasFlag(flags.firstPlanted)) return undefined;
@@ -27,7 +44,7 @@ export function canAnswer(state: GameState, distance: number): boolean {
 
 export function scanGlyph(state: GameState, x: number, z: number) {
   const g = nextGlyph(state);
-  if (!g || Math.hypot(x - g.x, z - g.z) > 6) return undefined;
+  if (!g || Math.hypot(x - g.x, z - g.z) > (g.id === 'glyph-arc' ? 4.5 : 6)) return undefined;
   state.setFlag(g.id);
   return g;
 }
@@ -65,6 +82,7 @@ export const flags = {
   /** Cado has told the player about the Komarov Pass. */
   passBriefed: 'flag-pass-briefed',
   passOpened: 'flag-pass-open',
+  saltadorSeen: 'flag-species-saltador',
   /** Guga and Lucia's camp on the plains (a find). */
   campFound: 'flag-find-camp',
   // M11: Chawla station, Guga and Lucia
@@ -213,7 +231,8 @@ export function currentObjective(state: GameState): ObjectiveView {
   }
   if (!has(flags.firstPlanted)) return { id: 'obj-plant', titleKey: 'objPlantTitle', detailKey: 'objPlantDetail', target: 'greenhouse' };
   const glyph = nextGlyph(state);
-  if (glyph) return { id: glyph.id, titleKey: glyph.title, detailKey: 'sigilDetail', target: 'glyph' };
+  if (glyph) return { id: glyph.id, titleKey: glyph.title, detailKey: glyph===glyphs[0] ? 'leonovDetail' : glyph===glyphs[2] ? 'spiralDetail' :
+    petals.every(p=>state.hasFlag(p.id)) ? 'flowerScan' : petals.some(p=>state.hasFlag(p.id)) ? 'lastPetal' : 'rideDetail', target: 'glyph' };
   if (!has(flags.answered)) return { id: 'obj-reply', titleKey: 'sendReply', detailKey: 'replyDetail', target: 'base' };
   if (!has(flags.firstHarvest)) return { id: 'obj-grow', titleKey: 'objGrowTitle', detailKey: 'objGrowDetail', target: 'greenhouse' };
   // ---- The canteen: potatoes become meals
@@ -231,7 +250,7 @@ export function currentObjective(state: GameState): ObjectiveView {
     if (potatoes === 0) return { id: 'obj-harvest-food', titleKey: 'objHarvestFoodTitle', detailKey: 'objHarvestFoodDetail', target: 'greenhouse' };
     return { id: 'obj-stock-pantry', titleKey: 'objStockPantryTitle', detailKey: 'objStockPantryDetail', target: 'canteen' };
   }
-  if (!has(flags.firstBreakfast)) return { id: 'obj-breakfast', titleKey: 'objBreakfastTitle', detailKey: 'objBreakfastDetail' };
+  if (!has(flags.firstBreakfast)) return { id: 'obj-breakfast', titleKey: 'objBreakfastTitle', detailKey: 'objBreakfastDetail', target: 'canteen' };
   if (!has(garden.traced)) return {id:'trace',titleKey:'traceTitle',detailKey:'traceDetail',target:'base'};
   if (!has(garden.tuned)) return {id:'chimes',titleKey:'chimeTitle',detailKey:'chimeDetail',target:'garden'};
   if (!has(garden.open)) return {id:'bloom',titleKey:'bloomTitle',detailKey:'bloomDetail',target:'garden'};

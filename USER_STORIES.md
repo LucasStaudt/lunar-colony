@@ -391,6 +391,42 @@ Tudo o que falta até a demo e o lançamento (**sem data fixa** desde 19/12/2026
 - Falta: o autor ouvir e apontar falas ou volumes que incomodam.
 - P1 · M
 
+### US-56 · Flores de colheita no lugar dos robôs ✅
+*Como jogador, quero entender o que cada coisa faz nas colônias de Véspera e Nívea, para o lugar parecer vivo e não decorado.*
+- Os três robôs sem função saíram. No lugar, três flores crescem de brotos da raiz, junto com os abrigos.
+- Cada cristal aceso é uma unidade real do estoque (12 no total); o próximo cresce enquanto a equipe trabalha. Enviar carga esvazia as flores.
+- Perto de uma flor, o jogo diz o que ela é e quanto guarda. Rever em `?capitulo=rotas` e `?capitulo=raizes`.
+- Código: `src/world/HarvestBloom.ts`, `src/world/harvestStock.ts`.
+- P1 · S
+
+### US-57 · Objetos menores com colisão ✅
+*Como jogador, quero esbarrar no que parece sólido, para o mundo ter peso.*
+- Ganharam colisão: móveis e ferramentas da equipe, mesa e bancos do refeitório, vasos da estufa, destroços do LUNA-3, tripés e baliza SOS, pedras da toca e da gruta, broca e carrilhões de Shepard, sondas, arcos, radiador e extrator de Véspera e Nívea.
+- O rover estacionado é sólido de ponta a ponta. A rampa do LUNA-1 dá para subir.
+- Continuam sem colisão, de propósito: plantas, folhagem, itens de coleta e chapas rentes ao chão.
+- P1 · M
+
+### US-58 · Ambientes que se reconhecem de longe ✅
+*Como jogador, quero saber onde estou só de olhar em volta, sem abrir o mapa.*
+- Garganta Surda com cor, silhueta e som próprios, de dia e de noite (Shepard e Yaping já tinham).
+- Na Garganta, efeitos e música perdem os agudos; volta ao normal ao sair e depois que o Devorador cai.
+- Código: `world/regions.ts` (onde fica cada um, com teste), `DeafThroat.ts`, `app/Regions.ts`.
+- P1 · M
+
+### US-59 · Orientação entre ambientes ⏳
+*Como jogador, quero escolher um rumo olhando para o cenário.*
+- Feito: o mapa pinta cada ambiente com a sua cor onde o jogador já passou.
+- Recusado (22/12): marcos com placas. Não combinam com uma Lua abandonada.
+- Falta: pistas que já pertençam ao lugar.
+- P1 · S
+
+### US-60 · Descobertas opcionais nos caminhos vazios ✅
+*Como jogador, quero que um desvio renda uma história curta, sem alguém mandar.*
+- Duas cadeiras viradas para a Terra, Pedriscos em volta de um aquecedor, caixa enterrada por Collins e o sismógrafo surdo.
+- Cada uma muda o lugar para sempre (salvo) e abre uma página em Achados.
+- Código: `progression/wayside.ts`, `world/WaysideView.ts`.
+- P1 · M
+
 ---
 
 ## Pendências do autor 👤

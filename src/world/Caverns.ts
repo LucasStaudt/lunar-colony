@@ -1,5 +1,5 @@
 import {LavaTube} from './LavaTube.ts';
-import {Group,CylinderGeometry,OctahedronGeometry,SphereGeometry,DoubleSide} from 'three';
+import {Vector3,Group,CylinderGeometry,OctahedronGeometry,SphereGeometry,DoubleSide} from 'three';
 import type {GameServices} from '../app/services.ts';
 import type {GameState} from '../core/GameState.ts';
 import {probes,tubes} from '../progression/archive.ts';
@@ -37,9 +37,12 @@ function wreck(host:GameServices,p:typeof probes[number],i:number){
     bar(wing,rim,d*1.45,0,0,3,.14,1.55);
     for(let j=0;j<(d===1?3:5);j++)bar(wing,panel,d*(.32+j*.57),.085,0,.52,.05,1.4);
     for(const z of [-.6,.6])bar(body,rust,d*.96,.32,z,.15,1.48,.15).rotation.z=d*.63;
-    const x=p.x+d*2.55;
-    host.addSolid([capsuleCollider(p.id+d,{x:p.x,y:y+.85,z:p.z},{x,y:y+.65,z:p.z-d*2.55*Math.sin(body.rotation.y)},.63)]);
+    root.updateMatrixWorld(true);
+    const at=(u:number)=>wing.localToWorld(new Vector3(d*u,0,0));
+    host.addSolid([capsuleCollider(p.id+d,at(.3),at(2.45),.55)]);
   }
+  const core=(h:number)=>body.localToWorld(new Vector3(0,h,0));
+  host.addSolid([capsuleCollider(p.id+'-body',core(.6),core(1.15),.98),capsuleCollider(p.id+'-mast',core(1.6),core(2.6),.3)]);
   for(let j=0;j<8;j++){
     const x=Math.sin(j*4.6)*(3+j*.42),z=2+j*.83;
     bar(root,j%2?rust:hull,x,terrainHeight(p.x+x,p.z+z)-y+.05,z,.23,.22,.8).rotation.y=j;

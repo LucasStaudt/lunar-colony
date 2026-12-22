@@ -20,14 +20,17 @@ export const blocked=(f:Factory)=>f.heat>=limit(f);
 export const staff=(net:Network,port:Port)=>net.crew.filter((p,i)=>p===port&&net.flight?.passenger!==i).length;
 export const present=(net:Network,i:number,port:Port)=>net.crew[i]===port&&net.flight?.passenger!==i;
 
+/** The mirror on Nívea sends sunlight to the colony. */
+export const pace=(s:GameState,site:Site)=>site==='nivea'&&s.hasFlag('nivea-mirror')?1.5:1;
+
 function service(f:Factory){
   if(blocked(f)&&f.spares){f.spares--;f.heat=0;}
 }
-function produce(net:Network,site:Site,seconds:number){
+function produce(net:Network,site:Site,seconds:number,rate:number){
   const f=net[site];
   service(f);
   if(blocked(f)||f.stock>=capacity)return;
-  f.work+=seconds*staff(net,site);
+  f.work+=seconds*staff(net,site)*rate;
   while(f.work>=cycle){
     f.work-=cycle;
     f.stock++;
@@ -42,6 +45,14 @@ export function assign(s:GameState,site:Site,i:number){
   const n=s.network,from=n.crew[i];
   if(!from||n.flight||!s.hasFlag(site)||!s.hasFlag(terminals.tower.id))return false;
   n.flight={from,to:from===site?'moon':site,passenger:i,units:0,left:duration};
+  return true;
+}
+
+/** Through the arch, at once: whoever is picked on site starts working there. */
+export function settle(s:GameState,site:Site,i:number){
+  const n=s.network;
+  if(!n.crew[i]||n.crew[i]===site||n.flight?.passenger===i||!s.hasFlag(site)||!s.hasFlag(terminals.tower.id))return false;
+  n.crew[i]=site;
   return true;
 }
 
@@ -62,7 +73,7 @@ export function advanceNetwork(s:GameState,seconds:number){
   if(!s.hasFlag('vesper')&&!s.hasFlag('nivea'))return;
   while(seconds>0){
     const trip=n.flight,span=trip?Math.min(seconds,trip.left):seconds;
-    for(const p of planets)if(s.hasFlag(p.id))produce(n,p.id,span);
+    for(const p of planets)if(s.hasFlag(p.id))produce(n,p.id,span,pace(s,p.id));
     if(!trip)return;
     seconds-=span;
     trip.left-=span;
@@ -75,7 +86,7 @@ export function advanceNetwork(s:GameState,seconds:number){
       s.stores[key]+=take;
       trip.units-=take;
       if(trip.units){
-        for(const p of planets)if(s.hasFlag(p.id))produce(n,p.id,seconds);
+        for(const p of planets)if(s.hasFlag(p.id))produce(n,p.id,seconds,pace(s,p.id));
         return;
       }
     }else{

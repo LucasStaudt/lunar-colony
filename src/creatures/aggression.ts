@@ -29,6 +29,8 @@ export const aggressionConfig = {
   reach: 1.25,
   /** Air lost per hit, in seconds of walking (the tank is 300, 480 upgraded). */
   airLoss: 20,
+  /** A scrape costs half a direct hit. No further cost until the bodies separate. */
+  contactLoss: 10,
   /** Knock-back given to the astronaut (m/s, horizontal / up). */
   knockBack: 5.5,
   knockUp: 0.65,

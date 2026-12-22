@@ -48,12 +48,17 @@ export interface RoverWorld {
   /** Flat-topped columns (the mesa, the LUNA-3 boulder): walls to the rover. */
   columns?: readonly ColumnCollider[];
   boundsRadius: number;
+  /** Other worlds: their own pull, and cliffs the wheels cannot take. */
+  gravity?: number;
+  steepLimit?: number;
 }
 
 export interface RoverInput {
   /** -1 (back) .. 1 (forward). */
   throttle: number;
   boost?:boolean;
+  /** Top speed multiplier earned on Véspera. */
+  tune?:number;
   hop?:boolean;
   /** -1 (left) .. 1 (right), from the driver's seat. */
   steer: number;
@@ -67,7 +72,7 @@ const scratchV = { x: 0, y: 0, z: 0 };
 const scratchP = { x: 0, y: 0, z: 0 };
 
 export function stepRover(r: RoverState, dt: number, input: RoverInput, world: RoverWorld): void {
-  const c = roverConfig;
+  const c = roverConfig, top = c.maxForward * (input.tune ?? 1);
   r.landed = 0;
   r.bumped = false;
 
@@ -82,7 +87,7 @@ export function stepRover(r: RoverState, dt: number, input: RoverInput, world: R
     }
     if (t === 0) r.speed *= Math.max(0, 1 - c.drag * dt);
     if (Math.abs(r.speed) < 0.05 && t === 0) r.speed = 0;
-    r.speed = Math.max(-c.maxReverse, Math.min(input.boost?c.maxForward*1.5:Math.max(c.maxForward,previousSpeed-9*dt),r.speed));
+    r.speed = Math.max(-c.maxReverse, Math.min(input.boost?top*1.5:Math.max(top,previousSpeed-9*dt),r.speed));
     // Steering scales with speed and flips in reverse, like a real car.
     const grip = Math.min(1, Math.abs(r.speed) / 4) * Math.sign(r.speed);
     // +steer = right. Yaw grows towards +X, which is the driver's LEFT
@@ -91,6 +96,14 @@ export function stepRover(r: RoverState, dt: number, input: RoverInput, world: R
   }
 
   const prevGround = world.heightAt(r.x, r.z);
+  if (world.steepLimit !== undefined && r.speed !== 0) {
+    const way = Math.sign(r.speed), probe = 1.4 + Math.abs(r.speed) * dt;
+    const ahead = world.heightAt(r.x + Math.sin(r.yaw) * way * probe, r.z + Math.cos(r.yaw) * way * probe);
+    if (ahead - r.y > world.steepLimit * probe) {
+      r.speed *= -c.bumpKeep * 0.5;
+      r.bumped = true;
+    }
+  }
   r.x += Math.sin(r.yaw) * r.speed * dt;
   r.z += Math.cos(r.yaw) * r.speed * dt;
 
@@ -125,7 +138,7 @@ export function stepRover(r: RoverState, dt: number, input: RoverInput, world: R
   if(input.hop&&r.grounded&&r.y<=prevGround+.001)r.vy=1.85;
   // Vertical: ballistic in the air, glued to the ground while it climbs.
   const ground = world.heightAt(r.x, r.z);
-  r.vy -= c.gravity * dt;
+  r.vy -= (world.gravity ?? c.gravity) * dt;
   r.y += r.vy * dt;
   if (r.y <= ground) {
     // A real fall (not just following a gentle slope down) counts as a landing.

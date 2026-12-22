@@ -121,16 +121,16 @@ Ordem dos objetivos (`progression/objectives.ts` e `progression/archive.ts`); en
 - Mudas de Orla em **Glenn**, **Lovell** e **Mukai**.
 - Arcos: **Asa de Vidro** (leste) e **Espinhal** (oeste).
 - Polos: notas do gelo cantante e órgão de Orla; visita de Iri e o filtro (+60 s de ar).
-- **Horizonte**. A árvore estende o sinal de Collins ao Vale de Vidro. A travessia entre bordas continua desativada.
+- **Horizonte**. Antes disso, a antena do rover já levava o sinal de Collins ao Vale de Vidro e à Estrada de Basalto. A árvore cobre o resto da borda. A travessia entre bordas continua desativada.
 
 **Pós-jogo — Colônias**
 - A semente presa ao Coração germina em Collins. As naves-semente deixaram arcos de pedra na Lua, em Véspera e em Nívea. Sem o Coração, os arcos e as câmaras ficaram inertes. As raízes da árvore alcançam as pedras de Collins e religam a rede. Um broto do Coração se prende à mochila e forma os propulsores. A Guardiã enxerta nas botas uma raiz que recarrega o jetpack em contato com o solo.
-- O portal leva a Véspera e Nívea, dois planetas do sistema de origem dos Nári. Em Véspera, extraia âmbar no pulso verde dos veios elevados. Em Nívea, siga o eco do scanner a pé para mapear nascentes. O calor e a água permitem enraizar as mudas de Orla. São as raízes que formam os abrigos. Após dois ciclos, a equipe pede um radiador em Véspera ou o degelo das nascentes em Nívea. A melhoria dobra o intervalo de manutenção.
+- Dois arcos lado a lado em Collins, um para cada mundo: o laranja leva a Véspera e o azul a Nívea, dois planetas do sistema de origem dos Nári. Em Véspera, extraia âmbar no pulso verde dos veios elevados. Em Nívea, siga o eco do scanner a pé para mapear nascentes. Longe da colônia de Véspera há uma forja no meio da montanha, uma roda de vento no alto de quatro degraus e a ossada de um bicho enorme que ninguém conhece. Em Nívea, há uma nave-semente presa no gelo, um salão de raízes embaixo do Lago Calado e, no ponto mais alto, o espelho com que os Nári mandavam sol para as casas. O calor e a água permitem enraizar as mudas de Orla. São as raízes que formam os abrigos. De cada uma nasce também uma **flor de colheita**: ela puxa o âmbar do solo (ou a água do gelo) e guarda em cristais até a carga partir. Fica fechada sem equipe e se abre quando alguém cuida dela. Não há robôs nas colônias. Após dois ciclos, a equipe pede um radiador em Véspera ou o degelo das nascentes em Nívea. A melhoria dobra o intervalo de manutenção.
 - O LUNA-1 usa as rotas dos Nári para transportar equipes e cargas. Em Collins o âmbar aquece a fundição e a água irriga as batatas. Entre colônias, água resfria Véspera e âmbar aquece Nívea.
 
 ### Expedições após o enraizamento
-- Vale de Vidro, a nordeste. Três geodos guardam bolhas de ar. O scanner sintoniza cada um com a rede da árvore.
-- Estrada de Basalto, a sudoeste. Três arcos naturais conduzem a vibração das passadas até Collins. Percorrer a rota em ordem calibra o alerta noturno.
+- Vale de Vidro, a nordeste. Um geodo guarda bolhas de ar no gelo. O scanner sintoniza o geodo e o ar passa a escapar devagar em volta da agulha.
+- Estrada de Basalto, a sudoeste. Um arco natural conduz a vibração das passadas até Collins. Passar por baixo dele calibra o alerta noturno.
 - Saltadores selvagens às vezes procuram sucata à noite. Um Saltador acolhido pode vigiar ou defender o depósito.
 
 ### As duas sondas de prospecção
@@ -140,7 +140,7 @@ Na Garganta Surda, a raiz vibra junto ao ninho. A Guardiã recolhe o Coração p
 Nos dois tubos de prospecção, um pilar divide o salão. Duas conchas ressonantes abrem a matriz do cristal. O Sino responde a uma batida seguida de duas. A Maré responde na ordem inversa.
 
 ### Limite do sinal e rotas de Collins
-O traje e o rover seguem o perímetro de retorno de Collins. Sem sinal de navegação, a trava de segurança impede que avancem pelo lado distante. Quando o Coração cria raízes na base, a rede dos Nári passa a transmitir o sinal pelo solo e abre o Vale de Vidro. Depois da primeira colheita o plantão pode se revezar no habitat. A recuperação do rover é opcional após a abertura da passagem.
+O traje e o rover seguem o perímetro de retorno de Collins. Sem sinal de navegação, a trava de segurança impede que avancem pelo lado distante. A antena do rover consertado abre duas direções, nordeste e sudoeste. Quando o Coração cria raízes na base, a rede dos Nári passa a transmitir o sinal pelo solo e abre o resto da borda. Depois da primeira colheita o plantão pode se revezar no habitat. A recuperação do rover é opcional após a abertura da passagem.
 
 ---
 
@@ -158,7 +158,7 @@ Orla é a lua natal dos Nári e dá nome ao sistema. Véspera e Nívea são plan
 | **Crateras Armstrong, Tereshkova, Aldrin, Ride, Jemison, Leonov** | Em volta de Gagarin; Leonov, Ride e Tereshkova guardam os símbolos. |
 | **Crateras Lovell, Mukai, Glenn** | Planícies; tripé e mudas opcionais. |
 | **Shepard** | Raiz dos Nári, sinos, jardim que respira, berçário. |
-| **Yaping** | Prismas e cristal central. A Garganta Surda fica a sudeste, longe do ponto de contato. |
+| **Yaping** | Prismas e cristal central. A Garganta Surda fica a sudeste, longe do ponto de contato. A equipe de Collins deu esse nome porque os sismógrafos dali só marcavam linha reta: o ninho engole o som. |
 | **Arcos leste e oeste**, **polos** | Pós-jogo. |
 
 ---

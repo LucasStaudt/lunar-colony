@@ -23,20 +23,16 @@ function direction(yaw: number, pitch: number): Point3 {
 // ---------------------------------------------------------------- Base
 
 export const baseLayout = {
-  sign:{x:2.4,z:6.1,yaw:-.15},
   flag:{x:-4.6,z:4.2},
   habitat: { radius: 2.6, wallHeight: 2.4 },
+  /** Regolith banked against the wall: outer radius, height, half opening at the door (rad). */
+  berm: { reach: 4.05, height: 1.15, gap: 0.75 },
   solarPanels: [
     { id: 'solar-01', x: -5.2, z: -1.6, broken: false },
     { id: 'solar-02', x: -5.2, z: 1.8, broken: true },
   ],
   solarPanel: { width: 3, depth: 1.6, poleHeight: 1.6 },
-  antenna: { id: 'antenna-01', x: 3.4, z: -2.6, height: 10.5 },
-  crates: [
-    { id: 'crate-01', x: 3.6, z: 2.4, size: 0.9 },
-    { id: 'crate-02', x: 4.4, z: 3.5, size: 0.7 },
-    { id: 'crate-03', x: 4.5, z: 2.3, size: 0.6 },
-  ],
+  antenna: { id: 'antenna-01', x: 3.4, z: -2.6, height: 14.6 },
 } as const;
 
 /**
@@ -83,20 +79,21 @@ export function baseColliders(): CapsuleCollider[] {
 
   for (const panel of baseLayout.solarPanels) colliders.push(...solarPanelColliders(panel.id, panel.broken));
 
-  const sign=baseLayout.sign, pole=at(sign.x,sign.z);
-  const end=(offset:number)=>({...at(sign.x+Math.sin(sign.yaw)*offset,sign.z+Math.cos(sign.yaw)*offset),y:y+1.45});
   const flag=at(baseLayout.flag.x,baseLayout.flag.z);
   colliders.push(
-    capsuleCollider('base-sign-post',{...pole,y},{...pole,y:y+1.65},.09),
-    capsuleCollider('base-sign-board',end(-.5),end(.6),.145),
     capsuleCollider('base-flag-pole',{...flag,y},{...at(baseLayout.flag.x-.16,baseLayout.flag.z),y:y+3.2},.08)
   );
   const ant = at(baseLayout.antenna.x, baseLayout.antenna.z);
   colliders.push(capsuleCollider('base-antenna', { x: ant.x, y, z: ant.z }, { x: ant.x, y: y + baseLayout.antenna.height, z: ant.z }, 0.15));
 
-  for (const crate of baseLayout.crates) {
-    const p = at(crate.x, crate.z);
-    colliders.push(sphereCollider(`base-${crate.id}`, { x: p.x, y: y + crate.size * 0.45, z: p.z }, crate.size * 0.6));
+  // Rounded chords follow the berm, so it can be climbed and never entered.
+  const { gap } = baseLayout.berm, chords = 9, ring = 3.0;
+  for (let i = 0; i < chords; i++) {
+    const end = (k: number) => {
+      const a = gap + 0.2 + (k / chords) * (Math.PI * 2 - gap * 2 - 0.4);
+      return { ...at(Math.sin(a) * ring, Math.cos(a) * ring), y: y - 0.2 };
+    };
+    colliders.push(capsuleCollider(`base-berm-${i}`, end(i), end(i + 1), 1));
   }
   return colliders;
 }

@@ -1,10 +1,11 @@
 import type {GameState} from '../core/GameState.ts';
 import type {Site} from '../colony/freight.ts';
 
-export function unstaffedSite(state: GameState): Site | undefined {
+/** First founded colony with nobody there or on the way (or just `only`, when given). */
+export function unstaffedSite(state: GameState, only?: Site): Site | undefined {
   const { crew, flight } = state.network;
   for (const id of ['vesper', 'nivea'] as const) {
-    if (!state.hasFlag(id)) continue;
+    if (!state.hasFlag(id) || (only && id !== only)) continue;
     if (flight && flight.passenger !== null && flight.to === id) continue;
     if (!crew.some((p, i) => p === id && flight?.passenger !== i)) return id;
   }

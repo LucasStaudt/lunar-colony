@@ -1,5 +1,5 @@
 import { mergeOwnedStatic } from '../rendering/mergeStatic.ts';
-import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, NormalBlending, PlaneGeometry, type Sprite, SphereGeometry, Vector3 } from 'three';
+import { BoxGeometry, Euler, ConeGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, NormalBlending, PlaneGeometry, type Sprite, SphereGeometry, Vector3 } from 'three';
 import { crateTexture, scorchTexture } from '../rendering/paintedTextures.ts';
 import { palette } from '../rendering/palette.ts';
 import { toon } from '../rendering/toon.ts';
@@ -7,6 +7,7 @@ import { createGlow } from '../utils/glowTexture.ts';
 import { createRandom } from '../utils/math.ts';
 import { type CapsuleCollider, capsuleCollider, sphereCollider } from './collision.ts';
 import { decalSegments, drapeOnGround } from './groundDecal.ts';
+import { crashDebrisColliders } from './propColliders.ts';
 import { terrainHeight } from './terrainHeight.ts';
 import { worldData } from './worldData.ts';
 
@@ -236,8 +237,14 @@ export class CrashSiteView {
     const tz = c.z + TANK.dz;
     const tankY = terrainHeight(tx, tz) + 0.4;
     const half = { x: Math.cos(TANK.yaw) * 0.6, z: -Math.sin(TANK.yaw) * 0.6 };
-    // The solar wing and the small pieces lie flat: walked over, never in the camera's way.
+    // The solar wing rests tilted, its high edge at waist height. The small pieces lie flat: walked over.
+    const sx = c.x + SOLAR.dx;
+    const sz = c.z + SOLAR.dz;
+    const along = new Vector3(0.85, 0, 0).applyEuler(new Euler(0.5, 2.6, -0.25));
+    const sy = terrainHeight(sx, sz) + 0.32;
     return [
+      ...crashDebrisColliders(c.x, c.z),
+      capsuleCollider('crash-luna3-solar', { x: sx - along.x, y: sy - along.y, z: sz - along.z }, { x: sx + along.x, y: sy + along.y, z: sz + along.z }, 0.3),
       capsuleCollider('crash-luna3', { x: c.x - ax, y: y + 1.0, z: c.z - az }, { x: c.x + ax, y: y + 1.0, z: c.z + az }, 1.25),
       sphereCollider('crash-luna3-crate', { x: c.x + 1.8, y: y + 0.3, z: c.z + 2.6 }, 0.4),
       capsuleCollider('crash-luna3-tank', { x: tx - half.x, y: tankY, z: tz - half.z }, { x: tx + half.x, y: tankY, z: tz + half.z }, 0.45),

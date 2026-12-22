@@ -1,4 +1,5 @@
-import {portal} from '../progression/afterglow.ts';
+import type { CapsuleCollider } from '../world/collision.ts';
+import {gates} from '../progression/afterglow.ts';
 import {chambers} from '../progression/chambers.ts';
 import { chimes, garden, playNote, bloom, tunedNotes } from '../progression/garden.ts';
 import { GardenView } from '../world/GardenView.ts';
@@ -10,7 +11,9 @@ import { type ItemId, itemDefinitions, itemIds } from '../inventory/itemDefiniti
 import { baseZone, buildReport, type ExpeditionSnapshot, type ReportUnlock } from '../progression/expeditionReport.ts';
 import { unlockedEntries } from '../progression/journal.ts';
 import { findFlags, journalEntries } from '../progression/journalEntries.ts';
-import { flags, glyphs, nextGlyph, scanGlyph, canAnswer } from '../progression/objectives.ts';
+import { EchoTrail } from '../world/EchoTrail.ts';
+import { SignalLands } from '../world/SignalLands.ts';
+import { flags, glyphs, glyphAim, nextGlyph, scanGlyph, canAnswer } from '../progression/objectives.ts';
 import { mapHint, scan, scannerConfig, type SignalSource } from '../progression/signals.ts';
 import { Compass } from '../ui/Compass.ts';
 import { cellKey, type FieldMapModel, MAP_CELL, type MapPlace } from '../ui/fieldMap.ts';
@@ -21,6 +24,10 @@ import { mesaLayout } from '../world/arca7Layout.ts';
 import { type FindDef, FindsView } from '../world/FindsView.ts';
 import { createRocks } from '../world/rockObstacles.ts';
 import { terrainHeight } from '../world/terrainHeight.ts';
+import { scope } from '../progression/scope.ts';
+import { outerOpen } from '../progression/reach.ts';
+import { stops } from '../progression/wayside.ts';
+import { regionAt, regionFlag, regions } from '../world/regions.ts';
 import { worldData } from '../world/worldData.ts';
 
 /** Flag set the first time the player walks into a crater. */
@@ -43,6 +50,8 @@ function findText(f: FindDef): (typeof FIND_TEXT)[FindTextKey] {
 }
 
 export interface AnticipationHost {
+  readonly player: import('../player/PlayerController.ts').PlayerController;
+  driving():boolean;
   readonly state: GameState;
   readonly hud: HUD;
   readonly input: InputManager;
@@ -52,6 +61,7 @@ export interface AnticipationHost {
   /** Gives items; returns how many fit. */
   giveItems(itemId: ItemId, quantity: number): number;
   addTrauma(amount: number): void;
+  addSolid(capsules: readonly CapsuleCollider[]): void;
   /** Where the current objective points (drawn as a flag on the map). */
   sound(cue: import('../audio/sounds.ts').SoundCue): void;
   polarScan(x:number,z:number):boolean;
@@ -72,7 +82,10 @@ export interface AnticipationHost {
  */
 export class Anticipation {
   readonly finds = new FindsView();
+  readonly trail = new EchoTrail();
+  private readonly lands = new SignalLands();
   readonly gardenView = new GardenView();
+  private gardenSolid = false;
   private gardenTime=0;
   private readonly compass: Compass;
   private readonly journal: JournalView;
@@ -89,6 +102,8 @@ export class Anticipation {
 
   constructor(host: AnticipationHost) {
     this.host = host;
+    this.finds.root.add(this.lands.root,this.trail.root);
+    host.addSolid(this.lands.solids);
     this.compass = new Compass(host.hud.container);
     this.journal = new JournalView(host.hud.container);
     const w = worldData.wreck;
@@ -184,7 +199,13 @@ export class Anticipation {
     const { input, state, hud } = this.host;
     this.gardenTime=elapsed;
     this.gardenView.update(state,elapsed,dt,px,pz);
+    if(!this.gardenSolid&&this.gardenView.root.visible){
+      this.gardenSolid=true;
+      this.host.addSolid(this.gardenView.solids());
+    }
     this.finds.update(dt, elapsed);
+    this.lands.update(px,pz,elapsed,this.host.sound);
+    this.trail.update(state,this.host.player,this.host.driving(),elapsed,this.host.sound);
     const target = nextGlyph(state);
     this.finds.lightGlyphs(elapsed, target?.id, state);
 
@@ -213,7 +234,7 @@ export class Anticipation {
     const tutorial = state.hasFlag(flags.crewHome) && !state.hasFlag(flags.luna3Heard);
     const gardenScan=state.hasFlag(flags.firstBreakfast) && state.hasFlag(flags.answered) && !state.hasFlag(garden.tuned)
       && (state.hasFlag(garden.traced) ? Math.hypot(px-garden.x,pz-garden.z)<15 : Math.hypot(px-worldData.base.x,pz-worldData.base.z)<=10);
-    const inRange = nearPolar(state,px,pz)||(state.hasFlag(tree.id)&&tubes.some(p=>!state.hasFlag(p.id)&&Math.hypot(px-p.x,pz-Math.sign(p.z)*234)<53))||(state.hasFlag(tree.id)&&glassSites.some(p=>Math.hypot(px-p.x,pz-p.z)<=6))||gardenScan || canAnswer(state, Math.hypot(px-worldData.base.x,pz-worldData.base.z)) || target && Math.hypot(target.x-px, target.z-pz) <= 6;
+    const inRange = nearPolar(state,px,pz)||(state.hasFlag(tree.id)&&tubes.some(p=>!state.hasFlag(p.id)&&Math.hypot(px-p.x,pz-Math.sign(p.z)*234)<53))||(outerOpen(state)&&glassSites.some(p=>Math.hypot(px-p.x,pz-p.z)<=6))||gardenScan || canAnswer(state, Math.hypot(px-worldData.base.x,pz-worldData.base.z)) || target && Math.hypot(target.x-px, target.z-pz) <= 6;
     if (input.consumePress('scan') && input.pointerLocked && !this.journal.open && (tutorial || inRange || now >= this.scanCooldownUntil)) {
       this.scan(now, px, pz);
     }
@@ -294,7 +315,15 @@ export class Anticipation {
         return;
       }
     }
-    const mark = scanGlyph(this.host.state, px, pz);
+    const glyph=nextGlyph(state);
+    const aim=glyphAim(state,px,pz);
+    const distance=glyph?Math.hypot(px-glyph.x,pz-glyph.z):Infinity;
+    // A pulse from the rover or the bottom of the bowl cannot read the raised echo.
+    const {player}=this.host;
+    const airborne=!player.grounded&&!this.host.driving()&&player.position.y-terrainHeight(px,pz)>.8;
+    const ready=glyph===glyphs[1] ? aim===glyph&&distance<=3.3 :
+      glyph===glyphs[2] ? airborne&&distance<=3.5 : true;
+    const mark = ready ? scanGlyph(state,px,pz) : undefined;
     if (mark) {
       this.host.sound('glyph');
       this.host.hud.showDiscovery({ stamp: t('signalStamp'), name: t(mark.title), description: t(mark.body), hints: [t('discoveryJournalHint')] });
@@ -306,7 +335,7 @@ export class Anticipation {
       this.host.hud.showDiscovery({stamp:t('signalStamp'), name:t('replyTitle'), description:t('replyBody'), hints:[t('discoveryJournalHint')]});
       return;
     }
-    const next = nextGlyph(state);
+    const next = aim;
     if (next) {
       const dx=next.x-px, dz=next.z-pz;
       this.compass.addEcho(next.id, Math.atan2(dx,dz), Math.round(Math.hypot(dx,dz)), now, 350, scannerConfig.echoLifetime*1000);
@@ -361,19 +390,16 @@ export class Anticipation {
     const w = worldData.wreck;
     const places: MapPlace[] = [{ x: worldData.base.x, z: worldData.base.z, label: t('baseName'), kind: 'base' }];
     if(has(flags.passOpened)&&!has(flags.roverRepaired))places.push({...worldData.rover,label:t('repairMap'),kind:'wreck'});
-    if(has(tree.id))places.push({...portal,label:t(portal.key),kind:'beacon'});
+    if(has(tree.id))for(const g of gates)places.push({...g,label:t(g.key),kind:'beacon'});
     if(has(tree.id))for(const site of chambers){
       places.push({...site,label:(has(site.id)?'✓ ':'')+t(site.key),kind:has(site.id)?'find':'beacon'});
     }
     if(has(receiver.id))places.push({...core,label:'Yaping',kind:'beacon'});
     if(has(contact.id)&&!has(watcher.id))places.push({...nestMouth,label:t('nestName'),kind:'beacon'});
+    if(outerOpen(state))for(const p of [...glassSites,...basaltSites])places.push({...p,label:(has(p.id)?'✓ ':'')+t(p.key),kind:'beacon'});
     if(has(tree.id)){
       for(const p of probes)places.push({...p,label:(has(p.id)?'✓ ':'')+t(p.key),kind:'wreck'});
       for(const p of tubes)if(has(p.id))places.push({...p,label:t(p.key),kind:'find'});
-      for(const sites of [glassSites,basaltSites]){
-        const p=sites.find(site=>!has(site.id))??sites[2]!;
-        places.push({...p,label:(has(p.id)?'✓ ':'')+t(p.key),kind:'beacon'});
-      }
       places.push({x:0,z:-236,label:t('iceMap'),kind:'beacon'},{...south,label:t('pipesMap'),kind:'beacon'});
       for(const p of trials)places.push({...p,label:(has(p.id)?'✓ ':'')+t(p.key),kind:'beacon'});
       for(const p of gardens)if(has(p.id))places.push({...p,label:t('mapAir'),kind:'beacon'});
@@ -394,6 +420,7 @@ export class Anticipation {
       const placed = state.colony.onPad(pad.id);
       if (placed) places.push({ x: pad.x, z: pad.z, label: t(placed.definitionId === 'building-workshop' ? 'workshopName' : 'relayName'), kind: 'base' });
     }
+    if (scope.wayside) for (const s of stops) if (has(s.id)) places.push({ x: s.x, z: s.z, label: t(s.titleKey), kind: 'find' });
     for (const f of worldData.finds) if (has(f.flag)) places.push({ x: f.x, z: f.z, label: t(findText(f).map), kind: 'find' });
     const ines = this.host.survivorPosition();
     if(has(garden.open)){
@@ -406,6 +433,7 @@ export class Anticipation {
       surveyed: has(tree.id)||has(findFlags.marker),
       visited: state.visitedCells,
       places,
+      regions: regions.map((r) => ({ ...r, label: t(r.nameKey), known: has(regionFlag(r.id)), here: regionAt(px, pz) === r.id })),
       hints: [...state.scanHints.values()],
       player: { x: px, z: pz, facing },
       trench: { x1: w.x - Math.sin(w.heading) * w.trenchLength, z1: w.z - Math.cos(w.heading) * w.trenchLength, x2: w.x, z2: w.z },

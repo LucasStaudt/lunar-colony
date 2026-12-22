@@ -135,6 +135,18 @@ export class AudioEngine {
 
   // ------------------------------------------------------------ body and place
 
+  private ear?: BiquadFilterNode;
+  private veil?: GainNode;
+  private deafness = 0;
+
+  /** 0..1: how much of the outside world the place swallows. */
+  deafen(amount: number): void {
+    if (!this.ctx || !this.ear || !this.veil || Math.abs(amount - this.deafness) < 0.02) return;
+    this.deafness = amount;
+    this.ear.frequency.setTargetAtTime(20000 * (420 / 20000) ** amount, this.ctx.currentTime, 0.18);
+    this.veil.gain.setTargetAtTime(1 - 0.94 * amount, this.ctx.currentTime, 0.5);
+  }
+
   private breath?: Breath;
   private cave: GainNode | null = null;
 
@@ -313,7 +325,14 @@ export class AudioEngine {
       // Effects and music each have a bus, for the options menu sliders.
       this.sfxBus = ctx.createGain();
       this.sfxBus.gain.value=0;
-      this.sfxBus.connect(this.master);
+      // The Deaf Throat puts a hand over your ears: effects and music lose their highs.
+      const ear = ctx.createBiquadFilter();
+      ear.type = 'lowpass';
+      ear.Q.value = 0.3;
+      ear.frequency.value = 20000;
+      ear.connect(this.master);
+      this.ear = ear;
+      this.sfxBus.connect(ear);
       // A short, dark echo: the inside of a helmet.
       const echoIn = ctx.createGain();
       echoIn.gain.value = 0.34;
@@ -362,7 +381,8 @@ export class AudioEngine {
         this.duck?.gain.setTargetAtTime(talking ? .4 : 1, ctx.currentTime, talking ? .07 : .45));
       this.breath = new Breath(ctx, this.sfxBus, this.noise);
       this.ambience = ctx.createGain();
-      this.ambience.connect(this.musicBus);
+      this.veil = ctx.createGain();
+      this.ambience.connect(this.veil).connect(this.musicBus);
       this.music = new AmbientMusic(ctx, this.ambience);
       this.music.update(this.daylight);
       this.applyVolume();

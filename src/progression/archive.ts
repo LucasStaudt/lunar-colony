@@ -3,7 +3,8 @@ import type { GameState } from '../core/GameState.ts';
 import type { ObjectiveView } from './objectives.ts';
 import { terminals } from './landing.ts';
 
-import {portal} from './afterglow.ts';
+import {scope} from './scope.ts';
+import {gateOf} from './afterglow.ts';
 import {unstaffedSite} from './colonySurvey.ts';
 import {polarTarget} from './polar.ts';
 export const receiver={x:-18,z:24.9,id:'archive-receiver',promptKey:'readFlight'} as const;
@@ -35,10 +36,11 @@ export function turnsLeft(s:GameState,m:typeof mirrors[number]){
   while(n>0&&s.hasFlag(m.id+'-'+n))n--;
   return n;
 }
-export const glassSites=[211,223,211].map((x,i)=>({
+// One stop per region since 22/12 (there were three of each). The first ids stay in old saves.
+export const glassSites=[211].map((x,i)=>({
   x,z:-184-i*35,id:'glass-'+(i+1),key:'glassValley',detail:'glassGuide'
 } as const));
-export const basaltSites=[184,219,255].map((z,i)=>({
+export const basaltSites=[184].map((z,i)=>({
   x:-215,z,id:'basalt-'+(i+1),key:'basaltRoad',detail:'basaltGuide'
 } as const));
 // Wrecks are charted. Cavern mouths only show up on a nearby scan.
@@ -79,10 +81,10 @@ export function archiveTarget(s:GameState){
   if(!s.hasFlag(core.id))return core;
   if(!s.hasFlag(tree.id))return tree;
   const site=unstaffedSite(s);
-  if(site)return {...portal,key:site==='vesper'?'staffVesper' as const:'staffNivea' as const,detail:'staffGoal' as const};
+  if(site)return {...gateOf(site),key:site==='vesper'?'staffVesper' as const:'staffNivea' as const,detail:'staffGoal' as const};
   const call=nextCall(s);
-  if(call)return {...portal,key:call==='vesper'?'sosVesper' as const:'sosNivea' as const,detail:'helpAtGate' as const};
-  return trials.find(g=>!s.hasFlag(g.id))??polarTarget(s)??gardens.find(g=>!s.hasFlag(g.id))
+  if(call)return {...gateOf(call),key:call==='vesper'?'sosVesper' as const:'sosNivea' as const,detail:'helpAtGate' as const};
+  return trials.find(g=>!s.hasFlag(g.id))??polarTarget(s)??(scope.cuttings?gardens.find(g=>!s.hasFlag(g.id)):undefined)
     ??glassSites.find(p=>!s.hasFlag(p.id))??basaltSites.find(p=>!s.hasFlag(p.id))
     ??nextSurvey(s);
 }

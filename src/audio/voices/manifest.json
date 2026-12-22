@@ -86,14 +86,14 @@
  "cadoPoint": {
   "who": "cado",
   "medium": "helmet",
-  "seconds": 1.64,
-  "text": "Cado — Eu ainda ia voltar pra casa."
+  "seconds": 1.89,
+  "text": "Cadó — Eu ainda ia voltar pra casa."
  },
  "sallyLineRescue": {
   "who": "cado",
   "medium": "helmet",
-  "seconds": 3.13,
-  "text": "{name}? Valeu. Já tava dando nome aos parafusos. Tchau, Jorge."
+  "seconds": 2.47,
+  "text": "{name}? Espera por mim. Não quero voltar sozinho."
  },
  "sallyLineWorkshop": {
   "who": "cado",
@@ -176,8 +176,8 @@
  "cadoFound": {
   "who": "cado",
   "medium": "helmet",
-  "seconds": 2.0,
-  "text": "Cado · Procurei até dentro da bota!"
+  "seconds": 1.91,
+  "text": "Cadó · Procurei até dentro da bota!"
  },
  "firstFall": {
   "who": "cado",
@@ -194,8 +194,8 @@
  "GugaTalk": {
   "who": "guga",
   "medium": "helmet",
-  "seconds": 5.41,
-  "text": "Deixei o rádio ligado, como o Cado pediu. Fale baixo, {name}. Tem alguma coisa entre os estalos."
+  "seconds": 5.32,
+  "text": "Deixei o rádio ligado, como o Cadó pediu. Fale baixo, {name}. Tem alguma coisa entre os estalos."
  },
  "GugaLuna3Signal": {
   "who": "guga",
@@ -230,8 +230,8 @@
  "LuciaTalk": {
   "who": "lucia",
   "medium": "helmet",
-  "seconds": 6.68,
-  "text": "O Cado me trouxe uma tala e perguntou se eu tinha visto um parafuso chamado Jorge. Acho que vou ficar bem aqui."
+  "seconds": 6.61,
+  "text": "O Cadó me trouxe uma tala e perguntou se eu tinha visto um parafuso chamado Jorge. Acho que vou ficar bem aqui."
  },
  "AnneIntercom": {
   "who": "anne",
@@ -278,8 +278,8 @@
  "frightLine": {
   "who": "you",
   "medium": "helmet",
-  "seconds": 2.91,
-  "text": "Ah! Que susto! Cado, aquela pedra… ela pulou em mim!"
+  "seconds": 2.88,
+  "text": "Ah! Que susto! Cadó, aquela pedra… ela pulou em mim!"
  },
  "wreckWords": {
   "who": "luna2",
@@ -520,5 +520,11 @@
   "medium": "nari",
   "seconds": 7.54,
   "text": "Voltei pela Iri. Meu pai já não respondia. Quando vi a rocha de vocês, pensei em quem ainda dava tempo de buscar."
+ },
+ "cadoShock": {
+  "who": "cado",
+  "medium": "helmet",
+  "seconds": 1.52,
+  "text": "Cadó — Não… aquilo é a Terra?"
  }
 }

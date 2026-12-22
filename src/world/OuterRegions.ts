@@ -48,14 +48,16 @@ function landmark(host:GameServices,p:typeof glassSites[number]|typeof basaltSit
   return {g,p,signal,glass};
 }
 export class OuterRegions {
-  readonly caves:Caverns;
+  /** The caves only wake with the tree. */
+  caves?:Caverns;
+  private readonly host:GameServices;
   private sites:ReturnType<typeof landmark>[];
   constructor(host:GameServices){
-    this.caves=new Caverns(host);
+    this.host=host;
     this.sites=[glassSites,basaltSites].flatMap(list=>list.map((p,i)=>landmark(host,p,i)));
   }
-  update(state:GameState,x:number,z:number,time:number){
-    this.caves.update(state,x,z,time);
+  update(state:GameState,x:number,z:number,time:number,deep:boolean){
+    if(deep)(this.caves??=new Caverns(this.host)).update(state,x,z,time);
     for(const {g,p,signal,glass} of this.sites){
       g.visible=(p.x-x)**2+(p.z-z)**2<160**2;
       if(!g.visible)continue;

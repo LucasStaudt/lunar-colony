@@ -24,6 +24,8 @@ export interface FieldMapModel {
   readonly surveyed: boolean;
   readonly visited: ReadonlySet<number>;
   readonly places: readonly MapPlace[];
+  /** Environments: a colour wash where the player has been, and the name once known. */
+  readonly regions?: readonly { x: number; z: number; radius: number; color: string; label: string; known: boolean; here: boolean }[];
   readonly hints: readonly { x: number; z: number; radius: number }[];
   readonly player: { x: number; z: number; facing: number };
   readonly trench: { x1: number; z1: number; x2: number; z2: number };
@@ -88,6 +90,14 @@ export function drawFieldMap(canvas: HTMLCanvasElement, m: FieldMapModel): void 
     }
     ctx.clip();
   }
+  for (const r of m.regions ?? []) {
+    const wash = ctx.createRadialGradient(px(r.x), pz(r.z), 0, px(r.x), pz(r.z), r.radius * s);
+    wash.addColorStop(0, r.color + '8c');
+    wash.addColorStop(0.72, r.color + '66');
+    wash.addColorStop(1, r.color + '00');
+    ctx.fillStyle = wash;
+    ctx.fillRect(px(r.x - r.radius), pz(r.z - r.radius), r.radius * 2 * s, r.radius * 2 * s);
+  }
   ctx.strokeStyle = css.ink;
   for (const c of worldData.craters) {
     const r = c.radius * s;
@@ -142,6 +152,24 @@ export function drawFieldMap(canvas: HTMLCanvasElement, m: FieldMapModel): void 
       const y = big ? pz(c.z - c.radius) + 22 : pz(c.z - c.radius) - 5;
       ctx.fillText(c.label.toUpperCase(), px(c.x), y);
     }
+  }
+
+  // ---- environments: known names stay legible even over unseen paper
+  for (const r of m.regions ?? []) {
+    if (!r.known) continue;
+    const x = px(r.x);
+    const y = pz(r.z) + r.radius * s * 0.62;
+    const text = r.label.toUpperCase();
+    ctx.font = `700 ${Math.round(size * (r.here ? 0.036 : 0.03))}px ${font}`;
+    const w = ctx.measureText(text).width / 2;
+    if (x + w < 0 || x - w > size || y < 12 || y > size - 8) continue;
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = css.cream;
+    const at = Math.min(size - w - 8, Math.max(w + 8, x));
+    ctx.strokeText(text, at, y);
+    ctx.fillStyle = r.color;
+    ctx.fillText(text, at, y);
   }
 
   // ---- heard but not found: pencilled circles with a question mark

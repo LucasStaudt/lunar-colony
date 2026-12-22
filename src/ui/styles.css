@@ -1131,14 +1131,27 @@ body {
   .field-options { max-height:32vh; }
 }
 .jet-fuel {
-  position:absolute; bottom:3%; right:2%; padding:5px 12px 8px;
-  background:#111d30ed; color:var(--cream); font-size:16px; font-weight:700;
-  text-transform:uppercase; letter-spacing:.06em;
+  --jet-color:#75f4d5;
+  position:absolute; bottom:3%; right:2%; z-index:9; width:min(232px,34vw); padding:8px 12px 11px;
+  display:grid; grid-template-columns:1fr auto; align-items:baseline; row-gap:6px;
+  background:#111d30ed; color:var(--cream,#fff4d9); font-family:'Barlow Condensed',sans-serif;
+  font-size:17px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; pointer-events:none;
+  border-left:4px solid var(--jet-color); box-shadow:3px 4px 0 #11182e44;
 }
-.jet-fuel::after {
-  content:''; position:absolute; left:0; bottom:0; height:4px;
-  background:var(--jet-color,#75f4d5); width:var(--charge);
+.jet-fuel[hidden] {display:none}
+.jet-fuel b {font-size:23px;line-height:1;color:var(--jet-color)}
+.jet-fuel-bar {
+  grid-column:1/-1; height:13px; border:2px solid #f4e9d4;
+  background:repeating-linear-gradient(to right,#26374f 0 calc(20% - 2px),#111d30 calc(20% - 2px) 20%);
 }
+.jet-fuel-bar i {display:block;height:100%;background:var(--jet-color);transition:width .08s linear}
+.jet-fuel[data-state=mid] {--jet-color:#ffbf4b}
+.jet-fuel[data-state=low],.jet-fuel[data-state=empty] {--jet-color:#ff6a4c}
+.jet-fuel[data-state=empty] {animation:jet-empty .45s steps(2) infinite}
+@keyframes jet-empty {50%{background:#5a1f1ced}}
+@media(prefers-reduced-motion:reduce){.jet-fuel[data-state=empty]{animation:none}}
+/* On planets the hint line sits at the bottom centre: step above it on narrow screens. */
+@media(max-width:1180px){.hollow-line ~ .jet-fuel{bottom:calc(5% + 74px)}}
 /* ---- Expedition report ---- */
 .hud-report-rows {
   display: grid;
@@ -1847,6 +1860,8 @@ body {
 
 #app:has(.hud.is-intro) .creature-tag {visibility:hidden}
 
+.field-line {left:50%;top:73%;max-width:min(390px,80vw)}
+.field-line[hidden] {display:none}
 #app:has(.hud.is-intro) .crew-note {visibility:hidden}
 
 
@@ -1877,3 +1892,6 @@ body {
 .dispatch div:nth-child(7),.dispatch div:nth-child(9){padding-bottom:.6em}
 .dispatch div:last-child{background:#e5d7bd;padding-top:.65em}
 @media(max-height:460px){.dispatch div{padding-block:.16em!important}}
+.crew-pick div:nth-child(2){background:none;color:inherit;padding-top:.8em}
+.crew-pick div:nth-child(4){font-size:inherit;color:inherit}
+.crew-pick div:nth-child(5){border-top:0;padding-top:.65em;font-size:.86em}

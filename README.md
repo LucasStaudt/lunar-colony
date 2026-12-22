@@ -119,6 +119,7 @@ Para testar partes mais adiantadas da história sem jogar tudo de novo, use um *
 
 - `http://localhost:5173/?capitulo=oficina`: base com torre e oficina, Cado em casa, Pulsador melhorado (pulo triplo). Próximo passo: abrir o Passo Komarov.
 - `http://localhost:5173/?capitulo=planicies`: passo aberto, você logo depois dele. Próximo passo: o acampamento.
+- `?capitulo=garganta`: a entrada da Garganta Surda.
 - `http://localhost:5173/?capitulo=chawla`: acampamento encontrado, você nele. Próximo passo: a estação Chawla.
 - `http://localhost:5173/?capitulo=luna3`: Guga e Lucia na base e o sinal do LUNA-3 recém-captado. Próximo passo: triangular o sinal.
 - `http://localhost:5173/?capitulo=estufa`: Anne na base, com alguns recursos e gel. Próximo passo: falar com a Anne e construir a estufa.
@@ -134,6 +135,10 @@ Para testar partes mais adiantadas da história sem jogar tudo de novo, use um *
   - `?capitulo=nari` — conversa com a Guardiã.
   - `?capitulo=devorador` — a luta contra o Devorador de Ecos.
   - `?capitulo=horizonte` e `?capitulo=polos` — pós-jogo (arcos, polos, horizonte).
+  - `?capitulo=cafe` — refeitório pronto e batatas guardadas: falta chamar a equipe com o toque da Anne.
+  - `?capitulo=borda` — rover consertado, na entrada do Vale de Vidro, antes da árvore.
+  - `?capitulo=nivea` — portal azul, com a colônia fundada: cânion, lago, nave-semente e pico.
+  - `?capitulo=vespera` — portal laranja, com a colônia fundada: rover, túnel, rio de brasa, escada e ossada.
   - `?capitulo=abertura` — rever a abertura sem gravar o save.
 - Some **`&chuva`** a qualquer atalho (ex.: `?capitulo=estufa&chuva`) para a chuva de meteoros começar uns segundos depois de carregar.
 

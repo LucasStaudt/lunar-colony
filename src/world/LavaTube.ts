@@ -100,12 +100,14 @@ export class LavaTube{
       }
     }
     stoneAt(0,53,2,7.6,8,5.6);
-    solid('back',at(-4,52,2),at(4,52,2),3.4);
+    solid('back',at(-4.3,51.2,2),at(4.3,51.2,2),3.5);
+    solid('end',at(-4.6,55,1.5),at(4.6,55,1.5),3.3);
     for(let i=0;i<5;i++){
       const u=(i%2?1:-1)*(2+i*.55),v=-2-i*2.7;
       stoneAt(u,v,.22,.72,.62,.68);
       const a=at(u,v,.79);
       piece(g,new CylinderGeometry(.16,.3,.21,6),glow,a.x,a.y,a.z);
+      solid('mark'+i,at(u,v,.22),at(u,v,.22),.62);
     }
     const y=terrainHeight(p.x,p.z);
     piece(g,new CylinderGeometry(.85,1.22,.91,8),ridge,p.x,y+.26,p.z);
@@ -137,6 +139,7 @@ export class LavaTube{
           new Vector3(x+side*3.82,y+5.53,start-1.61),
           new Vector3(x+side*1.95,y+6.85,start-1.42),
           new Vector3(x,y+7.17,start-1.37)];
+        host.addSolid([capsuleCollider(p.id+'-jaw'+side,{x:x+side*4.1,y:y+.4,z:start-2},{x:x+side*5.3,y:y+1,z:start-1.3},.55)]);
         const path=new CatmullRomCurve3(points);
         piece(g,new TubeGeometry(path,18,.33,7,false),rock,0,0,0);
         for(const v of points)v.z-=.31;

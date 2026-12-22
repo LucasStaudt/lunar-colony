@@ -34,11 +34,26 @@ export interface CanteenHost {
   giveItems(itemId: ItemId, quantity: number): number;
   spendItems(itemId: ItemId, quantity: number): boolean;
   sound(cue: SoundCue, options?: PlayOptions): void;
+  addTrauma(amount: number): void;
+  /** Sends the crew to these places around the table (null: back to work). */
+  gather(places: readonly { x: number; z: number; facing: number }[] | null): void;
+  /** True when everyone called has arrived. */
+  gathered(): boolean;
+  /** The whole table raises a hand. */
+  cheer(): void;
 }
+
+/** Around the table, in the building's own axes: x, z and the way they look. */
+const PLACES = [[-1.35, 1.3, Math.PI / 2], [-0.55, 2.5, Math.PI], [0.55, 2.5, Math.PI], [1.35, 1.3, -Math.PI / 2]] as const;
+/** Nobody keeps the table waiting: whoever is stuck joins late. */
+const CALL_LIMIT = 8;
+const MEAL_SECONDS = 9;
 
 /**
  * Card 2 (Dec/2026), the canteen: Anne asks for it after the first harvest;
- * E at its counter puts the potatoes in the pantry; at every dawn the
+ * E at its counter puts the potatoes in the pantry. The first meal is called by
+ * the player with Anne's knock (playtest 22/12: waiting for dawn was a dull,
+ * confusing mission); from then on, at every dawn the
  * residents have breakfast (rules in colony/canteen.ts) and the fed ones
  * bring their share. A tag over the canteen shows the food left.
  */
@@ -50,6 +65,11 @@ export class CanteenSystem implements InteractionHandler {
   private unlockTimer = -1;
   private readonly tag: HTMLDivElement;
   private readonly tmp = new Vector3();
+  private yaw = 0;
+  /** Knocks so far: short, short, long. */
+  private knocks = 0;
+  private meal: 'none' | 'called' | 'served' = 'none';
+  private mealTime = 0;
 
   constructor(host: CanteenHost) {
     this.host = host;
@@ -79,6 +99,7 @@ export class CanteenSystem implements InteractionHandler {
     this.point.x = pad.x + Math.sin(yaw) * 0.9;
     this.point.z = pad.z + Math.cos(yaw) * 0.9;
     this.point.y = padTopY(pad);
+    this.yaw = yaw;
     this.placed = true;
   }
 
@@ -87,16 +108,21 @@ export class CanteenSystem implements InteractionHandler {
   }
 
   isAvailable(id: string): boolean | undefined {
-    return id === COUNTER_ID ? this.placed : undefined;
+    return id === COUNTER_ID ? this.placed && this.meal === 'none' : undefined;
   }
 
   promptFor(id: string): StringKey | undefined {
     if (id !== COUNTER_ID) return undefined;
+    if (this.canCall) return 'promptKnock';
     return this.host.state.inventory.count(POTATO) > 0 ? 'promptStockPantry' : 'promptPantry';
   }
 
   use(id: string): boolean {
     if (id !== COUNTER_ID) return false;
+    if (this.canCall) {
+      this.knock();
+      return true;
+    }
     const { state, hud } = this.host;
     const have = state.inventory.count(POTATO);
     if (have === 0) {
@@ -115,6 +141,77 @@ export class CanteenSystem implements InteractionHandler {
     return true;
   }
 
+  /** Food on the shelf and nobody has sat down together yet. */
+  private get canCall(): boolean {
+    const s = this.host.state;
+    return this.placed && s.hasFlag(flags.pantryStocked) && !s.hasFlag(flags.firstBreakfast) && this.residents().length > 0;
+  }
+
+  /** Two short taps and a long one, the way Anne woke the crew on LUNA-3. */
+  private knock(): void {
+    const { hud } = this.host;
+    this.knocks++;
+    this.host.sound(this.knocks < 3 ? 'mug-tap' : 'mug-long');
+    if (this.knocks < 3) {
+      hud.showToast(t(this.knocks === 1 ? 'knockOne' : 'knockTwo'));
+      return;
+    }
+    this.knocks = 0;
+    this.meal = 'called';
+    this.mealTime = 0;
+    const pad = { x: this.point.x - Math.sin(this.yaw) * 0.9, z: this.point.z - Math.cos(this.yaw) * 0.9 };
+    const c = Math.cos(this.yaw), s = Math.sin(this.yaw);
+    this.host.gather(PLACES.map(([x, z, facing]) => ({ x: pad.x + x * c + z * s, z: pad.z - x * s + z * c, facing: facing + this.yaw })));
+    hud.showTransmission(`${t('AnneName')} · ${t('AnneRole')}`, t('knockAnswer'), 3600);
+  }
+
+  private stepMeal(dt: number): void {
+    if (this.meal === 'none') return;
+    this.mealTime += dt;
+    if (this.meal === 'called') {
+      if (this.mealTime > 1.2 && (this.host.gathered() || this.mealTime > CALL_LIMIT)) {
+        this.meal = 'served';
+        this.mealTime = 0;
+        this.serveFirst();
+      }
+    } else if (this.mealTime > MEAL_SECONDS) {
+      this.meal = 'none';
+      this.host.gather(null);
+    }
+  }
+
+  /** The first table: everybody eats, and the pantry is not touched (Anne shares the harvest). */
+  private serveFirst(): void {
+    const { state, hud } = this.host;
+    if (!state.setFlag(flags.firstBreakfast)) return;
+    const residents = this.residents(), kept = this.pantry.meals;
+    this.pantry.meals = Math.max(kept, residents.length);
+    const b = serveBreakfast(this.pantry, residents);
+    this.pantry.meals = kept;
+    const given = this.takeShare(b.share);
+    this.host.sound('luna-mugs');
+    this.host.cheer();
+    // A fourth note answers from below.
+    window.setTimeout(() => {
+      this.host.sound('seismicBeat');
+      this.host.addTrauma(0.34);
+    }, 2900);
+    const clue = state.hasFlag(flags.answered) ? 'endHint2' : nextGlyph(state) ? 'sigilDetail' : 'replyDetail';
+    window.setTimeout(() => hud.showDiscovery({
+      stamp: t('endStamp'), name: t('endName'), description: t('endBody'),
+      hints: [...(given.length > 0 ? [t('breakfastShare', { items: given.join(' · ') })] : []), t(clue)],
+    }, false, () => !state.hasFlag(garden.traced)), 3600);
+  }
+
+  private takeShare(share: readonly { itemId: ItemId; quantity: number }[]): string[] {
+    const given: string[] = [];
+    for (const s of share) {
+      const n = this.host.giveItems(s.itemId, s.quantity);
+      if (n > 0) given.push(`+${n} ${t(itemDefinitions[s.itemId].nameKey)}`);
+    }
+    return given;
+  }
+
   // The first pantry deposit is still the player's mission.
   reserveBreakfast(){
     const s=this.host.state;
@@ -127,6 +224,7 @@ export class CanteenSystem implements InteractionHandler {
   /** Fixed step: Anne asks for the canteen after the first harvest (older saves too). */
   fixedUpdate(dt: number): void {
     this.reserveBreakfast();
+    this.stepMeal(dt);
     const { state, hud } = this.host;
     if (state.hasFlag(flags.canteenUnlocked) || !state.hasFlag(flags.firstHarvest)) return;
     if (this.unlockTimer < 0) this.unlockTimer = UNLOCK_DELAY;
@@ -146,6 +244,8 @@ export class CanteenSystem implements InteractionHandler {
     const residents = this.residents();
     if (residents.length === 0) return;
     const state=this.host.state,box=state.stores;
+    // The first table waits for the player's knock, never for the clock.
+    if (this.canCall || this.meal !== 'none') return;
     const guests=state.hasFlag(terminals.tower.id)?staff(this.host.state.network,'moon'):0;
     this.reserveBreakfast();
     const b = serveBreakfast(this.pantry, residents);
@@ -153,13 +253,7 @@ export class CanteenSystem implements InteractionHandler {
       box.crewFed=Math.min(guests,this.pantry.meals);
       this.pantry.meals-=box.crewFed;
     }
-    const given: string[] = [];
-    for (const s of b.share) {
-      const n = this.host.giveItems(s.itemId, s.quantity);
-      if (n > 0) given.push(`+${n} ${t(itemDefinitions[s.itemId].nameKey)}`);
-    }
-    // An empty pantry at dawn is not the colony's first shared meal.
-    const first = b.fed.length > 0 && this.host.state.setFlag(flags.firstBreakfast);
+    const given = this.takeShare(b.share);
     const names = (list: readonly ResidentId[]) => list.map((r) => t(residentName[r])).join(', ');
     const description =
       b.hungry.length === 0
@@ -172,20 +266,10 @@ export class CanteenSystem implements InteractionHandler {
     if (given.length > 0) hints.push(t('breakfastShare', { items: given.join(' · ') }));
     hints.push(t(b.hungry.length > 0 ? 'breakfastHungryHint' : 'breakfastStockHint'));
     const show = () => {
-      if (first) this.host.sound('luna-mugs');
       this.host.hud.showDiscovery({ stamp: t('breakfastStamp'), name: t('breakfastName', { day }), description, hints });
     };
     if (delayMs > 0) window.setTimeout(show, delayMs);
     else show();
-    if (first) {
-      const end = () => {
-        const clue = state.hasFlag(flags.answered) ? 'endHint2' : nextGlyph(state) ? 'sigilDetail' : 'replyDetail';
-        this.host.hud.showDiscovery({
-          stamp: t('endStamp'), name: t('endName'), description: t('endBody'), hints: [t(clue)],
-        }, false, () => !state.hasFlag(garden.traced));
-      };
-      window.setTimeout(end, delayMs + 500);
-    }
   }
 
   /** Per frame: the pantry tag over the canteen. */
@@ -217,6 +301,9 @@ export class CanteenSystem implements InteractionHandler {
   }
 
   restore(raw: unknown): void {
+    if (this.meal !== 'none') this.host.gather(null);
+    this.meal = 'none';
+    this.knocks = 0;
     this.pantry = restorePantry(raw);
   }
 

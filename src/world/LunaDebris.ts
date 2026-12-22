@@ -81,16 +81,44 @@ export class LunaDebris {
     piece(this.antenna,new SphereGeometry(.19,10,7),cyan,0,1.1,0);
     this.antenna.rotation.x=.74;
     buildDrop(this.pod);
+    this.pod.visible=false;
     this.pod.position.set(drop.x,terrainHeight(drop.x,drop.z),drop.z);
     this.pod.add(this.flare);
     piece(this.flare,new CylinderGeometry(.35,.08,2.8,10),windowLight,0,-1.22,0);
     this.solids=[
       capsuleCollider('luna2-shell',{x:hull.position.x-2,y:hull.position.y+.4,z:hull.position.z},{x:hull.position.x+2,y:hull.position.y-.4,z:hull.position.z},1.72),
       sphereCollider('luna2-engine',engine.position,1.39),
-      sphereCollider('luna2-station',{x:station.x,y:mast.position.y+1,z:station.z},.88),
+      capsuleCollider('luna2-recorder',{x:rx.x-.19,y:box.position.y+.39,z:rx.z},
+        {x:rx.x+.19,y:box.position.y+.39,z:rx.z},.39),
+      capsuleCollider('luna2-station',{x:station.x,y:mast.position.y+.57,z:station.z},
+        {x:station.x,y:mast.position.y+1.68,z:station.z},.67),
+      sphereCollider('luna2-reflector',{x:station.x,y:mast.position.y+3.63,z:station.z},1.38),
     ];
+    for(let i=0;i<3;i++){
+      const angle=i*2*Math.PI/3;
+      const pin=(r:number,h:number)=>({x:station.x+Math.sin(angle)*r,y:mast.position.y+h,z:station.z+Math.cos(angle)*r});
+      this.solids.push(capsuleCollider('luna2-tripod-'+i,pin(1.26,.06),pin(.13,1.84),.108));
+    }
     mergeStaticMeshes(wreck);
   }
+  /** Resting shape of buildDrop. The landing column also resolves a save inside the hull. */
+  landedCargo(){
+    const {x,z,id}=this.drop;
+    const y=terrainHeight(x,z);
+    const center=(h:number)=>({x,y:y+h,z});
+    const bodies=[
+      capsuleCollider(id+'-body',center(.39),center(.7),.94),
+      capsuleCollider(id+'-cap',center(1),center(1.55),.62),
+    ];
+    for(let i=0;i<4;i++){
+      const angle=i*Math.PI/2+Math.PI/4;
+      const pin=(r:number,h:number)=>({x:x+r*Math.sin(angle),y:y+h,z:z+r*Math.cos(angle)});
+      bodies.push(capsuleCollider(id+'-leg-'+i,pin(1.31,.08),pin(.72,.92),.115),
+        sphereCollider(id+'-foot-'+i,pin(1.31,.03),.2));
+    }
+    return {bodies,top:{id,x,z,radius:.7,top:y+2.16}};
+  }
+
   update(time:number,x:number,z:number,read:boolean,dropAge:number){
     this.root.visible=true;
     this.wreck.visible=Math.hypot(x-this.rx.x,z-this.rx.z)<108;

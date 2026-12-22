@@ -70,3 +70,25 @@ test('sleeping through a shower still leaves fragments; restore is defensive', (
   assert.equal(back.fragments[0]!.iron, 5);
   assert.ok(back.untilNext > c.warning, 'never loads straight into a shower');
 });
+
+test('the first shower answers the radio line at once, in front of the player', () => {
+  const view = { x: 0, z: 1 };
+  for (let seed = 1; seed <= 40; seed++) {
+    const s = newMeteorState();
+    s.first = true;
+    const random = seeded(seed), area = { ...open, forward: () => view };
+    let clock = 0, warned = -1, hit = -1, where = { x: 0, z: 0 };
+    while (hit < 0 && clock < 300) {
+      clock += 1 / 60;
+      for (const e of tickMeteors(s, 1 / 60, true, 100, 0, area, random)) {
+        if (e.type === 'warning') warned = clock;
+        if (e.type === 'impact' && hit < 0) { hit = clock; where = e.impact; }
+      }
+    }
+    assert.ok(hit - warned < c.firstWarning + c.markerLead + 0.1, `seed ${seed}: ${hit - warned}`);
+    assert.ok(Math.abs(Math.atan2(where.x - 100, where.z)) < 0.9, `seed ${seed} off view`);
+  }
+});
+test('later showers still leave time to prepare', () => {
+  assert.ok(c.warning > c.firstWarning * 2);
+});

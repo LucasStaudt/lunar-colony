@@ -9,6 +9,10 @@ export interface CollisionWorld {
   /** Flat-topped columns (rock mesas). Optional. */
   columns?: readonly ColumnCollider[];
   boundsRadius: number;
+  /** Walk at a surface speed on natural inclines, rather than gaining free vertical speed. */
+  uphillStride?: boolean;
+  /** Rise over run that boots still hold. Steeper faces are walls. Off when missing. */
+  steepLimit?: number;
 }
 
 /** Distance (m) within which the top of a rock or structure still counts as under your feet. */
@@ -77,6 +81,7 @@ export class PlayerController implements PlayerState {
 
   private readonly config: PlayerConfig;
   runScale = 1;
+  jumpScale = 1;
   airControlScale = 1;
   edgeGraceBonus = 0;
   private readonly world: CollisionWorld;
@@ -215,23 +220,36 @@ export class PlayerController implements PlayerState {
 
     // Horizontal velocity
     const hasInput = intent.moveX !== 0 || intent.moveZ !== 0;
-    const speed = intent.jetCruise ? 22*this.runScale : intent.run ? c.runSpeed*this.runScale : c.walkSpeed;
+    this.updateSlide(dt, intent, wasGrounded);
+    let speed = intent.jetCruise ? 22*this.runScale : intent.run ? c.runSpeed*this.runScale : c.walkSpeed;
+    let effort = 1;
+    if (this.world.uphillStride && wasGrounded && hasInput && !this.sliding && !intent.jetCruise && !intent.jumpPressed) {
+      // Look half a stride ahead. Only rising ground along the input vector matters.
+      // On platforms the terrain below the feet must not slow the player down.
+      const step = .65 / Math.max(.001,Math.hypot(intent.moveX,intent.moveZ));
+      const rise = this.world.heightAt(p.x+step*intent.moveX,p.z+step*intent.moveZ) - p.y;
+      if (rise > 0) {
+        const grade = rise / .65;
+        const projection = 1 / Math.hypot(1, grade);
+        effort = .52 + .48*projection;
+        speed *= projection * effort;
+      }
+    }
     const targetX = intent.moveX * speed;
     const targetZ = intent.moveZ * speed;
-    this.updateSlide(dt, intent, wasGrounded);
     if(intent.jetCruise)this.accelerateHorizontal(targetX,targetZ,44*dt);
     else if(intent.jetBrake&&!wasGrounded)this.accelerateHorizontal(targetX,targetZ,31*dt);
     else if (this.sliding) this.slideHorizontal(dt, intent);
     else if (!wasGrounded && this.carryMomentum) this.steerKeepingSpeed(dt, intent, targetX, targetZ);
     else {
-      const accel = wasGrounded ? (hasInput ? c.groundAcceleration : c.groundDeceleration) : c.airAcceleration * this.airControlScale;
+      const accel = wasGrounded ? (hasInput ? c.groundAcceleration * effort : c.groundDeceleration) : c.airAcceleration * this.airControlScale;
       this.accelerateHorizontal(targetX, targetZ, accel * dt);
     }
 
     // Jump
     let jumped = false;
     if (this.jumpBufferTimer > 0 && this.coyoteTimer > 0) {
-      v.y = c.jumpSpeed;
+      v.y = c.jumpSpeed * this.jumpScale;
       jumped = true;
       this.jumpBufferTimer = 0;
       this.coyoteTimer = 0;
@@ -246,6 +264,8 @@ export class PlayerController implements PlayerState {
       } else if (!intent.jumpHeld && !this.ignoreJumpCut) g *= c.jumpCutGravityMultiplier;
       v.y = Math.max(v.y - g * dt, -c.maxFallSpeed);
     }
+
+    if (this.world.steepLimit !== undefined) this.stopAtCliff(this.world.steepLimit, dt);
 
     // Integrate
     p.x += v.x * dt;
@@ -279,6 +299,24 @@ export class PlayerController implements PlayerState {
     if ((hasInput || this.sliding) && horizontalSpeed > 0.2) {
       this.facing = lerpAngle(this.facing, Math.atan2(v.x, v.z), dampFactor(c.turnSharpness, dt));
     }
+  }
+
+  /** Removes the part of the motion that would walk (or fly) into a face too steep to climb. */
+  private stopAtCliff(limit: number, dt: number): void {
+    const p = this.position, v = this.velocity, speed = Math.hypot(v.x, v.z);
+    if (speed < 0.01) return;
+    const probe = 0.45 + speed * dt, x = p.x + (v.x / speed) * probe, z = p.z + (v.z / speed) * probe;
+    if (this.world.heightAt(x, z) - p.y <= limit * probe) return;
+    const { gx, gz } = this.slopeAt(x, z), g = Math.hypot(gx, gz);
+    const nx = g > 0.05 ? gx / g : v.x / speed, nz = g > 0.05 ? gz / g : v.z / speed;
+    const into = v.x * nx + v.z * nz;
+    if (into > 0) {
+      v.x -= into * nx;
+      v.z -= into * nz;
+    }
+    // A corner: whatever is left still points into rock.
+    const rest = Math.hypot(v.x, v.z);
+    if (rest > 0.01 && this.world.heightAt(p.x + (v.x / rest) * probe, p.z + (v.z / rest) * probe) - p.y > limit * probe) v.x = v.z = 0;
   }
 
   /** Terrain gradient (dh/dx, dh/dz) at a point. */

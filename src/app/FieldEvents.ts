@@ -1,4 +1,6 @@
+import {propCollider} from '../world/propColliders.ts';
 import {DodecahedronGeometry, Group, OctahedronGeometry, SphereGeometry, TorusGeometry} from 'three';
+import {flags} from '../progression/objectives.ts';
 import {SaltadorModel} from '../creatures/SaltadorModel.ts';
 import type {Interactable} from '../interaction/InteractionSystem.ts';
 import {bar, cyan, lit, navy, piece, rust, shell, windowLight} from '../rendering/OrbitModels.ts';
@@ -10,14 +12,15 @@ import {smoothstep} from '../utils/math.ts';
 import type {ColliderSet} from '../world/ColliderSet.ts';
 import {capsuleCollider} from '../world/collision.ts';
 import {terrainHeight} from '../world/terrainHeight.ts';
+import {worldData} from '../world/worldData.ts';
 import type {GameServices} from './services.ts';
 
-export const seam={x:34,z:-18.7,flag:'glass-pocket-open'};
+export const seam={x:34,z:-17.1,flag:'glass-pocket-open'};
 function spot(id:string,x:number,z:number,promptKey:Interactable['promptKey']):Interactable{
   return {id,x,z,y:terrainHeight(x,z)+.5,range:2.2,promptKey};
 }
 const paw=spot('field-paw',25,-4,'freePaw');
-const bud=spot('field-bud',-19,12,'nightNectar');
+const bud=spot('field-bud',worldData.moonflower.x,worldData.moonflower.z,'nightNectar');
 const vein=spot('field-vein',seam.x,-26,'takeVein');
 function ground(x:number,z:number){
   const g=new Group();
@@ -91,6 +94,18 @@ function pocket(host:GameServices){
   }
   slab(0,1,-3,3.4,3.8,1.56,-.12);
   slab(0,4.1,0,4.35,1.44,4.5,.08);
+  // Fractured overhang and scattered breccia keep the opening uneven.
+  slab(-1.6,3.52,2.22,1.69,1.12,1.34,-.35);
+  slab(1.91,2.89,2.19,1.14,1.61,1.76,.39);
+  slab(-2.7,3.68,-.82,2.48,1.72,2.62,-.47);
+  for(let i=0;i<14;i++){
+    const side=i%2?1:-1;
+    const r=.14+.41*(.5+.5*Math.sin(i*2.45));
+    slab(side*(1.62+i*.18),-.44,3.85+.74*Math.sin(i),r,r*1.36,r*1.42,.43*side);
+  }
+  // Outer shoulders of the outcrop, lower and wider than the passage walls.
+  for(const side of [-1,1])host.addSolid([capsuleCollider('pocket-shoulder',{x:x+side*4,y:y+.3,z:z+1.5},{x:x+side*5,y,z:z-2},1.5),
+    capsuleCollider('pocket-rubble',{x:x+side*2.5,y:y-.25,z:z+3.9},{x:x+side*4,y:y-.25,z:z+3.7},.85)]);
   for(const h of [.3,2.5])host.addSolid([capsuleCollider('pocket-back',{x:x-2,y:y+h,z:z-3},{x:x+2,y:y+h,z:z-3},1.25)]);
   for(const dz of [-2,0,2])host.addSolid([capsuleCollider('pocket-ceiling',{x:x-2,y:y+4.23,z:z+dz},{x:x+2,y:y+4.23,z:z+dz},1.2)]);
   mergeStaticMeshes(group);
@@ -116,11 +131,10 @@ export class FieldEvents {
   private readonly host:GameServices;
   private readonly solids:ColliderSet;
   private readonly site=rescueSite();
+  private beaconSolid=false;
   private readonly flower=moonflower();
   private readonly cave:ReturnType<typeof pocket>;
-  private readonly line=document.createElement('div');
   private pet?:SaltadorModel;
-  private elapsed=0;
   private freed=Infinity;
   private bloom=0;
   private opening=0;
@@ -130,17 +144,13 @@ export class FieldEvents {
     this.host=host;
     this.solids=solids;
     this.cave=pocket(host);
+    this.site.group.visible=false;
     host.scene.add(this.site.group,this.flower.group);
-    this.line.className='crew-note';
-    this.line.hidden=true;
-    this.line.style.left='50%';
-    this.line.style.top='73%';
-    host.hud.container.append(this.line);
   }
   interactables(){return [paw,bud,vein];}
   isAvailable(id:string){
     const s=this.host.state;
-    if(id===paw.id)return !s.hasFlag(id);
+    if(id===paw.id)return s.hasFlag(flags.saltadorSeen) && !s.hasFlag(id);
     if(id===bud.id)return this.night && this.bloom>.6 && !s.hasFlag(id);
     if(id===vein.id)return this.opening===1 && !s.hasFlag(id);
   }
@@ -152,46 +162,52 @@ export class FieldEvents {
       h.sound('creature-chirp',{at:paw});
     }else{
       const nectar=id===bud.id;
-      if(!h.giveItems(nectar?'item-alien-gel':'item-iron',1))return true;
+      if(!h.giveItems(nectar?'item-alien-gel':'item-iron',1)){
+        h.hud.showFieldLine(t('toastInventoryFull'));
+        return true;
+      }
       h.sound(nectar?'gardenSong':'pickup');
     }
     h.state.setFlag(id);
     return true;
   }
-  private say(text:string){
-    this.line.textContent=text;
-    this.elapsed=4;
-  }
   celebrate(p:{x:number;y:number;z:number}){
-    this.say(t('harvestCheer'));
+    this.host.hud.showFieldLine(t('harvestCheer'),true);
     this.host.sound('luna-mugs');
     this.host.sound('gardenSong');
     for(let i=0;i<3;i++)this.host.rings.spawn(p.x,p.y+.47+i*.31,p.z,0,1,0,1.7+i*.35,.84+i*.33,{color:i===1?0x81ffe3:0xffca61});
   }
   update(dt:number,time:number,x:number,z:number,night:boolean){
     const {state,hud}=this.host;
-    const quiet=dt>0 && !hud.cardBusy && !hud.inventoryOpen && !hud.radioBusy;
-    if(quiet)this.elapsed=Math.max(0,this.elapsed-dt);
+    const quiet=hud.updateFieldLine(dt);
     const d=Math.hypot(x-paw.x,z-paw.z);
+    const introduced=state.hasFlag(flags.saltadorSeen);
     const free=state.hasFlag(paw.id);
-    if(quiet && !this.elapsed){
-      if(d<13 && !free && state.setFlag('paw-sos')){
+    if(quiet){
+      if(introduced && d<10.5 && !free && state.setFlag('paw-sos')){
         this.host.sound('mayday');
-        this.say(t('rescuePing'));
+        this.host.hud.showFieldLine(t('rescuePing'));
       }else if(Math.hypot(x-24,z+20)<5 && state.setFlag('tic3-tape')){
         this.host.sound('radio');
-        this.say(t('lostTape'));
+        this.host.hud.showFieldLine(t('lostTape'));
       }
     }
-    this.line.hidden=!quiet || !this.elapsed;
-    this.site.group.visible=d<31;
-    if(d<31)this.rescue(dt,time,free);
+    this.site.group.visible=introduced && d<31;
+    if(this.site.group.visible){
+      if(!this.beaconSolid){
+        this.beaconSolid=true;
+        this.host.addSolid([propCollider('paw-beacon',paw.x-.9,paw.z,0,{half:0,radius:.26,y:.1,top:1.05})]);
+      }
+      this.rescue(dt,time,free);
+    }
     this.night=night;
     const dist=Math.hypot(x-bud.x,z-bud.z);
-    this.flower.group.visible=dist<39;
-    if(dist<39){
+    // Nothing living shows before the first creature. Once open at night, its light carries down to Collins.
+    const near=introduced && dist<(night?85:39);
+    this.flower.group.visible=near;
+    if(near){
       const {petals,pollen,glow}=this.flower;
-      const target=night && dist<18?1:0;
+      const target=night?1:0;
       const prev=this.bloom;
       this.bloom=Math.min(1,Math.max(0,prev+(target?dt:-dt)*.47));
       if(prev<.55 && this.bloom>=.55 && quiet)this.host.sound('glyph',{at:bud,intensity:.45});
@@ -214,10 +230,10 @@ export class FieldEvents {
     body.position.set(1.26*k,hop*.96+terrainHeight(paw.x+1.26*k,paw.z)-group.position.y,0);
     body.rotation.set(.27*(1-k),.87-1.9*k,free?0:.19+.043*Math.sin(time*16));
     body.scale.setScalar(.84);
-    pet.pose(k,time,dt);
+    pet.pose(k===1?0:k,time,dt);
     snare.visible=!free || this.freed<.42;
     snare.position.y=free?-.34*Math.min(1,this.freed/.42):0;
-    lamp.material=free?cyan:lamp.material;
+    if(free)lamp.material=cyan;
     halo.visible=!free && time%2<.96 && time%.32<.19;
   }
   private updateCave(dt:number,d:number,open:boolean){

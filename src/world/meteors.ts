@@ -11,7 +11,9 @@ export const meteorConfig = {
   /** Then one every [min, max] seconds. */
   gap: [240, 360] as const,
   /** Radio warning this long before the first impact. */
-  warning: 12,
+  warning: 8,
+  /** The very first time the radio line lasts 2 s and the sky must answer at once. */
+  firstWarning: 3.2,
   /** Impacts spread over this many seconds. */
   duration: 16,
   /** Impacts per shower [min, max]. */
@@ -56,7 +58,11 @@ export interface MeteorState {
   impacts: Impact[];
   fragments: Fragment[];
   nextFragmentId: number;
+  /** Nobody has seen a shower yet: short warning. */
+  first?: boolean;
 }
+
+export const warningTime = (s: MeteorState): number => (s.first ? meteorConfig.firstWarning : meteorConfig.warning);
 
 export type MeteorEvent =
   | { type: 'warning' }
@@ -97,7 +103,29 @@ export function planShower(px: number, pz: number, area: ShowerArea, random: () 
     if (!area.isFree(x, z)) continue;
     impacts.push({ x, z, at: c.markerLead + random() * c.duration, marked: false });
   }
-  return impacts.sort((p, q) => p.at - q.at);
+  impacts.sort((p, q) => p.at - q.at);
+  const opening = impacts[0];
+  if (!opening) return impacts;
+  // No dead time: the first marker shows the moment the shower starts...
+  const early = opening.at - c.markerLead;
+  for (const i of impacts) i.at = i === opening ? c.markerLead : i.at - early;
+  // ...and that first hit is one the player is already looking at.
+  if (view) {
+    const facing = Math.atan2(view.x, view.z);
+    const score = (i: Impact): number => {
+      const off = Math.atan2(i.x - px, i.z - pz) - facing;
+      return Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) * 25 + Math.abs(Math.hypot(i.x - px, i.z - pz) - 18);
+    };
+    const best = impacts.reduce((a, b) => (score(b) < score(a) ? b : a));
+    const { x, z } = opening;
+    opening.x = best.x;
+    opening.z = best.z;
+    if (best !== opening) {
+      best.x = x;
+      best.z = z;
+    }
+  }
+  return impacts;
 }
 
 /** What an impact leaves. Adds it to the state, dropping the oldest past the cap. */
@@ -130,16 +158,16 @@ export function tickMeteors(s: MeteorState, dt: number, active: boolean, px: num
   if (!active) return events;
   if (s.phase === 'idle') {
     s.untilNext -= dt;
-    if (s.untilNext <= c.warning) {
+    if (s.untilNext <= warningTime(s)) {
       s.phase = 'warning';
-      s.phaseTime = c.warning - Math.max(0, s.untilNext);
+      s.phaseTime = warningTime(s) - Math.max(0, s.untilNext);
       events.push({ type: 'warning' });
     }
     return events;
   }
   s.phaseTime += dt;
   if (s.phase === 'warning') {
-    if (s.phaseTime < c.warning) return events;
+    if (s.phaseTime < warningTime(s)) return events;
     s.phase = 'falling';
     s.phaseTime = 0;
     s.impacts = planShower(px, pz, area, random);

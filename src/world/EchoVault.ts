@@ -69,11 +69,11 @@ export class EchoVault{
     beast.add(this.halo);
     scene.add(cave,this.blast,this.shock,this.zone,this.chips);
   }
-  draw(beast:Group,time:number,stage:number,x:number,z:number,age:number,hit:number,end:number){
+  draw(beast:Group,time:number,stage:number,x:number,z:number,age:number,hit:number,end:number,call=0){
     this.heat.color.setHex(end>0?0x6fffdc:stage===1?0xf12b11:stage===2?0xff1642:0xff3409);
     this.circuit.color.setHex(end>0?0x89ffbd:stage===3?0x9722c9:0x373066);
     this.halo.rotation.z=time*(.22+stage*.25);
-    const gape=Math.max(0,1-Math.abs(age+.28)*1.62);
+    const gape=Math.max(call,1-Math.abs(age+.28)*1.62);
     this.teeth.forEach((jaw,i)=>{
       const side=i?1:-1;
       jaw.rotation.y=side*(-.12+.07*Math.sin(time*3)+.56*gape);

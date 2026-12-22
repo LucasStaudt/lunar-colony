@@ -203,10 +203,12 @@
    "cado",
    "tape"
   ],
+  "cadoShock": ["cado", "helmet", 2.1, 0.9],
   "cadoPoint": [
    "cado",
    "helmet",
-   1.6
+   2.02,
+   0.92
   ],
   "sallyLineRescue": [
    "cado",

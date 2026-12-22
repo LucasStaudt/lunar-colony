@@ -75,6 +75,12 @@ export class Landing {
       this.view.arrive();
       this.view.animate(this.active?0:20);
       this.solid(id,lots.port.x,lots.port.z,2,4.4,1.54);
+      // Boarding ramp: a stair of capsules whose tops follow the treads, so it can be walked up.
+      const {x,z}=lots.port,floor=terrainHeight(x,z);
+      for(let i=0;i<7;i++){
+        const out=1.75+i*.45,top=1.27-(out-1.47)*.36;
+        this.host.addSolid([capsuleCollider(id+'-ramp'+i,{x:x+.05,y:floor+top-.4,z:z-out},{x:x+1.35,y:floor+top-.4,z:z-out},.4)]);
+      }
     }
 
   }

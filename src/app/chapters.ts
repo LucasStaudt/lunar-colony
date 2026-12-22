@@ -3,6 +3,8 @@ import { terrainHeight } from '../world/terrainHeight.ts';
 import { GameState } from '../core/GameState.ts';
 import { createSave, type SaveData } from '../persistence/SaveSchema.ts';
 import { glyphs, flags } from '../progression/objectives.ts';
+import { scope } from '../progression/scope.ts';
+import { wayside } from '../world/regions.ts';
 import { worldData } from '../world/worldData.ts';
 
 /**
@@ -13,9 +15,9 @@ import { worldData } from '../world/worldData.ts';
  */
 export const chapterNames = ['oficina', 'planicies', 'chawla', 'luna3', 'estufa', 'refeitorio', 'sinais', 'jardim', 'subsolo','orbita','pouso','colonia','nari','horizonte','polos','devorador','prismas'] as const;
 // Optional activities are available independently of campaign chapter order.
-import {portal} from '../progression/afterglow.ts';
+import {gateOf} from '../progression/afterglow.ts';
 import {chambers} from '../progression/chambers.ts';
-export const activityNames=['socorro','noturna','fenda','colheita','foto','toca','bancada','eco','flor','farol','reserva','cado','raizes','rotas','portal','lucia','eixo','inercia','mares','ninho','limite','rover','mare','sonda','gruta','vidro','basalto','vigilia'] as const;
+export const activityNames=['ride','espiral','shepard','yaping','leonov','arena','capsula','volta','volta-noite','arquivo','socorro','noturna','fenda','colheita','cafe','foto','toca','garganta','cadeiras','roda','caixa','agulha','bancada','eco','flor','farol','reserva','cado','raizes','rotas','portal','lucia','eixo','inercia','mares','ninho','limite','borda','rover','mare','sonda','gruta','nivea','vespera','vidro','basalto','vigilia'] as const;
 const shortcuts:readonly string[]=[...chapterNames,...activityNames];
 export type ChapterName = (typeof chapterNames)[number] | (typeof activityNames)[number];
 
@@ -38,21 +40,31 @@ const workshopFlags = [
   flags.pulsadorUpgraded,
 ];
 
+/** Previews of the optional stops between environments. */
+const sideStop={cadeiras:'lookout',roda:'hearth',caixa:'capsule',agulha:'needle'} as const;
+
 export function isChapter(name: string | null): name is ChapterName {
-  return name !== null && shortcuts.includes(name);
+  return name !== null && shortcuts.includes(name) && (scope.wayside || !(name in sideStop));
 }
 
 export function chapterSave(name: ChapterName, playerName = ''): SaveData {
   const selected=name;
-  if(name==='colheita')name='sinais';
-  if(name==='socorro'||name==='noturna'||name==='fenda'||name==='foto')name='refeitorio';
-  if(name==='bancada'||name==='eco'||name==='flor')name='refeitorio';
+  if(name==='volta'||name==='volta-noite')name='oficina';
+  if(name==='capsula')name='orbita';
+  if(name==='toca')name='luna3';
+  if(name in sideStop)name='refeitorio';
+  if(name==='garganta')name='prismas';
+  if(name==='shepard')name='jardim';
+  if(name==='yaping')name='prismas';
+  if(name==='colheita'||name==='leonov'||name==='ride'||name==='espiral')name='sinais';
+  if(name==='arquivo'||name==='socorro'||name==='noturna'||name==='fenda'||name==='foto')name='refeitorio';
+  if(name==='cafe'||name==='bancada'||name==='eco'||name==='flor')name='refeitorio';
   if(name==='farol')name='refeitorio';
   if(name==='lucia')name='chawla';
-  if(name==='portal'||name==='rotas'||name==='raizes')name='horizonte';
+  if(name==='portal'||name==='rotas'||name==='raizes'||name==='nivea'||name==='vespera')name='horizonte';
   if(name==='eixo'||name==='inercia'||name==='mares')name='horizonte';
-  if(name==='rover'||name==='limite')name='planicies';
-  if(name==='ninho')name='devorador';
+  if(name==='rover'||name==='limite'||name==='borda')name='planicies';
+  if(name==='ninho'||name==='arena')name='devorador';
   const explore=name==='mare'||name==='gruta'||name==='sonda';
   const far=explore||name==='horizonte'||name==='polos'||name==='vidro'||name==='basalto',nari=name==='prismas'||name==='nari'||name==='devorador'||far;
   const settled=name==='colonia'||name==='vigilia'||nari;
@@ -62,13 +74,6 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
   if(underground)name='jardim';
   const state = new GameState();
   state.playerName = playerName;
-  if(selected==='toca'){
-    state.setFlag(flags.reachedBase);
-    return createSave(state,{
-      player:{x:-9,y:terrainHeight(-9,-14),z:-14,facing:-2.72},
-      pulsador:{charges:0,maxCharges:1},survivor:null,props:[]
-    },new Date(),{clock:{time:240,nights:0,lightSeconds:660}});
-  }
   if (selected === 'reserva') {
     for (const flag of workshopFlags) {
       if (flag === flags.heardLog) break;
@@ -122,7 +127,7 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
     for (const f of [flags.campFound, flags.reachedChawla, flags.chawlaPowered, flags.crewHome, flags.luna3Heard]) state.setFlag(f);
     for (const c of worldData.chawla.cells) state.setFlag(c.flag);
     // Met the Saltadores on the way (their journal page; US-47 wake-ups pick up from here).
-    state.setFlag('flag-species-saltador');
+    state.setFlag(flags.saltadorSeen);
     if (name === 'estufa' || (name === 'refeitorio' || name === 'jardim') || name === 'sinais') {
       // Anne is home with her seeds; materials for the greenhouse in the cargo.
       for (const f of [flags.surveyChawla, flags.surveyGlenn, flags.reachedModule, flags.AnneFree, flags.AnneHome]) state.setFlag(f);
@@ -184,11 +189,16 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
   }
   if(nari){
     state.setFlag(receiver.id);
-    if(selected!=='prismas')for(const m of mirrors)for(let n=m.turns;n>0;n--)state.setFlag(m.id+'-'+n);
+    if(selected!=='prismas'&&selected!=='yaping')for(const m of mirrors)for(let n=m.turns;n>0;n--)state.setFlag(m.id+'-'+n);
     player={x:core.x+1.8,z:core.z+.36,facing:Math.atan2(-1.8,-.36)};
   }
   if(selected==='prismas'){
     player={x:core.x+1.5,z:core.z+7.42,facing:-2.17};
+  }
+  if(selected==='arena'){
+    for(const entry of [...memories,contact])state.setFlag(entry.id);
+    state.setFlag('nest-entered');
+    player={x:watcher.x,z:watcher.z-2,facing:0};
   }
   if(selected==='devorador'||selected==='ninho'){
     player={x:110,z:126,facing:0};
@@ -217,8 +227,9 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
       player={x:-145,z:-228,facing:Math.PI};
     }
   }
-  if(selected==='limite')player={x:164,z:-143,facing:2.29};
-  if(selected==='rotas'){
+  if(selected==='limite'||selected==='borda')player={x:164,z:-143,facing:2.29};
+  if(selected==='borda')state.setFlag(flags.roverRepaired);
+  if(selected==='rotas'||selected==='nivea'||selected==='vespera'){
     for(const site of ['vesper','nivea'] as const){
       state.setFlag(site);
       for(let i=0;i<3;i++)state.setFlag(site+'-site-'+i);
@@ -230,7 +241,14 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
     for(let i=0;i<3;i++)state.setFlag('vesper-site-'+i);
     state.setFlag('jet-guided');
   }
-  if(selected==='portal'||selected==='rotas'||selected==='raizes')player={x:portal.x,z:portal.z+2.1,facing:Math.PI};
+  if(selected==='nivea'||selected==='vespera'){
+    const gate=gateOf(selected==='nivea'?'nivea':'vesper');
+    state.setFlag('jet-guided');
+    player={x:gate.x,z:gate.z+2.1,facing:Math.PI};
+  }
+  // Between both arches, or right at the one for Véspera.
+  if(selected==='portal')player={x:-20.5,z:12,facing:Math.PI};
+  if(selected==='rotas'||selected==='raizes')player={x:gateOf('vesper').x,z:gateOf('vesper').z+2.1,facing:Math.PI};
   if(selected==='eixo'||selected==='inercia'||selected==='mares'){
     const site=chambers[selected==='eixo'?2:selected==='inercia'?0:1];
     player={x:site.x,z:site.z+2.25,facing:Math.PI};
@@ -242,10 +260,37 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
   if(selected==='bancada')player={x:4,z:18,facing:-.98};
   if(selected==='eco')player={x:10,z:20,facing:2.55};
   if(selected==='flor')player={x:4.5,z:1,facing:-.97};
-  if(selected==='socorro')player={x:25,z:2,facing:Math.PI};
-  if(selected==='noturna')player={x:-19,z:17,facing:Math.PI};
-  if(selected==='fenda')player={x:34,z:-10,facing:Math.PI};
-  if(selected==='foto')player={x:4,z:10,facing:Math.PI};
+  if(selected==='volta'||selected==='volta-noite')player={x:-10,z:-53,facing:Math.atan2(16,66)};
+  if(selected==='capsula'){
+    state.setFlag(orbitSites.recorder.id);
+    state.setFlag(orbitSites.dish.id);
+    player={x:orbitSites.cargo.x,z:orbitSites.cargo.z+4.5,facing:Math.PI};
+  }
+  if(selected==='garganta')player={x:92,z:86,facing:Math.atan2(5,17)};
+  const stop=wayside[sideStop[selected as keyof typeof sideStop]];
+  if(stop)player={x:stop.x+2.5,z:stop.z+7,facing:Math.atan2(-2.5,-7)};
+  if(selected==='toca')player={x:-9,z:-14,facing:-2.72};
+  if(selected==='ride'||selected==='espiral'){
+    state.setFlag(glyphs[0].id);
+    if(selected==='espiral')state.setFlag(glyphs[1].id);
+    const g=selected==='ride'?glyphs[1]:glyphs[2];
+    player={x:g.x,z:g.z+10,facing:Math.PI};
+  }
+  if(selected==='shepard')player={x:-85,z:30,facing:-Math.PI/2};
+  if(selected==='yaping')player={x:70,z:77,facing:0};
+  if(selected==='leonov')player={x:139,z:-70,facing:Math.atan2(17,-6)};
+  if(selected==='arquivo')player={x:22,z:-16.5,facing:2.66};
+  if(selected==='socorro')player={x:22,z:1,facing:2.73};
+  if(selected==='noturna')player={x:4,z:16,facing:-2};
+  if(selected==='fenda')player={x:34,z:-7,facing:Math.PI};
+  if(selected==='foto')player={x:7.8,z:5.3,facing:-1.14};
+  if(selected==='cafe'){
+    // Canteen up and potatoes stored: only the knock is missing.
+    state.colony.add({id:'chapter-canteen',definitionId:'building-canteen',padId:'pad-colony-04',rotation:0});
+    state.setFlag(flags.pantryStocked);
+    state.inventory.remove('item-potato',5);
+    player={x:7.5,z:19.6,facing:0};
+  }
   if(selected==='colheita')player={x:-1,z:8,facing:Math.PI};
   if(selected==='farol')player={x:-16,z:-14,facing:Math.atan2(22,27)};
   if(selected==='vigilia'){
@@ -263,10 +308,11 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
     },
     new Date(),
     {
+      ...(selected==='cafe'?{canteen:{meals:5,hungry:[],served:0}}:{}),
       ...(selected==='lucia'?{expedition:{Lucia:{x:-30,z:-126},Guga:{x:-27,z:-127}}}:{}),
-      ...(explore?{rover:{mode:'parked',x:player.x-4,z:player.z-1,yaw:player.facing}}:{}),
+      ...(explore||selected==='borda'?{rover:{mode:'parked',x:player.x-4,z:player.z-1,yaw:player.facing}}:{}),
       // Mid-morning, so there is daylight to test in.
-      clock: { time: selected==='farol'||selected==='noturna'?780:selected==='ninho'?840:selected==='vigilia'?675:240, nights: selected==='noturna'||selected==='farol'||selected==='ninho'||selected==='vigilia'?1:0, lightSeconds:660 },
+      clock: { time: selected==='volta-noite'||selected==='farol'||selected==='noturna'?780:selected==='ninho'?840:selected==='vigilia'?675:240, nights: selected==='volta-noite'||selected==='noturna'||selected==='farol'||selected==='ninho'||selected==='vigilia'?1:0, lightSeconds:660 },
       farm: name === 'sinais' ? [{state:'growing',remaining:selected==='colheita'?0:25,total:25,fertilised:false}] : [],
       // The first creature meeting stays a surprise (not pre-seen), except
       // once you have been as far as Chawla.

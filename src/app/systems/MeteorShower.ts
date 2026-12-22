@@ -1,3 +1,5 @@
+import { glyphs } from '../../progression/objectives.ts';
+import { leonov } from '../../world/Leonov.ts';
 import { DoubleSide, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, PlaneGeometry, type Scene, type Sprite, TetrahedronGeometry, Vector3 } from 'three';
 import type { PlayOptions } from '../../audio/AudioEngine.ts';
 import type { SoundCue } from '../../audio/sounds.ts';
@@ -11,6 +13,7 @@ import type { ItemId } from '../../inventory/itemDefinitions.ts';
 import {seam} from '../FieldEvents.ts';
 import type { PlayerController } from '../../player/PlayerController.ts';
 import { flags } from '../../progression/objectives.ts';
+import { FarRain } from '../../effects/FarRain.ts';
 import { Fireball } from '../../effects/Fireball.ts';
 import { dashedRingTexture } from '../../rendering/paintedTextures.ts';
 import { palette } from '../../rendering/palette.ts';
@@ -19,7 +22,7 @@ import type { DiscoveryModel, HUD } from '../../ui/HUD.ts';
 import { type StringKey, t } from '../../ui/strings.ts';
 import { createGlow } from '../../utils/glowTexture.ts';
 import { type CapsuleCollider, overlapsAny } from '../../world/collision.ts';
-import { type Fragment, type Impact, type MeteorEvent, meteorConfig, type MeteorState, newMeteorState, removeFragment, restoreMeteors, type ShowerArea, skipMeteors, tickMeteors } from '../../world/meteors.ts';
+import { type Fragment, type Impact, type MeteorEvent, meteorConfig, type MeteorState, newMeteorState, removeFragment, restoreMeteors, type ShowerArea, skipMeteors, tickMeteors, warningTime } from '../../world/meteors.ts';
 import { terrainHeight } from '../../world/terrainHeight.ts';
 import { worldData } from '../../world/worldData.ts';
 
@@ -79,9 +82,11 @@ export class MeteorShower implements InteractionHandler {
   private readonly tmp = new Vector3();
   /** The holes the impacts leave (saved with the showers). */
   private readonly craters = new CraterMarks(CRATER_POOL);
+  private readonly far = new FarRain();
 
   constructor(host: MeteorHost) {
     this.host = host;
+    host.scene.add(this.far.root);
     this.area = {
       forward:host.forward,
       baseX: worldData.base.x,
@@ -92,6 +97,8 @@ export class MeteorShower implements InteractionHandler {
       isFree: (x,z) => !worldData.buildPads.some(p=>Math.hypot(x-p.x,z-p.z)<p.radius+5)
         && Math.hypot(x-25,z+4)>3 && Math.hypot(x+19,z-12)>3
         && Math.hypot(x+6,z+35)>4 // The scavenger's shelter.
+        && Math.hypot(x-leonov.x,z-leonov.z)>21
+        && !glyphs.some(g=>Math.hypot(x-g.x,z-g.z)<13)
         && !shelves.some(p=>Math.hypot(x-p.x,z-p.z)<p.radius+4)
         && !(Math.abs(x-110)<16&&z>123&&z<193)
         && !(Math.abs(x-(z>0?140:-145))<16&&Math.abs(z)>217&&Math.abs(z)<295)
@@ -182,8 +189,13 @@ export class MeteorShower implements InteractionHandler {
   fixedUpdate(dt: number): void {
     const p = this.host.player.position;
     const active = this.host.state.hasFlag(flags.rescued) || this.host.state.hasFlag('meteor-witnessed');
-    if(active&&!this.host.state.hasFlag('meteor-witnessed')&&this.state.phase==='idle')
-      this.state.untilNext=Math.min(this.state.untilNext,meteorConfig.warning+8);
+    // Decided while idle, so the first shower keeps its short warning to the end.
+    if(this.state.phase==='idle')this.state.first=!this.host.state.hasFlag('meteor-witnessed');
+    if(active&&this.state.first&&this.state.phase==='idle')
+      this.state.untilNext=Math.min(this.state.untilNext,warningTime(this.state)+8);
+    // The line and the sky go together: wait for the radio to be free.
+    if(this.state.phase==='idle'&&(this.host.hud.radioBusy||this.host.hud.cardBusy))
+      this.state.untilNext=Math.max(this.state.untilNext,warningTime(this.state)+.4);
     for (const event of tickMeteors(this.state, dt, active, p.x, p.z, this.area, this.random)) this.onEvent(event);
   }
 
@@ -191,6 +203,7 @@ export class MeteorShower implements InteractionHandler {
   skipTime(seconds: number): void {
     if (!this.host.state.hasFlag(flags.reachedBase)) return;
     for (const f of this.falling) this.hide(f);
+    this.far.clear();
     // Save the first shower for an awake player, including rests during the warning.
     if(!this.host.state.hasFlag('meteor-witnessed')){
       this.state.untilNext=Math.max(meteorConfig.warning+5,this.state.untilNext-seconds);
@@ -204,9 +217,16 @@ export class MeteorShower implements InteractionHandler {
     }
   }
 
+  /** The very first "look up": the camera may help while this is true. */
+  get skyCue(): boolean {
+    return this.state.first === true && this.state.phase === 'warning';
+  }
+
   /** Per frame: streaks coming down, markers pulsing, fragments glowing, flashes fading. */
   update(dt: number, elapsed: number): void {
-    const s = this.state;
+    const s = this.state, p = this.host.player.position;
+    // Dense while the radio speaks, thinner once the close ones take over.
+    this.far.update(dt, elapsed, s.phase === 'warning' ? 0.55 : s.phase === 'falling' ? 1.7 : 0, p, this.host.forward());
     for (const f of this.falling) {
       const impact = f.impact;
       if (!impact) continue;
@@ -242,6 +262,7 @@ export class MeteorShower implements InteractionHandler {
   }
 
   restore(raw: unknown): void {
+    this.far.clear();
     this.state = restoreMeteors(raw);
     const marks=restoreCraters(typeof raw === 'object' && raw !== null ? (raw as { craters?: unknown }).craters : undefined);
     // Older builds left unpaired fragments after sleep. Recover safe, exposed sites only.
@@ -266,7 +287,8 @@ export class MeteorShower implements InteractionHandler {
     switch (event.type) {
       case 'warning': {
         const header = state.hasFlag(flags.rescued) ? `${t('sallyName')} · ${t('sallyRole')}` : t('meteorRadioHeader');
-        hud.showTransmission(header,t(state.hasFlag('meteor-witnessed')?'meteorWarning':'firstFall'),4800,'instant',()=>this.state.phase==='warning');
+        hud.showTransmission(header,t(state.hasFlag('meteor-witnessed')?'meteorWarning':'firstFall'),4800,'instant',()=>this.state.phase!=='idle');
+        this.far.begin();
         this.host.sound('meteor-rumble');
         break;
       }

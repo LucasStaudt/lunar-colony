@@ -20,15 +20,7 @@ export const tank = {x:reserve.x-1.23, z:reserve.z-.65};
 export function arcaSpur() {
   const root = new Group();
   const stone = toon(0x98877e), shale = toon(0x6c6060), cap = toon(0xc8b8a0);
-  const orange = toon(palette.orange), cream = toon(palette.cream), ink = toon(palette.ink);
-  const lamp = new MeshBasicMaterial({color:0x6fffe3});
-  const drum = (x:number,y:number,z:number,r:number,h:number,mat:typeof stone,segments=12) => {
-    const m=new Mesh(new CylinderGeometry(r,r,h,segments),mat);
-    m.position.set(x,y,z);
-    m.castShadow=m.receiveShadow=true;
-    root.add(m);
-    return m;
-  };
+  const orange = toon(palette.orange), cream = toon(palette.cream);
   const plate = (x:number,y:number,z:number,w:number,h:number,d:number,mat:typeof stone) => {
     const m=new Mesh(new BoxGeometry(w,h,d),mat);
     m.position.set(x,y,z);
@@ -105,7 +97,28 @@ export function arcaSpur() {
     return capsuleCollider(id+'-camera',{x,y:foot,z},{x,y:top-radius,z},radius);
   });
 
-  const {x,z}=tank, y=reserve.top;
+  const {root: bottle,solid,lamp}=airCylinder('arca-tank',tank.x,reserve.top,tank.z);
+  root.add(bottle);
+  mergeStaticMeshes(root);
+  let recovered=false;
+  return {root,camera,solid,rocks,update(done:boolean){
+    if(done===recovered)return;
+    recovered=done;
+    lamp.color.setHex(done?0x30515b:0x6fffe3);
+  }};
+}
+
+export function airCylinder(id:string,x:number,y:number,z:number){
+  const root = new Group();
+  const orange = toon(palette.orange), cream = toon(palette.cream), ink = toon(palette.ink);
+  const lamp = new MeshBasicMaterial({color:0x6fffe3});
+  const drum = (x:number,y:number,z:number,r:number,h:number,mat:typeof cream,segments=12) => {
+    const m=new Mesh(new CylinderGeometry(r,r,h,segments),mat);
+    m.position.set(x,y,z);
+    m.castShadow=m.receiveShadow=true;
+    root.add(m);
+    return m;
+  };
   drum(x,y+.69,z,.39,1.38,cream);
   for(const h of [.16,1.23])drum(x,y+h,z,.416,.15,ink);
   drum(x,y+1.49,z,.14,.23,orange);
@@ -123,12 +136,7 @@ export function arcaSpur() {
     cross.rotation.y=Math.PI/2;
     root.add(cross);
   }
+  const solid=capsuleCollider(id,{x,y:y+.35,z},{x,y:y+1.25,z},.4);
   mergeStaticMeshes(root);
-  const solid=capsuleCollider('arca-tank',{x,y:y+.35,z},{x,y:y+1.25,z},.4);
-  let recovered=false;
-  return {root,camera,solid,rocks,update(done:boolean){
-    if(done===recovered)return;
-    recovered=done;
-    lamp.color.setHex(done?0x30515b:0x6fffe3);
-  }};
+  return {root,solid,lamp};
 }

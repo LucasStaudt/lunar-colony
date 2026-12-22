@@ -9,6 +9,7 @@ import type { DustSystem } from '../effects/DustSystem.ts';
 import type { ShockRings } from '../effects/ShockRings.ts';
 import { aimedRock, exposed, supports } from '../progression/komarov.ts';
 import { flags } from '../progression/objectives.ts';
+import { laneAt, reachAt, roverSignal } from '../progression/reach.ts';
 import { palette } from '../rendering/palette.ts';
 import type { HUD } from '../ui/HUD.ts';
 import { t } from '../ui/strings.ts';
@@ -50,6 +51,7 @@ export class Frontier {
   private nextWarning = 0;
   private nearRim = false;
   private roverDelay=-1;
+  private signalDelay=0;
   private readonly glint=new Mesh(new SphereGeometry(.33,8,6),new MeshBasicMaterial({color:0xffcf64,transparent:true,depthWrite:false}));
   private beaconAge=Infinity;
   private get hits() {
@@ -197,13 +199,23 @@ export class Frontier {
       if(this.roverDelay<=0&&!this.host.state.hasFlag(flags.roverRepaired))this.host.hud.showToast(t('roverHintRepair'));
     }
     const blocked=this.open&&!this.host.state.hasFlag('archive-tree');
-    this.limit.update(x,z,elapsed,blocked);
-    const gap=worldData.outerBoundsRadius-Math.hypot(x,z);
+    const {state:s}=this.host;
+    this.limit.update(x,z,elapsed,blocked,(ax,az)=>reachAt(s,ax,az));
+    const gap=reachAt(s,x,z)-Math.hypot(x,z);
+    // Cadó hooks the rover antenna to Collins once, when nothing else is on screen.
+    if(blocked&&playing&&roverSignal(s)&&!s.hasFlag('outer-signal')){
+      this.signalDelay+=dt;
+      if(this.signalDelay>7&&!this.host.hud.cardBusy){
+        s.setFlag('outer-signal');
+        this.host.sound('radio');
+        this.host.hud.showTransmission(`${t('sallyName')} · ${t('sallyRole')}`,t('outerSignal'),8200);
+      }
+    }
     if(gap>30)this.warnedOuter=false;
     if(blocked&&playing&&gap<14&&!this.warnedOuter){
       this.warnedOuter=true;
       this.host.sound('warning');
-      this.host.hud.showTransmission(t('watchRadio'),t(x>0&&z<0?'valleyLimit':'signalLimit'),6300);
+      this.host.hud.showTransmission(t('watchRadio'),t(!roverSignal(s)&&laneAt(x,z)>.4?'valleyLimit':'signalLimit'),6300);
     }
     const power = this.stormPower;
     this.storm.update(elapsed, dt, power, this.tuned);

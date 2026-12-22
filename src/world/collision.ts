@@ -52,6 +52,21 @@ export function moveSphereCollider(c: MovingSphereCollider, x: number, y: number
   c.maxZ = z + c.radius;
 }
 
+/** The same, for a long body lying along `yaw` (the parked rover). */
+export function moveLongCollider(c: MovingSphereCollider, x: number, y: number, z: number, yaw: number, half: number): void {
+  const dx = Math.sin(yaw) * half;
+  const dz = Math.cos(yaw) * half;
+  c.ax = x - dx;
+  c.az = z - dz;
+  c.bx = x + dx;
+  c.bz = z + dz;
+  c.ay = c.by = y;
+  c.minX = x - Math.abs(dx) - c.radius;
+  c.maxX = x + Math.abs(dx) + c.radius;
+  c.minZ = z - Math.abs(dz) - c.radius;
+  c.maxZ = z + Math.abs(dz) + c.radius;
+}
+
 /**
  * Flat-topped vertical column (e.g. a rock mesa). Capsules have round tops,
  * which would make standing near the edge sink; columns are flat.

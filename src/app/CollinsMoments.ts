@@ -112,7 +112,7 @@ export class CollinsMoments {
     if(!s || !this.available(id) || !state.setFlag(id))return false;
     if(s.event.owner===1)this.replyAge=0;
     this.host.sound(s.event.cue,{at:s.point});
-    hud.showToast(t(s.event.result));
+    hud.showFieldLine(t(s.event.result),true);
     this.host.rings.spawn(s.point.x,s.point.y+.14,s.point.z,0,1,0,1.1,.47,{color:0x81ffe3});
     this.active=undefined;
     this.cooldown=6;
@@ -120,7 +120,7 @@ export class CollinsMoments {
   }
   update(dt:number,x:number,z:number,night:boolean,blocked:boolean){
     const {state,hud}=this.host;
-    const quiet=blocked || hud.cardBusy || hud.inventoryOpen;
+    const quiet=blocked || hud.cardBusy || hud.inventoryOpen || hud.radioBusy || hud.hasFieldLine;
     const distance=(s:Encounter)=>Math.hypot(x-s.point.x,z-s.point.z);
     const eligible=(s:Encounter)=>state.hasFlag(s.event.gate) && !state.hasFlag(s.event.id)
       && (!night || s.event.owner===1);
@@ -133,7 +133,8 @@ export class CollinsMoments {
       this.cooldown=4;
     }
     if(!quiet && !this.active && !this.cooldown && dt>0){
-      this.active=this.scenes.find(s=>s!==this.lastIgnored && eligible(s) && distance(s)<6.4);
+      this.active=this.scenes.filter(s=>s!==this.lastIgnored && eligible(s) && distance(s)<6.4)
+        .sort((a,b)=>distance(a)-distance(b))[0];
       this.age=0;
       this.ready=false;
     }

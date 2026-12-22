@@ -152,6 +152,7 @@ test('objective chain: rescue, escort, talk, workshop, upgrade', () => {
   assert.equal(currentObjective(state).target, 'canteen');
   state.setFlag(flags.pantryStocked);
   assert.equal(currentObjective(state).id, 'obj-breakfast');
+  assert.equal(currentObjective(state).target, 'canteen', 'something to do, with a marker');
   state.setFlag(flags.firstBreakfast);
   assert.equal(currentObjective(state).id, 'trace');
   assert.equal(pendingBuilding(state), null);

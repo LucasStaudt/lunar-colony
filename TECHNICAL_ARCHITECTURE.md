@@ -339,6 +339,7 @@ Cada arco da história tem um sistema em `src/app/`, uma regra pura em `src/prog
 |---|---|---|---|
 | Abertura em Houston | `Intro.ts`, `systems/IntroFlow.ts` | — | `rendering/Houston.ts`, `Telescope.ts`, `Impactor.ts`, `Descent.ts`, `LunarSet.ts` |
 | Símbolos e Shepard | `Anticipation.ts`, `Hollow.ts` | `garden.ts`, `hollow.ts` | `world/GardenView.ts`, `ShepardRoots.ts`, `HollowView.ts`, `HeartSeed.ts`, `rendering/glyph.ts` |
+| Ambientes e paradas | `Regions.ts` | `wayside.ts` | `world/regions.ts` (dados), `DeafThroat.ts`, `WaysideView.ts` |
 | LUNA-1 | `OrbitalSearch.ts`, `Landing.ts`, `Residents.ts` | `orbit.ts`, `landing.ts`, `colony/shifts.ts` | `rendering/OrbitModels.ts`, `world/LunaDebris.ts`, `LandingView.ts` |
 | Orla e o Devorador | `Archive.ts`, `NariContact.ts`, `Resonance.ts` | `archive.ts` | `world/ArchiveView.ts`, `NariView.ts`, `EchoVault.ts`, `effects/RimStorm.ts`, `Fireball.ts` |
 | Pós-jogo | `Archive.ts` | `archive.ts`, `polar.ts` | `world/PolarView.ts` |

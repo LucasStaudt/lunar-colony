@@ -33,6 +33,18 @@ export class Residents {
   private cheerTime=Infinity;
   cheer(){this.cheerTime=0;}
   private receiving=false;
+  private table:readonly {x:number;z:number;facing:number}[]|null=null;
+  /** Around the canteen table (same order as the members), or back to work. */
+  gather(places:readonly {x:number;z:number;facing:number}[]|null){
+    this.table=places;
+    this.destinations.clear();
+    this.visits.clear();
+    if(places)this.cheerTime=Infinity;
+  }
+  get gathered(){
+    return !!this.table&&this.members.every((m,i)=>!this.host.state.hasFlag(homeFlags[i]!)||m.survivor.mode==='following'||
+      this.destinations.get(m)==='table'&&m.survivor.mode==='idle');
+  }
   private pieces:Group[]=[];
   private readonly caption=document.createElement('div');
   private readonly projection=new Vector3();
@@ -120,7 +132,7 @@ export class Residents {
   showNearby(camera:PerspectiveCamera,x:number,z:number,quiet:boolean){
     const {state:s,hud}=this.host,b=s.stores;
     const hide=()=>{this.caption.hidden=true;};
-    if(quiet||hud.cardBusy||hud.inventoryOpen||!this.chest.visible)return hide();
+    if(quiet||hud.cardBusy||hud.hasFieldLine||hud.radioBusy||hud.inventoryOpen||!this.chest.visible)return hide();
     let line='',px=store.x,pz=store.z,h=1.6;
     if(Math.hypot(x-store.x,z-store.z)<5.6){
       const count=b.scrap+b.soil+b.iron+b.food;
@@ -147,6 +159,7 @@ export class Residents {
   }
   private chestSolid=false;
   private traysSolid=false;
+  private readonly propsSolid=new Set<number>();
   update(time:number,x:number,z:number,receiving:boolean,dt:number){
     this.cheerTime+=dt;
     this.receiving=receiving;
@@ -188,7 +201,23 @@ export class Residents {
       this.at[i]=-1;
       const props=this.stations.memberProps[i]!;
       props.visible=near&&s.hasFlag(homeFlags[i]!);
+      if(props.visible&&!this.propsSolid.has(i)){
+        this.propsSolid.add(i);
+        for(const c of this.stations.solids(i))this.host.addMoving(c);
+      }
       if(!props.visible || m.survivor.mode!=='idle') this.visits.delete(m);
+      const seat=this.table?.[i];
+      if(seat&&s.hasFlag(homeFlags[i]!)&&(m.survivor.mode==='idle'||m.survivor.mode==='walking')){
+        m.model.taskPose(null,time);
+        if(this.destinations.get(m)!=='table'){
+          this.destinations.set(m,'table');
+          m.survivor.walkTo(seat.x,seat.z);
+        }else if(m.survivor.mode==='idle'){
+          m.model.root.rotation.y=seat.facing;
+          if(this.cheerTime<3)m.model.greetVisitor(Math.max(0,this.cheerTime-i*.17),false);
+        }
+        return;
+      }
       if(!s.hasFlag(homeFlags[i]!)||m.survivor.mode!=='idle'){m.model.taskPose(null,time);return;}
       // The fine EVA meshes are a few pixels tall across the far craters.
       const pos=m.survivor.position;

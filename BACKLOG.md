@@ -46,6 +46,7 @@ Legenda: **P1** = agora · **P2** = em seguida · **P3** = depois · ⏳ em anda
 21. **P1 · Estudo de multiplayer** (1–2 semanas): 2 jogadores na mesma cratera para medir o custo real. Até lá: sistemas novos sem supor "um jogador só" quando for barato.
 22. **P3 · Multiplayer de 1 a 4 pessoas** (ideia do autor; implementação no final).
 23. **P3 · Chuva de meteoros nível 2:** cobre, vidro e outros materiais da Terra para construções de nível 2.
+24. **P2 · Comida própria de cada mundo e itens raros** (retorno de quem jogou, 22/12; adiado pelo autor para não crescer antes do alpha). Ideia mínima: uma planta por planeta com efeito diferente no café da manhã, e um item raro por planeta guardado no inventário. Só depois de saber se as pessoas entendem o que já existe: água de Nívea vira comida, âmbar de Véspera vira ferro.
 
 ## ✅ Feito (recente)
 

@@ -15,6 +15,7 @@ import { astronautConfig, playerConfig } from '../player/PlayerConfig.ts';
 import { type MoveIntent, PlayerController } from '../player/PlayerController.ts';
 import { PlayerModel } from '../player/PlayerModel.ts';
 import {contracts} from '../progression/afterglow.ts';
+import {reachAt} from '../progression/reach.ts';
 import {Jetpack} from '../player/Jetpack.ts';
 import {chambers} from '../progression/chambers.ts';
 import { flags } from '../progression/objectives.ts';
@@ -100,6 +101,7 @@ export class Game {
   private readonly resources: ResourceCollector;
   private readonly construction: Construction;
   private readonly fields:FieldEvents;
+  private readonly regions:Regions;
   private readonly thief:ScrapThief;
   private readonly crater: CraterStory;
   private readonly dayNight: DayNight;
@@ -153,6 +155,7 @@ export class Game {
 
     // --- The player
     this.player = new PlayerController(astronautConfig, {
+      uphillStride: true,
       heightAt: terrainHeight,
       obstacles: this.world.colliders.player,
       columns: this.world.colliders.columns,
@@ -190,6 +193,7 @@ export class Game {
     this.resources = new ResourceCollector(this.state, this.hud, this.scene, (x, z) => this.jobs.carrierBonusAt(x, z));
     this.anticipation = new Anticipation({
       polarScan:(x,z)=>this.archive.scan(x,z),
+      player:this.player, driving:()=>this.rover.driving,
       onScan:()=>this.playerModel.scanPulse(),
       enterHollow:()=>this.hollow.enter(),
       scanWithGuga: (x, z) => this.luna3.scanWithGuga(x, z),
@@ -202,6 +206,12 @@ export class Game {
     });
     this.scene.add(this.anticipation.finds.root,this.anticipation.gardenView.root);
     this.tool = new PulsadorActions({
+      onPulse:kind=>{
+        const session=this.persistence.observation;
+        if(!session)return;
+        if(kind==='jump')session.pulseJump();
+        else session.push(this.player.position.x,this.player.position.z,this.state);
+      },
       ...services,
       player: this.player,
       playerModel: this.playerModel,
@@ -220,6 +230,7 @@ export class Game {
     });
     this.thief=new ScrapThief(services);
     this.fields=new FieldEvents(services,this.world.colliders);
+    this.regions=new Regions(services);
     this.crater = new CraterStory({
       ...services,
       site: this.world.site,
@@ -273,16 +284,18 @@ export class Game {
       },
       firstSightingReady: () => this.state.hasFlag(flags.campFound) && Math.hypot(this.player.velocity.x, this.player.velocity.z) > 1.5,
       isNight: () => this.dayNight.isNight,
-      lungeHit: (nx, nz) => {
+      creatureHit: (nx, nz, kind) => {
         if (this.rover.driving || this.suit.blackingOut || this.intro.locked ||
             this.dayNight.sleeping || this.anticipation.journalOpen) return false;
         const a = aggressionConfig;
-        const hit = this.damage.receive(nx, nz, a.airLoss / 20, () => this.suit.puncture(a.airLoss));
-        if (!hit) return false;
-        this.player.knockback(hit.x, hit.z, a.knockBack, a.knockUp);
+        const scrape=kind==='contact';
+        const seconds=scrape?a.contactLoss:a.airLoss;
+        const hit=this.damage.receive(nx,nz,seconds/a.airLoss,()=>this.suit.puncture(seconds));
+        if(!hit)return false;
+        this.player.knockback(hit.x,hit.z,scrape?2.8:a.knockBack,scrape?.24:a.knockUp);
         this.cameraRig.addTrauma(hit.shake);
-        this.loop.freeze(impactTiming.freeze);
-        this.hud.showToast(t('toastLungeHit', { seconds: a.airLoss }), 'warning');
+        if(!scrape)this.loop.freeze(impactTiming.freeze);
+        this.hud.showToast(t(scrape?'toastContactHit':'toastLungeHit',{seconds}),'warning');
         return true;
       },
     });
@@ -293,14 +306,15 @@ export class Game {
       forward:()=>({x:this.cameraRig.forwardX,z:this.cameraRig.forwardZ}),
       ...services,
       player: this.player,
-      boundsRadius: () => (this.frontier.open ? (this.state.hasFlag('archive-tree')?worldData.horizonRadius:worldData.outerBoundsRadius) : worldData.boundsRadius),
+      boundsRadius: () => reachAt(this.state, this.player.position.x, this.player.position.z),
     });
     this.expedition = new Expedition(services);
     this.luna3 = new Luna3Search(services);
     this.residents=new Residents(services,[this.rescue,this.expedition.Guga,this.expedition.Lucia,
       {survivor:this.luna3.Anne,model:this.luna3.AnneModel}]);
     this.farming = new Farming({ ...services, firstFeast:p=>{this.fields.celebrate(p);this.residents.cheer();}, camera: this.renderer.camera, labelParent: container });
-    this.canteen = new CanteenSystem({ ...services, camera: this.renderer.camera, labelParent: container });
+    this.canteen = new CanteenSystem({ ...services, camera: this.renderer.camera, labelParent: container,
+      gather: (places) => this.residents.gather(places), gathered: () => this.residents.gathered, cheer: () => this.residents.cheer() });
     this.objectives = new ObjectiveTracker({
       ...services,
       // US-47: a finished objective can wake a small group beyond the base perimeter.
@@ -331,7 +345,7 @@ export class Game {
       isSoft: (c) => this.world.props.isLight(c) || this.creatures.owns(c) || this.world.rockPusher.isPushable(c),
       ram: (x, y, z, vx, vz, radius) =>
         this.world.props.ram(x, y, z, vx, vz, radius) + this.creatures.ram(x, y, z, vx, vz, radius) + this.world.rockPusher.ram(x, y, z, vx, vz, radius),
-      boundsRadius: () => (this.frontier.open ? (this.state.hasFlag('archive-tree')?worldData.horizonRadius:worldData.outerBoundsRadius) : worldData.boundsRadius),
+      boundsRadius: () => reachAt(this.state, this.player.position.x, this.player.position.z),
     });
     this.creatures.addObstacles([this.rover.body]);
     this.suit = new SuitAirSystem({ ...services, player: this.player, cameraRig: this.cameraRig, inVehicle: () => this.rover.driving });
@@ -366,7 +380,7 @@ export class Game {
         journalOpen: () => this.anticipation.journalOpen,
         setFocusedResource: (id) => this.resources.setFocused(id),
       },
-      [this.resources, this.construction, this.dayNight, this.creatures, this.jobs, this.rescue, this.expedition, this.luna3, this.farming, this.canteen, this.meteors, this.rover, this.archive, this.landing, this.residents, this.orbit, this.anticipation, this.crater, this.thief, this.fields],
+      [this.resources, this.construction, this.dayNight, this.creatures, this.jobs, this.rescue, this.expedition, this.luna3, this.farming, this.canteen, this.meteors, this.rover, this.archive, this.landing, this.residents, this.orbit, this.anticipation, this.crater, this.thief, this.fields, this.regions],
     );
     this.hud.setInventory(this.state.inventory.getSlots());
 
@@ -397,6 +411,7 @@ export class Game {
   }
 
   dispose(): void {
+    this.persistence.observation?.dispose();
     this.saves.dispose();
     this.options.dispose();
     this.audio.dispose();
@@ -484,10 +499,15 @@ export class Game {
     const bz = player.position.z;
     const bvx = player.velocity.x;
     const bvz = player.velocity.z;
+    // Before the tree the limit depends on the direction (see reach.ts).
+    if (this.frontier.open && !this.state.hasFlag('archive-tree')) this.setWorldBounds(reachAt(this.state, bx, bz));
     if (driving) this.rover.fixedUpdate(step, locked || reading ? 0 : forward, locked || reading ? 0 : strafe,hop,!locked&&!reading&&input.isDown('run'));
     else {
       this.rover.fixedUpdate(step, 0, 0);
-      player.runScale=this.state.hasFlag(contracts[0].id)?1.25:1;
+      player.runScale=this.state.hasFlag(contracts[0].id)||this.state.hasFlag('nivea-lake')?1.25:1;
+      player.jumpScale=this.state.hasFlag('vesper-forge')?1.225:1;
+      this.jet.tank=this.state.hasFlag('nivea-ship')?1.6:1;
+      this.jet.breath=this.state.hasFlag('vesper-wind')?2:1;
       if(this.state.hasFlag('archive-tree')){
         const thrust=input.isDown('jet')&&!locked&&!reading&&!this.construction.active;
         if(this.jet.step(player,step,thrust,intent))this.audio.play('jet-on');
@@ -613,12 +633,16 @@ export class Game {
     this.world.propsView.update(frameDelta);
     this.world.rings.update(frameDelta);
     this.tool.update(realDelta);
-    this.world.base.update(elapsed, frameDelta);
+    this.world.base.update(elapsed, frameDelta, Math.hypot(pp.x-worldData.base.x,pp.z-worldData.base.z));
     this.rescue.update(alpha, frameDelta, elapsed);
     this.crater.update();
     const roaming=this.input.pointerLocked&&!this.intro.locked&&!this.dayNight.sleeping&&!this.anticipation.journalOpen;
+    if(roaming && !document.hidden){
+      this.persistence.observation?.update(realDelta,this.state,pp.x,pp.z,this.dayNight.isNight);
+    }
     this.thief.update(roaming?frameDelta:0,elapsed,pp.x,pp.z);
     this.fields.update(roaming?frameDelta:0,elapsed,pp.x,pp.z,this.dayNight.isNight);
+    this.regions.update(roaming?frameDelta:0,pp.x,pp.z,this.dayNight.daylight);
     if(this.input.consumePress('roverMission')&&this.input.pointerLocked&&!this.intro.locked&&!this.anticipation.journalOpen&&!this.dayNight.sleeping)this.objectives.toggleRover();
     this.world.wreck.update(elapsed);
     this.world.spur.update(this.state.hasFlag('arca-reserve'));
@@ -638,7 +662,7 @@ export class Game {
     const equipped=this.state.hasFlag('archive-tree')&&!this.rover.driving;
     const nozzle=this.playerModel.jetVisual(equipped,this.jet.firing,this.jet.fuel,this.jet.cruise);
     this.wash.update(frameDelta,nozzle,this.jet.fuel,terrainHeight,this.world.colliders.columns);
-    this.hud.setFuel(equipped?this.jet.fuel:null);
+    this.hud.setFuel(equipped?this.jet.fuel:null,this.jet.recharging);
     const head = this.playerModel.root.position;
     this.world.crashSite.update(frameDelta);
     this.world.earth.update(elapsed, frameDelta);
@@ -662,6 +686,7 @@ export class Game {
       this.input.consumeZoom();
     } else {
       if(this.rover.driving)this.rover.followCamera(frameDelta,!!(this.look.x||this.look.y));
+      this.guideGaze(frameDelta);
       this.cameraRig.update(frameDelta, this.look.x, this.look.y, this.input.consumeZoom(), this.rover.driving ? this.rover.focus : head);
       if (!this.rover.driving) this.playerModel.lookUp(this.cameraRig.pitch);
       this.intro.blend(realDelta);
@@ -671,6 +696,7 @@ export class Game {
     this.world.lighting.follow(head.x, head.y, head.z, frameDelta, atBase);
     const paused = this.loop.paused || this.intro.locked || this.dayNight.sleeping || this.rescue.staging;
     const v = this.player.velocity;
+    this.audio.deafen(this.regions.deaf);
     this.audio.vitals({
       home: atBase && this.world.base.isPowered,
       running: this.player.grounded && Math.hypot(v.x, v.z) > 5.4 && !this.rover.driving,
@@ -690,6 +716,27 @@ export class Game {
   };
 
   // ------------------------------------------------------------ shared helpers
+
+  /** Camera pitch to give back after the first "look up". */
+  private gazeHome?: number;
+  private gazeRefused = false;
+
+  /** The first time the Earth falls, the view tips up by itself. Any mouse movement keeps control with the player. */
+  private guideGaze(dt: number): void {
+    const cue = this.meteors.skyCue && !this.rover.driving && !this.anticipation.journalOpen;
+    if (!cue) this.gazeRefused = false;
+    if (this.look.x || this.look.y) {
+      this.gazeRefused = cue;
+      this.gazeHome = undefined;
+      return;
+    }
+    const rig = this.cameraRig;
+    if (cue && !this.gazeRefused) this.gazeHome ??= rig.pitch;
+    if (this.gazeHome === undefined) return;
+    const target = cue ? -0.2 : this.gazeHome;
+    rig.pitch += (target - rig.pitch) * (1 - Math.exp(-dt * 2.6));
+    if (!cue && Math.abs(target - rig.pitch) < 0.01) this.gazeHome = undefined;
+  }
 
   /** Discovery ceremony (GAME_DESIGN §2): slow-motion beat, ring, stamped card. */
   private celebrate(model: DiscoveryModel): void {
@@ -727,6 +774,7 @@ import {OrbitalSearch} from './OrbitalSearch.ts';
 import {Landing} from './Landing.ts';
 
 import {FieldEvents} from './FieldEvents.ts';
+import {Regions} from './Regions.ts';
 import {ScrapThief} from './ScrapThief.ts';
 import {Residents} from './Residents.ts';
 

@@ -91,6 +91,11 @@ export class ScrapThief {
     cache.visible=bolt.visible=false;
     host.addSolid([-1,1].map(side=>sphereCollider('den-'+side,
       {x:cup.x-.64+side*1.08,y:cache.position.y+.38,z:cup.z-.9},.55)));
+    // The ring of stones round the den. The mouth, towards the player's approach, stays open.
+    for(let i=1;i<11;i++){
+      const angle=1.08+i*.387,dx=1.91*Math.sin(angle)-.56,dz=1.52*Math.cos(angle)-.57,r=.33+.32*Math.abs(Math.sin(i*4.65));
+      if(r>.4)host.addSolid([sphereCollider('den-stone-'+i,{x:cup.x+dx,y:terrainHeight(cup.x+dx,cup.z+dz)+r*.2,z:cup.z+dz},r)]);
+    }
     host.addSolid([sphereCollider('den-back',{x:cup.x-.64,y:cache.position.y+.58,z:cup.z-1.62},.68)]);
     host.scene.add(cache,bolt);
   }
@@ -115,7 +120,13 @@ export class ScrapThief {
     const close=Math.hypot(x-cup.x,z-cup.z)<46;
     cache.visible=close;
     mug.visible=!state.hasFlag(cup.id) && !state.hasFlag(flags.AnneHome);
-    const home=state.hasFlag(stolen)||state.hasFlag(cup.id)||state.hasFlag(flags.passOpened);
+    // Anne's mug is an early clue. Finding it never skips the later chase.
+    if(!state.hasFlag(flags.saltadorSeen)){
+      this.props.light.visible=bolt.visible=false;
+      if(this.animal)this.animal.root.visible=false;
+      return;
+    }
+    const home=state.hasFlag(stolen);
     this.props.light.visible=home;
     if(home){
       const nearby=Math.hypot(x-cup.x,z-cup.z)<19;
@@ -162,7 +173,7 @@ export class ScrapThief {
       return;
     }
     const [ax,az]=trail[this.leg]!,[bx,bz]=trail[this.leg+1]!;
-    const waiting=this.leg>0 && this.phase===0 && Math.hypot(x-ax,z-az)>7 && this.wait<3;
+    const waiting=this.leg>0 && this.phase===0 && Math.hypot(x-ax,z-az)>7 && Math.hypot(x-cup.x,z-cup.z)>6 && this.wait<2.4;
     if(waiting)this.wait+=dt;
     else this.phase=Math.min(1,this.phase+dt/this.hopTime[this.leg]!);
     const u=Math.max(0,Math.min(1,(this.phase-.2)/.6));

@@ -1,3 +1,4 @@
+import { leonovHeight } from './Leonov.ts';
 import { rimRelief } from './Gagarin.ts';
 import { fbm, smoothstep } from '../utils/math.ts';
 import { type CraterDef, worldData } from './worldData.ts';
@@ -134,6 +135,7 @@ export function terrainHeight(x: number, z: number): number {
     h = flatten(h, x, z, pad.x, pad.z, BUILD_PAD_FLAT_RADIUS, BUILD_PAD_BLEND, height);
   }
   for(const p of expansion)h=flatten(h,x,z,p.x,p.z,p.radius,2,p.height);
+  if (x > 146 && x < 166 && z > -86 && z < -56) h = leonovHeight(x,z,h);
   if(impacts.length)h+=impactOffset(x,z);
   // A smooth saddle on both sides of the seam keeps the contact normals continuous.
   const d=Math.abs(Math.sqrt(x*x+z*z)-(worldData.horizonRadius-4));

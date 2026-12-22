@@ -1,14 +1,17 @@
-import { Group, Mesh, MeshBasicMaterial, TorusGeometry, OctahedronGeometry, CylinderGeometry } from 'three';
+import { Vector3, Group, Mesh, MeshBasicMaterial, TorusGeometry, OctahedronGeometry, CylinderGeometry } from 'three';
 import type { GameState } from '../core/GameState.ts';
 import { chimes, garden, song } from '../progression/garden.ts';
 import { terrainHeight } from './terrainHeight.ts';
 import { toon } from '../rendering/toon.ts';
+import { capsuleCollider } from './collision.ts';
+import { propCollider } from './propColliders.ts';
 
 export class GardenView {
   readonly root=new Group();
   private readonly flower=new Group();
   private readonly seed=new Mesh(new OctahedronGeometry(.52),new MeshBasicMaterial({color:0xffbb51}));
   private readonly lights=chimes.map(()=>new MeshBasicMaterial());
+  private readonly rig=new Group();
   private replay=-10;
   private growth=0;
   constructor(){
@@ -38,7 +41,7 @@ export class GardenView {
     this.root.add(center);
     center.add(this.seed,this.flower);
     bloomModel(this.flower);
-    const rig=new Group();
+    const rig=this.rig;
     rig.position.set(garden.x-4.2,terrainHeight(garden.x-4.2,garden.z-2.2)-.23,garden.z-2.2);
     rig.rotation.z=-.28;rig.rotation.y=.55;
     this.root.add(rig);
@@ -46,6 +49,18 @@ export class GardenView {
   }
   private readonly rigMap;
   dispose(){this.rigMap.dispose();}
+
+  /** The chime stones and the wrecked drill. Added once the garden has been traced and drawn. */
+  solids(){
+    const drill=(x:number,h:number,z:number)=>this.rig.localToWorld(new Vector3(x,h,z));
+    this.root.updateMatrixWorld(true);
+    return [
+      ...chimes.map(c=>propCollider(c.id+'-stone',c.x,c.z,0,{half:0,radius:.44,y:0,top:1.5})),
+      capsuleCollider('garden-drill-front',drill(-.75,.75,.45),drill(.75,.75,.45),.72),
+      capsuleCollider('garden-drill-back',drill(-.75,.75,-.45),drill(.75,.75,-.45),.72),
+      capsuleCollider('garden-drill-mast',drill(0,1.2,0),drill(.25,2.7,0),.6),
+    ];
+  }
 
   play(time:number):void { this.replay=time; }
 

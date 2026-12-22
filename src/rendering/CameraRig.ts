@@ -78,6 +78,8 @@ export class CameraRig {
   }
 
   private orbitLimit=Infinity;
+  /** Rock that is not a collider: cliffs and tunnels of the wide planets. */
+  private solid?:(x:number,y:number,z:number)=>boolean;
   // A separate focus keeps the player's exploration camera intact on return.
   snapFocus(): void {
     this.initialized=false;
@@ -90,8 +92,9 @@ export class CameraRig {
     this.camera.updateMatrixWorld();
   }
 
-  vaultCamera(){
-    const rig=new CameraRig(this.camera,()=>-30,[]);
+  vaultCamera(ground:(x:number,z:number)=>number=()=>-30,blockers:readonly CapsuleCollider[]=[],solid?:(x:number,y:number,z:number)=>boolean){
+    const rig=new CameraRig(this.camera,ground,blockers);
+    rig.solid=solid;
     rig.sensitivityScale=this.sensitivityScale;
     rig.invertY=this.invertY;
     rig.setShakeStrength(this.shakeStrength);
@@ -235,7 +238,7 @@ export class CameraRig {
     const c = cameraRigConfig;
     const f = this.focus;
     for (let t = c.minOccludedDistance; t <= maxDistance; t += c.occlusionStep) {
-      if ((this.orbitLimit!==Infinity && Math.hypot(f.x+dirX*t,f.z+dirZ*t)>this.orbitLimit) || overlapsAny(f.x + dirX * t, f.y + dirY * t, f.z + dirZ * t, c.collisionRadius, this.colliders)) {
+      if ((this.orbitLimit!==Infinity && Math.hypot(f.x+dirX*t,f.z+dirZ*t)>this.orbitLimit) || overlapsAny(f.x + dirX * t, f.y + dirY * t, f.z + dirZ * t, c.collisionRadius, this.colliders) || this.solid?.(f.x + dirX * t, f.y + dirY * t, f.z + dirZ * t)) {
         return Math.max(c.minOccludedDistance, t - c.occlusionStep);
       }
     }

@@ -1,3 +1,5 @@
+import type { CapsuleCollider } from './collision.ts';
+import { propCollider, stationShapes } from './propColliders.ts';
 import { AdditiveBlending, Group, Mesh, MeshBasicMaterial, type Scene, SphereGeometry } from 'three';
 import { bar, cyan } from '../rendering/OrbitModels.ts';
 import { mergeStaticMeshes } from '../rendering/mergeStatic.ts';
@@ -212,6 +214,15 @@ export class CrewStations {
       this.memberProps.push(root);
       this.effects.push(live);
     }
+  }
+
+  /** What the player bumps into at member `i`'s stations. Residents sit on and walk past these, so they are not statics. */
+  solids(i: number): CapsuleCollider[] {
+    return crewStations[i]!.day.flatMap((s, k) => {
+      if (s.prop === 'none') return [];
+      const p = propSpot(s);
+      return [propCollider(`crew-prop-${i}-${k}`, p.x, p.z, s.facing + Math.PI, stationShapes[s.prop])];
+    });
   }
 
   /** Stand spot, facing and job for member `i` at `step` (0–2), day or night. */

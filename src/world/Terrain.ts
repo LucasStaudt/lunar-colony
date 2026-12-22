@@ -4,10 +4,13 @@ import { palette } from '../rendering/palette.ts';
 import { toon } from '../rendering/toon.ts';
 import { clamp, fbm, smoothstep } from '../utils/math.ts';
 import { IMPACT_REACH, impactPaint, terrainHeight } from './terrainHeight.ts';
+import { throatWeight } from './regions.ts';
 import { worldData } from './worldData.ts';
 
 /** Tiles per side. Each tile is culled on its own when it is off screen. */
 export const TERRAIN_TILES = 12;
+const rootDust=new Color(0x508d76),prismDust=new Color(0x9376c1);
+const scorch=new Color(0x352a38),cinder=new Color(0x8a4038);
 const frost=new Color(0x80cde3),lava=new Color(0x744554);
 // All tiles share exactly the same edge lattice, including the four outer corners.
 export function tileSegments(_i:number,_j:number):number {
@@ -25,12 +28,27 @@ function regolithColor(x: number, z: number, h: number, out: Color, light: Color
   out.copy(mid).lerp(light, patch * 0.85);
   out.lerp(dark, Math.max(blotch * 0.3, low * 0.3));
   paintBasin(out, x, z, h, patch);
+  if(x > -136 && x < -72 && z > -2 && z < 62){
+    const d=Math.hypot(x+104,z-30);
+    out.lerp(rootDust,(1-smoothstep(10,32,d))*(.36+.48*patch));
+  }else if(x>38&&x<102&&z>64&&z<128){
+    const d=Math.hypot(x-70,z-96);
+    out.lerp(prismDust,(1-smoothstep(10,32,d))*(.48+.42*blotch));
+  }
+  const burnt=throatWeight(x,z);
+  if(burnt>0)out.lerp(scorch,burnt*(.8+.12*patch)).lerp(cinder,.45*burnt*(1-burnt)*4*(.35+.65*blotch));
+  if (x>145 && x<167 && z>-87 && z<-65) {
+    const r = Math.hypot(x-156,z+76);
+    const shale = smoothstep(4.25,6,r)*(1-smoothstep(7,10,r));
+    out.lerp(frost,.22*shale).multiplyScalar(1-shale*(.32+.25*blotch));
+  }
   const { burn, lip } = impactPaint(x, z);
   if (lip > 0) out.lerp(light, lip * 0.7);
   if (burn > 0) out.lerp(dark, burn * 0.75);
   if(x*z<0&&Math.abs(x)>155&&Math.abs(z)>149){
     const w=(1-smoothstep(18,58,Math.abs(Math.abs(x)-215)))*(1-smoothstep(37,69,Math.abs(Math.abs(z)-219)));
-    out.lerp(x>0?frost:lava,w*(.68+.19*patch));
+    // The ice only tints the dust: from Collins those hills read as grey.
+    out.lerp(x>0?frost:lava,w*(x>0?.14+.08*patch:.68+.19*patch));
   }
   const nest=z>120&&z<200;
   const offset=Math.abs(x-(nest?110:z>0?140:-145));

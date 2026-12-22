@@ -111,7 +111,7 @@ test('six distinct lunar characters and Houston control in both locales',()=>{
   for(const locale of ['pt-BR','en'] as const){
     setLocale(locale);
     const names=[t('sallyName'),t('LuciaName'),t('AnneName'),t('GugaName'),t('henriqueTitle').split(' ')[0],t('gabrielTitle').split(' ')[0]];
-    assert.deepEqual(names,['Cado','Lucia','Anne','Guga','Henrique','Gabriel']);
+    assert.deepEqual(names,['Cadó','Lucia','Anne','Guga','Henrique','Gabriel']);
     assert.match(t('introCall'),/HOUSTON/);
     assert.match(t('labTwo'),/HOUSTON/);
   }

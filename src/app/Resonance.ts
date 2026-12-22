@@ -1,3 +1,4 @@
+import {NestAmbush} from './NestAmbush.ts';
 import { DamageResponse, impactTiming } from '../player/DamageResponse.ts';
 import {Scene,Group,Color,HemisphereLight,DirectionalLight,MeshBasicMaterial,MeshLambertMaterial,
   ShaderMaterial,CylinderGeometry,TorusGeometry,Mesh,Vector3,type PerspectiveCamera} from 'three';
@@ -57,6 +58,7 @@ class Arena{
   readonly wave=ring(0xffc456,1);
   readonly beam=new Mesh(new CylinderGeometry(.085,.085,1,7),new MeshBasicMaterial({color:0xb9fff4}));
   readonly vault?:EchoVault;
+  readonly ambush?:NestAmbush;
   readonly wings:Group[]=[];
   constructor(kind:Monster){
     const wing=kind===trials[0],spike=kind===trials[1];
@@ -103,6 +105,7 @@ class Arena{
     }
     if(kind===watcher){
       this.vault=new EchoVault(scene,body);
+      this.ambush=new NestAmbush(scene);
       scene.add(this.heart);
       body.traverse(o=>{
         if(o instanceof Mesh&&o.material.isMeshPhongMaterial){
@@ -197,6 +200,7 @@ export class Resonance{
     this.reset();
   }
   private reset(){
+    this.view?.ambush?.clear();
     this.damage.reset();
     this.started=this.revealing=this.struck=this.hitWave=false;
     this.phase=this.time=this.x=0;this.z=5;
@@ -269,7 +273,9 @@ export class Resonance{
     // Stop attacks on victory, not the avatar, camera or visual effects.
     if(!live&&!won)dt=0;
     this.time+=dt;
-    if(live)this.phase+=dt;
+    const ambush=live && !!v.ambush?.active;
+    const attacking=live && !ambush;
+    if(attacking)this.phase+=dt;
     const wing=this.kind===trials[0],spike=this.kind===trials[1];
     const warning=wing?.83:spike?1.12:1.38-.18*(this.stage-1);
     const impact=warning+1.24;
@@ -303,9 +309,10 @@ export class Resonance{
       const hidden=v.emerge(this.intro);
       const clock=this.time+this.intro*.14;
       boss.position.set(Math.sin(clock*1.8)*(.36+.51*this.stage),3.05+.18*Math.cos(clock*3)-lunge*.48+recoil*.8,-5.6-2.86*hidden+lunge*2.44-recoil-this.end*2);
-      boss.rotation.x=.085+.21*hidden+lunge*.23-recoil*.44;
+      const call=v.ambush?.call??0;
+      boss.rotation.x=.085+.21*hidden+lunge*.23-recoil*.44-.28*call;
       boss.rotation.z=.068*Math.sin(clock*1.8)+.12*Math.sin(clock*4)*lunge;
-      v.vault!.draw(boss,clock,this.stage,this.aimX,this.aimZ,age,hit,this.end);
+      v.vault!.draw(boss,clock,this.stage,this.aimX,this.aimZ,age,hit,this.end,call);
     }
     if(won&&!epic){
       const u=Math.min(1,this.end/1.75);
@@ -334,7 +341,7 @@ export class Resonance{
     }
     if(this.phase<warning){this.aimX=this.x;this.aimZ=this.z;}
     v.warning.position.set(this.aimX,.09,this.aimZ);
-    v.warning.visible=live&&this.phase<impact;
+    v.warning.visible=attacking&&this.phase<impact;
     v.warning.material.color.setHex(this.phase<warning?0xffb650:0xff4433);
     const harm = (dx: number, dz: number, intensity: number) => {
       const hit = this.damage.receive(dx, dz, intensity, () => {
@@ -348,7 +355,9 @@ export class Resonance{
       host.freeze(impactTiming.freeze);
       host.sound('shield-hit');
     };
-    if (live && this.phase >= impact && this.phase - dt < impact) {
+    if(ambush && v.ambush?.step(dt,p,fire,host,harm))v.suit.playPush();
+    if(!this.shields)v.ambush?.clear();
+    if (attacking && this.phase >= impact && this.phase - dt < impact) {
       host.sound('boss-slam');
       const dx = this.x - this.aimX, dz = this.z - this.aimZ;
       const distance = Math.hypot(dx, dz);
@@ -364,7 +373,7 @@ export class Resonance{
       harm(this.x, this.z + 5, 0.95);
     }
     const open=live&&this.shields>0&&this.phase>=impact&&!this.struck;
-    if(live&&this.shields>0&&!this.struck&&ping){
+    if(attacking&&this.shields>0&&!this.struck&&ping){
       if(!this.revealing)this.cursorX=this.cursorY=0;
       this.scanAt=this.time;this.revealing=true;
       v.suit.scanPulse();host.sound('radar');
@@ -461,12 +470,17 @@ export class Resonance{
     v.beam.visible=this.time-this.pulseAt<.155;
     if(!live&&!won)v.beam.visible=false;
     if(!this.hp||!this.shields)this.mark.hidden=this.sight.hidden=true;
-    if(live&&this.hp>0&&this.phase>cycle){
-      if(epic&&this.hp>0)this.stage=1+Math.floor((6-this.hp)/2);
+    if(attacking&&this.shields>0&&this.hp>0&&this.phase>cycle){
+      const nextStage=1+Math.floor((6-this.hp)/2);
+      if(epic && nextStage>this.stage){
+        this.stage=nextStage;
+        v.ambush?.start(this.stage,p,host);
+        v.warning.visible=v.wave.visible=v.shellScan.visible=false;
+      }
       this.phase=0;this.revealing=this.struck=this.hitWave=false;
     }
     this.panel.textContent=t(this.kind.key)+(epic?'   /   '+t(this.stage===1?'phaseCall':this.stage===2?'phaseWave':'phaseSplit'):'')+'   ·   '+t('shells',{n:this.hp,s:this.shields})+'   ·   '+t('retreat');
-    this.tip.textContent=t(!this.hp?(this.kind===watcher?'bossWon':'trialWon'):!this.shields?'retryWave':!this.started?(epic?'startHunt':'startWave'):
+    this.tip.textContent=t(!this.hp?(this.kind===watcher?'bossWon':'trialWon'):!this.shields?'retryWave':v.ambush?.active?'repelPack':!this.started?(epic?'startHunt':'startWave'):
       this.phase<warning?(this.stage===3?'splitSoon':hasWave?'waveSoon':'aimSoon'):this.phase<impact?'dodgeNow':
       this.revealing?aligned?'lockOrla':this.time<this.missUntil?'missOrla':'fireNow':this.struck?(hasWave?'waveSoon':'hitNow'):'pingNow');
     if(!this.hp)this.panel.textContent=t(this.kind.key)+'   ·   '+t('projectionClear');

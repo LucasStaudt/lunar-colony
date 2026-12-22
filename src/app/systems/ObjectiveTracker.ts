@@ -1,6 +1,6 @@
 import type { GameState } from '../../core/GameState.ts';
 import { type ItemId, itemDefinitions } from '../../inventory/itemDefinitions.ts';
-import { currentObjective, flags, nextGlyph, type ObjectiveTarget, type ObjectiveView } from '../../progression/objectives.ts';
+import { currentObjective, flags, glyphAim, type ObjectiveTarget, type ObjectiveView } from '../../progression/objectives.ts';
 import { relativeBearing } from '../../progression/signals.ts';
 import type { DiscoveryModel, HUD } from '../../ui/HUD.ts';
 import { t } from '../../ui/strings.ts';
@@ -70,12 +70,16 @@ export class ObjectiveTracker {
       const detailKey = 'reward' in f ? 'routeScrap' : kind === 'marker' ? 'routeSurvey' : 'routeInspect';
       items.push({id:f.id, titleKey, detailKey, point:f, done:f.flag});
     }
+    // With the tree these two join the main list on their own.
+    if (outerOpen(state) && !state.hasFlag(tree.id)) {
+      for (const p of [...glassSites, ...basaltSites]) if (!state.hasFlag(p.id)) items.push({id:p.id, point:p, done:p.id, titleKey:p.key, detailKey:p.detail});
+    }
     if (state.hasFlag(tree.id)) {
-      items.push({id:portal.id,point:portal,titleKey:portal.key,detailKey:portal.detail});
+      for(const g of gates)items.push({id:g.id,point:g,titleKey:g.key,detailKey:g.detail});
       for (const site of chambers) {
         if (!state.hasFlag(site.id)) items.push({id:site.id,point:site,done:site.id,titleKey:site.key,detailKey:site.detail});
       }
-      for (const p of [...probes, ...trials, ...gardens]) {
+      for (const p of [...probes, ...trials, ...(scope.cuttings ? gardens : [])]) {
         if (!state.hasFlag(p.id)) items.push({id:p.id, point:p, done:p.id, titleKey:p.key,
           detailKey:'detail' in p ? p.detail : 'plantCutting'});
       }
@@ -96,7 +100,7 @@ export class ObjectiveTracker {
       routes.unshift({id:'rover',title:t('repairTitle'),hint:t(repair.detailKey),
         point:(repair.target && this.locateTarget(repair.target,repair,px,pz)) || worldData.rover});
     }
-    const jobs=state.hasFlag(tree.id)?contracts.filter(job=>!state.hasFlag(job.id)).map(job=>({
+    const jobs=scope.contracts&&state.hasFlag(tree.id)?contracts.filter(job=>!state.hasFlag(job.id)).map(job=>({
       id:job.id,title:this.jobTitle(job),hint:t(job.detail),point:this.jobPoint(job,px,pz)
     })):[];
     return {pin:this.pin, choices:[
@@ -109,7 +113,7 @@ export class ObjectiveTracker {
   selectRoute(id:string) {
     this.detour = this.detours().find(d=>d.id===id);
     const state=this.host.state;
-    this.job=contracts.find(job=>state.hasFlag(tree.id)&&id===job.id&&!state.hasFlag(id));
+    this.job=contracts.find(job=>scope.contracts&&state.hasFlag(tree.id)&&id===job.id&&!state.hasFlag(id));
     this.pin = (this.job || this.detour || id==='rover' || id==='free') ? id : 'story';
   }
 
@@ -168,7 +172,7 @@ export class ObjectiveTracker {
     const story=currentObjective(state);
     if(this.campaignId&&this.campaignId!==story.id)this.host.onObjectiveDone?.(this.campaignId);
     this.campaignId=story.id;
-    if ((this.pin===portal.id && story.id===portal.id) || (this.job&&state.hasFlag(this.job.id)) || (this.pin==='rover' && state.hasFlag(flags.roverRepaired)) ||
+    if ((gates.some(g=>g.id===this.pin) && story.id===this.pin) || (this.job&&state.hasFlag(this.job.id)) || (this.pin==='rover' && state.hasFlag(flags.roverRepaired)) ||
         (this.detour?.done && state.hasFlag(this.detour.done))) this.selectRoute('story');
     let objective = story;
     if(this.job)objective={id:this.job.id,titleKey:this.job.key,detailKey:this.job.detail};
@@ -223,7 +227,7 @@ export class ObjectiveTracker {
       case 'landing':return landingTarget(this.host.state)??null;
       case 'orbit': return orbitTarget(this.host.state)??null;
       case 'garden': return garden;
-      case 'glyph': return nextGlyph(this.host.state) ?? null;
+      case 'glyph': return glyphAim(this.host.state,px,pz) ?? null;
       case 'wreck':
         return { x: worldData.wreck.x, z: worldData.wreck.z };
       case 'cargo': {
@@ -296,8 +300,10 @@ import {orbitTarget} from '../../progression/orbit.ts';
 
 import {landingTarget} from '../../progression/landing.ts';
 
-import {portal,contracts,progressOf,type Contract} from '../../progression/afterglow.ts';
+import {scope} from '../../progression/scope.ts';
+import {gates,contracts,progressOf,type Contract} from '../../progression/afterglow.ts';
 import {chambers} from '../../progression/chambers.ts';
-import {archiveTarget,bearingPoint,probes,trials,tree,gardens} from '../../progression/archive.ts';
+import {outerOpen} from '../../progression/reach.ts';
+import {glassSites,basaltSites,archiveTarget,bearingPoint,probes,trials,tree,gardens} from '../../progression/archive.ts';
 
 import {ROVER_REPAIR} from './RoverSystem.ts';

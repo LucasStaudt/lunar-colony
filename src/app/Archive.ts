@@ -7,7 +7,9 @@ import type {InputManager} from '../input/InputManager.ts';
 import type {Interactable} from '../interaction/InteractionSystem.ts';
 import {NariContact} from './NariContact.ts';
 import {chambers} from '../progression/chambers.ts';
-import {portal} from '../progression/afterglow.ts';
+import {scope} from '../progression/scope.ts';
+import {outerOpen} from '../progression/reach.ts';
+import {gates} from '../progression/afterglow.ts';
 import {PlanetRun} from './PlanetRun.ts';
 import {transitArch} from '../world/Outpost.ts';
 import {ChamberRun} from './ChamberRun.ts';
@@ -18,7 +20,7 @@ import {LavaTube} from '../world/LavaTube.ts';
 import {forks,nestMouth,relics,tubes,glassSites,basaltSites,contact,watcher,trials,archiveTarget,mirrors,turnsLeft,core,tree,gardens,receiver} from '../progression/archive.ts';
 import {ArchiveView} from '../world/ArchiveView.ts';
 import {terrainHeight} from '../world/terrainHeight.ts';
-import {capsuleCollider} from '../world/collision.ts';
+import {capsuleCollider,sphereCollider} from '../world/collision.ts';
 import {t} from '../ui/strings.ts';
 
 import {nearPolar,records,organ,iri,south,sequence,recorded} from '../progression/polar.ts';
@@ -35,11 +37,11 @@ export class Archive{
   private activate(site:{id:string;x:number;z:number},glass:boolean){
     const {state,hud,rings}=this.host;
     if(!state.setFlag(site.id))return;
-    const count=(glass?glassSites:basaltSites).filter(p=>state.hasFlag(p.id)).length;
-    this.host.sound((['bellOne','bellTwo','gardenSong'] as const)[count-1]!);
+    this.host.sound('gardenSong');
     rings.spawn(site.x,terrainHeight(site.x,site.z)+.2,site.z,0,1,0,6,.9,{color:0x74ffe1});
-    if(count===3)hud.showTransmission('Gabriel · C-07',t(glass?'glassReady':'basaltReady'),6200);
-    else hud.showToast(t(glass?'glassCount':'basaltCount',{n:count}));
+    // Before the tree the news comes from Cadó: Gabriel may still be underground.
+    if(state.hasFlag(tree.id))hud.showTransmission('Gabriel · C-07',t(glass?'glassReady':'basaltReady'),6200);
+    else hud.showTransmission(t('sallyName')+' · '+t('sallyRole'),t(glass?'glassEarly':'basaltEarly'),6800);
   }
   scan(x:number,z:number){
     const {state:s,hud}=this.host;
@@ -72,13 +74,13 @@ export class Archive{
       if(!s.hasFlag(tube.id)&&Math.hypot(x-tube.x,z-mouth)<53){
         const signalZ=Math.abs(z)>234?tube.z:mouth;
         this.host.rings.spawn(tube.x,terrainHeight(tube.x,signalZ)+.32,signalZ,0,1,0,4,1.6,{color:0x8affdf});
-        this.regions?.caves.reveal(tube.id);
+        this.regions?.caves?.reveal(tube.id);
         hud.showToast(t('tubeDistance',{n:Math.round(Math.hypot(x-tube.x,z-mouth))}));
         return true;
       }
     }
     const site=glassSites.find(p=>Math.hypot(x-p.x,z-p.z)<=6);
-    if(site&&s.hasFlag(tree.id)){
+    if(site&&outerOpen(s)){
       if(s.hasFlag(site.id))hud.showToast(t('mapAir'));
       else this.activate(site,true);
       return true;
@@ -104,7 +106,8 @@ export class Archive{
       this.host.scene.add(this.polar.root);
       for(const p of [...records,...organ]){
         const y=terrainHeight(p.x,p.z);
-        this.host.addSolid([capsuleCollider(p.id,{...p,y},{...p,y:y+2.7},.81)]);
+        // The stones stand on a skirt of rocks, wider than the column.
+        this.host.addSolid([capsuleCollider(p.id,{...p,y},{...p,y:y+2.7},.81),sphereCollider(p.id+'-base',{x:p.x,y:y-.35,z:p.z},1.3)]);
       }
     }
     this.now=time;
@@ -129,7 +132,7 @@ export class Archive{
   private readonly container:HTMLElement;
   private run?:ChamberRun;
   private expedition?:PlanetRun;
-  private portal?:ReturnType<typeof transitArch>;
+  private arches:ReturnType<typeof transitArch>[]=[];
   private readonly gates:ReturnType<typeof vaultGate>[]=[];
   private updateGates(time:number) {
     // The Watcher held the Heart. Only the restored tree can grow the gates.
@@ -137,15 +140,18 @@ export class Archive{
     if(!this.host.state.hasFlag(tree.id))return;
     const power=this.age<0?1:Math.min(1,Math.max(0,(this.age-4.6)/5));
     if(power<=0)return;
-    if(!this.portal){
-      this.portal=transitArch(tree);
-      this.host.scene.add(this.portal.root);
+    if(!this.arches.length)for(const gate of gates){
+      const arch=transitArch(tree,gate);
+      this.arches.push(arch);
+      this.host.scene.add(arch.root);
       for(const side of [-1,1]){
-        const x=portal.x+2.35*side,z=portal.z,y=terrainHeight(x,z);
-        this.host.addSolid([capsuleCollider(portal.id+side,{x,y,z},{x,y:y+3.1,z},.23)]);
+        // Two short lengths follow the curve of the ring; the way through stays open.
+        const z=gate.z,y=terrainHeight(gate.x,z),x=(r:number)=>gate.x+r*side;
+        this.host.addSolid([capsuleCollider(gate.id+side,{x:x(1.75),y:y+.4,z},{x:x(2.4),y:y+1.7,z},.27),
+          capsuleCollider(gate.id+side+'-top',{x:x(2.43),y:y+1.8,z},{x:x(2.05),y:y+3.5,z},.27)]);
       }
     }
-    this.portal.awaken(power,time);
+    for(const arch of this.arches)arch.awaken(power,time);
     chambers.forEach((site,i)=>{
       let gate=this.gates[i];
       if(!gate){
@@ -188,27 +194,28 @@ export class Archive{
     container.append(this.label);
   }
   interactables():Interactable[]{
-    return [portal,...chambers,receiver,...mirrors,contact,watcher,core,tree,...gardens,...trials,...organ,iri,...relics].map(p=>({...p,y:terrainHeight(p.x,p.z)+.7,range:3}));
+    return [...gates,...chambers,receiver,...mirrors,contact,watcher,core,tree,...gardens,...trials,...organ,iri,...relics].map(p=>({...p,y:terrainHeight(p.x,p.z)+.7,range:3}));
   }
   isAvailable(id:string){
     const s=this.host.state;
     const m=mirrors.find(p=>p.id===id);
-    if(id===portal.id)return this.age<0&&s.hasFlag(tree.id);
+    if(gates.some(g=>g.id===id))return this.age<0&&s.hasFlag(tree.id);
     if(chambers.some(site=>site.id===id))return this.age<0&&s.hasFlag(tree.id)&&!s.hasFlag(id);
     if(id===watcher.id)return s.hasFlag(contact.id)&&s.hasFlag('nest-entered')&&!s.hasFlag(id)&&!s.hasFlag(core.id);
     if(relics.some(p=>p.id===id))return s.hasFlag(tree.id)&&!s.hasFlag(id);
     if(m)return s.hasFlag(receiver.id)&&turnsLeft(s,m)>0;
     if(id===iri.id)return s.hasFlag(south.id)&&!s.hasFlag(id);
     if(organ.some(p=>p.id===id))return recorded(s)&&!s.hasFlag(south.id);
-    if(gardens.some(p=>p.id===id))return s.hasFlag(tree.id)&&!s.hasFlag(id);
+    if(gardens.some(p=>p.id===id))return scope.cuttings&&s.hasFlag(tree.id)&&!s.hasFlag(id);
     if(trials.some(p=>p.id===id))return s.hasFlag(tree.id)&&!s.hasFlag(id);
     if([receiver.id,contact.id,core.id,tree.id].some(key=>key===id))return archiveTarget(s)?.id===id;
     return;
   }
   use(id:string){
     if(!this.isAvailable(id))return false;
-    if(id===portal.id){
-      this.expedition=new PlanetRun(this.container,this.host);
+    const gate=gates.find(g=>g.id===id);
+    if(gate){
+      this.expedition=new PlanetRun(this.container,this.host,gate.site);
       return true;
     }
     const chamber=chambers.find(site=>site.id===id);
@@ -284,19 +291,35 @@ export class Archive{
     }
     return true;
   }
+  /** Glass Valley and Basalt Road: open from the rover repair on. */
+  private outer(x:number,z:number,time:number){
+    const s=this.host.state;
+    this.regions??=new OuterRegions(this.host);
+    const gate=basaltSites.find(p=>!s.hasFlag(p.id));
+    if(gate&&Math.abs(x-gate.x)<4&&Math.abs(z-gate.z)<1.6)this.activate(gate,false);
+    this.regions.update(s,x,z,time,s.hasFlag(tree.id));
+  }
   update(time:number,x:number,z:number){
     this.updateGates(time);
     const s=this.host.state;
+    if(outerOpen(s)&&!this.active)this.outer(x,z,time);
     if(!s.hasFlag(receiver.id))return;
     if(!this.view){
       this.view=new ArchiveView();
       this.host.scene.add(this.view.root);
     }
     for(const p of [core,...mirrors,tree,...gardens]){
-      if(this.solid.has(p.id)||(p===tree?!s.hasFlag(core.id):gardens.some(g=>g.id===p.id)&&!s.hasFlag(tree.id)))continue;
+      if(this.solid.has(p.id)||(p===tree?!s.hasFlag(core.id):gardens.some(g=>g.id===p.id)&&!(s.hasFlag(tree.id)&&(scope.cuttings||s.hasFlag(p.id)))))continue;
       const y=terrainHeight(p.x,p.z);
       this.host.addSolid([capsuleCollider(p.id,{x:p.x,y,z:p.z},{x:p.x,y:y+1.6,z:p.z},.49)]);
       this.solid.add(p.id);
+    }
+    if(s.hasFlag(tree.id)&&!this.solid.has('trials')){
+      this.solid.add('trials');
+      for(const p of trials){
+        const y=terrainHeight(p.x,p.z);
+        for(const side of [-1,1])this.host.addSolid([capsuleCollider(p.id+'-ring'+side,{x:p.x,y:y+.5,z:p.z+side*.95},{x:p.x,y:y+2.9,z:p.z+side*1.62},.2)]);
+      }
     }
     if(s.hasFlag(tree.id)&&!this.solid.has('garden-bench')&&!this.active){
       const x=tree.x+1.75,z=tree.z-1,y=terrainHeight(x,z)+.4;
@@ -317,10 +340,6 @@ export class Archive{
         !s.hasFlag(tube.id)&&s.setFlag(tube.id+'-entered')){
         this.host.hud.showToast(t(tube===tubes[0]?'bellOrder':'tideOrder'));
       }
-      this.regions??=new OuterRegions(this.host);
-      const gate=basaltSites.find(p=>!s.hasFlag(p.id));
-      if(gate&&Math.abs(x-gate.x)<4&&Math.abs(z-gate.z)<1.6)this.activate(gate,false);
-      this.regions.update(s,x,z,time);
     }
     if(!this.active)this.polarUpdate(x,z,time);
     this.view.update(s,time,x,z,this.age);
@@ -423,7 +442,7 @@ export class Archive{
     const blend=pan*pan*(3-2*pan);
     cam.position.x+=(x-3-cam.position.x)*blend;
     cam.position.z+=(z+12-cam.position.z)*blend;
-    cam.lookAt(x+(portal.x-x)*.62*blend,y+.7+Math.min(1,a/4)*2-blend,z+(portal.z-z)*.62*blend);
+    cam.lookAt(x+(gates[0].x-x)*.62*blend,y+.7+Math.min(1,a/4)*2-blend,z+(gates[0].z-z)*.62*blend);
     cam.updateMatrixWorld();
   }
   dispose(){this.bud.removeFromParent();this.bud.geometry.dispose();this.bud.material.dispose();this.expedition?.dispose();this.run?.dispose();this.polar?.dispose();this.talk.dispose();this.battle.dispose();this.view?.dispose();this.label.remove();}

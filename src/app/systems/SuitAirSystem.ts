@@ -1,3 +1,4 @@
+import { leonovTank } from '../../world/Leonov.ts';
 import type { PlayOptions } from '../../audio/AudioEngine.ts';
 import type { SoundCue } from '../../audio/sounds.ts';
 import type { GameState } from '../../core/GameState.ts';
@@ -158,12 +159,14 @@ export class SuitAirSystem {
     if(this.host.state.hasFlag(tree.id)){
       if(this.host.state.hasFlag(south.id)&&Math.hypot(x,Math.abs(z)-236)<12)return true;
       if(Math.hypot(x-tree.x,z-tree.z)<=6)return true;
-      for(const p of [...gardens,...trials,...glassSites])if(this.host.state.hasFlag(p.id)&&Math.hypot(x-p.x,z-p.z)<=6)return true;
+      for(const p of [...gardens,...trials])if(this.host.state.hasFlag(p.id)&&Math.hypot(x-p.x,z-p.z)<=6)return true;
     }
+    for(const p of glassSites)if(this.host.state.hasFlag(p.id)&&Math.hypot(x-p.x,z-p.z)<=14)return true;
     for(const p of [{...lots.home,id:lots.port.id}]){
       if(this.host.state.hasFlag(p.id)&&Math.hypot(x-p.x,z-p.z)<5)return true;
     }
     if (this.host.inVehicle()) return true;
+    if (Math.hypot(x-leonovTank.x,z-leonovTank.z) <= 3) return true;
     if (this.host.state.hasFlag(garden.open) && [garden,...glyphs].some(p=>Math.hypot(x-p.x,z-p.z)<=6)) return true;
     const b = worldData.base;
     if (Math.hypot(x - b.x, z - b.z) < BASE_RADIUS) return true;

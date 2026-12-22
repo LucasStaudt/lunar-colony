@@ -18,12 +18,16 @@ interface NodeVisual {
   readonly root: Group;
   readonly model: Group;
   readonly ring: Mesh;
+  /** Sample stake the astronaut leaves in a mined regolith deposit. */
+  readonly stake: Group | null;
+  stakeTime: number;
   /** Pickup animation time (s); < 0 when idle. */
   popTime: number;
   hideAfterPop: boolean;
 }
 
 const POP_DURATION = 0.35;
+const STAKE_DURATION = 0.55;
 
 /**
  * Visuals for every collectible. A painted dashed mustard ring on the ground
@@ -56,6 +60,12 @@ export class ResourceNodeView {
   private readonly crystalMaterial = toon(0xbfc4bb);
   private readonly moundMaterial = toon(palette.regolithShadow);
 
+  // Sample stake: thin rod, blank tag, small teal lamp.
+  private readonly stakeGeometry = new CylinderGeometry(0.02, 0.026, 0.9, 6);
+  private readonly tagGeometry = new BoxGeometry(0.17, 0.12, 0.012);
+  private readonly stakeLampGeometry = new OctahedronGeometry(0.05, 0);
+  private readonly stakeLamp = new MeshBasicMaterial({ color: 0x6fe3cf });
+
   constructor(nodes: readonly ResourceNode[]) {
     this.root.name = 'resource-nodes';
     for (const node of nodes) this.createVisual(node);
@@ -80,7 +90,7 @@ export class ResourceNodeView {
   /** Hides a node immediately (e.g. already depleted when loading). */
   hide(id: string): void {
     const v = this.visuals.get(id);
-    if (v) v.root.visible = false;
+    if (v) this.empty(v, true);
   }
 
   /** Plays the pickup "pop"; hides the node afterwards if it is now empty. */
@@ -97,6 +107,7 @@ export class ResourceNodeView {
     for (const v of this.visuals.values()) v.ring.rotation.z = this.ringRotation;
 
     for (const v of this.visuals.values()) {
+      if (v.stakeTime >= 0) this.driveStake(v, dt);
       if (v.popTime < 0) continue;
       v.popTime += dt;
       const t = Math.min(v.popTime / POP_DURATION, 1);
@@ -110,9 +121,28 @@ export class ResourceNodeView {
         v.popTime = -1;
         v.model.position.y = 0;
         v.model.scale.setScalar(1);
-        if (v.hideAfterPop) v.root.visible = false;
+        if (v.hideAfterPop) this.empty(v, false);
       }
     }
+  }
+
+  /** The deposit is gone. Regolith keeps the stake, so every one out there was put by the player. */
+  private empty(v: NodeVisual, instant: boolean): void {
+    v.ring.visible = v.model.visible = false;
+    if (!v.stake) {
+      v.root.visible = false;
+      return;
+    }
+    v.stake.visible = true;
+    v.stakeTime = instant ? STAKE_DURATION : 0;
+    this.driveStake(v, 0);
+  }
+
+  private driveStake(v: NodeVisual, dt: number): void {
+    v.stakeTime += dt;
+    const t = Math.min(1, v.stakeTime / STAKE_DURATION);
+    v.stake!.position.y = 0.55 * (1 - t) ** 2 * (1 - 0.35 * Math.sin(t * Math.PI * 3));
+    if (t >= 1) v.stakeTime = -1;
   }
 
   dispose(): void {
@@ -143,8 +173,22 @@ export class ResourceNodeView {
     const model = node.kind === 'resource-scrap' ? this.scrapModel() : this.regolithModel();
     mergeStaticMeshes(model); // US-03: one draw per node, not one per plate and pipe
     root.add(model);
+    const stake = node.kind === 'resource-regolith' ? this.stakeModel() : null;
+    if (stake) root.add(stake);
     this.root.add(root);
-    this.visuals.set(node.id, { root, model, ring, popTime: -1, hideAfterPop: false });
+    this.visuals.set(node.id, { root, model, ring, stake, stakeTime: -1, popTime: -1, hideAfterPop: false });
+  }
+
+  private stakeModel(): Group {
+    const g = new Group();
+    this.mesh(this.moundGeometry, this.moundMaterial, g).scale.set(0.7, 0.5, 0.7);
+    this.mesh(this.stakeGeometry, this.pipeMaterial, g).position.y = 0.42;
+    this.mesh(this.tagGeometry, this.hullMaterial, g).position.set(0.1, 0.66, 0);
+    this.mesh(this.stakeLampGeometry, this.stakeLamp, g).position.y = 0.9;
+    g.rotation.z = 0.06;
+    mergeStaticMeshes(g);
+    g.visible = false;
+    return g;
   }
 
   private scrapModel(): Group {

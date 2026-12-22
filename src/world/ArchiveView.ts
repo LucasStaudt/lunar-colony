@@ -5,6 +5,7 @@ import {keeperBody} from '../creatures/Fauna.ts';
 import {iriModel} from './PolarView.ts';
 import {vine} from './ShepardRoots.ts';
 import {terrainHeight} from './terrainHeight.ts';
+import {scope} from '../progression/scope.ts';
 import {bearingPoint,trials,core,tree,mirrors,gardens,turnsLeft,receiver,watcher} from '../progression/archive.ts';
 import type {GameState} from '../core/GameState.ts';
 
@@ -147,7 +148,7 @@ export class ArchiveView{
       inner.rotation.x=time*.35;
     }
     for(const {p,g,plant} of this.sites){
-      g.visible=this.canopy.visible&&near(p);
+      g.visible=this.canopy.visible&&near(p)&&(scope.cuttings||s.hasFlag(p.id));
       plant.visible=s.hasFlag(p.id);
     }
   }

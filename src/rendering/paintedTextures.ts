@@ -140,7 +140,7 @@ export function habitatWallTexture(): CanvasTexture {
   stencil(ctx, 'LC · 7', 230, h * 0.6, 18, css.orange);
   stencil(ctx, 'O2 ▲ 40', 640, h * 0.62, 16, css.petrol, 0.75);
   scorch(ctx, 930, h * 0.3, 60, 25);
-  dustLine(ctx, w, h, 40);
+  dustLine(ctx, w, h, 95);
   return tex();
 }
 
@@ -197,48 +197,51 @@ export function hullTexture(registration: string, burnt: boolean): CanvasTexture
   return t;
 }
 
-/** Top of the landing pad: painted ring, chevrons, ID and boot scuffs. */
+/** Compacted ground around the habitat: worn arcs of old paint under dust, fading out at the edge. */
 export function padTexture(): CanvasTexture {
   const s = 512;
-  const { ctx, tex } = canvas(s, s);
-  ctx.fillStyle = '#57534c';
-  ctx.fillRect(0, 0, s, s);
-  grime(ctx, s, s, 51, 120);
   const c = s / 2;
-  ctx.strokeStyle = css.mustard;
-  ctx.lineWidth = 14;
-  ctx.globalAlpha = 0.85;
-  ctx.beginPath();
-  ctx.arc(c, c, s * 0.4, 0, Math.PI * 2);
-  ctx.stroke();
-  // Chevrons pointing to the door side
-  ctx.fillStyle = css.orange;
-  for (let i = 0; i < 3; i++) {
-    const y = s * 0.78 + i * 22;
-    ctx.beginPath();
-    ctx.moveTo(c - 40, y);
-    ctx.lineTo(c, y + 16);
-    ctx.lineTo(c + 40, y);
-    ctx.lineTo(c + 40, y + 9);
-    ctx.lineTo(c, y + 25);
-    ctx.lineTo(c - 40, y + 9);
-    ctx.closePath();
-    ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-  stencil(ctx, 'LC-01', s * 0.14, s * 0.18, 46, css.cream, 0.7);
-  // Worn paint: erase random flecks
+  const { ctx, tex } = canvas(s, s);
   const random = createRandom(77);
-  ctx.globalCompositeOperation = 'destination-out';
-  for (let i = 0; i < 400; i++) {
-    ctx.globalAlpha = 0.3 + random() * 0.4;
-    ctx.fillRect(random() * s, random() * s, 1 + random() * 5, 1 + random() * 3);
-  }
-  ctx.globalCompositeOperation = 'source-over';
-  ctx.globalAlpha = 1;
-  ctx.fillStyle = '#57534c';
-  ctx.globalCompositeOperation = 'destination-over';
+  ctx.fillStyle = '#8f8c84';
   ctx.fillRect(0, 0, s, s);
+  grime(ctx, s, s, 51, 90);
+  // Broken arcs of the old ring: most of it is gone.
+  ctx.strokeStyle = css.mustard;
+  ctx.lineWidth = 9;
+  for (let i = 0; i < 9; i++) {
+    const a = i * 0.7 + random() * 0.3;
+    ctx.globalAlpha = 0.16 + random() * 0.24;
+    ctx.beginPath();
+    ctx.arc(c, c, s * 0.4, a, a + 0.2 + random() * 0.32);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  // Drifts of light dust over everything.
+  for (let i = 0; i < 70; i++) {
+    const x = random() * s, y = random() * s, r = 18 + random() * 60;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'rgba(196,192,182,0.3)');
+    g.addColorStop(1, 'rgba(196,192,182,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  // Ragged fade towards the open ground.
+  ctx.globalCompositeOperation = 'destination-out';
+  const fade = ctx.createRadialGradient(c, c, s * 0.3, c, c, s * 0.49);
+  fade.addColorStop(0, 'rgba(0,0,0,0)');
+  fade.addColorStop(1, 'rgba(0,0,0,1)');
+  ctx.fillStyle = fade;
+  ctx.fillRect(0, 0, s, s);
+  for (let i = 0; i < 90; i++) {
+    const a = random() * Math.PI * 2, d = s * (0.34 + random() * 0.16), r = 10 + random() * 26;
+    const x = c + Math.cos(a) * d, y = c + Math.sin(a) * d;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'rgba(0,0,0,0.6)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
   ctx.globalCompositeOperation = 'source-over';
   return tex();
 }
@@ -285,29 +288,6 @@ export function flagTexture(): CanvasTexture {
   ctx.fill();
   stencil(ctx, 'LC', 150, 70, 54, css.ink, 0.85);
   grime(ctx, w, h, 5, 14);
-  return tex();
-}
-
-/** Arrow plank pointing at the wreck. Uses only a serial, no localised words. */
-export function signTexture(): CanvasTexture {
-  const w = 512;
-  const h = 128;
-  const { ctx, tex } = canvas(w, h);
-  ctx.fillStyle = css.mustard;
-  ctx.fillRect(0, 0, w, h);
-  grime(ctx, w, h, 9, 30);
-  ctx.strokeStyle = css.ink;
-  ctx.lineWidth = 8;
-  ctx.strokeRect(6, 6, w - 12, h - 12);
-  stencil(ctx, 'ARCA-7', 36, h / 2, 76, css.ink);
-  ctx.fillStyle = css.ink;
-  ctx.beginPath();
-  ctx.moveTo(w - 40, h / 2);
-  ctx.lineTo(w - 110, h / 2 - 38);
-  ctx.lineTo(w - 110, h / 2 + 38);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillRect(w - 200, h / 2 - 12, 100, 24);
   return tex();
 }
 
@@ -364,28 +344,23 @@ export function treadTexture(): CanvasTexture {
   return t;
 }
 
-/** Square build pad: concrete slab, dashed mustard frame, corner chevrons, stencil id. */
-export function buildPadTexture(label: string): CanvasTexture {
+/** Levelled square of regolith where a module can stand: raked ground and four corner stakes. */
+export function buildPadTexture(seed: number): CanvasTexture {
   const s = 256;
   const { ctx, tex } = canvas(s, s);
-  ctx.fillStyle = '#6a665e';
+  ctx.fillStyle = '#a8a59c';
   ctx.fillRect(0, 0, s, s);
-  grime(ctx, s, s, label.length * 7, 50);
-  ctx.strokeStyle = css.mustard;
-  ctx.lineWidth = 10;
-  ctx.setLineDash([22, 14]);
-  ctx.strokeRect(18, 18, s - 36, s - 36);
-  ctx.setLineDash([]);
-  ctx.fillStyle = css.orange;
-  for (const [cx, cy, r] of [[18, 18, 0], [s - 18, 18, 1], [s - 18, s - 18, 2], [18, s - 18, 3]] as const) {
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate((r * Math.PI) / 2);
-    ctx.fillRect(-6, -6, 40, 12);
-    ctx.fillRect(-6, -6, 12, 40);
-    ctx.restore();
+  // Rake lines left by whoever levelled it.
+  const random = createRandom(300 + seed);
+  for (let y = 10; y < s; y += 11) {
+    ctx.fillStyle = `rgba(74,71,66,${0.07 + random() * 0.09})`;
+    ctx.fillRect(0, y + random() * 3, s, 3);
   }
-  stencil(ctx, label, 62, s / 2, 48, css.cream, 0.75);
+  grime(ctx, s, s, seed * 7, 40);
+  ctx.fillStyle = css.orange;
+  ctx.globalAlpha = 0.75;
+  for (const x of [14, s - 26]) for (const y of [14, s - 26]) ctx.fillRect(x, y, 12, 12);
+  ctx.globalAlpha = 1;
   return tex();
 }
 

@@ -85,7 +85,7 @@ export class Rescue {
   private readonly talkPoint = { id: rescuePoi.ines as string, x: 0, y: 0, z: 0, range: 2.6, promptKey: 'promptTalk' as StringKey };
   private slab: Prop | null = null;
   private slabStart = { x: 0, z: 0 };
-  private jorgeDelay=0;
+  private escortDelay=0;
   private poweredAnnounced = false;
   private residentCelebrated = false;
   private waitToastCooldown = 0;
@@ -105,7 +105,7 @@ export class Rescue {
     this.model.clearWakePose();
     player.clearWakePose();
     this.model.update(this.survivor.controller,1,0);
-    this.jorgeDelay=1.65;
+    this.escortDelay=2.5;
   }
 
   dispose(): void { this.shot?.dispose(); }
@@ -248,9 +248,9 @@ export class Rescue {
   }
 
   update(alpha: number, dt: number, elapsed: number): void {
-    if(this.jorgeDelay>0){
-      this.jorgeDelay-=dt;
-      if(this.jorgeDelay<=0)this.say('sallyLineRescue',()=>!this.host.state.hasFlag(flags.survivorHome));
+    if(this.escortDelay>0){
+      this.escortDelay-=dt;
+      if(this.escortDelay<=0)this.say('sallyLineRescue',()=>!this.host.state.hasFlag(flags.survivorHome));
     }
     this.podView.update(dt, elapsed);
     if (this.survivor.mode !== 'trapped') {

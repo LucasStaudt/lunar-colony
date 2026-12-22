@@ -5,6 +5,8 @@ import type {DayClock} from '../world/dayCycle.ts';
 import {dayCycleConfig} from '../world/dayCycle.ts';
 import {terrainHeight} from '../world/terrainHeight.ts';
 import {worldData} from '../world/worldData.ts';
+import {basaltSites} from '../progression/archive.ts';
+import {flags} from '../progression/objectives.ts';
 import {SaltadorModel} from './SaltadorModel.ts';
 import {t} from '../ui/strings.ts';
 
@@ -61,7 +63,7 @@ export class NightWatch {
     if(elapsed<0||clock.nights%2!==1){this.cancel();return;}
     if(!this.stash){
       if(elapsed<20||elapsed>dayCycleConfig.night-42||Math.hypot(player.x-6,player.z-13)>28)return;
-      if(!state.hasFlag('unlock-pulsador-3'))return;
+      if(!state.hasFlag(flags.pulsadorUpgraded)||!state.hasFlag(flags.saltadorSeen))return;
       const flag='watch-night-'+clock.nights;
       if(state.hasFlag(flag))return;
       this.target=limit(pile.scrap)?east:depot;
@@ -70,7 +72,7 @@ export class NightWatch {
       state.setFlag(flag);
       this.stash=stock;
       const lookout=this.host.companions().find(c=>c.mode==='resident'&&c.role==='lookout');
-      this.age=lookout?-20:state.hasFlag('basalt-3')?-12:-5;
+      this.age=lookout?-20:basaltSites.every(p=>state.hasFlag(p.id))?-12:-5;
       this.radius=16;
       const p=this.position(this.radius);
       if(lookout){

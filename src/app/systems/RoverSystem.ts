@@ -13,7 +13,7 @@ import type { CameraRig } from '../../rendering/CameraRig.ts';
 import { treadTexture } from '../../rendering/paintedTextures.ts';
 import type { DiscoveryModel, HUD } from '../../ui/HUD.ts';
 import { type StringKey, t } from '../../ui/strings.ts';
-import { type CapsuleCollider, type ColumnCollider, moveSphereCollider, movingSphereCollider, overlapsAny } from '../../world/collision.ts';
+import { type CapsuleCollider, type ColumnCollider, moveLongCollider, movingSphereCollider, overlapsAny } from '../../world/collision.ts';
 import { terrainHeight } from '../../world/terrainHeight.ts';
 import { worldData } from '../../world/worldData.ts';
 import { newRover, roverConfig, type RoverState, type RoverWorld, roverTilt, stepRover } from '../../vehicle/roverPhysics.ts';
@@ -73,6 +73,10 @@ export interface RoverHost {
  * then driven (W/S, A/D; E gets in and out). Pressurised: the suit does not
  * lose air inside.
  */
+/** Parked body: 2.6 m wide, 3.9 m long. Must stay under the 2.6 m at which the driver steps out. */
+const PARKED_RADIUS = 1.28;
+const PARKED_HALF = 0.68;
+
 export class RoverSystem implements InteractionHandler {
   private readonly host: RoverHost;
   private readonly model = new RoverModel();
@@ -80,7 +84,7 @@ export class RoverSystem implements InteractionHandler {
   private rover: RoverState;
   private mode: Mode = 'stuck';
   /** Solid to the player while parked (moved out of the way while driving). */
-  private readonly collider = movingSphereCollider('rover-body', roverConfig.radius);
+  private readonly collider = movingSphereCollider('rover-body', PARKED_RADIUS);
   private readonly point: RoverPoint;
   private dustTimer = 0;
   private readonly tracks = new Footprints(900, treadTexture(), terrainHeight, 0.7, { width: 0.36, length: 0.6 });
@@ -194,10 +198,10 @@ export class RoverSystem implements InteractionHandler {
       this.host.sound('pulse-jump');
       this.host.dust.crown(r.x,r.y,r.z,2);
     }
-    stepRover(r,dt,driving?{throttle,steer,hop,boost}:{throttle:0,steer:0},this.world);
+    stepRover(r,dt,driving?{throttle,steer,hop,boost,tune:this.host.state.hasFlag('vesper-bones')?1.25:1}:{throttle:0,steer:0},this.world);
     if(!driving){
       if(r.y<=terrainHeight(r.x,r.z)+.0001)r.speed=0;
-      moveSphereCollider(this.collider,r.x,r.y+1,r.z);
+      moveLongCollider(this.collider,r.x,r.y+1,r.z,r.yaw,PARKED_HALF);
     }
     // Crates fly, creatures get bowled aside; a little speed is lost to each.
     const vx = Math.sin(r.yaw) * r.speed;
@@ -252,13 +256,13 @@ export class RoverSystem implements InteractionHandler {
   update(): void {
     const r = this.rover;
     const tilt = this.mode === 'stuck' ? { pitch: 0, roll: 0 } : roverTilt(r, terrainHeight);
-    this.model.setModules(this.host.state.hasFlag('rover-hop'),this.host.state.hasFlag('rover-drive'),r.speed>roverConfig.maxForward+.1);
+    this.model.setModules(this.host.state.hasFlag('rover-hop'),this.host.state.hasFlag('rover-drive'),r.speed>roverConfig.maxForward*(this.host.state.hasFlag('vesper-bones')?1.25:1)+.1);
     this.model.setPose(r.x, r.y, r.z, r.yaw, tilt.pitch, tilt.roll);
     this.point.x = r.x;
     this.point.y = r.y;
     this.point.z = r.z;
     // Out of the way while driving (the player rides inside it).
-    moveSphereCollider(this.collider, r.x, this.mode === 'driving' ? -1000 : r.y + 1, r.z);
+    moveLongCollider(this.collider, r.x, this.mode === 'driving' ? -1000 : r.y + 1, r.z, r.yaw, PARKED_HALF);
   }
 
   crossHorizon(x:number,z:number){

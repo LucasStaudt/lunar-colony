@@ -44,6 +44,7 @@ export class OrbitalSearch {
   private aimY=0;
   private call=-1;
   private dropAge=-1;
+  private cargoSolid=false;
   get active(){return !!this.scope;}
   constructor(container:HTMLElement,host:GameServices,clock:DayNight,audio:AudioEngine){
     this.host=host;this.clock=clock;this.audio=audio;
@@ -55,7 +56,16 @@ export class OrbitalSearch {
     container.append(this.overlay);
   }
   restore(){
-    if(this.host.state.hasFlag(orbitSites.dish.id))this.dropAge=8;
+    if(this.host.state.hasFlag(orbitSites.dish.id)){
+      this.dropAge=8;
+      this.enableCargoCollision();
+    }
+  }
+  private enableCargoCollision(){
+    if(this.cargoSolid)return;
+    const {bodies,top}=this.debris.landedCargo();
+    this.host.addSolid(bodies,[top]);
+    this.cargoSolid=true;
   }
   interactables():Interactable[]{
     return Object.values(orbitSites).map(p=>({...p,y:terrainHeight(p.x,p.z)+.7,range:3.5}));
@@ -90,6 +100,7 @@ export class OrbitalSearch {
     if(this.dropAge>=0&&this.dropAge<7){
       this.dropAge+=dt;
       if(this.dropAge>=7){
+        this.enableCargoCollision();
         const p=orbitSites.cargo;
         this.host.sound('hull');
         this.host.rings.spawn(p.x,terrainHeight(p.x,p.z)+.12,p.z,0,1,0,5,.8);

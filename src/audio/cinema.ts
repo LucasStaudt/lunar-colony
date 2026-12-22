@@ -21,14 +21,14 @@ const knock = (at: number, midi: number, level: number, kind: Instrument = 'felt
   coffee.map((t, i) => [at + t, kind, midi, i === 2 ? 1.4 : 0.2, level * (i === 2 ? 1.15 : 0.85)]);
 
 export const scenes: Record<SceneName, { readonly seconds: number; readonly notes: readonly Note[] }> = {
-  // Cado gets a hand (4.65 s): held breath, then warmth when he stands up.
+  // Cadó sees Earth. Leave a breath between the question and the reply.
   rescue: {
-    seconds: 7,
+    seconds: 7.8,
     notes: [
       [0, 'bass', 33, 1.3, 0.12], ...chord(0.1, 'strings', [57, 64], 1.2, 0.05),
       [1.25, 'bass', 38, 3.4, 0.12], ...chord(1.35, 'strings', [54, 57, 62, 66], 3.3, 0.045),
-      ...line('felt', 0.13, [[1.45, 62, 1], [1.95, 66, 1], [2.45, 69, 1], [3.2, 74, 2]]),
-      ...chord(4.7, 'pad', [50, 57, 64], 1.2, 0.05),
+      ...line('felt', 0.13, [[1.45, 62, 1], [1.95, 66, 1], [2.45, 69, .55], [4.78, 61, 2.2]]),
+      ...chord(5.2, 'pad', [47, 54, 62], 2.35, 0.034),
     ],
   },
   // LUNA-1 lands (touchdown at 8 s, people out at 14 s, the tape at 28.7 s).

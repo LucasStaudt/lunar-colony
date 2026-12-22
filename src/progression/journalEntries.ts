@@ -1,6 +1,13 @@
 import {chambers} from './chambers.ts';
+import {scope} from './scope.ts';
+import {niveaSites} from '../world/niveaLand.ts';
+import {vesperSites} from '../world/vesperLand.ts';
+import {stops} from './wayside.ts';
 import type { JournalEntry } from './journal.ts';
 import { flags, glyphs } from './objectives.ts';
+
+// Optional stops between environments: nothing points at them.
+const sideStops = (scope.wayside ? stops : []).map(s => ({ id: s.id, tab: 'finds' as const, flag: s.id, titleKey: s.titleKey, bodyKey: s.bodyKey }));
 
 export const findFlags = {
   probe: 'flag-find-probe',
@@ -14,6 +21,7 @@ export const findFlags = {
 export const journalEntries: readonly JournalEntry[] = [
   {id:'log-vesper',tab:'finds',flag:'vesper',titleKey:'vesperColony',bodyKey:'vesperLog'},
   {id:'log-nivea',tab:'finds',flag:'nivea',titleKey:'niveaColony',bodyKey:'niveaLog'},
+  ...[...vesperSites,...niveaSites].map(p=>({id:p.id,tab:'finds' as const,flag:p.id,titleKey:p.key,bodyKey:p.log})),
   ...chambers.map(site=>({id:site.id,tab:'finds' as const,flag:site.id,titleKey:site.key,bodyKey:site.detail})),
   // Logs (things heard or read)
   ...relics.map(p=>({id:p.id,tab:'finds' as const,flag:p.id,titleKey:p.key,bodyKey:p.log})),
@@ -60,6 +68,7 @@ export const journalEntries: readonly JournalEntry[] = [
   {id:'log-archive',tab:'logs',flag:'archive-core',titleKey:'echoTitle',bodyKey:'echoLog'},
   {id:'log-home',tab:'logs',flag:'archive-tree',titleKey:'afterTitle',bodyKey:'homeLog'},
   // Finds (places and things)
+  ...sideStops,
   { id: 'find-arca7', tab: 'finds', flag: flags.reachedWreck, titleKey: 'arca7Name', bodyKey: 'arca7Description' },
   { id: 'find-pulsador', tab: 'finds', flag: flags.hasPulsador, titleKey: 'pulsadorName', bodyKey: 'pulsadorDescription' },
   { id: 'find-probe', tab: 'finds', flag: findFlags.probe, titleKey: 'probeName', bodyKey: 'probeDescription' },

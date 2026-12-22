@@ -109,12 +109,12 @@ export const worldData = {
 
   craters: [
     { id: 'crater-home', x: 0, z: 0, radius: 58, depth: 3, rim: 6, name: 'Gagarin' },
-    { id: 'crater-a', x: -16, z: -6, radius: 6, depth: 1.4, rim: 0.7, name: 'Tereshkova' },
+    { id: 'crater-a', x: -16, z: -6, radius: 6, depth: 1.4, rim: 0.7, name: 'Ochoa' },
     { id: 'crater-b', x: 24, z: -20, radius: 10, depth: 2.2, rim: 1.1, name: 'Armstrong' },
-    { id: 'crater-c', x: 22, z: 24, radius: 5, depth: 1.0, rim: 0.5, name: 'Ride' },
+    { id: 'crater-c', x: 22, z: 24, radius: 5, depth: 1.0, rim: 0.5, name: 'Meir' },
     { id: 'crater-d', x: -30, z: 20, radius: 8, depth: 1.8, rim: 0.9, name: 'Aldrin' },
     { id: 'crater-f', x: 36, z: 4, radius: 3.5, depth: 0.7, rim: 0.35, name: 'Jemison' },
-    { id: 'crater-g', x: -2, z: 40, radius: 6, depth: 1.3, rim: 0.6, name: 'Leonov' },
+    { id: 'crater-g', x: -2, z: 40, radius: 6, depth: 1.3, rim: 0.6, name: 'Pontes' },
     // Outer plains (beyond the Komarov Pass).
     { id: 'crater-o1', x: 40, z: -112, radius: 16, depth: 3, rim: 1.6, name: 'Lovell' },
     { id: 'crater-o2', x: -62, z: -104, radius: 11, depth: 2.2, rim: 1.1, name: 'Mukai' },
@@ -200,6 +200,9 @@ export const worldData = {
   // Playtest 13/12: the player wakes beside the wreck, not with it between
   // them and the Earth (it hid the Earth and pushed the camera in).
   crashSite: { x: 16, z: 34, yaw: 2.4, wakeX: 19.9, wakeZ: 31.6 },
+
+  /** Night flower on the highest peak of Gagarin's western rim, out of the base's way. */
+  moonflower: { x: -56, z: -14 },
 
   /** M7: escape pod next to the red beacon on the east plateau. */
   pod: { id: 'escape-pod', x: 47.2, z: -3.6 },
