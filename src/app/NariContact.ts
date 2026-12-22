@@ -9,6 +9,7 @@ import {memories,contact} from '../progression/archive.ts';
 const finale=['nariLast','heartOrigin','heartFear','heartPromise','heartPlan','heartSight'] as const;
 export class NariContact{
   private view?:NariView;
+  private spoken='';
   private topic=-1;
   private page=0;
   private time=0;
@@ -27,6 +28,7 @@ export class NariContact{
   start(){
     this.view=new NariView();
     this.time=0;
+    this.spoken='';
     this.topic=-1;
     this.page=0;
   }
@@ -48,6 +50,7 @@ export class NariContact{
           state.setFlag(contact.id);
           host.celebrate({stamp:t('heartKeeper'),name:t('orlaGear'),description:t('orlaManual'),hints:[t('bossGoal')]});
           host.sound('gardenSong');
+          audio.hush();audio.endCutscene();
           this.close();return;
         }
       }else if(this.topic<0){
@@ -60,6 +63,7 @@ export class NariContact{
           this.topic=3;this.page=0;
           host.sound('gardenSong');
         }else if(use){
+          audio.hush();audio.endCutscene();
           this.close();return;
         }
       }else if(use){
@@ -70,6 +74,12 @@ export class NariContact{
           host.sound('reply');
         }else this.topic=-1;
       }
+    }
+    audio.cutscene('contact',this.time);
+    const line=this.topic===3?finale[this.page]!:this.topic<0?undefined:this.page?memories[this.topic]!.second:memories[this.topic]!.first;
+    if((line??'')!==this.spoken){
+      this.spoken=line??'';
+      if(line)audio.speak(line,.35);else audio.hush();
     }
     this.view!.draw(cam,this.topic,this.time);
     if(this.topic===3){

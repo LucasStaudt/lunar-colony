@@ -258,10 +258,12 @@ export class Anticipation {
   }
 
   private scan(now: number, px: number, pz: number): void {
+    const lens=this.host.state.hasFlag('shepard-filter');
     const { state } = this.host;
-    this.scanCooldownUntil = now + scannerConfig.cooldown * 1000;
+    this.scanCooldownUntil = now + scannerConfig.cooldown * (lens?600:1000);
     this.compass.startScan(now);
     this.host.sound('radar');
+    if(lens)this.host.rings.spawn(px,terrainHeight(px,pz)+.22,pz,0,1,0,15,1.4,{delay:.27,color:0xffc869});
     const emit=this.host.onScan();
     this.host.rings.spawn(emit.x,emit.y,emit.z,0,1,0,1.45,.34,{color:0x70ffe1});
     this.host.rings.spawn(px,terrainHeight(px,pz)+.17,pz,0,1,0,9,1.1,{delay:.14,color:0x70ffe1});
@@ -316,7 +318,7 @@ export class Anticipation {
       this.compass.addEcho('survey', Math.atan2(dx, dz), Math.round(Math.hypot(dx, dz)), now, 350, scannerConfig.echoLifetime * 1000);
       return;
     }
-    const echoes = scan(this.sources, (f) => state.hasFlag(f), px, pz);
+    const echoes = scan(this.sources, (f) => state.hasFlag(f), px, pz,scannerConfig.range*(lens?1.5:1));
     for (const e of echoes) {
       this.compass.addEcho(e.id, e.bearing, e.distance, now, e.delay * 1000, scannerConfig.echoLifetime * 1000);
       const source = this.sources.find((s) => s.id === e.id);

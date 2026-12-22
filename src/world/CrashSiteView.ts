@@ -74,6 +74,14 @@ export class CrashSiteView {
     add(new Mesh(new CylinderGeometry(1.36, 1.36, 0.22, 8), orange), 0, -0.55, 0);
     add(new Mesh(new CylinderGeometry(0.7, 1.15, 0.7, 8), cream), 0, 1.1, 0);
     add(new Mesh(new CylinderGeometry(0.35, 0.35, 0.12, 12), ink), 0, 1.5, 0); // docking hatch
+    add(new Mesh(new CylinderGeometry(.44,.44,.08,12), orange),0,1.46,0);
+    add(new Mesh(new BoxGeometry(.44,.09,.085), metal),0,1.6,0).rotation.y=.7;
+    add(new Mesh(new BoxGeometry(.64,.49,.11), ink),.7,.3,.98);
+    for (const a of [.45,2.3,4.1]) {
+      const crack = add(new Mesh(new BoxGeometry(.019,.17,.012),ink),
+        .7 - Math.sin(a)*.08,.3 + Math.cos(a)*.08,1.08);
+      crack.rotation.z=a;
+    }
     add(new Mesh(new BoxGeometry(0.5, 0.36, 0.05), toon(palette.mustard, { emissive: palette.mustard, emissiveIntensity: 0.4 })), 0.7, 0.3, 1.05); // cracked window
     add(new Mesh(new CylinderGeometry(0.5, 0.8, 0.6, 10), toon(palette.inkSoft)), 0, -1.05, 0); // engine bell
     // Legs: two still attached (bent), one snapped off lying nearby.

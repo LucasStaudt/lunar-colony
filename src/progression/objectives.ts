@@ -1,3 +1,4 @@
+import { passDetail } from './komarov.ts';
 import { type BuildingDefinition, buildingDefinitions } from '../colony/buildingDefinitions.ts';
 import { hollow } from './hollow.ts';
 import { garden } from './garden.ts';
@@ -175,7 +176,7 @@ export function currentObjective(state: GameState): ObjectiveView {
     });
   }
   if (!has(flags.pulsadorUpgraded)) return { id: 'obj-upgrade', titleKey: 'objUpgradeTitle', detailKey: 'objUpgradeDetail', target: 'survivor' };
-  if (!has(flags.passOpened)) return { id: 'obj-open-pass', titleKey: 'objOpenPassTitle', detailKey: 'objOpenPassDetail', target: 'pass' };
+  if (!has(flags.passOpened)) return { id: 'obj-open-pass', titleKey: 'objOpenPassTitle', detailKey: passDetail(state), target: 'pass' };
   if (!has(flags.campFound)) return { id: 'obj-follow-trail', titleKey: 'objFollowTrailTitle', detailKey: 'objFollowTrailDetail', target: 'camp' };
   if (!has(flags.reachedChawla)) return { id: 'obj-reach-chawla', titleKey: 'objReachChawlaTitle', detailKey: 'objReachChawlaDetail', target: 'chawla' };
   if (!has(flags.chawlaPowered)) {
@@ -213,7 +214,7 @@ export function currentObjective(state: GameState): ObjectiveView {
   if (!has(flags.firstPlanted)) return { id: 'obj-plant', titleKey: 'objPlantTitle', detailKey: 'objPlantDetail', target: 'greenhouse' };
   const glyph = nextGlyph(state);
   if (glyph) return { id: glyph.id, titleKey: glyph.title, detailKey: 'sigilDetail', target: 'glyph' };
-  if (!has(flags.answered)) return { id: 'obj-reply', titleKey: 'replyTitle', detailKey: 'replyDetail', target: 'base' };
+  if (!has(flags.answered)) return { id: 'obj-reply', titleKey: 'sendReply', detailKey: 'replyDetail', target: 'base' };
   if (!has(flags.firstHarvest)) return { id: 'obj-grow', titleKey: 'objGrowTitle', detailKey: 'objGrowDetail', target: 'greenhouse' };
   // ---- The canteen: potatoes become meals
   const canteen = buildingDefinitions['building-canteen'];

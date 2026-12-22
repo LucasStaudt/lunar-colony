@@ -1,8 +1,9 @@
 import { type Camera, Vector3 } from 'three';
 import type { GameState } from '../../core/GameState.ts';
+import {caveAnchor} from '../../progression/archive.ts';
 import { flags } from '../../progression/objectives.ts';
 import type { HUD } from '../../ui/HUD.ts';
-import { type StringKey, t } from '../../ui/strings.ts';
+import { t } from '../../ui/strings.ts';
 import { distanceLabel, placeWaypoint } from '../../ui/waypoint.ts';
 import { terrainHeight } from '../../world/terrainHeight.ts';
 
@@ -10,21 +11,6 @@ import { terrainHeight } from '../../world/terrainHeight.ts';
 const ARRIVED = 3.5;
 /** Pixels kept free at the screen edges for pinned markers. */
 const EDGE_MARGIN = 56;
-/** Seconds of play before the first tip, and between tips (so cards never pile up). */
-const TIP_GAP = 3;
-
-interface Tip {
-  flag: string;
-  name: StringKey;
-  body: StringKey;
-  hints: StringKey[];
-}
-
-const TIPS: Record<'waypoint' | 'air', Tip> = {
-  waypoint: { flag: flags.tipWaypoint, name: 'tipWaypointName', body: 'tipWaypointBody', hints: ['tipWaypointHint1', 'tipWaypointHint2'] },
-  air: { flag: flags.tipAir, name: 'tipAirName', body: 'tipAirBody', hints: ['tipAirHint1', 'tipAirHint2', 'tipAirHint3'] },
-};
-
 export interface GuidanceHost {
   readonly state: GameState;
   readonly hud: HUD;
@@ -44,13 +30,14 @@ export interface GuidanceHost {
 /**
  * Helps the player find their way (playtest feedback, 01/12/2026): an
  * on-screen marker over the objective (pinned to the edge when out of view),
- * a second one back to air when the tank runs low, and one-time "Dica" cards
- * explaining the marker and the suit air, shown only when no other card is up.
+ * a second one back to air and brief contextual hints.
  */
 export class Guidance {
   private readonly host: GuidanceHost;
   private readonly tmp = new Vector3();
-  private readonly queue: Tip[] = [];
+  private walked = 0;
+  private lastX=NaN;
+  private lastZ=NaN;
   private calm = 0;
   /** Marker heights per target (buildings rarely change; reset when it grows). */
   private readonly heights = new Map<string, number>();
@@ -81,16 +68,31 @@ export class Guidance {
       hud.setWaypoint('air', this.place(back.x, back.z, width, height), label);
     } else hud.setWaypoint('air', null);
 
-    this.queueTips(target !== null);
-    this.showNextTip(realDelta);
+    // Preserve the first view of Earth while the player stands still.
+    if(Number.isFinite(this.lastX))this.walked+=Math.min(1,Math.hypot(p.x-this.lastX,p.z-this.lastZ));
+    this.lastX=p.x;this.lastZ=p.z;
+    const state=this.host.state;
+    this.calm=hud.cardBusy?0:this.calm+realDelta;
+    if(this.calm<3 || this.walked<3)return;
+    if(!state.hasFlag(flags.reachedWreck) && !state.hasFlag(flags.reachedBase) && state.setFlag(flags.tipWaypoint)){
+      hud.showToast(t('callAnne'));
+      this.calm=0;
+    }else if(state.hasFlag(flags.reachedBase) && !state.hasFlag(flags.reachedWreck)
+        && this.calm>7 && state.setFlag(flags.tipAir)){
+      hud.showToast(t('firstAir'));
+    }
   }
 
   private place(x: number, z: number, width: number, height: number) {
-    const v = this.tmp.set(x, this.markerHeight(x, z), z);
+    const offset=caveAnchor(x,z);
+    const y=offset===undefined?this.markerHeight(x,z):terrainHeight(x,z)+offset;
+    const v = this.tmp.set(x,y,z);
     v.applyMatrix4(this.host.camera.matrixWorldInverse);
     const behind = v.z > 0;
     v.applyMatrix4(this.host.camera.projectionMatrix);
-    return placeWaypoint(v.x, v.y, behind, width, height, EDGE_MARGIN);
+    const placement=placeWaypoint(v.x,v.y,behind,width,height,EDGE_MARGIN);
+    if(offset!==undefined&&placement.onScreen)placement.onProp=true;
+    return placement;
   }
 
   /** Above whatever stands there, not inside it (playtest: the marker sat in the station's wall). */
@@ -105,28 +107,4 @@ export class Guidance {
     return y;
   }
 
-  private queueTips(hasObjectiveTarget: boolean): void {
-    const state = this.host.state;
-    const want = (tip: Tip): void => {
-      if (!state.hasFlag(tip.flag) && !this.queue.includes(tip)) this.queue.push(tip);
-    };
-    if (hasObjectiveTarget) want(TIPS.waypoint);
-    if (state.hasFlag(flags.reachedBase)) want(TIPS.air);
-  }
-
-  /** One tip at a time, after a few calm seconds with no other card or radio message. */
-  private showNextTip(realDelta: number): void {
-    const hud = this.host.hud;
-    if (hud.cardBusy) {
-      this.calm = 0;
-      return;
-    }
-    this.calm += realDelta;
-    const tip = this.queue[0];
-    if (!tip || this.calm < TIP_GAP) return;
-    this.queue.shift();
-    if (!this.host.state.setFlag(tip.flag)) return;
-    hud.showTip({ name: t(tip.name), description: t(tip.body), hints: tip.hints.map((h) => t(h)) });
-    this.calm = 0;
-  }
 }

@@ -1,6 +1,7 @@
 import type { PlayOptions } from '../audio/AudioEngine.ts';
 import type { SoundCue } from '../audio/sounds.ts';
-import type { Scene } from 'three';
+import { CadoRescue } from './CadoRescue.ts';
+import type { PerspectiveCamera, Scene } from 'three';
 import { type BuildPad, buildingYaw } from '../colony/placement.ts';
 import type { GameState } from '../core/GameState.ts';
 import type { DustSystem } from '../effects/DustSystem.ts';
@@ -34,6 +35,8 @@ export const rescuePoi = {
 export const SUIT_TANK_IRON = 4;
 
 export interface RescueHost {
+  readonly container: HTMLElement;
+  readonly camera: PerspectiveCamera;
   readonly state: GameState;
   readonly hud: HUD;
   readonly scene: Scene;
@@ -47,6 +50,9 @@ export interface RescueHost {
   celebrate(model: DiscoveryModel): void;
   addTrauma(amount: number): void;
   sound(cue: SoundCue, options?: PlayOptions): void;
+  speak(key: StringKey, delay?: number): void;
+  score(name: 'rescue' | null, time?: number): void;
+  giveItems(itemId: ItemId, quantity: number): number;
   spendItems(itemId: ItemId, quantity: number): boolean;
   /** Cado fits the bigger suit tank. */
   upgradeSuitTank(): void;
@@ -79,9 +85,30 @@ export class Rescue {
   private readonly talkPoint = { id: rescuePoi.ines as string, x: 0, y: 0, z: 0, range: 2.6, promptKey: 'promptTalk' as StringKey };
   private slab: Prop | null = null;
   private slabStart = { x: 0, z: 0 };
+  private jorgeDelay=0;
   private poweredAnnounced = false;
   private residentCelebrated = false;
   private waitToastCooldown = 0;
+  private shot?: CadoRescue;
+
+  get staging(): boolean { return !!this.shot; }
+
+  stage(dt: number, elapsed: number, skip: boolean, player: PlayerModel): void {
+    if (!this.shot) return;
+    this.update(1, dt, elapsed);
+    if (!this.shot.frame(dt, skip, this.pod, this.host.camera, this.model, player, this.host)) return;
+    this.host.score(null);
+    this.shot.dispose();
+    this.shot = undefined;
+    this.podView.openHatch(true);
+    this.model.root.visible = true;
+    this.model.clearWakePose();
+    player.clearWakePose();
+    this.model.update(this.survivor.controller,1,0);
+    this.jorgeDelay=1.65;
+  }
+
+  dispose(): void { this.shot?.dispose(); }
 
   constructor(host: RescueHost) {
     this.host = host;
@@ -221,6 +248,10 @@ export class Rescue {
   }
 
   update(alpha: number, dt: number, elapsed: number): void {
+    if(this.jorgeDelay>0){
+      this.jorgeDelay-=dt;
+      if(this.jorgeDelay<=0)this.say('sallyLineRescue',()=>!this.host.state.hasFlag(flags.survivorHome));
+    }
     this.podView.update(dt, elapsed);
     if (this.survivor.mode !== 'trapped') {
       this.model.root.visible = true;
@@ -231,16 +262,10 @@ export class Rescue {
     this.talkPoint.y = p.y;
     this.talkPoint.z = p.z;
 
-    // Power comes back once the panel is up: lamps, toast, then the card.
+    // Power comes back once the panel is up: the lights and the Collins theme.
     if (this.host.base.isPowered && !this.poweredAnnounced) {
       this.poweredAnnounced = true;
-      this.host.hud.showToast(t('toastPowerRestored'));
-      this.host.celebrate({
-        stamp: t('newResidentStamp'),
-        name: t('sallyName'),
-        description: t('sallyResidentDescription'),
-        hints: [t('sallyResidentHint')],
-      });
+      this.host.sound('homecoming');
     }
   }
 
@@ -266,21 +291,19 @@ export class Rescue {
     const pod = this.pod;
     this.survivor.release(pod.hatchX, pod.hatchZ, pod.facing);
     this.host.dust.burst(pod.hatchX, terrainHeight(pod.hatchX, pod.hatchZ), pod.hatchZ, 24, 1.4, 0.4);
-    this.host.celebrate({
-      stamp: t('rescuedStamp'),
-      name: t('sallyName'),
-      description: t('sallyRescuedDescription'),
-      hints: [t('sallyRescuedHint')],
-    });
-    // Her first words come right after the card.
-    window.setTimeout(() => this.say('sallyLineRescue'), 2600);
+    moveSphereCollider(this.collider, pod.hatchX, this.survivor.position.y+.9, pod.hatchZ);
+    this.shot = new CadoRescue(this.host.container, this.host.camera);
   }
 
   private talk(): void {
     const s = this.host.state;
     if (!s.hasFlag(flags.workshopUnlocked)) {
       s.setFlag(flags.workshopUnlocked);
-      this.say('sallyLineWorkshop');
+      // One delivery, backed by real inventory. Materials already in the
+      // backpack still count, and the original recipe stays valid on old saves.
+      this.host.giveItems('item-scrap',6);
+      this.host.giveItems('item-regolith',3);
+      this.say('sallyLineWorkshop', () => !s.colony.has('building-workshop'));
       return;
     }
     if (!s.colony.has('building-workshop')) {
@@ -296,7 +319,7 @@ export class Rescue {
         description: t('pulsadorUpgradeDescription'),
         hints: [t('pulsadorHintJump3')],
       });
-      window.setTimeout(() => this.say('sallyLineUpgrade'), 2400);
+      window.setTimeout(() => this.say('sallyLineUpgrade', () => !s.hasFlag(flags.passOpened)), 2400);
       return;
     }
     // Meteor iron: a bigger suit tank.
@@ -324,7 +347,7 @@ export class Rescue {
     this.say(s.hasFlag(flags.crewHome) ? 'sallyReunion' : 'sallyLineAfter');
   }
 
-  private say(line: StringKey): void {
-    this.host.hud.showTransmission(`${t('sallyName')} · ${t('sallyRole')}`, t(line));
+  private say(line: StringKey, valid?: () => boolean): void {
+    this.host.hud.showTransmission(`${t('sallyName')} · ${t('sallyRole')}`, t(line), undefined, 'instant', valid);
   }
 }

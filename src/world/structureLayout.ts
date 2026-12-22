@@ -31,7 +31,7 @@ export const baseLayout = {
     { id: 'solar-02', x: -5.2, z: 1.8, broken: true },
   ],
   solarPanel: { width: 3, depth: 1.6, poleHeight: 1.6 },
-  antenna: { id: 'antenna-01', x: 3.4, z: -2.6, height: 6 },
+  antenna: { id: 'antenna-01', x: 3.4, z: -2.6, height: 10.5 },
   crates: [
     { id: 'crate-01', x: 3.6, z: 2.4, size: 0.9 },
     { id: 'crate-02', x: 4.4, z: 3.5, size: 0.7 },

@@ -45,7 +45,7 @@ Pé no chão até o Ato 4: antes dos símbolos, o estranho só aparece em sinais
 
 ## 4. Voz gravada
 
-Algumas falas têm áudio (Kokoro v1) em `src/audio/dialogue.ts` e `src/audio/*Radio.ts`. Mudar o texto de uma delas exige gerar a voz de novo, senão legenda e áudio discordam. Antes de editar uma fala, procure a chave nesses arquivos. Voz nova só com licença comercial gratuita (Apache-2.0, MIT) ou gravação própria; registre em `ASSETS.md`.
+87 falas em português têm áudio (Kokoro v1) em `src/audio/voices/<chave>.mp3`; a lista está em `tools/voices/cast.json`. O `manifest.json` guarda o texto gravado: se a fala mudar no `strings.ts`, o jogo troca a gravação por um murmúrio até ela ser refeita com `python tools/voices/make_voices.py PASTA_DO_MODELO` (passo a passo em `ASSETS.md`). Voz nova só com licença comercial gratuita (Apache-2.0, MIT) ou gravação própria; registre em `ASSETS.md`.
 
 ## 5. Checklist antes de entregar
 

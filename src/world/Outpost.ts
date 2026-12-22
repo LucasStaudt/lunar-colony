@@ -8,7 +8,7 @@ import {blocked,present,duration,type network} from '../colony/freight.ts';
 import {flightCrew} from '../progression/landing.ts';
 import {bar,enamel,lit,piece,buildArk} from '../rendering/OrbitModels.ts';
 import {mergeStaticMeshes} from '../rendering/mergeStatic.ts';
-import {gasGiant} from '../rendering/OrbitalSky.ts';
+import {nebulaDome} from '../rendering/OrbitalSky.ts';
 import {PlayerModel} from '../player/PlayerModel.ts';
 import {createRandom} from '../utils/math.ts';
 import {disposeObject3D} from '../utils/dispose.ts';
@@ -16,14 +16,26 @@ import {portal,type Planet} from '../progression/afterglow.ts';
 import {terrainHeight} from './terrainHeight.ts';
 import type {ColumnCollider} from './collision.ts';
 
-export function transitArch(){
-  const root=new Group(),light=lit(0x85ffdc),copper=enamel(0xe39855);
-  root.position.set(portal.x,terrainHeight(portal.x,portal.z),portal.z);
-  for(let i=0;i<3;i++){
-    const ring=piece(root,new TorusGeometry(2.45,.2,6,30,1.86),copper,0,2.15,0);
-    ring.rotation.z=i*2*Math.PI/3;
+// The same keyed stones mark both ends of a seed-ship route.
+function waystones(parent:Group,r:number,y:number){
+  const stone=enamel(0x4c4850),seam=enamel(0xb67d52);
+  for(let i=0;i<9;i++){
+    const start=i*Math.PI*2/9+.035;
+    const block=piece(parent,new TorusGeometry(r,.24,5,6,.62),stone,0,y,0);
+    block.rotation.z=start;
+    const band=piece(parent,new TorusGeometry(r,.253,5,2,.047),seam,0,y,0);
+    band.rotation.z=start+.51;
   }
-  piece(root,new TorusGeometry(2.15,.052,6,64),light,0,2.15,0);
+}
+
+export function transitArch(tree:{x:number;z:number}){
+  const root=new Group(),frame=new Group(),light=lit(0x85ffdc);
+  root.position.set(portal.x,terrainHeight(portal.x,portal.z),portal.z);
+  root.add(frame);
+  waystones(frame,2.43,2.15);
+  mergeStaticMeshes(frame);
+  const route=piece(root,new TorusGeometry(2.15,.056,6,72),light,0,2.15,0);
+  route.rotation.z=-Math.PI/2;
   const dial=new Group();
   root.add(dial);
   dial.position.y=2.15;
@@ -31,7 +43,33 @@ export function transitArch(){
     const a=2*Math.PI*i/7;
     piece(dial,new OctahedronGeometry(.16),light,Math.sin(a)*1.85,Math.cos(a)*1.85,0);
   }
-  return {root,dial};
+  const roots=[-1,1].map(side=>{
+    const points=Array.from({length:33},(_,i)=>{
+      const t=i/32;
+      const x=tree.x+(portal.x+side*2.3-tree.x)*t;
+      const z=tree.z+(portal.z-tree.z)*t+side*.48*Math.sin(3*Math.PI*t);
+      return new Vector3(x-portal.x,terrainHeight(x,z)-root.position.y+.042,z-portal.z);
+    });
+    const strand=piece(root,new TubeGeometry(new CatmullRomCurve3(points),48,.063,5),light,0,0,0);
+    return strand;
+  });
+  function awaken(progress:number,time:number){
+    // Roots reach the foundations first. Raise the frame from below the dust.
+    const rise=Math.max(0,Math.min(1,(progress-.43)/.36));
+    frame.visible=rise>0;
+    frame.position.y=-5.4*(1-rise*rise*(3-2*rise));
+    const charge=Math.max(0,Math.min(1,(progress-.76)/.24));
+    for(const strand of roots){
+      strand.visible=progress>0;
+      strand.geometry.setDrawRange(0,Math.floor(48*Math.min(1,progress*2))*30);
+    }
+    route.visible=charge>0;
+    route.geometry.setDrawRange(0,Math.floor(72*charge)*36);
+    dial.rotation.z=time*.4;
+    dial.children.forEach((gem,i)=>gem.visible=charge>(i+.5)/7);
+  }
+  awaken(0,0);
+  return {root,awaken};
 }
 
 function polarSky(ice:boolean,sky:number){
@@ -60,12 +98,16 @@ export class Outpost {
   readonly scene=new Scene();
   readonly suit=new PlayerModel();
   readonly columns:ColumnCollider[]=[];
+  private readonly springs: Group[] = [];
+  private readonly pulse = new Mesh(new TorusGeometry(1,.018,5,48),lit(0x9affff));
   readonly nodes: {id:string;x:number;y:number;z:number;core:Mesh;light:MeshBasicMaterial}[]=[];
   readonly base={x:0,z:4};
   readonly modules:Group[]=[];
   private readonly roots:Mesh[]=[];
   private readonly seed=new Group();
   readonly beacon=new Group();
+  readonly cargo=new Group();
+  readonly radiator=new Group();
   readonly guide=new Group();
   readonly world:Planet;
   readonly ice:boolean;
@@ -92,7 +134,7 @@ export class Outpost {
     const sun=new DirectionalLight(0xffe0b0,2.1);
     sun.position.set(12,16,6);
     scene.add(sun,new HemisphereLight(0xfff6ed,0xad97bc,1.68),this.suit.root,this.beacon,this.guide);
-    scene.add(polarSky(ice,world.sky),gasGiant(310,new Vector3(-.49,.35,-1),!ice));
+    scene.add(polarSky(ice,world.sky), nebulaDome(432, ice ? 1.6 : -.84, ice ? .76 : .54));
     const land=new PlaneGeometry(190,190,138,138);
     land.rotateX(-Math.PI/2);
     const points=land.getAttribute('position');
@@ -112,19 +154,45 @@ export class Outpost {
     }
     const coords=ice?[[19,-14],[-25,1],[6,-33]]:[[-15,-10],[22,-7],[0,-32]];
     coords.forEach(([u,v],i)=>{
-      const x=u!,z=v!,ground=this.heightAt(x,z),height=ice?1.1+i*1.7:3.7+i*1.6;
+      const x=u!,z=v!,ground=this.heightAt(x,z),height=ice?0:3.7+i*1.6;
       const y=ground+height,id=world.id+'-site-'+i;
-      const radius=3.7;
-      piece(set,new CylinderGeometry(radius,radius,height+3,20),rock,x,y-(height+3)/2,z);
-      this.columns.push({id,x,z,radius,top:y});
       const marker=lit(world.glow);
-      piece(set,new TorusGeometry(3.42,.08,6,40),marker,x,y+.06,z).rotation.x=Math.PI/2;
       const core=piece(scene,new OctahedronGeometry(.87),marker,x,y+1.65,z);
-      core.scale.y=1.56;
+      if (ice) {
+        // Buried springs sit flush with the terrain. Trace the rim over the slope.
+        const spring=new Group();
+        scene.add(spring);
+        this.springs.push(spring);
+        const rim=Array.from({length:32},(_,k)=>{
+          const a=k*Math.PI/16,rx=x+2.7*Math.sin(a),rz=z+2.7*Math.cos(a);
+          return new Vector3(rx,this.heightAt(rx,rz)+.1,rz);
+        });
+        piece(spring,new TubeGeometry(new CatmullRomCurve3(rim,true),40,.07,5,true),marker,0,0,0);
+        core.scale.set(.34,1.75,.34);
+      } else {
+        const radius=3.7;
+        piece(set,new CylinderGeometry(radius,radius,height+3,20),rock,x,y-(height+3)/2,z);
+        this.columns.push({id,x,z,radius,top:y});
+        piece(set,new TorusGeometry(3.42,.08,6,40),marker,x,y+.06,z).rotation.x=Math.PI/2;
+        core.scale.y=1.56;
+      }
       this.nodes.push({id,x,y,z,core,light:marker});
     });
+    this.pulse.rotation.x=Math.PI/2;
+    this.pulse.visible=false;
+    scene.add(this.pulse);
     const mount=this.nodes[ice?0:2]!;
     this.machine.position.set(mount.x,mount.y,mount.z+1.5);
+    this.cargo.position.set(-5,this.heightAt(-5,0),0);
+    scene.add(this.cargo);
+    this.machine.add(this.radiator);
+    this.cargo.visible=this.radiator.visible=false;
+    for(const part of [this.cargo,this.radiator]){
+      bar(part,navy,0,.49,0,1.34,.88,.62);
+      for(let i=-3;i<=3;i++)bar(part,ice?orange:light,i*.17,.5,0,.075,.72,.74);
+      for(const y of [.11,.9])bar(part,ivory,0,y,0,1.43,.13,.8);
+    }
+    this.radiator.position.set(0,.32,-.64);
     this.machine.add(this.dial);
     scene.add(this.machine);
     piece(this.machine,new CylinderGeometry(.56,.75,.35,12),navy,0,.17,0);
@@ -151,7 +219,10 @@ export class Outpost {
     const ringY=this.heightAt(0,4);
     piece(set,new TorusGeometry(2.6,.09,6,40),light,0,ringY+.14,4).rotation.x=Math.PI/2;
     this.beacon.position.set(0,ringY,4);
-    piece(this.beacon,new TorusGeometry(1.84,.18,8,48),stem,0,1.81,0);
+    const stones=new Group();
+    waystones(stones,1.9,1.81);
+    mergeStaticMeshes(stones);
+    this.beacon.add(stones);
     piece(this.beacon,new TorusGeometry(1.65,.055,6,48),light,0,1.81,0);
     for(const side of [-1,1]){
       const blade=piece(this.beacon,new SphereGeometry(1,7,5),leaf,side*1.65,.67,0);
@@ -208,16 +279,29 @@ export class Outpost {
     scene.add(set);
   }
 
-  draw(time:number,has:(id:string)=>boolean,target:{x:number;z:number;y?:number},age=6){
-    for(const n of this.nodes){
-      n.core.visible=!has(n.id);
-      n.light.color.setHex(n.core.visible?this.world.glow:0x415673);
+  scanIce(origin:{x:number;y:number;z:number}, age:number) {
+    this.pulse.visible=age>=0 && age<1.1;
+    if(!this.pulse.visible)return;
+    if(age===0)this.pulse.position.set(origin.x,origin.y,origin.z);
+    this.pulse.position.y=this.heightAt(this.pulse.position.x,this.pulse.position.z)+.24;
+    this.pulse.scale.setScalar(.35+age*11);
+  }
+  draw(time:number,has:(id:string)=>boolean,target:{x:number;z:number;y?:number},age=6,echo=false){
+    for(const [i,n] of this.nodes.entries()){
+      const done=has(n.id);
+      if(this.ice)this.springs[i]!.visible=done||echo;
+      n.core.visible=this.ice ? done||echo : !done;
+      n.light.color.setHex(done?(this.ice?0x22849d:0x415673):this.world.glow);
       n.core.rotation.y=time;
       n.core.position.y=n.y+1.65+.23*Math.sin(time*2);
+      if(this.ice){
+        n.core.scale.y=done?.48:1.8+.34*Math.sin(time*5+i);
+        n.core.position.y=n.y+n.core.scale.y*.72;
+      }
     }
     this.machine.visible=has(this.world.id)&&age>4;
     this.guide.position.set(target.x,(target.y??0)+4.3+.2*Math.sin(time*3),target.z);
-    this.guide.visible=!has(this.world.id);
+    this.guide.visible=!has(this.world.id)&&(!this.ice||echo||target===this.base);
     const growing=has(this.world.id);
     this.seed.position.y=growing?Math.max(.27,1.81-age*2):1.81+.16*Math.sin(time*2);
     this.seed.rotation.y=time;

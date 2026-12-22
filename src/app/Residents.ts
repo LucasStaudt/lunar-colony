@@ -1,3 +1,5 @@
+import {CollinsMoments} from './CollinsMoments.ts';
+import {dampFactor,lerpAngle} from '../utils/math.ts';
 import {present} from '../colony/freight.ts';
 import {Group,Vector3,type PerspectiveCamera} from 'three';
 import type {GameServices} from './services.ts';
@@ -28,17 +30,22 @@ export class Residents {
   private readonly chest=new Group();
   private readonly trays=new Group();
   private time=0;
+  private cheerTime=Infinity;
+  cheer(){this.cheerTime=0;}
   private receiving=false;
   private pieces:Group[]=[];
   private readonly caption=document.createElement('div');
   private readonly projection=new Vector3();
+  private readonly visits = new Map<Member,{near:boolean;age:number;yaw:number}>();
   private readonly destinations=new Map<Member,string>();
+  private readonly moments:CollinsMoments;
   private readonly stations:CrewStations;
   private readonly at:number[]=[-1,-1,-1,-1];
   private readonly chat={id:'luna-chat',x:-15.5,z:21.4};
   private readonly load=bar(this.chest,cyan,0,.82,.4,1,.08,.04);
   constructor(host:GameServices,members:Member[]){
     this.host=host;this.members=members;
+    this.moments=new CollinsMoments(host);
     this.stations=new CrewStations(host.scene);
     this.caption.className='crew-note';
     this.caption.hidden=true;
@@ -70,7 +77,8 @@ export class Residents {
     mergeStaticMeshes(this.trays);
   }
   interactables():Interactable[]{
-    return [store,this.chat].map(p=>({...p,y:terrainHeight(p.x,p.z)+.6,range:2.55,promptKey:p===store?'crewCollect':'crewListen'}));
+    const regular:Interactable[]=[store,this.chat].map(p=>({...p,y:terrainHeight(p.x,p.z)+.6,range:2.55,promptKey:p===store?'crewCollect':'crewListen'}));
+    return regular.concat(this.moments.points);
   }
   private pair(){
     if(this.receiving||flightCrew.some((_,i)=>route(i,this.time).chat&&!present(this.host.state.network,i,'moon')))return -1;
@@ -81,10 +89,13 @@ export class Residents {
     return -1;
   }
   isAvailable(id:string){
+    const available=this.moments.available(id);
+    if(available!==undefined)return available;
     if(id===store.id)return this.host.state.hasFlag(flags.survivorHome);
     if(id===this.chat.id)return this.host.state.hasFlag(terminals.tower.id)&&this.pair()>=0;
   }
   use(id:string){
+    if(this.moments.use(id))return true;
     if(!this.isAvailable(id))return false;
     const {state,hud}=this.host;
     if(id===this.chat.id){
@@ -136,7 +147,8 @@ export class Residents {
   }
   private chestSolid=false;
   private traysSolid=false;
-  update(time:number,x:number,z:number,receiving:boolean){
+  update(time:number,x:number,z:number,receiving:boolean,dt:number){
+    this.cheerTime+=dt;
     this.receiving=receiving;
     this.time=time;
     const s=this.host.state,b=s.stores;
@@ -171,15 +183,18 @@ export class Residents {
     // Playtest 19/12: each resident walks to a real work station (a bench,
     // the radio, the sieve, the planter) and works there with a tool in hand.
     const night=time>=dayCycleConfig.day;
+    this.moments.update(dt,x,z,night,receiving);
     this.members.forEach((m,i)=>{
       this.at[i]=-1;
       const props=this.stations.memberProps[i]!;
       props.visible=near&&s.hasFlag(homeFlags[i]!);
+      if(!props.visible || m.survivor.mode!=='idle') this.visits.delete(m);
       if(!s.hasFlag(homeFlags[i]!)||m.survivor.mode!=='idle'){m.model.taskPose(null,time);return;}
       // The fine EVA meshes are a few pixels tall across the far craters.
       const pos=m.survivor.position;
       m.model.root.visible=(x-pos.x)**2+(z-pos.z)**2<85*85;
-      const step=Math.floor((time+i*6)/16)%3;
+      const participating=this.moments.owner===i;
+      const step=participating?0:Math.floor((time+i*6)/16)%3;
       const job=this.stations.station(i,step,night);
       const key=`${night?'n':step}`;
       if(this.destinations.get(m)!==key){
@@ -189,12 +204,31 @@ export class Residents {
         return;
       }
       if(!near)return;
-      // Talking to the player: turn and stop working. Otherwise face the job.
-      const close=Math.hypot(x-pos.x,z-pos.z)<=2.6;
-      if(close){m.model.taskPose(null,time);return;}
-      m.model.root.rotation.y=job.facing;
-      m.model.taskPose(job.task,time+i);
-      this.at[i]=night?-1:step;
+      if(participating){
+        this.moments.arrived();
+        m.model.root.rotation.y=job.facing;
+        m.model.taskPose(null,time);
+        if(i===2)m.model.taskPose(this.moments.elapsed<2?'sieve':'notes',time);
+        else m.model.momentPose(this.moments.elapsed);
+        this.visits.delete(m);
+        return;
+      }
+      // One greeting per visit. The wider exit radius prevents repeated waves at the edge.
+      const visit = this.visits.get(m) ?? {near:false,age:0,yaw:job.facing};
+      this.visits.set(m,visit);
+      const distance = Math.hypot(x-pos.x,z-pos.z);
+      const close = distance < (visit.near ? 3.6 : 2.6);
+      if(close && !visit.near) visit.age=0;
+      visit.near=close;
+      visit.age+=dt;
+      const seated=job.task==='rest';
+      const target=close && !seated && distance>.1 ? Math.atan2(x-pos.x,z-pos.z) : job.facing;
+      visit.yaw=lerpAngle(visit.yaw,target,dampFactor(8,dt));
+      m.model.root.rotation.y=visit.yaw;
+      m.model.taskPose(close && !seated ? null : job.task,time+i);
+      if(this.cheerTime<3 && !seated)m.model.greetVisitor(Math.max(0,this.cheerTime-i*.17),false);
+      else if(close) m.model.greetVisitor(visit.age,seated);
+      else this.at[i]=night?-1:step;
     });
     this.stations.update(time,this.at);
   }

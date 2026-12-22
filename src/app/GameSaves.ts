@@ -133,7 +133,7 @@ export class GameSaves {
     const bounds = p.frontier.open ? (state.hasFlag('archive-tree')?worldData.horizonRadius:worldData.outerBoundsRadius) : worldData.boundsRadius;
     const r = Math.hypot(w.player.x, w.player.z);
     const k = r > bounds - 1 ? (bounds - 1) / r : 1;
-    p.player.teleport(w.player.x * k, w.player.z * k);
+    p.player.teleport(w.player.x * k, w.player.z * k, w.player.y);
     p.player.facing = w.player.facing;
     p.cameraRig.placeBehind(w.player.facing);
 

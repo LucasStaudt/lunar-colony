@@ -31,11 +31,12 @@ const T = {
 
 const cues: ReadonlyArray<[number, SoundCue]> = [
   [2.6,'uplink'], [5.7,'return-one'], [6.62,'return-two'], [8.28,'return-three'],
-  [launch,'burn'], [launch+.42,'radio'], [launch+2.24,'burn'],
-  [launch+4.1,'burn'], [launch+4.65,'lost-link'], [launch+4.85,'descent'], [launch+separation,'separate'],
+  [.1,'lab-room'], [4.1,'lens'], [11.2,'lens'],
+  [launch,'burn'], [launch+.42,'radio'], [launch+2.24,'burn'], [launch+3.6,'hull-creak'],
+  [launch+4.1,'burn'], [launch+4.65,'lost-link'], [launch+4.85,'descent'], [launch+6.3,'hull-creak'], [launch+separation,'separate'], [launch+separation+.5,'tumble'],
   [launch+9.75,'lost-link'], [crash,'hull'],
-  [crash+1.18,'helmet'], [crash+4.48,'helmet'], [crash+8.38,'helmet'], [T.contact-7,'radio'],
-  [T.contact-2.9,'radio'], [T.contact,'lost-link'], [T.contact+1.2,'helmet'],
+  [crash+.12,'ringing'], [crash+1.18,'helmet'], [crash+2.5,'suit-rub'], [crash+4.48,'helmet'], [crash+5.3,'suit-rub'], [crash+6.4,'grit'], [crash+8.38,'helmet'], [T.contact-7,'radio'],
+  [T.contact-2.9,'radio'], [T.contact,'lost-link'], [T.contact+.9,'far-blast'], [T.contact+2.1,'helmet'],
 ];
 
 export interface IntroFrame {

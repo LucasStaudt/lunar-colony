@@ -1,7 +1,7 @@
 import {CatmullRomCurve3,TubeGeometry,Vector3,Group,Mesh,BufferGeometry,Float32BufferAttribute,DoubleSide,CylinderGeometry,ConeGeometry,DodecahedronGeometry,TorusGeometry,OctahedronGeometry} from 'three';
 import type {GameServices} from '../app/services.ts';
 import type {GameState} from '../core/GameState.ts';
-import {forks,watcher,tubes} from '../progression/archive.ts';
+import {forks,watcher,tubes,relicCenter} from '../progression/archive.ts';
 import {enamel,lit,piece} from '../rendering/OrbitModels.ts';
 import {mergeStaticMeshes} from '../rendering/mergeStatic.ts';
 import {terrainHeight} from './terrainHeight.ts';
@@ -153,7 +153,7 @@ export class LavaTube{
       light.rotation.x=-Math.PI/2;
       this.nodes.push({id:n.id,light,beats:n.beats});
     }
-    this.marker.position.set(p.x,y+1.68,p.z);
+    this.marker.position.set(p.x,y+relicCenter,p.z);
     if(nest){
       for(let i=-2;i<=2;i++){
         const claw=piece(this.marker,new ConeGeometry(.18,1.52-.29*Math.abs(i),5),ember,i*.38,0,0);

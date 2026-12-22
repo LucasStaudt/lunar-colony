@@ -1,6 +1,6 @@
 import { mergeOwnedStatic } from '../rendering/mergeStatic.ts';
 import {
-  BoxGeometry,
+  BoxGeometry, CatmullRomCurve3, TubeGeometry, Vector3,
   ConeGeometry,
   CylinderGeometry,
   type BufferGeometry,
@@ -93,6 +93,28 @@ export class Wreck {
     const cap = this.attach(group, new Mesh(inner, this.burnt), false);
     cap.position.z = breakZ + (isFront ? 0.6 : -0.6);
 
+    // Uneven hull ribs and snapped coolant lines in the gap.
+    const dir = isFront ? -1 : 1;
+    const rng = createRandom(isFront ? 371 : 372);
+    for (let i = 0; i < 16; i++) {
+      const a = i * Math.PI / 8;
+      const len = .46 + rng() * .94;
+      const plate = this.attach(group, new Mesh(new BoxGeometry(.25 + rng()*.36,.12,len),
+        i % 5 === 0 ? this.stripe : i % 3 ? this.metal : this.hull));
+      plate.position.set(Math.cos(a)*s.radius, Math.sin(a)*s.radius, breakZ + dir*(len*.5-.24));
+      plate.rotation.order = 'ZXY';
+      plate.rotation.set((rng()-.45)*.7, .12, a + Math.PI/2);
+    }
+    for (const side of [-1,1]) {
+      const line = new CatmullRomCurve3([
+        new Vector3(side*.5, s.radius-.18, breakZ),
+        new Vector3(side*.68, s.radius-.83, breakZ+dir*.45),
+        new Vector3(side*.92, .36+side*.25, breakZ+dir*.21),
+        new Vector3(side*1.26, .58+side*.22, breakZ-dir*.51),
+      ]);
+      this.attach(group, new Mesh(new TubeGeometry(line,10,.065,5), side>0 ? this.stripe : this.metal));
+    }
+
     if (isFront) {
       const nose = new ConeGeometry(s.radius, wreckLayout.noseLength, 16);
       nose.rotateX(Math.PI / 2);
@@ -103,10 +125,15 @@ export class Wreck {
     } else {
       // Engine cluster and a bent fin at the rear.
       for (const [ex, ey] of [[-0.9, -0.6], [0.9, -0.6], [0, 0.9]] as const) {
-        const bell = new ConeGeometry(0.75, 1.6, 12, 1, true);
+        const bell = new CylinderGeometry(.72, .29, 1.6, 12, 1, true);
         bell.rotateX(-Math.PI / 2);
         const engine = this.attach(group, new Mesh(bell, this.metal));
         engine.position.set(ex, ey, -half - 0.7);
+        const lip = this.attach(group, new Mesh(new TorusGeometry(.72,.075,5,12),this.burnt));
+        lip.position.set(ex,ey,-half-1.5);
+        const throat = this.attach(group, new Mesh(new CylinderGeometry(.64,.64,.08,12),this.burnt));
+        throat.rotation.x = Math.PI/2;
+        throat.position.set(ex,ey,-half-1.24);
       }
       const back = new CylinderGeometry(s.radius, s.radius, 0.2, 16);
       back.rotateX(Math.PI / 2);

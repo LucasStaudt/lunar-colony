@@ -1,6 +1,8 @@
 import type { Scene } from 'three';
 import type { PlayOptions } from '../audio/AudioEngine.ts';
 import type { SoundCue } from '../audio/sounds.ts';
+import type { SceneName } from '../audio/cinema.ts';
+import type { StringKey } from '../ui/strings.ts';
 import type { GameState } from '../core/GameState.ts';
 import type { DustSystem } from '../effects/DustSystem.ts';
 import type { ShockRings } from '../effects/ShockRings.ts';
@@ -35,4 +37,8 @@ export interface GameServices {
   spendItems(itemId: ItemId, quantity: number): boolean;
   /** Plays a synthesised sound (optionally from a world position). */
   sound(cue: SoundCue, options?: PlayOptions): void;
+  /** Speaks a line of a scene (recorded, or a murmur). */
+  speak(key: StringKey, delay?: number): void;
+  /** Score of a cutscene, driven by the scene's clock. Null ends it. */
+  score(name: SceneName | null, time?: number): void;
 }

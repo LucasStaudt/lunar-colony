@@ -732,6 +732,17 @@ body {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+.hud-waypoint.on-prop .hud-waypoint-diamond {
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  top: -11px;
+  left: -11px;
+  background: transparent;
+  border-color: var(--cream);
+  box-shadow: 0 0 0 2px var(--ink), inset 0 0 0 2px var(--orange);
+}
+.hud-waypoint.on-prop .hud-waypoint-label { top: -47px; }
 .hud-waypoint-arrow {
   display: none;
   position: absolute;
@@ -1777,6 +1788,17 @@ body {
 .hollow-bar span {font-size:17px;color:#9fe8dd}
 .hollow-line {bottom:5%;left:50%;transform:translateX(-50%);width:min(75%,620px);font-size:clamp(18px,2vw,24px);border-left:5px solid #ffab47;line-height:1.18}
 
+
+.vein-gauge {
+  position:absolute; left:50%; bottom:calc(5% + 66px); transform:translateX(-50%);
+  width:min(56%,340px); height:13px; border:3px solid #121c33; pointer-events:none; z-index:10;
+  background:linear-gradient(to right,#b96332 calc(50% - var(--margin)),#69ebc2 0 calc(50% + var(--margin)),#b96332 0);
+}
+.vein-gauge::after {
+  content:""; position:absolute; top:-6px; bottom:-6px; left:var(--needle);
+  width:5px; transform:translateX(-50%); background:#fff4d9; box-shadow:0 0 0 2px #121c33;
+}
+.vein-gauge.ready {box-shadow:0 0 12px #69ebc2}
 
 .orbit-scope {
   position:absolute; inset:0; pointer-events:none; z-index:12;

@@ -1,4 +1,5 @@
-import { BufferAttribute, BufferGeometry, Color, Group, Mesh, type Material } from 'three';
+import { BufferAttribute, BufferGeometry, Color, Group, Mesh } from 'three';
+import { paintBasin, regolithPrint } from './Gagarin.ts';
 import { palette } from '../rendering/palette.ts';
 import { toon } from '../rendering/toon.ts';
 import { clamp, fbm, smoothstep } from '../utils/math.ts';
@@ -23,6 +24,7 @@ function regolithColor(x: number, z: number, h: number, out: Color, light: Color
   const low = clamp(-h * 0.12, 0, 1);
   out.copy(mid).lerp(light, patch * 0.85);
   out.lerp(dark, Math.max(blotch * 0.3, low * 0.3));
+  paintBasin(out, x, z, h, patch);
   const { burn, lip } = impactPaint(x, z);
   if (lip > 0) out.lerp(light, lip * 0.7);
   if (burn > 0) out.lerp(dark, burn * 0.75);
@@ -125,6 +127,13 @@ function buildTile(x0: number, z0: number, size: number, segments: number, palet
     j=endZ;
   }
   const geometry = new BufferGeometry();
+  // Anchor the print in world space so meteor depressions never stretch a tile seam.
+  const uv = new Float32Array(count * 2);
+  for (let i = 0; i < count; i++) {
+    uv[i*2] = positions[i*3]! / 17;
+    uv[i*2+1] = positions[i*3+2]! / 17;
+  }
+  geometry.setAttribute('uv', new BufferAttribute(uv, 2));
   geometry.setAttribute('position', new BufferAttribute(positions, 3));
   geometry.setAttribute('normal', new BufferAttribute(normals, 3));
   geometry.setAttribute('color', new BufferAttribute(colors, 3));
@@ -146,7 +155,8 @@ export function createTerrainMesh(): Group {
   const { terrainSize } = worldData;
   const size = terrainSize / TERRAIN_TILES;
   const colors: [Color, Color, Color] = [new Color(palette.regolithLight), new Color(palette.regolithMid), new Color(palette.regolithShadow)];
-  const material: Material = toon(0xffffff, { vertexColors: true, gradient: 'soft' });
+  const material = toon(0xffffff, { vertexColors: true, gradient: 'soft', map: regolithPrint() });
+  material.addEventListener('dispose', () => material.map?.dispose());
   tileColors = colors;
   tiles.length = 0;
   const root = new Group();

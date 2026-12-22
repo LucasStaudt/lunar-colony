@@ -316,7 +316,20 @@ No protótipo, usar comportamento simples:
 
 Criar abstração simples para efeitos e música, mas não adicionar sistema complexo antes de ter assets. Sempre respeitar política de autoplay do navegador: iniciar áudio após interação do usuário.
 
-**Como está hoje (19/12/2026):** `audio/AudioEngine.ts` com barramentos geral, efeitos e música. Efeitos e trilha ambiente são sintetizados no código (`sounds.ts`, `AmbientMusic.ts`, `OpeningScore.ts`). As falas são PCM de 24 kHz gerado com Kokoro v1 e embutido em base64 (`dialogue.ts` e `*Radio.ts`, ~2,4 MB de código-fonte); o cofre usa amostras próprias (`VaultSamples.ts`). Origem e licença em `ASSETS.md`. Se o pacote crescer demais, mover essas falas para arquivos `.ogg` carregados sob demanda.
+**Como está hoje (21/12/2026):** `audio/AudioEngine.ts` tem barramentos geral, efeitos, música e **vozes**, com três reverberações (interior, caverna, céu) e a música abaixando quando alguém fala.
+
+| Módulo | Papel |
+|---|---|
+| `speech.ts` | regras puras: quem fala, por qual meio, e o murmúrio (testado em `tests/speech.test.ts`) |
+| `VoiceBox.ts` | toca a gravação ou o murmúrio, com o tratamento do meio: sala, capacete, rádio, fita, raiz Nári |
+| `voices/` | 87 MP3 (~3,3 MB) e `manifest.json`, que guarda o texto exato de cada gravação |
+| `instruments.ts` | instrumentos sintetizados (cordas, piano de feltro, sino, coro, impacto) |
+| `cinema.ts`, `OpeningScore.ts` | trilha das cutscenes, presa ao relógio de cada cena |
+| `AmbientMusic.ts` | trilha da colônia, da exploração e de tensão com pouco ar |
+| `Breath.ts` | respiração depois de correr ou com pouco ar; batimento no nível crítico |
+| `sounds.ts` | efeitos sintetizados; o cofre usa `VaultSamples.ts` |
+
+As vozes saíram do JavaScript (antes ~2,4 MB em base64). As da abertura carregam primeiro; as outras, aos poucos. Origem e licença em `ASSETS.md`.
 
 ## 15.1 Módulos da campanha (18–19/12/2026)
 

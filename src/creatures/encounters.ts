@@ -36,6 +36,7 @@ export interface EncounterState {
   timer: number;
   /** Seen the first group already (saved). */
   firstDone: boolean;
+  roaming?: boolean;
 }
 
 export function newEncounterState(): EncounterState {
@@ -53,9 +54,19 @@ export interface SpawnOrder {
  * creatures alive now; `open`: the pass is open (else nothing ever spawns);
  * `firstAllowed`: the story is ready for the first meeting (camp found).
  */
-export function tickEncounters(state: EncounterState, dt: number, fromCenter: number, wild: number, night: boolean, open: boolean, random: () => number, firstAllowed = true): SpawnOrder | null {
+export function tickEncounters(state: EncounterState, dt: number, fromCenter: number, wild: number, night: boolean, open: boolean, random: () => number, firstAllowed = true, postgame = false): SpawnOrder | null {
   const c = encounterConfig;
   if (!open || fromCenter < c.plainsFrom) return null;
+  if(postgame){
+    if(!state.roaming){
+      state.roaming=state.firstDone=true;
+      state.timer=8;
+    }
+    state.timer-=dt;
+    if(state.timer>0||wild>=7)return null;
+    state.timer=night?14+random()*8:22+random()*10;
+    return {first:false,count:Math.min(7-wild,(night?3:2)+Math.floor(random()*2))};
+  }
   if (!state.firstDone) {
     if (firstAllowed && fromCenter >= c.firstSightingAt && wild === 0) {
       state.firstDone = true;

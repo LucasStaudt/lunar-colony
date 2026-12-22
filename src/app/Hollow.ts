@@ -99,13 +99,19 @@ export class Hollow {
       if(result==='lift'){
         this.active=false;
         this.bar.hidden=this.line.hidden=true;
-        audio.play('air-refill');
+        audio.hush();audio.play('air-refill');
         return;
       }
       if(result){
+        if(result==='gabriel'){
+          view.collectLens(this.time);
+          audio.play('radar');
+        }
         if(result==='shoal'||result==='keeper')view.scan(this.time,this.x,this.z);
         audio.play(result==='keeper'?'reply':result==='gabriel'?'gardenSong':result==='shoal'?'glyph':'pickup');
-        this.line.textContent=t(replies[result]);
+        const words=t(replies[result]);
+        this.line.textContent=words;
+        audio.say('',words,.45);
         this.until=this.time+(result==='henrique'?12:result==='west'||result==='east'?4:8);
       }else if(scan){
         view.scan(this.time,this.x,this.z);

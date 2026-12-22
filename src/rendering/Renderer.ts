@@ -10,14 +10,13 @@ import {
   WebGLRenderTarget,
 } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import type { GameConfig } from '../app/gameConfig.ts';
 import { StylizePass } from './StylizePass.ts';
 
 /**
  * Owns the WebGL renderer, the main camera, the post-processing chain and
- * viewport resizing. Chain: RenderPass → StylizePass (linear) → OutputPass.
+ * viewport resizing. Chain: RenderPass → StylizePass (ink and display conversion).
  */
 export class Renderer {
   readonly camera: PerspectiveCamera;
@@ -59,7 +58,9 @@ export class Renderer {
     this.stylize = new StylizePass(this.camera);
     this.composer.addPass(this.renderPass);
     this.composer.addPass(this.stylize);
-    this.composer.addPass(new OutputPass());
+    // The last pass writes directly to the screen. Keep the scene in the
+    // same multisampled depth target each frame, including after a resize.
+    this.stylize.needsSwap = false;
 
     this.resizeObserver = new ResizeObserver(() => { this.resizePending = true; });
     this.resizeObserver.observe(container);
@@ -119,6 +120,7 @@ export class Renderer {
 
   dispose(): void {
     this.resizeObserver.disconnect();
+    this.stylize.dispose();
     this.composer.dispose();
     this.webgl.dispose();
     this.webgl.domElement.remove();

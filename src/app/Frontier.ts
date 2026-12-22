@@ -1,3 +1,5 @@
+import {Mesh,MeshBasicMaterial,SphereGeometry} from 'three';
+import {terrainHeight} from '../world/terrainHeight.ts';
 import {ReturnLimit} from '../effects/ReturnLimit.ts';
 import { RimStorm } from '../effects/RimStorm.ts';
 import type { SoundCue } from '../audio/sounds.ts';
@@ -5,6 +7,7 @@ import type { Scene } from 'three';
 import type { GameState } from '../core/GameState.ts';
 import type { DustSystem } from '../effects/DustSystem.ts';
 import type { ShockRings } from '../effects/ShockRings.ts';
+import { aimedRock, exposed, supports } from '../progression/komarov.ts';
 import { flags } from '../progression/objectives.ts';
 import { palette } from '../rendering/palette.ts';
 import type { HUD } from '../ui/HUD.ts';
@@ -47,7 +50,12 @@ export class Frontier {
   private nextWarning = 0;
   private nearRim = false;
   private roverDelay=-1;
-  private hits = 0;
+  private readonly glint=new Mesh(new SphereGeometry(.33,8,6),new MeshBasicMaterial({color:0xffcf64,transparent:true,depthWrite:false}));
+  private beaconAge=Infinity;
+  private get hits() {
+    return supports.filter(id => this.host.state.hasFlag(id)).length;
+  }
+  private hintAt = -10;
   private farToastAt = -100;
   private briefTimer = -1;
   private heavyToastAt = -99;
@@ -56,6 +64,10 @@ export class Frontier {
     this.host = host;
     host.scene.add(this.slide.root, this.storm.root,this.limit.root);
     host.addColliders(this.slide.colliders);
+    const camp=worldData.finds.find(p=>p.id==='find-camp')!;
+    this.glint.position.set(camp.x,terrainHeight(camp.x,camp.z)+2.9,camp.z);
+    this.glint.visible=false;
+    host.scene.add(this.glint);
   }
 
   get open(): boolean {
@@ -82,7 +94,10 @@ export class Frontier {
   /** Loading a save: an open pass is simply open (boulders at rest, wide bounds). */
   restore(): void {
     this.storm.update(0, 0, this.stormPower, this.tuned, true);
-    if (!this.open) return;
+    if (!this.open) {
+      for (const id of supports) if (this.host.state.hasFlag(id)) this.slide.release(id, true);
+      return;
+    }
     this.slide.clear(true);
     this.host.setBounds(this.host.state.hasFlag('archive-tree')?worldData.horizonRadius:worldData.outerBoundsRadius);
   }
@@ -93,7 +108,6 @@ export class Frontier {
    */
   onPush(origin: { x: number; z: number }, ax: number, az: number, range: number, coneCos: number, upgraded: boolean, now: number): boolean {
     if (this.open || this.slide.rolling) return false;
-    const c = this.slide.center;
     // Any boulder of the wall counts, measured to its surface (playtest: the
     // shot's recoil pushed you back out of range of the plug's centre, so a
     // second shot from there "did nothing").
@@ -118,8 +132,6 @@ export class Frontier {
       return false;
     }
     const { hud, dust, rings } = this.host;
-    dust.burst(c.x, c.y - 1, c.z, 18, 2.2, 0.6);
-    rings.spawn(c.x, c.y, c.z, ax, 0, az, 4, 0.35, { color: palette.mustard });
     if (!upgraded) {
       this.slide.shake(0.4);
       if (now - this.heavyToastAt > 6) {
@@ -128,12 +140,27 @@ export class Frontier {
       }
       return true;
     }
-    this.hits += 1;
-    this.host.sound('rock-crack', { intensity: this.hits / SLIDE_HITS_NEEDED });
-    this.host.addTrauma(0.25);
-    if (this.hits < SLIDE_HITS_NEEDED) {
-      this.slide.budge(this.hits / SLIDE_HITS_NEEDED);
-      hud.showToast(t('toastSlideBudge', { hits: this.hits, need: SLIDE_HITS_NEEDED }));
+    const targets = exposed(this.host.state);
+    const id = aimedRock(targets, key => this.slide.rock(key), origin, ax, az, range * SLIDE_REACH);
+    if (!id) {
+      this.slide.shake(.28);
+      if (now - this.hintAt > 2.5) {
+        hud.showToast(t(targets[0] === 'core' ? 'passCore' : 'passAim'));
+        this.hintAt = now;
+      }
+      return true;
+    }
+
+    const hit = this.slide.rock(id).mesh.position;
+    dust.burst(hit.x, hit.y, hit.z, 18, 2.2, .6);
+    rings.spawn(hit.x, hit.y, hit.z, ax, 0, az, 3, .35, { color: palette.mustard });
+    this.host.sound('rock-crack', { intensity: (this.hits + 1) / SLIDE_HITS_NEEDED });
+    this.host.addTrauma(.25);
+    if (id !== 'core') {
+      this.slide.release(id);
+      this.slide.shake(.8);
+      this.host.state.setFlag(id);
+      hud.showToast(t(this.hits === 1 ? 'passRemaining' : 'passCore'));
       return true;
     }
     this.openPass();
@@ -143,18 +170,28 @@ export class Frontier {
   private openPass(): void {
     const { state, hud, dust } = this.host;
     state.setFlag(flags.passOpened);
+    this.slide.highlight([], 0);
     this.slide.clear();
     this.host.sound('pass-clear');
+    this.beaconAge=0;
     this.host.setBounds(this.host.state.hasFlag('archive-tree')?worldData.horizonRadius:worldData.outerBoundsRadius);
     this.host.addTrauma(0.32);
     const c = this.slide.center;
     for (let i = 0; i < 4; i++) dust.burst(c.x + (i - 1.5) * 2, c.y - 1.2, c.z, 12, 3.2, 0.8);
     this.roverDelay=12;
     hud.showToast(t('passDescription'));
-    window.setTimeout(() => hud.showTransmission(`${t('sallyName')} · ${t('sallyRole')}`, t('sallyPassOpen')), 3500);
+    window.setTimeout(() => hud.showTransmission(`${t('sallyName')} · ${t('sallyRole')}`, t('sallyPassOpen'), undefined, 'instant', () => !state.hasFlag(flags.campFound)), 3500);
   }
 
   update(dt: number, elapsed: number, x: number, z: number, playing: boolean): void {
+    if(playing && this.beaconAge<5){
+      this.beaconAge+=dt;
+      const a=this.beaconAge-1.1;
+      const flash=Math.max(0,1-Math.abs(a-.18)/.18,1-Math.abs(a-.79)/.18,1-Math.abs(a-1.65)/.43);
+      this.glint.visible=flash>0;
+      this.glint.scale.setScalar(.65+flash);
+      this.glint.material.opacity=flash;
+    }
     if(playing&&this.roverDelay>0){
       this.roverDelay-=dt;
       if(this.roverDelay<=0&&!this.host.state.hasFlag(flags.roverRepaired))this.host.hud.showToast(t('roverHintRepair'));
@@ -186,19 +223,22 @@ export class Frontier {
     }
     this.slide.update(dt, elapsed);
     const { state, hud } = this.host;
+    if (!this.open && this.tuned) this.slide.highlight(exposed(state), elapsed);
     // Cado's briefing a few seconds after the upgrade (once).
     if (!this.open && this.tuned && !state.hasFlag(flags.passBriefed)) {
       if (this.briefTimer < 0) this.briefTimer = 6;
       this.briefTimer -= dt;
       if (this.briefTimer <= 0) {
         state.setFlag(flags.passBriefed);
-        hud.showTransmission(`${t('sallyName')} · ${t('sallyRole')}`, t('sallyPassBrief'));
+        hud.showTransmission(`${t('sallyName')} · ${t('sallyRole')}`, t('sallyPassBrief'), undefined, 'instant', () => !state.hasFlag(flags.passOpened));
       }
     }
   }
 
   /** Objective marker: the plug while closed. */
   get passPoint(): { x: number; z: number } {
-    return { x: this.slide.center.x, z: this.slide.center.z };
+    const targets = exposed(this.host.state);
+    const point = targets.length === 1 ? this.slide.rock(targets[0]!).home : this.slide.center;
+    return { x: point.x, z: point.z };
   }
 }

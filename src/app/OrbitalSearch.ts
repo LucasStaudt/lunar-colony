@@ -72,7 +72,7 @@ export class OrbitalSearch {
     const {state,hud}=this.host;
     if(id===orbitSites.recorder.id){
       completeStep(state,'recorder');
-      this.audio.radio('recorder');
+      this.audio.speak('wreckWords',.3);
       hud.showDiscovery({stamp:'LUNA-2',name:t('wreckLog'),description:t('wreckWords'),hints:[t('dishHint')]});
     }else if(id===orbitSites.dish.id){
       this.clock.waitForOrbit();
@@ -116,17 +116,19 @@ export class OrbitalSearch {
       this.aimX=clamp(this.aimX+(down('right')-down('left'))*.29*dt+look.x*.00065);
       this.aimY=clamp(this.aimY+(down('forward')-down('back'))*.29*dt-look.y*.00065);
       this.lock=signalStrength(this.lock,Math.hypot(pos.x-this.aimX,pos.y-this.aimY),dt);
-      if(scan&&this.lock===1){this.call=0;this.audio.radio('reply');}
+      if(scan&&this.lock===1){this.call=0;this.audio.play('uplink');this.audio.speak('orbitReply',.5);}
     }
     if(this.call>=0){
-      if(this.call<5&&this.call+dt>=5)this.audio.radio('supply');
+      this.audio.cutscene('orbit',this.call);
+      if(this.call<5&&this.call+dt>=5)this.audio.speak('orbitSupply');
+      if(this.call<10.5&&this.call+dt>=10.5)this.audio.speak('orbitField');
       this.call+=dt;
     }
     if((locked&&use)||this.call>=16.5){
       if(this.call>=0&&completeStep(this.host.state,'dish')){
         this.dropAge=0;this.host.sound('separate');
       }
-      this.audio.stopRadio();
+      this.audio.hush();this.audio.endCutscene();
       this.overlay.hidden=true;view.dispose();this.scope=undefined;return;
     }
     const zoom=Math.min(1,Math.max(0,this.call/1.8));

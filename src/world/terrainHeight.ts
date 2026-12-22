@@ -1,3 +1,4 @@
+import { rimRelief } from './Gagarin.ts';
 import { fbm, smoothstep } from '../utils/math.ts';
 import { type CraterDef, worldData } from './worldData.ts';
 
@@ -39,6 +40,7 @@ function naturalHeight(x: number, z: number): number {
   }
   // Distant hills on the horizon, outside the playable area.
   const d = Math.sqrt(x * x + z * z);
+  if (d > 43 && d < 81) h += rimRelief(x, z, d);
   h += smoothstep(worldData.hillsStart, worldData.hillsStart + 40, d) * (14 + fbm(x * 0.02, z * 0.02) * 20);
   return h;
 }
@@ -117,6 +119,17 @@ const buildPadLevels = worldData.buildPads.map((pad) => ({ pad, height: heightWi
  */
 export function terrainHeight(x: number, z: number): number {
   let h = heightWithBase(x, z);
+  // Talus below the broken western rim. Shared by footsteps, camera and terrain.
+  if(x < -26 && x > -59 && z > -41 && z < -9){
+    const dx=x+42, dz=z+27;
+    const shoulder=Math.max(0, 1-Math.hypot(dx/14,(dz+.28*dx)/12));
+    const spur=Math.max(0,1-Math.hypot((x+35.7)/9,(z+22.8)/8));
+    const crest=11.9*shoulder+1.82*spur;
+    const cracks=.45*Math.sin(.88*x+.4*z)+.24*Math.cos(1.52*z-.21*x);
+    const mask=smoothstep(0,2.5,Math.min(x+59,-26-x,z+41,-9-z));
+    const target=Math.min(8.35,crest+cracks);
+    h+=mask*smoothstep(0,1.6,crest)*Math.max(0,target-h);
+  }
   for (const { pad, height } of buildPadLevels) {
     h = flatten(h, x, z, pad.x, pad.z, BUILD_PAD_FLAT_RADIUS, BUILD_PAD_BLEND, height);
   }

@@ -28,6 +28,7 @@ export class OptionsPanel {
     this.slider('optionsMaster', () => Math.round(this.settings.master * 100), (v) => (this.settings.master = v / 100), (v) => `${v}%`);
     this.slider('optionsSfx', () => Math.round(this.settings.sfx * 100), (v) => (this.settings.sfx = v / 100), (v) => `${v}%`);
     this.slider('optionsSteps', () => Math.round(this.settings.footsteps * 100), (v) => (this.settings.footsteps = v / 100), (v) => `${v}%`);
+    this.slider('optionsVoice', () => Math.round(this.settings.voice * 100), (v) => (this.settings.voice = v / 100), (v) => `${v}%`);
     this.slider('optionsMusic', () => Math.round(this.settings.music * 100), (v) => (this.settings.music = v / 100), (v) => `${v}%`);
     this.heading('optionsControls');
     this.slider(

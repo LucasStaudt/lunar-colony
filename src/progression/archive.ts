@@ -1,7 +1,10 @@
+import {nextCall} from '../colony/requests.ts';
 import type { GameState } from '../core/GameState.ts';
 import type { ObjectiveView } from './objectives.ts';
 import { terminals } from './landing.ts';
 
+import {portal} from './afterglow.ts';
+import {unstaffedSite} from './colonySurvey.ts';
 import {polarTarget} from './polar.ts';
 export const receiver={x:-18,z:24.9,id:'archive-receiver',promptKey:'readFlight'} as const;
 export const core={x:70,z:96,id:'archive-core',promptKey:'readEcho'} as const;
@@ -54,6 +57,17 @@ export function forks(p:typeof tubes[number]){
     x:p.x+side*5.8,z:d*256,id:p.id+'-tone-'+i,beats:i===0?(d>0?1:2):(d>0?2:1)
   }));
 }
+// Interior targets sit under solid roofs. Use the prop centre, never the roof collider.
+export const relicCenter=1.68;
+const caveAnchors=[
+  ...[watcher,...tubes].map(({x,z})=>({x,z,height:relicCenter})),
+  ...tubes.flatMap(t=>forks(t).map(({x,z})=>({x,z,height:1.8}))),
+  {...nestMouth,height:1.6},
+  ...tubes.map(t=>({x:t.x,z:Math.sign(t.z)*224,height:1.6}))
+];
+export function caveAnchor(x:number,z:number){
+  return caveAnchors.find(p=>p.x===x&&p.z===z)?.height;
+}
 export const relics=[...probes,...tubes];
 export function archiveTarget(s:GameState){
   if(!s.hasFlag(terminals.tower.id))return;
@@ -64,6 +78,10 @@ export function archiveTarget(s:GameState){
   if(!s.hasFlag(watcher.id))return s.hasFlag('nest-entered')?{...watcher,detail:'nestInside' as const}:{...watcher,...nestMouth};
   if(!s.hasFlag(core.id))return core;
   if(!s.hasFlag(tree.id))return tree;
+  const site=unstaffedSite(s);
+  if(site)return {...portal,key:site==='vesper'?'staffVesper' as const:'staffNivea' as const,detail:'staffGoal' as const};
+  const call=nextCall(s);
+  if(call)return {...portal,key:call==='vesper'?'sosVesper' as const:'sosNivea' as const,detail:'helpAtGate' as const};
   return trials.find(g=>!s.hasFlag(g.id))??polarTarget(s)??gardens.find(g=>!s.hasFlag(g.id))
     ??glassSites.find(p=>!s.hasFlag(p.id))??basaltSites.find(p=>!s.hasFlag(p.id))
     ??nextSurvey(s);

@@ -9,6 +9,7 @@ import { flags } from '../../progression/objectives.ts';
 import type { CameraRig } from '../../rendering/CameraRig.ts';
 import type { HUD } from '../../ui/HUD.ts';
 import { t } from '../../ui/strings.ts';
+import { reserve, reserveBonus, tank } from '../../world/ArcaSpur.ts';
 import { habitatDoor } from '../../world/structureLayout.ts';
 import { worldData } from '../../world/worldData.ts';
 
@@ -71,8 +72,10 @@ export class SuitAirSystem {
   }
 
   private get tankCapacity(): number {
-    return (this.host.state.hasFlag(flags.suitTankUpgraded) ? suitAirConfig.upgradedCapacity : suitAirConfig.capacity)+
-      (this.host.state.hasFlag(iri.id)?60:0)+(this.host.state.hasFlag(chambers[1].id)?60:0);
+    const s = this.host.state;
+    const base = s.hasFlag(flags.suitTankUpgraded) ? suitAirConfig.upgradedCapacity : suitAirConfig.capacity;
+    return base + (s.hasFlag(iri.id) ? 60 : 0) + (s.hasFlag(chambers[1].id) ? 60 : 0)
+      + (s.hasFlag(reserve.id) ? reserveBonus : 0);
   }
 
   snapshot(): { air: number } {
@@ -84,6 +87,14 @@ export class SuitAirSystem {
     if (!this.active || this.blackoutTimer > 0) return;
     const p = this.host.player.position;
     if(this.tankCapacity!==this.air.capacity)this.upgradeTank();
+    // Only a landing by the valve counts. Passing underneath or flying over it never does.
+    if (!this.host.state.hasFlag(reserve.id) && this.host.player.grounded && !this.host.inVehicle()
+        && Math.abs(p.y-reserve.top)<.08 && Math.hypot(p.x-tank.x,p.z-tank.z)<2.2
+        && this.host.state.setFlag(reserve.id)) {
+      this.upgradeTank();
+      this.host.sound('air-refill');
+      this.host.hud.showToast(t('arcaReserve', {n:reserveBonus}));
+    }
     const safe = this.isSafe(p.x, p.z);
     if (safe && !this.wasSafe && airFraction(this.air) < 0.98) this.host.sound('air-refill');
     this.wasSafe = safe;

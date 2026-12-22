@@ -9,7 +9,7 @@ import { palette } from './palette.ts';
  *    which is flat on planes, so large surfaces stay clean),
  *  - colour grade: cool petrol shadows, warm cream highlights, slight desaturation,
  *  - paper grain and a soft ink vignette.
- * Runs in linear space before OutputPass.
+ * Works in linear space until the final tone mapping and display conversion.
  */
 const shader = {
   uniforms: {
@@ -110,6 +110,8 @@ const shader = {
       col = mix(col, inkColor * 0.25, vig * vignette);
 
       gl_FragColor = vec4(max(col, 0.0), 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
     }
   `,
 };

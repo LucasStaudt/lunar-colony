@@ -10,6 +10,7 @@ import type { SoundKit } from './AudioEngine.ts';
  * and the clean beeps of the helmet's own electronics.
  */
 export type SoundCue =
+  | 'suit-rub' | 'grab' | 'lab-room' | 'lens' | 'hull-creak' | 'tumble' | 'ringing' | 'grit' | 'far-blast' | 'bloom'
   | 'boss-slam' | 'shield-hit'
   | 'lunge-warn' | 'suit-leak'
   | 'vault-lock' | 'vault-break' | 'wing-call' | 'spine-call'
@@ -35,8 +36,11 @@ export type SoundCue =
   | 'separate' | 'hull' | 'burn'
   | 'uplink'
   | 'bellOne' | 'bellTwo' | 'bellThree' | 'gardenSong'
+  | 'collins-echo'
   | 'reply'
   | 'glyph'
+  | 'mayday'
+  | 'homecoming'
   | 'luna-call'
   | 'luna-mugs'
   | 'discovery'
@@ -202,8 +206,11 @@ export const soundRecipes: Record<SoundCue, Recipe> = {
     tone(kit,{freq:1170,to:930,at:.16,decay:.25,gain:.05,echo:.15});
   },
   pickup: (kit) => {
-    tone(kit, { type: 'triangle', freq: 660, decay: 0.12, gain: 0.09 });
-    tone(kit, { type: 'triangle', freq: 990, at: 0.07, decay: 0.18, gain: 0.08 });
+    const step = [1, 1.122, 1.335][Math.floor(kit.random() * 3)]!;
+    noise(kit, { filter: 'bandpass', freq: 1500 * vary(kit, .2), to: 700, decay: .07, gain: .16 });
+    tone(kit, { freq: 170, to: 95, decay: .07, gain: .12 });
+    tone(kit, { type: 'triangle', freq: 587 * step, at: .045, decay: .13, gain: .07 });
+    tone(kit, { freq: 880 * step, at: .1, decay: .24, gain: .07, echo: .2 });
   },
   warning: (kit) => {
     tone(kit, { type: 'triangle', freq: 330, decay: 0.16, gain: 0.09 });
@@ -286,11 +293,33 @@ export const soundRecipes: Record<SoundCue, Recipe> = {
     noise(kit,{filter:'highpass',freq:2500,to:8300,decay:.42,gain:.17});
   },
   gardenSong: kit=>[523.25,392,659.25].forEach((freq,i)=>tone(kit,{freq,at:i*.68,decay:.88,gain:.18,echo:.18})),
+  'collins-echo': kit => {
+    // Our three notes, then a higher reply in reverse order.
+    [392,588,523.25].forEach((freq,i)=>{
+      tone(kit,{freq,at:i*.24,decay:.42,gain:.083});
+      tone(kit,{freq:freq*1.5,at:1.36+(2-i)*.24,decay:.83,gain:.09,echo:.38});
+    });
+  },
   reply: kit => {
     [392,588,523.25,392,588,523.25,784].forEach((freq,i) => tone(kit,{freq,at:[0,.29,.58,1.55,1.84,2.13,2.68][i]!,decay:i===6?2:.6,gain:.14,echo:.28}));
   },
   glyph: (kit) => {
     [392, 588, 523.25].forEach((freq,i) => tone(kit, { freq, at: .24*i, decay: .65, gain: .08, echo: .36 }));
+  },
+  mayday: kit => {
+    // Three dots, three dashes, three dots.
+    let at=0;
+    for(const dash of [false,false,false,true,true,true,false,false,false]){
+      tone(kit,{freq:735,at,decay:dash?.23:.067,gain:.069});
+      at+=dash?.35:.15;
+    }
+  },
+  homecoming: kit => {
+    for(const [i,freq] of [196,293.66,392,493.88,440,392].entries()){
+      const at=[0,.26,.6,1.04,1.57,2.02][i]!;
+      tone(kit,{freq,at,decay:1.75,gain:.092,echo:.21});
+      tone(kit,{freq:freq/2,at,decay:2.2,gain:.045});
+    }
   },
   'luna-call': (kit) => {
     for (const at of [0.45, 0.66, 0.92]) tone(kit, { freq: 840, at, decay: at > 0.9 ? 0.42 : 0.1, gain: 0.07 });
@@ -307,7 +336,9 @@ export const soundRecipes: Record<SoundCue, Recipe> = {
     // Rising pentatonic arpeggio over a soft low note, with echo.
     const notes = [523.25, 659.25, 783.99, 1046.5];
     notes.forEach((f, i) => tone(kit, { type: 'triangle', freq: f, at: i * 0.085, decay: 0.55, gain: 0.08, echo: 0.55 }));
-    tone(kit, { freq: 261.63, attack: 0.08, decay: 1.4, gain: 0.08, echo: 0.3 });
+    for (const f of [261.63, 392, 493.88]) tone(kit, { freq: f, attack: 0.12, decay: 1.7, gain: 0.05, echo: 0.4 });
+    tone(kit, { freq: 65.4, attack: 0.02, decay: 0.9, gain: 0.12 });
+    tone(kit, { freq: 1568, at: 0.42, decay: 1.4, gain: 0.03, echo: 0.8 });
   },
   'ui-open':kit=>{
     latch(kit,0,703);
@@ -377,6 +408,67 @@ export const soundRecipes: Record<SoundCue, Recipe> = {
     noise(kit,{filter:'bandpass',freq:110,to:1330,q:1.4,attack:.23,decay:.64,gain:.25});
     tone(kit,{freq:74,to:294,attack:.14,decay:.68,gain:.11,echo:.24});
   },
+  // --- Cutscene foley
+  'suit-rub': kit => {
+    // Heavy fabric folding: two strokes, never quite the same.
+    for (const at of [0, .16 + kit.random() * .07]) {
+      noise(kit, { filter: 'bandpass', freq: 1500 * vary(kit, .25), to: 700, q: .7, at, attack: .07, decay: .2, gain: .085 });
+      noise(kit, { filter: 'highpass', freq: 3800, at: at + .02, attack: .05, decay: .1, gain: .02 });
+    }
+  },
+  grab: kit => {
+    noise(kit, { filter: 'lowpass', freq: 900, to: 180, decay: .13, gain: .34 });
+    tone(kit, { freq: 150, to: 74, decay: .14, gain: .2 });
+    noise(kit, { filter: 'bandpass', freq: 1900, to: 900, at: .05, attack: .03, decay: .16, gain: .07 });
+  },
+  'lab-room': kit => {
+    // Night shift at the observatory: ventilation, a relay, a far teletype.
+    noise(kit, { filter: 'lowpass', freq: 260, attack: 1, decay: 5, gain: .1 });
+    tone(kit, { freq: 60, attack: 1, decay: 5, gain: .03 });
+    for (let i = 0; i < 9; i++) noise(kit, { filter: 'bandpass', freq: 2600 * vary(kit, .1), q: 3, at: 1.1 + i * .085 + kit.random() * .03, decay: .025, gain: .05, echo: .3 });
+    latch(kit, 3.1, 520);
+  },
+  lens: kit => {
+    // The telescope turret: motor, then the click of the lens.
+    tone(kit, { type: 'triangle', freq: 210, to: 260, attack: .04, decay: .26, gain: .035 });
+    for (let i = 0; i < 5; i++) noise(kit, { filter: 'bandpass', freq: 3200, q: 3, at: i * .045, decay: .02, gain: .05 });
+    latch(kit, .28, 640);
+  },
+  'hull-creak': kit => {
+    for (const at of [0, .31]) {
+      tone(kit, { type: 'sawtooth', freq: 74 * vary(kit, .15), to: 51, at, attack: .1, decay: .5, gain: .05, echo: .3 });
+      noise(kit, { filter: 'bandpass', freq: 420, to: 250, q: 9, at, attack: .08, decay: .46, gain: .3 });
+    }
+  },
+  tumble: kit => {
+    for (let i = 0; i < 7; i++) {
+      const at = i * .24 + kit.random() * .1;
+      noise(kit, { filter: 'bandpass', freq: 700 + kit.random() * 1500, to: 260, at, decay: .14, gain: .15 });
+      tone(kit, { freq: 120 * vary(kit, .3), to: 60, at, decay: .12, gain: .1 });
+    }
+    noise(kit, { filter: 'bandpass', freq: 240, to: 1500, attack: 2.6, decay: .5, gain: .24 });
+  },
+  ringing: kit => {
+    // Ears after the crash: a high tone over a muffled world.
+    tone(kit, { freq: 3150, attack: .02, decay: 4.2, gain: .022 });
+    tone(kit, { freq: 3163, attack: .02, decay: 3.6, gain: .016 });
+    noise(kit, { filter: 'lowpass', freq: 190, to: 60, attack: .3, decay: 2.8, gain: .14 });
+  },
+  grit: kit => {
+    for (let i = 0; i < 8; i++) noise(kit, { filter: 'bandpass', freq: 1300 * vary(kit, .6), at: kit.random() * .7, decay: .06, gain: .06 });
+    noise(kit, { filter: 'lowpass', freq: 600, to: 200, attack: .1, decay: .5, gain: .1 });
+  },
+  'far-blast': kit => {
+    // The Earth is too far to hear. You feel it in the ground, late.
+    tone(kit, { freq: 44, to: 26, attack: .5, decay: 2.8, gain: .3 });
+    noise(kit, { filter: 'lowpass', freq: 95, to: 38, attack: .6, decay: 2.6, gain: .3 });
+  },
+  bloom: kit => {
+    for (const [i, f] of [523.25, 587.33, 784, 880, 1174.66, 1568].entries())
+      tone(kit, { freq: f, at: i * .13, attack: .03, decay: 1.3, gain: .04, echo: .6 });
+    noise(kit, { filter: 'bandpass', freq: 700, to: 2600, attack: .7, decay: 1.2, gain: .045, echo: .4 });
+  },
+
   // --- Machines
   build: kit=>{
     // Two sprung latches, then the sleeve clicks into its seat.
@@ -477,7 +569,13 @@ export const soundRecipes: Record<SoundCue, Recipe> = {
 
   // Rasping split call of the Saltador and the hard shell of the Pedrisco.
   'creature-chirp':kit=>{
-    voice(kit.ctx,kit.out,'salt',kit.now,.33,vary(kit,.18)*1.13);
+    // Three habits: a curious double call, a purr, a single question.
+    const mood=Math.floor(kit.random()*3),rate=vary(kit,.12)*1.13;
+    if(mood===0){
+      voice(kit.ctx,kit.out,'salt',kit.now,.26,rate*1.08,0,.17);
+      voice(kit.ctx,kit.out,'salt',kit.now+.2,.33,rate*1.27);
+    }else if(mood===1)for(let i=0;i<4;i++)voice(kit.ctx,kit.out,'salt',kit.now+i*.095,.2-.02*i,rate*(.74+.03*i),.02,.1);
+    else voice(kit.ctx,kit.out,'salt',kit.now,.33,rate);
   },
   'rock-chirp':kit=>{
     voice(kit.ctx,kit.out,'rock',kit.now,.39,vary(kit,.16));
@@ -500,6 +598,9 @@ export const soundRecipes: Record<SoundCue, Recipe> = {
   },
   'creature-capture': (kit) => {
     [784, 988, 1175, 1568].forEach((f, i) => tone(kit, { freq: f, to: f * 1.06, at: i * 0.07, decay: 0.16, gain: 0.07, echo: 0.4 }));
+    // A small happy answer from the new friend.
+    voice(kit.ctx,kit.out,'salt',kit.now+.42,.3,1.42,0,.15);
+    voice(kit.ctx,kit.out,'salt',kit.now+.6,.34,1.66,0,.22);
   },
   emerge: (kit) => {
     noise(kit, { filter: 'lowpass', freq: 220, to: 70, attack: 0.15, decay: 1.2, gain: 0.3 });

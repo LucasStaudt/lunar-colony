@@ -62,11 +62,15 @@ export class Storytelling {
    * station (M11): Guga and Lucia, one of them dragging a foot.
    */
   private crewTrail(bootPrint: Texture): Footprints['mesh'] {
-    const prints = new Footprints(520, bootPrint, terrainHeight, 0.4);
+    const prints = new Footprints(700, bootPrint, terrainHeight, 0.4);
     const p = worldData.pass;
     const camp = worldData.finds.find((f) => f.id === 'find-camp') ?? { x: -16, z: -100 };
     const st = worldData.chawla;
     const waypoints: readonly [number, number][] = [
+      [worldData.wreck.x + 4, worldData.wreck.z - 2],
+      [-16, -45],
+      [p.dirX * 53, p.dirZ * 53],
+      [p.dirX * 60, p.dirZ * 60],
       [p.dirX * 66, p.dirZ * 66],
       [p.dirX * 84 + 2, p.dirZ * 84],
       [camp.x + 1.5, camp.z + 2],

@@ -141,7 +141,7 @@ export class CreatureSystem {
   }
 
   private world(): { heightAt: (x: number, z: number) => number; obstacles: CapsuleCollider[]; columns: readonly ColumnCollider[]; boundsRadius: number } {
-    return { heightAt: terrainHeight, obstacles: this.obstacles, columns: this.host.columns, boundsRadius: worldData.outerBoundsRadius };
+    return { heightAt: terrainHeight, obstacles: this.obstacles, columns: this.host.columns, boundsRadius: this.wildBounds };
   }
 
   /** New static colliders (buildings) after construction: keep creatures out of them too. */
@@ -179,6 +179,10 @@ export class CreatureSystem {
     this.creatures.splice(this.creatures.indexOf(c), 1);
   }
 
+  private get wildBounds(){
+    return this.host.state.hasFlag('archive-tree')?worldData.horizonRadius:worldData.outerBoundsRadius;
+  }
+
   private spawnWild(count: number, first: boolean, fx: number, fz: number): void {
     const p = this.host.player.position;
     const c = encounterConfig;
@@ -187,12 +191,13 @@ export class CreatureSystem {
       // In front of the player (they should get to see them), on the plains.
       // The first ones burst out of the ground right ahead of you; later
       // groups surface farther off.
-      const a = Math.atan2(fx, fz) + (this.random() - 0.5) * (first ? 0.4 : 1.6);
+      const a = Math.atan2(fx, fz) + (this.random() - 0.5) * (first ? 0.4 : tries<6 ? 1.6 : Math.PI*2);
       const d = first ? 8 : c.spawnMin + this.random() * (c.spawnMax - c.spawnMin);
       const x = p.x + Math.sin(a) * d;
       const z = p.z + Math.cos(a) * d;
       const r = Math.hypot(x - center.x, z - center.z);
-      if (r < c.plainsFrom - 4 || r > worldData.outerBoundsRadius - 4) continue;
+      if (r < c.plainsFrom - 4 || r > this.wildBounds - 4) continue;
+      if(!first&&!this.clearGround(x,z))continue;
       const id = !first && this.host.state.hasFlag(speciesFlags.pedrisco) && this.random() < 0.38 ? 'pedrisco' : 'saltador';
       this.quietSeconds = awakeningConfig.restSeconds;
       if(first)this.host.rings.spawn(x,terrainHeight(x,z)+.08,z,0,1,0,2.25,1.5,{color:0xffc67e});
@@ -237,7 +242,7 @@ export class CreatureSystem {
       const d = a.spawnMin + this.random() * (a.spawnMax - a.spawnMin);
       const x = p.x + Math.sin(ang) * d;
       const z = p.z + Math.cos(ang) * d;
-      if (Math.hypot(x, z) > worldData.outerBoundsRadius - 4 || !this.clearGround(x, z)) continue;
+      if (Math.hypot(x, z) > this.wildBounds - 4 || !this.clearGround(x, z)) continue;
       const r = Math.hypot(x, z);
       const inCrater = r < encounterConfig.plainsFrom;
       this.quietSeconds = a.restSeconds;
@@ -424,7 +429,8 @@ export class CreatureSystem {
     if(this.host.state.hasFlag(receiver.id)&&!this.host.state.hasFlag(core.id)&&Math.hypot(p.x-core.x,p.z-core.z)<24){
       this.quietSeconds=Math.max(this.quietSeconds,6);
     }
-    const order = this.quietSeconds > 0 ? null : tickEncounters(this.encounters, dt, fromCenter, wild, this.host.isNight(), this.host.passOpen(), this.random, this.host.firstSightingReady());
+    const postgame=this.host.state.hasFlag('archive-tree');
+    const order = !postgame && this.quietSeconds > 0 ? null : tickEncounters(this.encounters, dt, fromCenter, wild, this.host.isNight(), this.host.passOpen(), this.random, this.host.firstSightingReady(),postgame);
     if (order) this.spawnWild(order.count, order.first, forwardX, forwardZ);
 
     const base = worldData.base;

@@ -11,6 +11,8 @@ export interface GameSettings {
   /** 0..1, effects under the master */
   sfx: number;
   footsteps: number;
+  /** 0..1, character voices */
+  voice: number;
   /** 0..1, music under the master */
   music: number;
   /** Mouse look multiplier, 0.25..2 (1 = the tuned default). */
@@ -28,6 +30,7 @@ export const defaultSettings: Readonly<GameSettings> = {
   master: 0.7,
   sfx: 1,
   footsteps: .3,
+  voice: 1,
   music: 0.8,
   sensitivity: 1,
   invertY: false,
@@ -73,6 +76,7 @@ export function restoreSettings(raw: unknown, legacyAudio?: unknown): GameSettin
   s.master = clamp01(r.master, s.master);
   s.sfx = clamp01(r.sfx, s.sfx);
   s.footsteps = clamp01(r.footsteps, s.footsteps);
+  s.voice = clamp01(r.voice, s.voice);
   s.music = clamp01(r.music, s.music);
   if (typeof r.sensitivity === 'number' && Number.isFinite(r.sensitivity)) {
     s.sensitivity = Math.max(sensitivityRange.min, Math.min(sensitivityRange.max, r.sensitivity));

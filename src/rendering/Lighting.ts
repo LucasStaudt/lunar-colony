@@ -16,6 +16,8 @@ export class Lighting {
   private readonly sun: DirectionalLight;
   private readonly fill: HemisphereLight;
   private readonly shadowDistance = 80;
+  private shadowAge = Infinity;
+  private readonly lastDirection = new Vector3();
   private readonly noon: { azimuth: number; elevation: number };
   private readonly earthDirection: Vector3;
   private readonly config: GameConfig['lighting'];
@@ -68,6 +70,7 @@ export class Lighting {
 
   /** Options → graphics: sun shadows on or off, and their resolution. */
   setShadowQuality(enabled: boolean, mapSize: number): void {
+    if (enabled !== this.sun.castShadow || this.sun.shadow.mapSize.x !== mapSize) this.shadowAge = Infinity;
     this.sun.castShadow = enabled;
     if (this.sun.shadow.mapSize.x !== mapSize) {
       this.sun.shadow.mapSize.set(mapSize, mapSize);
@@ -116,10 +119,22 @@ export class Lighting {
   }
 
   /** Re-centres the shadow box on the given point. */
-  follow(x: number, y: number, z: number): void {
+  follow(x: number, y: number, z: number, dt = 0, atBase = false): void {
     const d = this.keyDirection;
     const s = this.shadowDistance;
-    this.sun.target.position.set(x, y, z);
+    // Keep the map aligned with its original light transform while reusing it.
+    // Walking, time skips and flashes immediately restore full-rate updates.
+    const focus = this.sun.target.position;
+    const shadow = this.sun.shadow;
+    this.shadowAge += dt;
+    shadow.autoUpdate = !atBase || dt <= 0;
+    if (!shadow.autoUpdate && shadow.map && this.shadowAge < 1/30 - .001
+        && Math.hypot(x-focus.x,y-focus.y,z-focus.z) < .005
+        && d.distanceToSquared(this.lastDirection) < .000001) return;
+    this.shadowAge = 0;
+    shadow.needsUpdate = true;
+    this.lastDirection.copy(d);
+    focus.set(x, y, z);
     this.sun.position.set(x + d.x * s, y + d.y * s, z + d.z * s);
   }
 }

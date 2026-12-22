@@ -665,3 +665,16 @@ Pedidos do playtest do autor (19/12, noite).
 ### Fim das projeções e aviso do Saltador
 O último tiro encerra o perigo. Movimento e gravidade continuam durante a resposta do Pulsador. A projeção termina sozinha em 3,1 s nos arcos e 4,6 s em Yaping. E permite voltar antes. Henrique acompanha as vibrações e Gabriel confirma a liberação de oxigênio nos arcos.
 O agachamento do Saltador é uma janela de esquiva, inclusive a curta distância. O dano começa no salto. A perda de ar tem um som próprio.
+
+## Som, vozes e trilha das cutscenes (21/12/2026)
+
+Pedido do autor: melhorar o som do jogo, dos personagens e das cutscenes.
+
+- **Vozes em arquivos, não no código:** as gravações de 8 bits em base64 deram lugar a 87 MP3 em `src/audio/voices/`. Todas têm a mesma altura (-18 LUFS).
+- **Personagens falam também durante o jogo**, não só nas cutscenes. Cada um tem timbre próprio: misturas de vozes do Kokoro, em vez de três vozes repetidas.
+- **Texto e voz nunca discordam:** o `manifest.json` guarda o texto gravado. Se a fala mudar, ou no inglês, toca um **murmúrio** com o timbre do personagem.
+- **O meio muda a voz:** capacete, rádio, fita, sala e raiz Nári têm filtros e ecos diferentes.
+- **Tema de Collins com o ritmo do café da Anne** (dois curtos e um longo), que volta nas cutscenes.
+- **Silêncio como recurso:** a trilha para no impacto da Terra, e "Deu tempo." é ouvida sem música.
+- **Cartões esperam a voz terminar.** Opções ganhou o volume **Vozes**.
+- **Limite conhecido:** a conferência foi por medição (volume, distorção, transcrição automática). Atuação e gosto precisam do ouvido do autor. Falas-chave podem ser trocadas por gravação de pessoas, mantendo o nome do arquivo.

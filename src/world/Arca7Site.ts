@@ -303,7 +303,7 @@ function restingAngle(l: CargoLayout, hingeY: number, hingeZ: number, doorH: num
 }
 
 /**
- * Faceted rock column with a flat top. Walls stay within ~5% of the collision
+ * Broken ridge with a flat landing. The rim follows the collision
  * radius so what you see is what you bump into; strata are vertex colours.
  * Non-indexed geometry gives every face its own normal (faceted look).
  */
@@ -325,12 +325,15 @@ function facetedColumn(radius: number, height: number, seedX: number, seedZ: num
     const r = Math.hypot(x, z);
     const isTop = y > half - 0.001;
     if (r > 0.01) {
-      // Bevel the top edge; jitter the walls.
-      const jitter = isTop ? 0.97 : 1 + (hash2(Math.round(Math.atan2(z, x) * 10) + seedX, Math.round(y * 3) + seedZ) - 0.5) * 0.08;
-      pos.setX(i, x * jitter);
-      pos.setZ(i, z * jitter);
+      const a=Math.atan2(z,x);
+      const seam=Math.sin(a*3+seedZ)+.6*Math.cos(a*5+seedX);
+      const depth=(half-y)/height;
+      const jitter=1+.062*seam+depth*(.18+.12*Math.cos(a));
+      pos.setX(i,x*jitter);
+      pos.setZ(i,z*jitter);
+      if(!isTop && depth<.99)pos.setY(i,y+.31*seam);
     }
-    const band = Math.floor((y + half) * 1.3) % 2 === 0;
+    const band=hash2(Math.round(x+seedX),Math.round(z+seedZ))<.42;
     const c = isTop ? top : band ? dark : mid;
     colors.push(c.r, c.g, c.b);
   }

@@ -8,6 +8,7 @@ export interface WaypointPlacement {
   x: number;
   y: number;
   onScreen: boolean;
+  onProp?: boolean;
   /** Arrow direction in screen space (radians, 0 = right, π/2 = down). Only meaningful off screen. */
   angle: number;
 }

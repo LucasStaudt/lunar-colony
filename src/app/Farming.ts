@@ -12,7 +12,7 @@ import type { ItemId } from '../inventory/itemDefinitions.ts';
 import { flags } from '../progression/objectives.ts';
 import { palette } from '../rendering/palette.ts';
 import { toon } from '../rendering/toon.ts';
-import type { DiscoveryModel, HUD } from '../ui/HUD.ts';
+import type { HUD } from '../ui/HUD.ts';
 import type { StringKey } from '../ui/strings.ts';
 import { t } from '../ui/strings.ts';
 
@@ -27,7 +27,7 @@ export interface FarmingHost {
   readonly dust: DustSystem;
   giveItems(itemId: ItemId, quantity: number): number;
   spendItems(itemId: ItemId, quantity: number): boolean;
-  celebrate(model: DiscoveryModel): void;
+  firstFeast(p:{x:number;y:number;z:number}):void;
   sound(cue: SoundCue, options?: PlayOptions): void;
   /** For the timers over the pods. */
   readonly camera: Camera;
@@ -134,7 +134,7 @@ export class Farming {
       this.host.giveItems(SEED, farmConfig.seedsPerBed);
       this.host.dust.burst(view.point.x, view.point.y + 0.4, view.point.z, 10, 0.6, 0.3);
       if (state.setFlag(flags.firstHarvest)) {
-        this.host.celebrate({ stamp: t('firstHarvestStamp'), name: t('firstHarvestName'), description: t('firstHarvestDescription'), hints: [t('toastHarvested', { amount }),t('bedUnlocked')] });
+        this.host.firstFeast(view.point);
       } else hud.showToast(t('toastHarvested', { amount }));
       return true;
     }

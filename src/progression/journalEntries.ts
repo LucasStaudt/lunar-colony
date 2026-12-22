@@ -18,6 +18,8 @@ export const journalEntries: readonly JournalEntry[] = [
   // Logs (things heard or read)
   ...relics.map(p=>({id:p.id,tab:'finds' as const,flag:p.id,titleKey:p.key,bodyKey:p.log})),
   { id: 'log-gagarin', tab: 'logs', flag: flags.reachedBase, titleKey: 'briefTitle', bodyKey: 'briefBody' },
+  { id: 'log-sky', tab: 'logs', flag: flags.rescued, titleKey: 'sallyName', bodyKey: 'firstSky' },
+  { id: 'log-cup', tab: 'logs', flag: 'arca-cup', titleKey: 'cupPrompt', bodyKey: 'cupMemory' },
   { id: 'log-collins', tab: 'logs', flag: flags.reachedBase, titleKey: 'baseRadioHeader', bodyKey: 'baseRadioBody' },
   { id: 'log-relay', tab: 'logs', flag: flags.signalReceived, titleKey: 'transmissionHeader', bodyKey: 'transmissionBody' },
   { id: 'log-bay', tab: 'logs', flag: flags.cargoOpened, titleKey: 'bayHeader', bodyKey: 'bayBody' },

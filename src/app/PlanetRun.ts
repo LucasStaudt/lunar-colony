@@ -1,3 +1,5 @@
+import {nextCall,requestAt,reinforce} from '../colony/requests.ts';
+import {ColonySurvey, echoDuration, unstaffedSite} from '../progression/colonySurvey.ts';
 import {Footfalls} from '../audio/Footfalls.ts';
 import {Dispatch} from './Dispatch.ts';
 import {blocked,staff,capacity} from '../colony/freight.ts';
@@ -24,8 +26,11 @@ export class PlanetRun {
   private readonly look={x:0,y:0};
   private readonly feet=new Footfalls();
   private readonly intent:MoveIntent={moveX:0,moveZ:0,jumpHeld:false,jumpPressed:false,run:false};
+  private survey=new ColonySurvey();
+  private readonly gauge=document.createElement('div');
   private time=0;
   private arrival=0;
+  private thanks=0;
   private readonly host:GameServices;
   private failed=false;
   private boostReady=false;
@@ -57,11 +62,15 @@ export class PlanetRun {
   constructor(container:HTMLElement,host:GameServices){
     this.host=host;
     this.dispatch=new Dispatch(container);
-    this.view=new Outpost(host.state.hasFlag(planets[0].id)&&!host.state.hasFlag(planets[1].id)?planets[1]:planets[0]);
+    const vacant=unstaffedSite(host.state);
+    const next=vacant ?? nextCall(host.state) ?? (host.state.hasFlag('vesper')&&!host.state.hasFlag('nivea')?'nivea':'vesper');
+    this.view=new Outpost(next==='nivea'?planets[1]:planets[0]);
     this.player=this.arrive();
     this.panel.className='hollow-bar';
     this.tip.className='hollow-line';
-    container.append(this.panel,this.tip);
+    this.gauge.className='vein-gauge';
+    this.gauge.hidden=true;
+    container.append(this.panel,this.tip,this.gauge);
   }
 
   private get faceRing(){
@@ -76,8 +85,10 @@ export class PlanetRun {
     p.edgeGraceBonus=this.host.state.hasFlag(chambers[2].id)?.16:0;
     p.airControlScale=this.host.state.hasFlag(chambers[0].id)?1.35:1;
     this.jet=new Jetpack();
+    this.survey=new ColonySurvey();
     this.rig=undefined;
     this.arrival=0;
+    this.thanks=0;
     v.suit.seedSuit.setStage(2);
     this.failed=false;
     this.boostReady=false;
@@ -89,6 +100,7 @@ export class PlanetRun {
 
   frame(dt:number,input:InputManager,worldRig:CameraRig){
     const locked=input.pointerLocked;
+    this.gauge.hidden=true;
     this.tip.hidden=this.panel.hidden=!locked;
     input.consumeLook(this.look);
     const zoom=input.consumeZoom();
@@ -140,7 +152,7 @@ export class PlanetRun {
         this.boost();
         move.jumpPressed=false;
       }
-      if(this.jet.step(actor,dt/steps,!desk.open&&input.isDown('jet')))this.host.sound('jet-on');
+      if(this.jet.step(actor,dt/steps,!desk.open&&input.isDown('jet'),move))this.host.sound('jet-on');
       if(this.jet.firing){move.jumpHeld=move.blockSlide=true;move.jumpPressed=false;}
       actor.fixedUpdate(dt/steps,move);
       if(grounded&&!actor.grounded&&actor.velocity.y>0&&!this.jet.firing)this.boostReady=true;
@@ -161,7 +173,27 @@ export class PlanetRun {
       this.host.sound('portal');
       return true;
     }
-    if(!desk.open&&within&&(v.ice?scan:use)){
+    let collected=false;
+    const mining=!desk.open && !v.ice && within && actor.grounded && !has(v.world.id);
+    if (v.ice && !desk.open && nearest && !has(v.world.id)) {
+      if (scan) {
+        v.suit.scanPulse();
+        this.host.sound('radar');
+      }
+      collected=this.survey.listen(dt,scan,actor.grounded && distance(nearest)<2.7);
+      v.scanIce(pos,echoDuration-this.survey.echo);
+    } else if (!v.ice) {
+      const result=this.survey.extract(dt,mining?nearest!.id:'',use);
+      collected=result==='amber';
+      if(result==='warning')this.host.sound('warning');
+      if(mining&&!collected){
+        this.gauge.hidden=false;
+        this.gauge.style.setProperty('--needle',this.survey.needle*100+'%');
+        this.gauge.style.setProperty('--margin',this.survey.margin*100+'%');
+        this.gauge.classList.toggle('ready',this.survey.ready);
+      }
+    }
+    if(collected && nearest){
       state.setFlag(nearest.id);
       remaining.shift();
       v.suit.scanPulse();
@@ -176,37 +208,77 @@ export class PlanetRun {
     }
     const built=has(v.world.id),plant=state.network[v.world.id];
     const repair=v.nodes[v.ice?0:2]!;
-    if(built&&!desk.open&&blocked(plant)&&distance(repair)<3.8&&Math.abs(pos.y-repair.y)<2&&(v.ice?scan:use)){
+    const call=requestAt(state,v.world.id);
+    const destination=()=>v.ice?v.nodes[has('nivea-thawed')?2:1]!:
+      has('vesper-cooler')?repair:v.cargo.position;
+    let task=call?.upgrade?destination():undefined;
+    this.thanks=Math.max(0,this.thanks-dt);
+    if(task&&!desk.open&&distance(task)<2.6&&Math.abs(pos.y-task.y)<1.7&&(v.ice?this.jet.firing:use)){
+      const flag=v.ice?'nivea-thawed':'vesper-cooler';
+      v.suit.scanPulse();
+      this.host.sound(v.ice?'thaw':'valve');
+      if(!has(flag)){
+        state.setFlag(flag);
+        task=destination();
+      }else{
+        reinforce(state,v.world.id);
+        task=undefined;
+        this.thanks=4;
+        this.host.sound('gardenSong');
+      }
+    }
+    if(!task&&built&&!desk.open&&blocked(plant)&&distance(repair)<3.8&&Math.abs(pos.y-repair.y)<2&&(v.ice?scan:use)){
       plant.heat=0;
       v.suit.scanPulse();
       this.host.sound(v.ice?'thaw':'valve');
     }
     if(blocked(plant)&&!this.failed)this.host.sound('fault');
     this.failed=blocked(plant);
-    const target=built&&blocked(plant)?repair:remaining[0]??v.base;
+    const target=task??(built&&blocked(plant)?repair:remaining[0]??v.base);
     v.suit.update(actor,1,dt);
-    const nozzle=v.suit.jetVisual(true,this.jet.firing||this.flash>0,this.jet.fuel);
+    const nozzle=v.suit.jetVisual(true,this.jet.firing||this.flash>0,this.jet.fuel,this.jet.cruise);
     v.wash.update(dt,nozzle,this.jet.fuel,v.heightAt,v.columns);
     this.arrival=Math.max(0,this.arrival-dt);
-    v.draw(this.time,has,target,5.6-this.arrival);
+    const echo=this.survey.echo>0;
+    v.draw(this.time,has,target,5.6-this.arrival,echo);
+    if(mining&&!collected&&nearest&&this.survey.ready)nearest.light.color.setHex(0x80ffd4);
     if(built&&this.arrival<1)v.operate(state.network,this.time,dt);
+    v.cargo.visible=task===v.cargo.position;
+    v.radiator.visible=plant.reinforced;
+    if(task){
+      v.guide.visible=true;
+      if(v.ice){
+        const joint=v.nodes[has('nivea-thawed')?2:1]!;
+        joint.light.color.setHex(0xcbffff);
+        joint.core.scale.y=1.3;
+      }
+    }
     rig.update(dt,desk.open?0:this.look.x,desk.open?0:this.look.y,desk.open?0:zoom,pos);
     const delta=Math.atan2(target.x-pos.x,target.z-pos.z)-Math.atan2(rig.forwardX,rig.forwardZ);
     const arrow=['↑','↖','←','↙','↓','↘','→','↗'][(Math.round(delta*4/Math.PI)%8+8)%8];
     this.panel.textContent=v.world.name+'   ·   '+t('jetKey')+' '+Math.round(this.jet.fuel*100)+'%   ·   1 Véspera   2 Nívea   ·   '+t('returnMoon');
     this.tip.hidden=this.panel.hidden=desk.open;
     const bearing='   '+arrow+' '+Math.round(distance(target))+' m';
-    const high=built&&blocked(plant)?repair:remaining[0];
+    const high=v.ice?undefined:task??(built&&blocked(plant)?repair:remaining[0]);
     let hint=built?desk.prompt(state,v.world.id)+(blocked(plant)?bearing:state.network.flight?'   ·   '+desk.trip(state):''):
       (remaining.length?t(v.world.material)+'   '+(3-remaining.length)+'/3':t('assembleBase'))+bearing;
+    if(!built&&remaining.length){
+      const progress='  '+(3-remaining.length)+'/3';
+      if(v.ice)hint=echo?t('followWater')+progress+bearing+' · '+Math.ceil(this.survey.echo)+' s':t('iceCore')+progress;
+      else if(mining&&!collected)hint=t(this.survey.ready?'strikeAmber':'timeAmber')+progress;
+    }
     if(this.arrival>1.2)hint=t('rootHelp');
     else if(this.arrival>0)hint=t('outpostReady',{name:v.world.name});
-    else if(atGate&&built)hint=t('returnGate')+'   ·   J '+t('routeDesk');
+    else if(built&&unstaffedSite(state)===v.world.id)hint=t('assignNow');
+    else if(this.thanks>0)hint=t('sixCycles');
+    else if(task)hint=t(v.ice?'warmJoint':has('vesper-cooler')?'fitCooler':'takeCooler')+
+      (v.ice?(has('nivea-thawed')?'  1/2':'  0/2'):'')+bearing;
+    else if(atGate&&built&&!blocked(plant))hint=t('returnGate')+'   ·   J '+t('routeDesk');
     else if(high&&distance(high)<11&&pos.y<high.y-1.1)
       hint=t(this.jet.fuel<.08?'rechargeHelp':'climbHelp')+bearing;
     else if(high&&distance(high)<9&&distance(high)>3.7&&!actor.grounded&&pos.y>=high.y)
       hint=t('advanceHelp')+bearing;
-    else if(this.intro>0&&!within&&!(atGate&&!nearest))hint=t('jetHelp');
+    else if(this.intro>0&&!v.ice&&!built&&!within&&nearest)hint=t('jetHelp');
     this.tip.textContent=hint;
     return false;
   }
@@ -214,6 +286,7 @@ export class PlanetRun {
   dispose(){
     this.view.dispose();
     this.dispatch.box.remove();
+    this.gauge.remove();
     this.panel.remove();
     this.tip.remove();
   }

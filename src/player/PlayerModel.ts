@@ -1,4 +1,4 @@
-import {plumeColor} from '../rendering/JetWash.ts';
+import {exhaust,plumeColor} from '../rendering/JetWash.ts';
 import {SeedSuit} from './SeedSuit.ts';
 import { mergeStaticMeshes } from '../rendering/mergeStatic.ts';
 import {
@@ -81,19 +81,37 @@ export class PlayerModel {
   private toolKind: ToolKind | null = null;
   private readonly tools = new Map<ToolKind, Group>();
   /** 0 = normal gait, 1 = a strong limp on the right leg (Lucia's twisted ankle). */
+  private readonly role: SuitRole;
   private readonly limp: number;
   private jets?:Group;
   private plume?:Group;
 
+  private exhaust?:ReturnType<typeof exhaust>;
   private flame?:MeshBasicMaterial;
-  jetVisual(equipped:boolean,active:boolean,charge=1) {
+  private flightPose(k:number){
+    const blend=(a:number,b:number)=>a+(b-a)*k;
+    this.torso.rotation.x=blend(this.torso.rotation.x,.94);
+    this.helmet.rotation.x=blend(this.helmet.rotation.x,-.77);
+    for(const arm of [this.armL,this.armR]){
+      arm.upper.rotation.x=blend(arm.upper.rotation.x,.23);
+      arm.upper.rotation.z=blend(arm.upper.rotation.z,arm===this.armL?-.32:.32);
+      arm.lower.rotation.x=blend(arm.lower.rotation.x,-.17);
+    }
+    for(const leg of [this.legL,this.legR]){
+      leg.upper.rotation.x=blend(leg.upper.rotation.x,leg===this.legL?.66:.84);
+      leg.lower.rotation.x=blend(leg.lower.rotation.x,.24);
+      leg.boot.rotation.x=blend(leg.boot.rotation.x,.29);
+    }
+  }
+
+  jetVisual(equipped:boolean,active:boolean,charge=1,cruise=0,deploy=1) {
     if(equipped&&!this.jets){
       this.jets=new Group();
       this.plume=new Group();
       this.torso.add(this.jets);
       this.jets.add(this.plume);
       const flame=this.flame=new MeshBasicMaterial({color:0x78ffed});
-      const core=new MeshBasicMaterial({color:0xfff9dd});
+      const fire=this.exhaust=exhaust(flame.color);
       for(const side of [-1,1]){
         const x=side*.275;
         const nozzle=new Mesh(new CylinderGeometry(.082,.102,.27,8),this.dark);
@@ -102,19 +120,21 @@ export class PlayerModel {
         const band=new Mesh(new CylinderGeometry(.105,.103,.057,8),flame);
         band.position.set(x,.174,-.32);
         this.jets.add(band);
-        const jet=new Mesh(new CylinderGeometry(.102,.008,1,8),flame);
+        const jet=new Mesh(new CylinderGeometry(.105,.024,1,12,12,true),fire);
         jet.position.set(x,-.5,0);
-        const hot=new Mesh(new CylinderGeometry(.108,.008,.47,8),core);
-        hot.position.set(x,-.235,0);
-        this.plume.add(jet,hot);
+        this.plume.add(jet);
       }
       this.plume.position.set(0,.13,-.32);
     }
     if(this.jets&&this.plume){
       this.jets.visible=equipped;
+      if(equipped&&cruise>.001)this.flightPose(cruise);
+      this.jets.scale.setScalar(Math.max(.001,deploy));
+      this.jets.rotation.x=.32*cruise;
       this.plume.visible=active;
       if(this.flame)plumeColor(this.flame.color,charge);
-      this.plume.scale.y=1.39+.09*Math.sin(this.time*40);
+      if(this.exhaust)this.exhaust.uniforms.clock!.value=this.time;
+      this.plume.scale.y=1.44+.64*cruise+.065*Math.sin(this.time*43)+.04*Math.sin(this.time*71);
       if(equipped&&active)return this.plume;
     }
   }
@@ -153,6 +173,7 @@ export class PlayerModel {
 
   /** `accent` tints stripes/patches: orange for the player, other colours for NPCs. */
   constructor(options: { role?: SuitRole; accent?: number; limp?: number } = {}) {
+    this.role = options.role ?? 'explorer';
     this.limp = clamp(options.limp ?? 0, 0, 1);
 
     this.root.name = 'player';
@@ -198,7 +219,7 @@ export class PlayerModel {
     this.armL = this.createArm(-0.37);
     this.armR = this.createArm(0.37);
 
-    this.seedSuit.mount(this.torso,this.helmet,options.accent??palette.orange,!options.role||options.role==='explorer',{
+    const cloth = this.seedSuit.mount(this.torso,this.helmet,options.accent??palette.orange,!options.role||options.role==='explorer',{
       thigh:[this.legL.upper,this.legR.upper],shin:[this.legL.lower,this.legR.lower],boot:[this.legL.boot,this.legR.boot],
       sleeve:[this.armL.upper,this.armR.upper],glove:[this.armL.lower,this.armR.lower]
     });
@@ -208,7 +229,7 @@ export class PlayerModel {
     this.pulsador.root.visible = false;
     this.armR.lower.add(this.pulsador.root);
 
-    this.rescueMarks = equipSuit(options.role ?? 'explorer', this.torso, this.helmet, this.legR.lower);
+    this.rescueMarks = equipSuit(options.role ?? 'explorer', this.torso, this.helmet, this.legR.lower, cloth);
 
     // US-03: one draw call per material per joint instead of one per part
     // (the Pulsador shows and hides on its own, so it stays as it is).
@@ -291,6 +312,28 @@ export class PlayerModel {
     this.armL.lower.rotation.x = -.26+.22*sit-.4*release+.19*stand;
     this.armR.upper.rotation.set(-1.03-.56*check+.64*sit-.21*tuck+.6*stand-pitch,0,.57-.36*sit-.11*settle);
     this.armR.lower.rotation.x = -.39-1.46*check-.56*brace+.7*stand;
+  }
+
+  /** Bend both legs around the planted feet, then reach across the hatch. */
+  rescuePose(cado: boolean, bend: number, grip: number, point: number, reach = 1): void {
+    const knee = bend*1.94;
+    const thigh = -Math.atan2(.32*Math.sin(knee), .36+.32*Math.cos(knee));
+    this.body.position.y = -.68 + .36*Math.cos(thigh) + .32*Math.cos(thigh+knee);
+    for (const leg of [this.legL, this.legR]) {
+      leg.upper.rotation.x = thigh;
+      leg.lower.rotation.x = knee;
+      leg.boot.rotation.x = -thigh-knee;
+    }
+    const pitch = bend*.89;
+    this.torso.rotation.x = pitch;
+    this.helmet.rotation.x = -pitch*.68 - point*.14;
+    const hand = cado ? this.armR : this.armL;
+    hand.upper.rotation.set(-pitch - grip*(cado ? .89-.02*bend : 1.51-.86*reach),0,(cado?1:-1)*.13);
+    hand.lower.rotation.x = -.21-grip*.31;
+    if (cado) {
+      this.armL.upper.rotation.set(-pitch-.52*bend-1.64*point,0,-.12-.4*bend);
+      this.armL.lower.rotation.x = -.17-.69*bend;
+    }
   }
 
   /** Back to the normal (gait-driven) pose after the opening. */
@@ -391,6 +434,7 @@ export class PlayerModel {
     this.torso.rotation.y = -s * (.085+.065*run) * stride;
     this.torso.position.y = 0.84 + Math.sin(this.time * 2.2) * 0.008 * idle;
     this.helmet.rotation.x = -this.torso.rotation.x * 0.6;
+    this.armR.lower.rotation.z = 0; // release the watering can tilt
 
     // Slide: low crouch, leaning back, arms out for balance (blended over the gait).
     const k = this.slideBlend;
@@ -485,6 +529,67 @@ export class PlayerModel {
       this.armL.upper.rotation.x+=(-1.11-this.armL.upper.rotation.x)*ear;
       this.armL.lower.rotation.x+=(-2.49-this.armL.lower.rotation.x)*ear;
       this.helmet.rotation.z=ear*.16;
+    }
+  }
+
+  /** Short looping actions at the bench, receiver and planter. */
+  momentPose(time:number){
+    const beat=Math.sin(time*2.3);
+    const a=this.armR,b=this.armL;
+    if(this.role==='engineer'){
+      // Check under the bench, then glance over the opposite shoulder.
+      const bend=.5+.5*Math.cos(time*1.8);
+      this.torso.rotation.x=.18+.48*bend;
+      this.torso.rotation.y=.84*Math.sin(time*1.8);
+      this.helmet.rotation.x=.28+.12*bend;
+      a.upper.rotation.z=.28+.21*bend;
+      b.lower.rotation.x=-1.11;
+    }else if(this.role==='radio'){
+      this.helmet.rotation.x=.12+.08*beat;
+      b.upper.rotation.x=-.96;
+      b.lower.rotation.x=-2.28;
+      a.upper.rotation.x=-.86;
+      a.lower.rotation.x=-.63+beat*.13;
+    }else if(this.role==='botanist'){
+      this.torso.rotation.x=.44+.05*beat;
+      this.helmet.rotation.x=.28;
+      a.upper.rotation.x=-.68+.08*beat;
+      a.lower.rotation.x=-.18;
+      b.upper.rotation.x=-.34;
+      b.lower.rotation.x=-1.21;
+    }
+  }
+
+  /** Add a single acknowledgement to the current pose, without moving the feet. */
+  greetVisitor(age:number,seated:boolean){
+    if(age>=2) return;
+    const smooth=(u:number)=>{const k=clamp(u,0,1);return k*k*(3-2*k);};
+    const weight=smooth((age-.12)/.45)*smooth((2-age)/.62);
+    const nod=Math.sin(Math.PI*smooth((age-.3)/.82));
+    this.helmet.rotation.x+=.19*nod-.1*weight;
+    if(seated) return;
+    const right=this.armR, left=this.armL;
+    switch(this.role){
+      case 'engineer': // tap the welding visor
+        right.upper.rotation.x-=1.06*weight;
+        right.lower.rotation.x-=1.86*weight;
+        right.upper.rotation.z+=.23*weight;
+        break;
+      case 'radio': // listen with one glove on the headset
+        left.upper.rotation.x-=.88*weight;
+        left.lower.rotation.x-=2.12*weight;
+        this.torso.rotation.y+=.21*weight;
+        break;
+      case 'medic': // low, measured acknowledgement, weight on the sound leg
+        this.body.rotation.z-=.058*weight;
+        left.upper.rotation.x-=.65*weight;
+        left.lower.rotation.x-=1.15*weight;
+        break;
+      case 'botanist': // two small waves
+        right.upper.rotation.x-=1.98*weight;
+        right.upper.rotation.z+=(.56+.21*Math.sin(age*9))*weight;
+        right.lower.rotation.x-=.64*weight;
+        break;
     }
   }
 

@@ -31,6 +31,8 @@ export interface MoveIntent {
   /** One key-down. Releasing the key keeps coasting, pressing again brakes. */
   slidePressed?: boolean;
   blockSlide?: boolean;
+  jetCruise?: boolean;
+  jetBrake?: boolean;
 }
 
 export interface Vec3 {
@@ -117,11 +119,14 @@ export class PlayerController implements PlayerState {
     }
   }
 
-  teleport(x: number, z: number): void {
+  teleport(x: number, z: number, savedY?: number): void {
     this.sliding = false;
     this.slideBuffer = 0;
     this.carryMomentum = false;
-    const y = this.world.heightAt(x, z);
+    // A save on a mesa must resume on its surface, never inside the rock.
+    const platform = savedY === undefined ? undefined : this.world.columns?.find(c =>
+      savedY >= c.top - .05 && Math.hypot(x-c.x,z-c.z) < c.radius + this.config.radius*.5);
+    const y = platform?.top ?? this.world.heightAt(x, z);
     for (const p of [this.position, this.previousPosition]) {
       p.x = x;
       p.y = y;
@@ -210,11 +215,13 @@ export class PlayerController implements PlayerState {
 
     // Horizontal velocity
     const hasInput = intent.moveX !== 0 || intent.moveZ !== 0;
-    const speed = intent.run ? c.runSpeed*this.runScale : c.walkSpeed;
+    const speed = intent.jetCruise ? 22*this.runScale : intent.run ? c.runSpeed*this.runScale : c.walkSpeed;
     const targetX = intent.moveX * speed;
     const targetZ = intent.moveZ * speed;
     this.updateSlide(dt, intent, wasGrounded);
-    if (this.sliding) this.slideHorizontal(dt, intent);
+    if(intent.jetCruise)this.accelerateHorizontal(targetX,targetZ,44*dt);
+    else if(intent.jetBrake&&!wasGrounded)this.accelerateHorizontal(targetX,targetZ,31*dt);
+    else if (this.sliding) this.slideHorizontal(dt, intent);
     else if (!wasGrounded && this.carryMomentum) this.steerKeepingSpeed(dt, intent, targetX, targetZ);
     else {
       const accel = wasGrounded ? (hasInput ? c.groundAcceleration : c.groundDeceleration) : c.airAcceleration * this.airControlScale;

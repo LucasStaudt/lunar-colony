@@ -2,6 +2,11 @@ import {Soundscape,type SoundFrame} from './Soundscape.ts';
 import {VaultScore,type HuntState} from './VaultScore.ts';
 import { AmbientMusic } from './AmbientMusic.ts';
 import { type SoundCue, soundRecipes } from './sounds.ts';
+import { reverbImpulse } from './instruments.ts';
+import { ScenePlayer, type SceneName } from './cinema.ts';
+import { VoiceBox } from './VoiceBox.ts';
+import { Breath, type Vitals } from './Breath.ts';
+import type { StringKey } from '../ui/strings.ts';
 
 /** Where a sound comes from (world, horizontal). Omitted = "in the helmet". */
 export interface SoundAt {
@@ -47,17 +52,11 @@ const HEARING_RANGE = 45;
 const MIN_REPEAT_SECONDS = 0.03;
 
 /**
- * All sound in the game is synthesised here with the Web Audio API: no
- * recorded or third-party audio files, so there is nothing to license.
+ * All effects and music are synthesised here with the Web Audio API.
+ * Voices are pre-generated clips (audio/voices, see ASSETS.md).
  * The browser only allows audio after a user gesture, so the context is
  * created on the first click or key press.
  */
-import {orbitRadio} from './orbitRadio.ts';
-import {landingRadio} from './landingRadio.ts';
-import {archiveRadio} from './archiveRadio.ts';
-import {welcomeRadio} from './welcomeRadio.ts';
-const radioClips={...welcomeRadio,...orbitRadio,...landingRadio,...archiveRadio};
-import {currentLocale} from '../ui/strings.ts';
 export class AudioEngine {
   private layers?:Soundscape;
   private quietSince=0;
@@ -66,8 +65,9 @@ export class AudioEngine {
   scene(frame:SoundFrame){
     const ctx=this.ctx;
     if(!ctx||ctx.state!=='running'||!this.sfxBus||!this.noise)return;
+    this.cave?.gain.setTargetAtTime(frame.terrain==='vault'?.3:0,ctx.currentTime,.4);
     const quiet=frame.terrain==='quiet'||this.mode==='off';
-    if(frame.terrain!=='quiet'&&this.mode==='all'&&!this.huntScore&&!this.score)
+    if(frame.terrain!=='quiet'&&this.mode==='all'&&!this.huntScore&&!this.score&&!this.cinema)
       this.music?.update(this.daylight,frame.terrain);
     if(quiet||(!frame.jet&&frame.speed===undefined&&!frame.industry&&frame.terrain==='moon')){
       this.layers?.update({terrain:'quiet'});
@@ -82,47 +82,69 @@ export class AudioEngine {
     if(!quiet&&this.previousJet&&!frame.jet)this.play('jet-off');
     this.previousJet=!quiet&&!!frame.jet;
   }
-  private transmission?:AudioBufferSourceNode;
-  stopRadio(){
-    const old=this.transmission;
-    this.transmission=undefined;
-    if(old){
-      old.stop();
-      if(this.ctx)this.duck?.gain.setTargetAtTime(1,this.ctx.currentTime,.32);
-    }
+  // ------------------------------------------------------------ voices
+
+  private voices?: VoiceBox;
+  private voiceBus: GainNode | null = null;
+
+  /** A radio card or a line of conversation (the header names who speaks). */
+  say(header: string, body: string, delay = 0.16): void {
+    if (this.ready) this.voices?.say(header, body, delay);
   }
-  radio(key:keyof typeof radioClips){
-    this.stopRadio();
-    const ctx=this.ctx;
-    if(!ctx||ctx.state!=='running'||!this.sfxBus||this.mode==='off'||currentLocale!=='pt-BR')return;
-    const bytes=atob(radioClips[key]);
-    const buf=ctx.createBuffer(1,bytes.length,24000);
-    const pcm=buf.getChannelData(0);
-    for(let i=0;i<bytes.length;i++){
-      const v=bytes.charCodeAt(i)-128;
-      pcm[i]=Math.sign(v)*(256**(Math.abs(v)/127)-1)/255;
-    }
-    const source=ctx.createBufferSource();
-    source.buffer=buf;
-    const low=ctx.createBiquadFilter();
-    low.frequency.value=4200;
-    const volume=ctx.createGain();
-    volume.gain.value=.8;
-    const high=ctx.createBiquadFilter();
-    high.type='highpass';high.frequency.value=135;
-    volume.gain.setValueAtTime(0,ctx.currentTime);
-    volume.gain.linearRampToValueAtTime(.85,ctx.currentTime+.009);
-    volume.gain.setTargetAtTime(0,ctx.currentTime+Math.max(.01,buf.duration-.026),.006);
-    source.connect(high).connect(low).connect(volume).connect(this.sfxBus);
-    this.duck?.gain.setTargetAtTime(.37,ctx.currentTime,.055);
-    source.onended=()=>{
-      if(this.transmission!==source)return;
-      this.transmission=undefined;
-      this.duck?.gain.setTargetAtTime(1,ctx.currentTime,.38);
-    };
-    this.transmission=source;
-    source.start();
+
+  /** A line of a cutscene. */
+  speak(key: StringKey, delay = 0): void {
+    if (this.ready) this.voices?.line(key, delay);
   }
+
+  /** Seconds of recorded voice behind this text (0 = none), so its card can stay up. */
+  speechSeconds(body: string): number {
+    return this.ready ? VoiceBox.seconds(body) : 0;
+  }
+
+  hush(): void {
+    this.voices?.stop();
+  }
+
+  private get ready(): boolean {
+    return this.ctx?.state === 'running' && this.mode !== 'off';
+  }
+
+  // ------------------------------------------------------------ cutscene music
+
+  private cinema?: ScenePlayer;
+
+  /** Call every frame with the scene's own time. The ambient score steps aside. */
+  cutscene(name: SceneName, time: number): void {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running' || !this.musicBus) return;
+    if (this.cinema?.name !== name) {
+      this.cinema?.stop();
+      this.ambience?.gain.setTargetAtTime(0, ctx.currentTime, 0.35);
+      this.cinema = new ScenePlayer(ctx, this.musicBus, name);
+    }
+    this.cinema.update(time);
+  }
+
+  endCutscene(fade = 0.9): void {
+    if (!this.cinema) return;
+    this.cinema.stop(fade);
+    this.cinema = undefined;
+    if (this.ctx) this.ambience?.gain.setTargetAtTime(1, this.ctx.currentTime, 1.4);
+  }
+
+  // ------------------------------------------------------------ body and place
+
+  private breath?: Breath;
+  private cave: GainNode | null = null;
+
+  /** Your breathing, and whether the music is Collins's or the open Moon's. */
+  vitals(v: Vitals & { readonly home: boolean }, dt: number): void {
+    if (!this.ready) return;
+    this.breath?.update(v, dt);
+    this.music?.place(v.home, v.air !== 'ok' && !v.quiet);
+  }
+
   private huntScore?:VaultScore;
   hunt(state:HuntState,stage:number,cycle:number){
     const ctx=this.ctx;
@@ -145,10 +167,10 @@ export class AudioEngine {
 
   opening(time: number): void {
     const ctx = this.ctx;
-    if (!ctx || ctx.state !== 'running' || !this.musicBus || !this.sfxBus) return;
+    if (!ctx || ctx.state !== 'running' || !this.musicBus || !this.voices) return;
     if (!this.score) {
       this.ambience?.gain.setTargetAtTime(0, ctx.currentTime, .12);
-      this.score = new OpeningScore(ctx, this.musicBus, this.sfxBus);
+      this.score = new OpeningScore(ctx, this.musicBus, this.voices);
     }
     this.score.update(time);
   }
@@ -164,7 +186,7 @@ export class AudioEngine {
   private sfxBus: GainNode | null = null;
   private musicBus: GainNode | null = null;
   /** Options menu levels (0..1); the M mode sits on top of these. */
-  private levels = { master: 0.7, sfx: 1, music: 0.8, footsteps: .3 };
+  private levels = { master: 0.7, sfx: 1, music: 0.8, footsteps: .3, voice: 1 };
   private music: AmbientMusic | null = null;
   private daylight = 1;
   private echoIn: GainNode | null = null;
@@ -191,13 +213,14 @@ export class AudioEngine {
     const order: SoundMode[] = ['all', 'sfx', 'off'];
     this.settings.mode = order[(order.indexOf(this.settings.mode) + 1) % order.length]!;
     this.applyVolume();
+    if (this.settings.mode === 'off') this.voices?.stop();
     saveSettings(this.settings);
     return this.settings.mode;
   }
 
   /** Options menu: master, effects and music volumes (0..1). */
-  setLevels(master: number, sfx: number, music: number, footsteps=.3): void {
-    this.levels = { master, sfx, music, footsteps };
+  setLevels(master: number, sfx: number, music: number, footsteps=.3, voice=1): void {
+    this.levels = { master, sfx, music, footsteps, voice };
     this.applyVolume();
   }
 
@@ -228,11 +251,13 @@ export class AudioEngine {
 
     let gain = 1;
     let pan = 0;
+    let distance = 0;
     if (options.at) {
       const dx = options.at.x - this.listenerX;
       const dz = options.at.z - this.listenerZ;
       const d = Math.hypot(dx, dz);
       if (d > HEARING_RANGE) return;
+      distance = d;
       gain = 1 / (1 + d / 8);
       // Right of the view direction = positive pan (forward × up).
       if (d > 0.5) pan = Math.max(-0.8, Math.min(0.8, ((dx * -this.listenerFZ + dz * this.listenerFX) / d) * 0.8));
@@ -242,7 +267,13 @@ export class AudioEngine {
     out.gain.value = gain*(step?this.levels.footsteps:1);
     const panner = ctx.createStereoPanner();
     panner.pan.value = pan;
-    out.connect(panner).connect(this.sfxBus);
+    if (distance > 6) {
+      // Far away only the low end arrives, through the ground.
+      const far = ctx.createBiquadFilter();
+      far.type = 'lowpass';
+      far.frequency.value = 9000 * Math.exp(-distance / 16) + 260;
+      out.connect(far).connect(panner).connect(this.sfxBus);
+    } else out.connect(panner).connect(this.sfxBus);
     const kit: SoundKit = { ctx, now: ctx.currentTime + 0.005, out, echo: this.echoIn, noise: this.noise, random: Math.random };
     soundRecipes[cue](kit, Math.max(0, Math.min(1, options.intensity ?? 1)));
     // Let the graph go once the sound is surely over.
@@ -256,6 +287,8 @@ export class AudioEngine {
     this.layers?.stop();
     this.leaveHunt();
     this.endOpening();
+    this.endCutscene();
+    this.voices?.stop();
     window.removeEventListener('pointerdown', this.unlock);
     window.removeEventListener('keydown', this.unlock);
     void this.ctx?.close();
@@ -293,12 +326,41 @@ export class AudioEngine {
       dark.frequency.value = 1800;
       echoIn.connect(delay).connect(dark).connect(feedback).connect(delay);
       dark.connect(this.sfxBus);
+      // Radio, discoveries and Nári sounds also open into a real (short) space.
+      const small = ctx.createConvolver();
+      small.normalize = false;
+      small.buffer = reverbImpulse(ctx, 1.5, 900);
+      const smallLevel = ctx.createGain();
+      smallLevel.gain.value = 0.55;
+      echoIn.connect(small).connect(smallLevel).connect(this.sfxBus);
       this.echoIn = echoIn;
+      // Caves answer everything.
+      this.cave = ctx.createGain();
+      this.cave.gain.value = 0;
+      const hall = ctx.createConvolver();
+      hall.normalize = false;
+      hall.buffer = reverbImpulse(ctx, 3.2, 500, 0.03);
+      this.sfxBus.connect(this.cave).connect(hall).connect(this.master);
       // The score has its own bus, so "effects only" can silence just the music.
       this.musicBus = ctx.createGain();
       this.musicBus.gain.value=0;
       this.duck=ctx.createGain();
       this.musicBus.connect(this.duck).connect(this.master);
+      const sky = ctx.createConvolver();
+      sky.normalize = false;
+      sky.buffer = reverbImpulse(ctx, 3.8, 1300, 0.02);
+      const skyLevel = ctx.createGain();
+      skyLevel.gain.value = 0.34;
+      this.duck.connect(skyLevel).connect(sky).connect(this.master);
+      // Voices sit above everything and push the music down while they last.
+      this.voiceBus = ctx.createGain();
+      this.voiceBus.gain.value = 0;
+      this.voiceBus.connect(this.master);
+      const booth = ctx.createGain();
+      booth.connect(small);
+      this.voices = new VoiceBox(ctx, this.voiceBus, booth, this.noise, talking =>
+        this.duck?.gain.setTargetAtTime(talking ? .4 : 1, ctx.currentTime, talking ? .07 : .45));
+      this.breath = new Breath(ctx, this.sfxBus, this.noise);
       this.ambience = ctx.createGain();
       this.ambience.connect(this.musicBus);
       this.music = new AmbientMusic(ctx, this.ambience);
@@ -312,6 +374,7 @@ export class AudioEngine {
     const mode = this.settings.mode;
     const { master, sfx, music } = this.levels;
     if (this.master&&this.ctx) this.master.gain.setTargetAtTime(mode==='off'?0:master,this.ctx.currentTime,.012);
+    if (this.voiceBus&&this.ctx) this.voiceBus.gain.setTargetAtTime(this.levels.voice,this.ctx.currentTime,.018);
     if (this.sfxBus&&this.ctx) this.sfxBus.gain.setTargetAtTime(sfx,this.ctx.currentTime,.018);
     if (this.musicBus && this.ctx) this.musicBus.gain.setTargetAtTime(mode === 'all' ? MUSIC_LEVEL * music : 0, this.ctx.currentTime, 0.3);
   }

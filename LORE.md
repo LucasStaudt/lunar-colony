@@ -2,7 +2,7 @@
 
 Fonte única da história, dos personagens e dos lugares. Quando outro documento contar a história de um jeito diferente, **vale este**. Os textos do jogo ficam em `src/ui/strings.ts`.
 
-Última revisão: 19/12/2026, 2ª parte (cânone revisado: tempestade eletrostática ligada ao Devorador, Houston sabia do asteroide, sementes dos Nári, passado de Collins, três tripulantes no LUNA-1).
+Revisão do alpha — Gagarin, Komarov e o segredo de Houston. Ver também [plano de desenvolvimento](PLANO_ALPHA.md).
 
 > **Cânone × jogo.** A revisão da US-52 foi aplicada aos diálogos, gravações e turnos. A seção 8 preserva a lista original de mudanças para conferência em partida.
 
@@ -20,12 +20,12 @@ Houston descobre que o asteroide **2061 QK** vai atingir a Terra e guarda o segr
 
 | Quando | O que aconteceu |
 |---|---|
-| Antes de tudo | Os Nári saem da lua de **Orla** em naves-semente, cada família com o seu jardim. Uma rocha atinge Orla. A Guardiã estava em órbita; pelo rádio, o pai perguntou se dava tempo de voltar para buscar Iri, e a ligação caiu no meio. Uma nave estrangeira voltou por Iri. |
+| Antes de tudo | Os Nári saem da lua de **Orla** em naves-semente, cada família com o seu jardim. Uma rocha atinge Orla. A Guardiã estava em órbita; pelo rádio, o pai perguntou se dava tempo de voltar para buscar Iri, e a ligação caiu no meio. A Guardiã voltou por Iri. Quando chegou, o pai já não respondia. |
 | Chegada dos Nári | Pousam em **Shepard** e plantam a raiz. O **Devorador de Ecos**, que seguiu a nave, arranca o **Coração de Orla** do casco e destrói a antena quando a Guardiã tenta chamar a Terra. Daí em diante eles só falam pelo pó e pelas raízes. O Devorador se alimenta de vibração; onde ele passa, a poeira se carrega e levita, e o campo que arrasta atrás de si desvia o que passa perto. |
 | Base Collins | Uma estação de pesquisa humana de geologia em Gagarin. Sismógrafos registram tremores **em grupos de três** perto de Shepard. A equipe abre o **poço C-07** para investigar. O registro da base fala de "poeira que sobe sozinha" na borda e de anéis que aparecem no regolito sem ninguém por perto. |
 | ~1 ano antes | Houston detecta o **2061 QK** numa rota que não fecha com a física conhecida: a trajetória dobra perto da Lua. O comando decide **não divulgar**. As missões que vêm a seguir são apresentadas como pesquisa. |
-| 6 meses antes | O observatório manda dois pulsos à Lua; no dia seguinte, três. A Lua **conta de volta** e o telescópio registra três símbolos no pó: **anéis** (a Terra, e "ouvimos vocês"), **pétalas** (a data do impacto) e **espiral** (a rocha, puxada para dentro). Houston entende o aviso e manda as missões. |
-| Missões | **ARCA-7** (Cado, Guga, Lucia) leva o relé. **LUNA-3** (o jogador e Anne) vai rastrear o emissor. **LUNA-1** (Daiana, Ricardo e Luci) leva um porto dobrável. **LUNA-2** escolta o LUNA-1. Collins é evacuada; Henrique e Gabriel ficam no poço C-07 para terminar a leitura dos tremores. O rádio automático de Collins registra isso, e é a primeira coisa que o jogador ouve ao chegar à base. A ARCA-7 já estava em trânsito quando o alerta oficial chegou. |
+| 6 meses antes | O observatório manda dois pulsos à Lua; no dia seguinte, três. A Lua **conta de volta** e o telescópio registra três símbolos no pó: **anéis** (três órbitas, com uma lua na terceira), **pétalas** (a data do impacto) e **espiral** (a rocha, puxada para dentro). Houston entende o aviso e inicia a adaptação das naves. Os seis meses até a partida são usados para preparar os módulos, o porto dobrável e a carga de sobrevivência. Para os tripulantes, é uma missão de pesquisa. |
+| Missões | **ARCA-7** (Cado, Guga, Lucia) leva o relé. **LUNA-3** (o jogador e Anne) vai rastrear o emissor. **LUNA-1** (Daiana, Ricardo e Luci) leva um porto dobrável. **LUNA-2** escolta o LUNA-1. Antes do alerta público, a equipe de Collins embarca de volta à Terra. Henrique e Gabriel ficam no poço C-07 para terminar a leitura dos tremores. O rádio automático de Collins registra isso, e é a primeira coisa que o jogador ouve ao chegar à base. A ARCA-7 já estava em trânsito quando o alerta oficial chegou. O destino da equipe evacuada não foi confirmado. |
 | A tempestade | Com tanta atividade perto da Lua, o Devorador acorda. Uma **tempestade eletrostática** sobe da superfície (poeira carregada e levitada, sem vento: não há ar) e apaga motores e painéis. A ARCA-7 cai perto de Collins; a cápsula de fuga sai vazia e vira abrigo de Cado. O LUNA-3 se parte na descida: a cabine com o jogador cai em Gagarin; o módulo com Anne, a leste de Glenn. O tanque do LUNA-2 rompe; o piloto desvia a nave antes de explodir e a caixa-preta guarda a frequência do LUNA-1. O LUNA-1 fica preso em órbita: a cada descida, o campo apaga o painel. O guincho do poço C-07 tomba e prende Henrique e Gabriel lá embaixo. |
 | Dia 01 | O jogador acorda nos destroços do LUNA-3 e vê o 2061 QK atingir o interior do Brasil. A última transmissão de Houston corta no meio: "Se alguém me ouve… proteja a tripula—". |
 | Campanha | Capítulo 4. |
@@ -79,7 +79,7 @@ Houston descobre que o asteroide **2061 QK** vai atingir a Terra e guarda o segr
 
 Ordem dos objetivos (`progression/objectives.ts` e `progression/archive.ts`); entre parênteses, o atalho `?capitulo=`.
 
-**Abertura** (`abertura`) — Observatório de Houston, seis meses antes: os pulsos e o retorno. "Seis meses depois": a tempestade, o motor apaga, o LUNA-3 se parte. O jogador acorda e vê o impacto. Houston corta no meio da frase.
+**Abertura** (`abertura`) — Observatório de Houston, seis meses antes: os pulsos e o retorno. Após seis meses de preparo, a tempestade, o motor apaga, o LUNA-3 se parte. O jogador acorda e vê o impacto. Houston corta no meio da frase.
 
 **Ato 1 — Destroços (cratera Gagarin)**
 1. Base Collins: o rádio automático fala da poeira eletrizada na borda e do socorro da ARCA-7. *Gancho:* o registro da base menciona tremores em grupos de três e poeira que sobe sozinha.
@@ -87,7 +87,7 @@ Ordem dos objetivos (`progression/objectives.ts` e `progression/archive.ts`); en
 3. Mesa de pedra e gravador; cápsula; resgate de **Cado**; oficina, bobina de descarga, Pulsador reforçado (`oficina`).
 
 **Ato 2 — Planícies**
-4. Três disparos nas rochas carregadas do **Passo Komarov** (`planicies`).
+4. No **Passo Komarov**, siga as pegadas e use o Pulsador nos apoios laterais em qualquer ordem. A rocha central só descarrega depois de perder os dois apoios. O atalho `oficina` começa antes da passagem e `planicies` começa depois.
 5. Acampamento de Guga e Lucia; primeiros Saltadores (`chawla`). *Gancho:* os Saltadores saem do chão em anel.
 6. Estação **Chawla**; escolta de Guga e Lucia.
 
@@ -102,7 +102,7 @@ Ordem dos objetivos (`progression/objectives.ts` e `progression/archive.ts`); en
 
 **Ato 5 — Shepard e o subsolo** (`jardim`, `subsolo`)
 12. O som sob Collins; os **sinos de Shepard**; a semente dourada (uma semente de Orla) abre o jardim que respira.
-13. Poço C-07: **Henrique** e **Gabriel**, que o rádio de Collins dava como sem resposta desde o Ato 1. A semente abre a passagem e o scanner acha os dois trajes. Prismas de âmbar, o esporo do filtro. Henrique conta o que Collins tinha medido antes da evacuação. **Eles ficam lá embaixo por escolha:** Gabriel mantém o filtro que faz o jardim de Shepard respirar (os pontos de ar), e Henrique escuta o Devorador pelas raízes. É a estação de pesquisa do subsolo. Primeiro contato com a **Guardiã**: "Falem baixo. Ele sente a raiz vibrar."
+13. Poço C-07: **Henrique** e **Gabriel**, que o rádio de Collins dava como sem resposta desde o Ato 1. A semente abre a passagem e o scanner acha os dois trajes. Prismas de âmbar, o esporo do filtro. Henrique conta o que Collins tinha medido antes da evacuação. **Eles ficam lá embaixo por escolha:** Gabriel mantém o filtro que faz o jardim de Shepard respirar (os pontos de ar), e Henrique escuta o Devorador pelas raízes. É a estação de pesquisa do subsolo. O scanner humano do traje já capta sinais de rádio. Ao ligar o filtro de Gabriel, uma lente antiga se desprende das raízes e se acopla ao scanner. Ela amplia o alcance e traduz a voz nas raízes. Primeiro contato com a **Guardiã**: "Falem baixo. Ele sente a raiz vibrar."
 
 **Ato 6 — LUNA-1** (`orbita`, `pouso`, `colonia`)
 14. Caixa-preta do LUNA-2; antena; à noite, chamar o LUNA-1. **Daiana** responde: são três.
@@ -110,11 +110,11 @@ Ordem dos objetivos (`progression/objectives.ts` e `progression/archive.ts`); en
 16. Porto (pista, balizas, painéis, abrigo com leitos de sobra para quem ainda vier), bateria, autorização de pouso. Daiana, Ricardo e Luci ficam em Collins e fazem turnos.
 
 **Ato 7 — Orla** (`prismas`, `nari`, `devorador`)
-17. Daiana entrega a última fita de Houston; o resto do eco vem de **Yaping**. Três prismas.
-18. A **Guardiã** responde a três perguntas (quem são, por que arriscaram, por que símbolos) e conta do pai e da rocha. Entrega a **Lança** e a **Lente de Orla**. O jogador promete: "Fica com a Iri. Eu cuido disso."
+17. Daiana revela que a evacuação foi apresentada como pesquisa. Houston tirou da tripulação a escolha de ficar. Daiana entrega a última fita. O resto do eco vem de **Yaping**. Três prismas.
+18. A **Guardiã** responde a três perguntas (quem são, por que arriscaram, por que símbolos) e conta do pai e da rocha. Entrega a **Lança** e calibra a **Lente de Orla** encontrada em Shepard para revelar fissuras. O jogador promete: "Vocês também perderam sua casa. Vamos construir outra juntos. Fica com a Iri. Eu cuido dele."
 19. **Devorador de Ecos**, na Garganta Surda, a sudeste de Yaping. A raiz protege o traje na entrada do ninho durante o confronto (perder não custa nada). Quando ele cai, a poeira assenta pela primeira vez desde a queda. Iri acorda.
 20. O Coração volta, e com ele a gravação completa de Houston, que os Nári guardaram. Ela termina a frase da abertura: "…proteja a tripulação. Eles não sabiam. Eu sabia, e mandei vocês mesmo assim. Me perdoa. Se alguém receber isso… me conta uma coisa. O que foi que nasceu aí?"
-21. O jogador planta em **Collins** uma **semente de árvore de Orla** que voltou presa ao Coração. A Guardiã e Iri vêm até a borda. A resposta para Houston: "Houston… nasceu uma árvore. E debaixo dela, hoje, cabe a nossa casa." A Guardiã completa a pergunta do pai: "Deu tempo." Créditos: **fim da campanha**.
+21. O jogador planta em **Collins** uma **semente de árvore de Orla** que voltou presa ao Coração. A Guardiã e Iri vêm até a borda. A resposta para Houston: "Houston… nasceu uma árvore. E debaixo dela, hoje, cabe a nossa casa." A Guardiã completa a pergunta do pai: "Deu tempo." O sinal de Anne, dois toques curtos e um longo, responde antes dos créditos. O jetpack é entregue logo em seguida.
 
 **Pós-jogo — Raízes** (`horizonte`, `polos`)
 - Plantios em 20 s; árvores recarregam o ar a até 6 m.
@@ -124,13 +124,29 @@ Ordem dos objetivos (`progression/objectives.ts` e `progression/archive.ts`); en
 - **Horizonte**. A árvore estende o sinal de Collins ao Vale de Vidro. A travessia entre bordas continua desativada.
 
 **Pós-jogo — Colônias**
-- A semente presa ao Coração germina em Collins. A árvore reabre as rotas das naves-semente. A Guardiã enxerta nas botas uma raiz que recarrega o jetpack em contato com o solo.
-- O portal leva a Véspera e Nívea. Calor do âmbar e água sob o gelo permitem enraizar as mudas de Orla. São as raízes que formam os abrigos.
+- A semente presa ao Coração germina em Collins. As naves-semente deixaram arcos de pedra na Lua, em Véspera e em Nívea. Sem o Coração, os arcos e as câmaras ficaram inertes. As raízes da árvore alcançam as pedras de Collins e religam a rede. Um broto do Coração se prende à mochila e forma os propulsores. A Guardiã enxerta nas botas uma raiz que recarrega o jetpack em contato com o solo.
+- O portal leva a Véspera e Nívea, dois planetas do sistema de origem dos Nári. Em Véspera, extraia âmbar no pulso verde dos veios elevados. Em Nívea, siga o eco do scanner a pé para mapear nascentes. O calor e a água permitem enraizar as mudas de Orla. São as raízes que formam os abrigos. Após dois ciclos, a equipe pede um radiador em Véspera ou o degelo das nascentes em Nívea. A melhoria dobra o intervalo de manutenção.
 - O LUNA-1 usa as rotas dos Nári para transportar equipes e cargas. Em Collins o âmbar aquece a fundição e a água irriga as batatas. Entre colônias, água resfria Véspera e âmbar aquece Nívea.
+
+### Expedições após o enraizamento
+- Vale de Vidro, a nordeste. Três geodos guardam bolhas de ar. O scanner sintoniza cada um com a rede da árvore.
+- Estrada de Basalto, a sudoeste. Três arcos naturais conduzem a vibração das passadas até Collins. Percorrer a rota em ordem calibra o alerta noturno.
+- Saltadores selvagens às vezes procuram sucata à noite. Um Saltador acolhido pode vigiar ou defender o depósito.
+
+### As duas sondas de prospecção
+Antes do voo tripulado, duas sondas terrestres não tripuladas investigaram anomalias sísmicas. A Andorinha caiu a sudeste perto da Gruta do Sino. A Mergulhão perdeu uma esteira a noroeste, perto da Galeria da Maré. Os gravadores preservaram pistas sobre veios ressonantes e sobre a primeira resposta dos Nári. As amostras alimentam a suspensão de salto e o motor auxiliar do rover. Não há vítimas ou novas tripulações.
+
+Na Garganta Surda, a raiz vibra junto ao ninho. A Guardiã recolhe o Coração pela raiz até Yaping quando a couraça se rompe.
+Nos dois tubos de prospecção, um pilar divide o salão. Duas conchas ressonantes abrem a matriz do cristal. O Sino responde a uma batida seguida de duas. A Maré responde na ordem inversa.
+
+### Limite do sinal e rotas de Collins
+O traje e o rover seguem o perímetro de retorno de Collins. Sem sinal de navegação, a trava de segurança impede que avancem pelo lado distante. Quando o Coração cria raízes na base, a rede dos Nári passa a transmitir o sinal pelo solo e abre o Vale de Vidro. Depois da primeira colheita o plantão pode se revezar no habitat. A recuperação do rover é opcional após a abertura da passagem.
 
 ---
 
 ## 5. Lugares
+
+Orla é a lua natal dos Nári e dá nome ao sistema. Véspera e Nívea são planetas desse sistema, já visitados pelas naves-semente. Os arcos conectam os três destinos de jogo, incluindo a Lua terrestre.
 
 | Lugar | O que é |
 |---|---|
@@ -173,31 +189,11 @@ Ordem dos objetivos (`progression/objectives.ts` e `progression/archive.ts`); en
 
 ---
 
-## 8. Histórico de conferência da US-52
+## 8. Conferência de continuidade
 
-O trio ocupa três das doze camas. A bobina reduz a tempestade e a vitória sobre o Devorador dissipa a carga restante. A passagem entre lados opostos do horizonte permanece desativada no protótipo.
-
-| Tema | Onde está | O que mudar | Voz gravada? |
-|---|---|---|---|
-| ~~LUNA-1 com doze pessoas~~ ✅ | — | Feito (19/12): três tripulantes com nome (Daiana, Ricardo, Luci) nas falas, no código e nos testes | Regravada `orbitReply` (orbitRadio `reply`) com Daiana, Ricardo e Luci. |
-| ~~Conversas da tripulação sem nome~~ ✅ | `crewTea`…`replyBoots` | Feito: atribuídas a Daiana, Ricardo e Luci | Não |
-| ~~Henrique e Gabriel sem origem~~ ✅ | `baseRadioBody`, `havenBody`, `belowReward` | Feito (19/12): o rádio de Collins já fala deles; o fim do capítulo diz por que ficam | Não |
-| Nári guardando "suas sementes" | `keeperBody`, `echoLog`, `rootDetail` ("semente da Terra") | Sementes de Orla; a árvore é de Orla | Não |
-| Tempestade comum / "campo eletromagnético" sem causa | `introLine3`, `wreckBody`, `orbitFuture`, `orbitField`, `welcomeStory`, `henriqueBody`, `havenBody`, `baseRadioBody` | Tempestade eletrostática; ligar ao Devorador quando ele aparece (`signOne`, `heartFear`, `bossWon`) | Não (só texto) |
-| Houston não sabia | `briefBody`, `earthLine`, `introWitness` | Houston sabia; a gravação final completa a frase | Sim: `earthLine` (provável archiveRadio `earthLog`), `introWitness` (dialogue) |
-| Guardiã sem a frase do pai no fim | `lossOne`, `replyLine`, créditos | "Deu tempo." no plantio | Sim: `replyLine` (provável archiveRadio `answer`) |
-| Ganchos pé no chão | registro de Collins, gravador de Cado, primeiro encontro | Tremores em três, poeira que sobe, anéis | Não |
-
-### Expedições após o enraizamento
-- Vale de Vidro, a nordeste. Três geodos guardam bolhas de ar. O scanner sintoniza cada um com a rede da árvore.
-- Estrada de Basalto, a sudoeste. Três arcos naturais conduzem a vibração das passadas até Collins. Percorrer a rota em ordem calibra o alerta noturno.
-- Saltadores selvagens às vezes procuram sucata à noite. Um Saltador acolhido pode vigiar ou defender o depósito.
-
-### As duas sondas de prospecção
-Antes do voo tripulado, duas sondas terrestres não tripuladas investigaram anomalias sísmicas. A Andorinha caiu a sudeste perto da Gruta do Sino. A Mergulhão perdeu uma esteira a noroeste, perto da Galeria da Maré. Os gravadores preservaram pistas sobre veios ressonantes e sobre a primeira resposta dos Nári. As amostras alimentam a suspensão de salto e o motor auxiliar do rover. Não há vítimas ou novas tripulações.
-
-Na Garganta Surda, a raiz vibra junto ao ninho. A Guardiã recolhe o Coração pela raiz até Yaping quando a couraça se rompe.
-Nos dois tubos de prospecção, um pilar divide o salão. Duas conchas ressonantes abrem a matriz do cristal. O Sino responde a uma batida seguida de duas. A Maré responde na ordem inversa.
-
-### Limite do sinal e rotas de Collins
-O traje e o rover seguem o perímetro de retorno de Collins. Sem sinal de navegação, a trava de segurança impede que avancem pelo lado distante. Quando o Coração cria raízes na base, a rede dos Nári passa a transmitir o sinal pelo solo e abre o Vale de Vidro. Depois da primeira colheita o plantão pode se revezar no habitat. A recuperação do rover é opcional após a abertura da passagem.
+- Houston sabia da ameaça. A fala de Daiana prepara a confissão gravada. O áudio final permanece intacto.
+- A tempestade eletrostática vem do campo do Devorador. A bobina apenas reduz a carga em Komarov.
+- Anne trouxe as batatas terrestres. A árvore e as mudas vieram de Orla.
+- A lente encontrada no filtro é a mesma calibrada pela Guardiã.
+- A pergunta do pai recebe resposta no plantio. O código de Anne volta antes dos créditos.
+- Ainda em aberto para o alpha ficam a última despedida de Daiana e a nova função de Henrique depois da queda do Devorador.

@@ -8,7 +8,7 @@ Regra (CLAUDE.md §7): nenhum asset entra sem origem e licença registradas aqui
 |---|---|---|---|---|
 | Barlow Condensed 500/600/700 (subset latin, woff2) | `src/ui/fonts/` | The Barlow Project Authors, https://github.com/jpt/barlow — arquivos do pacote npm `@fontsource/barlow-condensed@5.3.0` | SIL Open Font License 1.1 (`src/ui/fonts/OFL-BarlowCondensed.txt`) | Uso comercial permitido; não vender a fonte isolada. |
 
-| Vozes das falas em português (rádio, diálogos, pouso, órbita, arquivo) | `src/audio/dialogue.ts`, `welcomeRadio.ts`, `landingRadio.ts`, `orbitRadio.ts`, `archiveRadio.ts` | Geradas com o modelo de voz **Kokoro v1** (hexgrad/Kokoro-82M, https://huggingface.co/hexgrad/Kokoro-82M), 24 kHz mono, embutidas como texto base64. Processo feito com o ChatGPT a pedido do autor. | Modelo sob **Apache-2.0** (uso comercial permitido) | Se possível, anotar quais vozes do Kokoro foram usadas. |
+| Vozes das falas em português (87 falas) | `src/audio/voices/*.mp3` + `manifest.json` | Geradas com o modelo **Kokoro v1** (hexgrad/Kokoro-82M, pesos ONNX de github.com/thewh1teagle/kokoro-onnx), MP3 mono 24 kHz, 56 kbps. Processo em `tools/voices/` (Claude, a pedido do autor, 21/12/2026) | Modelo sob **Apache-2.0** (uso comercial permitido) | Vozes de cada personagem em `tools/voices/cast.json`. O modelo não acompanha o jogo. |
 | Malhas do traje | `src/player/SuitMesh.ts` | Geradas com o **ChatGPT** a pedido do autor e exportadas do Blender em coordenadas por junta | do autor (ver nota abaixo) | — |
 | Malhas da fauna e do Devorador | `src/creatures/FaunaMesh.ts` (usadas em `Fauna.ts` e `Resonance.ts`) | Geradas com o **ChatGPT** a pedido do autor e exportadas do Blender, em milímetros | do autor (ver nota abaixo) | — |
 | Amostras do cofre (rugido e instrumentos) | `src/audio/VaultSamples.ts` (tocadas por `VaultScore.ts`) | Geradas com o **ChatGPT** a pedido do autor (24 kHz mono) | do autor (ver nota abaixo) | — |
@@ -26,5 +26,15 @@ Todo o resto (texturas, decalques, partículas, efeitos sonoros e trilha ambient
 | `lunar-art-direction` (própria) | estrutura adaptada de `art-bible` em github.com/Donchitos/Claude-Code-Game-Studios @ abc0de7 | MIT (`LICENSE-art-bible-origin`) |
 | `lunar-playtest-check` (própria) | — | do projeto |
 
-### Revisão de vozes de Orla
-Falas em português geradas localmente com os mesmos pesos Kokoro v1 (Apache-2.0) já registrados acima. Anne, a piloto do LUNA-1 (Daiana, antes Bia) e a Guardiã usam pf_dora, o navegador (Ricardo, antes Tomás) usa pm_alex e Houston usa pm_santa. A chamada de Daiana em `orbitRadio.reply` foi regravada com pf_dora, citando Ricardo e Luci. Arquivos em src/audio: dialogue, orbitRadio, landingRadio, welcomeRadio e archiveRadio. O modelo de voz não acompanha o jogo.
+### Como as vozes são feitas (21/12/2026)
+
+Cada personagem é uma **mistura de vozes do Kokoro** (sempre com uma voz brasileira na base: `pf_dora`, `pm_alex` ou `pm_santa`), com velocidade e tom próprios. A receita está em `tools/voices/cast.json` (`cast`); a lista de falas gravadas está em `lines`; a grafia usada só para pronunciar melhor (ex.: "Riúston") está em `spoken`.
+
+Para refazer uma fala depois de mudar o texto em `src/ui/strings.ts`:
+
+```
+pip install kokoro-onnx soundfile
+python tools/voices/make_voices.py PASTA_DO_MODELO
+```
+
+Só as falas novas ou alteradas são geradas. Rode uma geração de cada vez. Se o texto mudar e a voz não for refeita, o jogo **não toca a gravação antiga**: o personagem fala em murmúrio, com o mesmo timbre. Em inglês todas as falas são murmúrio.

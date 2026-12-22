@@ -92,7 +92,7 @@ Clique na tela para capturar o mouse.
 
 - O jogo abre com a capa do **Moonhold** (logo + "A Terra se foi. Nós ainda não.") sobre o diário de campo. O mundo fica parado atrás dela até você clicar.
 - **Esc** no meio do jogo mostra o mesmo cartão como **Pausado**, com o objetivo atual. Nada anda enquanto ele estiver aberto, e o jogo salva na hora.
-- **Opções** (no cartão): volume geral, efeitos e música; sensibilidade do mouse (o meio é o padrão); inverter câmera vertical; gráficos **Alta / Média / Baixa** (Média e Baixa desenham menos pixels, Baixa também tira as sombras); **resolução automática** (ligada: se o jogo ficar lento, desenha um pouco menos pixels sozinho e volta quando der); **Mostrar FPS** (ou F3). Tudo vale na hora e fica salvo neste navegador.
+- **Opções** (no cartão): volume geral, efeitos, música e vozes; sensibilidade do mouse (o meio é o padrão); inverter câmera vertical; gráficos **Alta / Média / Baixa** (Média e Baixa desenham menos pixels, Baixa também tira as sombras); **resolução automática** (ligada: se o jogo ficar lento, desenha um pouco menos pixels sozinho e volta quando der); **Mostrar FPS** (ou F3). Tudo vale na hora e fica salvo neste navegador.
 
 Se o navegador bloquear a captura do mouse, arrastar com o botão esquerdo também gira a câmera.
 

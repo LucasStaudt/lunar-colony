@@ -1,4 +1,6 @@
-import type {PerspectiveCamera} from 'three';
+import {Mesh,MeshBasicMaterial,OctahedronGeometry,type PerspectiveCamera} from 'three';
+import type {PlayerModel} from '../player/PlayerModel.ts';
+import type {JetWash} from '../rendering/JetWash.ts';
 import type {GameServices} from './services.ts';
 import type {AudioEngine} from '../audio/AudioEngine.ts';
 import type {InputManager} from '../input/InputManager.ts';
@@ -130,16 +132,20 @@ export class Archive{
   private portal?:ReturnType<typeof transitArch>;
   private readonly gates:ReturnType<typeof vaultGate>[]=[];
   private updateGates(time:number) {
-    if(this.age>=0||!this.host.state.hasFlag(tree.id))return;
+    // The Watcher held the Heart. Only the restored tree can grow the gates.
+    // Defer both geometry and physics so the dormant sites are clear on old saves.
+    if(!this.host.state.hasFlag(tree.id))return;
+    const power=this.age<0?1:Math.min(1,Math.max(0,(this.age-4.6)/5));
+    if(power<=0)return;
     if(!this.portal){
-      this.portal=transitArch();
+      this.portal=transitArch(tree);
       this.host.scene.add(this.portal.root);
       for(const side of [-1,1]){
         const x=portal.x+2.35*side,z=portal.z,y=terrainHeight(x,z);
         this.host.addSolid([capsuleCollider(portal.id+side,{x,y,z},{x,y:y+3.1,z},.23)]);
       }
     }
-    this.portal.dial.rotation.z=time*.4;
+    this.portal.awaken(power,time);
     chambers.forEach((site,i)=>{
       let gate=this.gates[i];
       if(!gate){
@@ -151,17 +157,27 @@ export class Archive{
           this.host.addSolid([capsuleCollider(site.id+side,{x,y,z},{x,y:y+4,z},.48)]);
         }
       }
+      gate.root.visible=power>=.5;
+      gate.root.position.y=terrainHeight(site.x,site.z)-5*Math.max(0,1-(power-.5)*2);
       const done=this.host.state.hasFlag(site.id);
-      gate.key.visible=!done;
+      gate.light.color.setHex(power<1?0x484857:done?0x426377:gate.activeColor);
+      gate.key.visible=power===1&&!done;
       gate.key.rotation.y=time;
       gate.key.position.y=2.24+.2*Math.sin(time*2);
-      if(done)gate.light.color.setHex(0x426377);
+
     });
   }
   get soundFrame(){return this.expedition?.soundFrame??{terrain:this.run?'vault' as const:'quiet' as const};}
   get scene(){return this.expedition?.scene??this.run?.view.scene??this.talk.scene??this.battle.scene;}
   get active(){return !!this.expedition||!!this.run||this.age>=0||this.talk.active||this.battle.active;}
-  constructor(container:HTMLElement,host:GameServices,audio:AudioEngine){
+  private readonly suit:PlayerModel;
+  private readonly wash:JetWash;
+  private readonly bud=new Mesh(new OctahedronGeometry(.14),new MeshBasicMaterial({color:0x80ffdc}));
+  constructor(container:HTMLElement,host:GameServices,audio:AudioEngine,suit:PlayerModel,wash:JetWash){
+    this.suit=suit;
+    this.wash=wash;
+    this.bud.visible=false;
+    host.scene.add(this.bud);
     this.container=container;
     this.talk=new NariContact(container);
     this.battle=new Resonance(container);
@@ -243,7 +259,7 @@ export class Archive{
       return true;
     }
     if(id===contact.id){
-      this.audio.stopRadio();
+      this.audio.hush();
       this.talk.start();
       this.host.sound('reply');
       return true;
@@ -256,15 +272,12 @@ export class Archive{
     }
     s.setFlag(id);
     if(id===receiver.id){
-      this.audio.radio('pilot');
       hud.showTransmission('Daiana · LUNA-1',t('flightLine'),6400);
     }else if(id===core.id){
-      this.audio.radio('earthLog');
       hud.showTransmission(t('echoTitle'),t('earthLine'),13000,'reveal');
     }else if(id===tree.id){
       this.age=0;
-      this.host.sound('gardenSong');
-      this.audio.radio('answer');
+      this.audio.speak('replyLine',.15);
     }else{
       this.host.sound('gardenSong');
       hud.showToast(t('groveReady',{n:gardens.filter(p=>s.hasFlag(p.id)).length}));
@@ -312,6 +325,42 @@ export class Archive{
     if(!this.active)this.polarUpdate(x,z,time);
     this.view.update(s,time,x,z,this.age);
   }
+  // Only the model moves in this shot. The controller stays on its safe landing point.
+  private firstIgnition(cam:PerspectiveCamera,dt:number,time:number,prev:number){
+    const suit=this.suit,p=suit.root.position;
+    const yaw=suit.root.rotation.y,fx=Math.sin(yaw),fz=Math.cos(yaw);
+    const travel=Math.min(1,time/1.18),u=travel*travel*(3-2*travel);
+    const deploy=Math.min(1,Math.max(0,(time-1.12)/.58));
+    const firing=time>=1.75&&time<2.5;
+    const hop=Math.max(0,Math.min(1,(time-1.75)/1.54));
+    const lift=Math.sin(hop*Math.PI)**2*.85;
+    p.y+=lift;
+    if(prev<1.18&&time>=1.18){
+      this.host.sound('bellThree');
+      suit.scanPulse();
+    }
+    if(prev<1.75&&time>=1.75){
+      this.host.sound('jet-on');
+      this.host.dust.burst(p.x,p.y+.05,p.z,17,2.2,.45);
+    }
+    if(prev<3.29&&time>=3.29)this.host.sound('land');
+    this.bud.visible=travel<1;
+    this.bud.position.set(tree.x+(p.x-fx*.39-tree.x)*u,
+      (terrainHeight(tree.x,tree.z)+2.2)*(1-u)+(p.y+1.04)*u+.34*Math.sin(u*Math.PI),
+      tree.z+(p.z-fz*.39-tree.z)*u);
+    this.bud.rotation.y=time*5;
+    this.bud.scale.set(.84,1.6,.84);
+    suit.seedSuit.setStage(travel===1?2:1);
+    const nozzle=suit.jetVisual(true,firing,1,0,deploy);
+    this.wash.update(dt,nozzle,1,terrainHeight,this.host.columns);
+    const distance=2.25+Math.min(1,Math.max(0,time-1.28))*1.92;
+    const angle=yaw+.71-.37*Math.min(1,time/2);
+    cam.position.set(p.x-Math.sin(angle)*distance,p.y+1.44+.32*deploy,p.z-Math.cos(angle)*distance);
+    cam.lookAt(p.x,p.y+1.04-.24*deploy,p.z);
+    cam.updateMatrixWorld();
+    this.label.textContent=t(time<1.75?'jetBind':'jetAward');
+  }
+
   frame(dt:number,input:InputManager,cam:PerspectiveCamera,rig:import('../rendering/CameraRig.ts').CameraRig){
     if(this.expedition){
       if(input.consumePress('mute')&&input.pointerLocked)this.audio.cycleMode();
@@ -340,12 +389,25 @@ export class Archive{
     if(locked)this.age+=dt;
     const a=this.age,{x,z}=tree,y=terrainHeight(x,z);
     if(prev<4.6&&a>=4.6){
-      this.audio.radio('lastPilot');
+      this.audio.speak('pilotLine');
+      this.host.sound('bloom');
       this.host.rings.spawn(x,y+.6,z,0,1,0,12,2,{color:0x77ffd0});
     }
-    if(prev<9.6&&a>=9.6)this.audio.radio('keeperEnd');
-    if(a>=16||(locked&&skip)){
-      this.audio.stopRadio();
+    if(prev>=0&&a<16)this.audio.cutscene('tree',a);
+    if(prev<9.75&&a>=9.75)this.audio.speak('keeperEnd');
+    if(locked&&skip&&prev<16){
+      this.audio.hush();this.audio.endCutscene();
+      this.age=16;
+    }
+    if(this.age>=16&&this.age<21.2&&!(locked&&prev>=16&&(skip||(this.age>=19.3&&input.isDown('jet'))))){
+      this.label.hidden=!locked;
+      this.update(this.age,x,z);
+      this.firstIgnition(cam,locked?dt:0,this.age-16,prev-16);
+      return;
+    }
+    if(this.age>=16){
+      this.bud.visible=false;
+      this.audio.hush();this.audio.endCutscene();
       this.age=-1;
       this.label.hidden=true;
       this.update(0,x,z);
@@ -357,8 +419,12 @@ export class Archive{
     this.label.textContent=t(a<4.6?'replyLine':a<9.6?'pilotLine':a<12.5?'keeperEnd':'archiveCredits')+'   ·   '+t('skipPort');
     const r=6+Math.min(a,9)*.57,b=-.78+Math.min(a,12)*.061;
     cam.position.set(x+Math.sin(b)*r,y+1.55+a*.42,z+Math.cos(b)*r);
-    cam.lookAt(x,y+.7+Math.min(1,a/4)*2,z);
+    const pan=Math.min(1,Math.max(0,(a-4.6)/5));
+    const blend=pan*pan*(3-2*pan);
+    cam.position.x+=(x-3-cam.position.x)*blend;
+    cam.position.z+=(z+12-cam.position.z)*blend;
+    cam.lookAt(x+(portal.x-x)*.62*blend,y+.7+Math.min(1,a/4)*2-blend,z+(portal.z-z)*.62*blend);
     cam.updateMatrixWorld();
   }
-  dispose(){this.expedition?.dispose();this.run?.dispose();this.polar?.dispose();this.talk.dispose();this.battle.dispose();this.view?.dispose();this.label.remove();}
+  dispose(){this.bud.removeFromParent();this.bud.geometry.dispose();this.bud.material.dispose();this.expedition?.dispose();this.run?.dispose();this.polar?.dispose();this.talk.dispose();this.battle.dispose();this.view?.dispose();this.label.remove();}
 }

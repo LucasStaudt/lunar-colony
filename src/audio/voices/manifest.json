@@ -1,0 +1,524 @@
+{
+ "labOne": {
+  "who": "lab",
+  "medium": "room",
+  "seconds": 2.75,
+  "text": "OBSERVATÓRIO  ›  Houston, de olho na Lua. Vou mandar três pulsos."
+ },
+ "labTwo": {
+  "who": "houston",
+  "medium": "room",
+  "seconds": 1.12,
+  "text": "HOUSTON  ›  Dá um zoom aí."
+ },
+ "labThree": {
+  "who": "lab",
+  "medium": "room",
+  "seconds": 1.02,
+  "text": "OBSERVATÓRIO  ›  Um... dois..."
+ },
+ "labFour": {
+  "who": "houston",
+  "medium": "room",
+  "seconds": 2.14,
+  "text": "HOUSTON  ›  Três! Ontem mandamos só dois."
+ },
+ "labReply": {
+  "who": "lab",
+  "medium": "room",
+  "seconds": 1.33,
+  "text": "OBSERVATÓRIO  ›  Eles tão contando!"
+ },
+ "introLine2": {
+  "who": "houston",
+  "medium": "radio",
+  "seconds": 2.72,
+  "text": "HOUSTON  ›  Luna três, pouso autorizado. Boa sorte."
+ },
+ "introLine3": {
+  "who": "anne",
+  "medium": "helmet",
+  "seconds": 1.47,
+  "text": "Anne  ›  A poeira tá subindo!"
+ },
+ "introAlarm": {
+  "who": "anne",
+  "medium": "helmet",
+  "seconds": 1.5,
+  "text": "Anne  ›  O motor apagou! Segura!"
+ },
+ "introBreak": {
+  "who": "anne",
+  "medium": "radio",
+  "seconds": 1.69,
+  "text": "Anne  ›  Soltou! Você tá me ouvindo?"
+ },
+ "introCall": {
+  "who": "houston",
+  "medium": "radio",
+  "seconds": 2.36,
+  "text": "HOUSTON  ›  Luna três, responda. Tem alguém aí?"
+ },
+ "introWitness": {
+  "who": "houston",
+  "medium": "radio",
+  "seconds": 3.66,
+  "text": "HOUSTON  ›  Se alguém me ouve... proteja a tripula—"
+ },
+ "baseRadioBody": {
+  "who": "station",
+  "medium": "tape",
+  "seconds": 4.47,
+  "text": "Collins evacuada. Rádio sem alcance. Peças de relé na ARCA-7."
+ },
+ "transmissionBody": {
+  "who": "cado",
+  "medium": "radio",
+  "seconds": 4.5,
+  "text": "Anne? Também ouvi os três toques. Tô preso! Liberei o Pulsador na ARCA-7."
+ },
+ "logBody": {
+  "who": "cado",
+  "medium": "tape",
+  "seconds": 3.57,
+  "text": "Guga, vou buscar ar na cápsula a leste. É a da luz vermelha."
+ },
+ "cadoPoint": {
+  "who": "cado",
+  "medium": "helmet",
+  "seconds": 1.64,
+  "text": "Cado — Eu ainda ia voltar pra casa."
+ },
+ "sallyLineRescue": {
+  "who": "cado",
+  "medium": "helmet",
+  "seconds": 3.13,
+  "text": "{name}? Valeu. Já tava dando nome aos parafusos. Tchau, Jorge."
+ },
+ "sallyLineWorkshop": {
+  "who": "cado",
+  "medium": "helmet",
+  "seconds": 3.99,
+  "text": "Trouxe as peças da cápsula. Com um pouco de regolito, monto a oficina."
+ },
+ "sallyLineWaiting": {
+  "who": "cado",
+  "medium": "helmet",
+  "seconds": 2.72,
+  "text": "Dá pra montar a oficina em qualquer pad livre."
+ },
+ "sallyLineUpgrade": {
+  "who": "cado",
+  "medium": "helmet",
+  "seconds": 3.63,
+  "text": "Duas cargas. A bobina abriu uma brecha na tempestade ao norte."
+ },
+ "sallyPassBrief": {
+  "who": "cado",
+  "medium": "helmet",
+  "seconds": 5.82,
+  "text": "Guga e Lucia passaram antes do tremor. Solta os dois apoios verdes. A pedra do meio vem por último."
+ },
+ "sallyPassOpen": {
+  "who": "cado",
+  "medium": "radio",
+  "seconds": 2.26,
+  "text": "Viu a luz? A bandeira laranja é do Guga."
+ },
+ "sallyLineAfter": {
+  "who": "cado",
+  "medium": "helmet",
+  "seconds": 7.86,
+  "text": "Antes do rádio apagar, o Guga disse que ia buscar ajuda com a Lucia. Ouvi “passo norte” e depois um estrondo. A cápsula inteira tremeu."
+ },
+ "sallyLineIron": {
+  "who": "cado",
+  "medium": "helmet",
+  "seconds": 5.7,
+  "text": "Ferro da Terra! Se você me trouxer 4, eu monto um tanque maior pro seu traje. Ar pra ir mais longe."
+ },
+ "sallyLineTank": {
+  "who": "cado",
+  "medium": "helmet",
+  "seconds": 3.9,
+  "text": "Pronto: tanque novo. Só não vai parar embaixo da próxima chuva, tá?"
+ },
+ "sallyLineRover": {
+  "who": "cado",
+  "medium": "helmet",
+  "seconds": 10.74,
+  "text": "Viu aqueles rastros de pneu saindo da base para o leste? O pessoal da Collins tinha um rover. Se você recuperar o carro, a gente ganha tempo nos resgates. Aperte V para seguir os rastros."
+ },
+ "sallyReunion": {
+  "who": "cado",
+  "medium": "helmet",
+  "seconds": 6.08,
+  "text": "O Guga trouxe uma fivela toda mordida e pediu pra eu consertar. O Jorge finalmente arrumou um emprego."
+ },
+ "sallyFirstSighting": {
+  "who": "cado",
+  "medium": "radio",
+  "seconds": 4.47,
+  "text": "{name}, viu o círculo no chão? Igualzinho ao da queda. Só que dessa vez as pedras pularam!"
+ },
+ "sallySunset": {
+  "who": "cado",
+  "medium": "radio",
+  "seconds": 4.45,
+  "text": "{name}, o sol se põe em um minuto. De noite, fica perto da base: as luzes ajudam."
+ },
+ "answerFright": {
+  "who": "cado",
+  "medium": "radio",
+  "seconds": 3.56,
+  "text": "Vi pelo seu visor! Respira. Acho que você assustou ela também."
+ },
+ "cadoFound": {
+  "who": "cado",
+  "medium": "helmet",
+  "seconds": 2.0,
+  "text": "Cado · Procurei até dentro da bota!"
+ },
+ "firstFall": {
+  "who": "cado",
+  "medium": "radio",
+  "seconds": 1.91,
+  "text": "Olha pra cima… É a Terra caindo."
+ },
+ "GugaIntercom": {
+  "who": "guga",
+  "medium": "radio",
+  "seconds": 6.49,
+  "text": "{name}?! A porta travou e a Lucia machucou o tornozelo. A antena caiu e espalhou três células. Procura o brilho amarelo!"
+ },
+ "GugaTalk": {
+  "who": "guga",
+  "medium": "helmet",
+  "seconds": 5.41,
+  "text": "Deixei o rádio ligado, como o Cado pediu. Fale baixo, {name}. Tem alguma coisa entre os estalos."
+ },
+ "GugaLuna3Signal": {
+  "who": "guga",
+  "medium": "radio",
+  "seconds": 5.43,
+  "text": "{name}, ouviu? Dois curtos e um longo. LUNA-3! Marquei o primeiro tripé. Faça uma leitura em cada um."
+ },
+ "GugaLuna3Located": {
+  "who": "guga",
+  "medium": "radio",
+  "seconds": 5.94,
+  "text": "Achei! A leste da cratera Glenn. É o módulo de habitação que se soltou na queda. A Anne pode estar lá, {name}."
+ },
+ "GugaAfterAnne": {
+  "who": "guga",
+  "medium": "helmet",
+  "seconds": 6.34,
+  "text": "A Anne me ensinou o sinal do café. Ainda escuto todas as noites. Se mais alguém chamar, a gente atende."
+ },
+ "plantSignal": {
+  "who": "guga",
+  "medium": "radio",
+  "seconds": 6.03,
+  "text": "Guga — Os tubos da irrigação estão vibrando. É o ritmo de Houston! Use Q e siga o eco até Leonov."
+ },
+ "LuciaThanks": {
+  "who": "lucia",
+  "medium": "helmet",
+  "seconds": 4.11,
+  "text": "Ar fresco! Bom, ar de tanque, mas fresco. Obrigada, {name}. Eu vou devagar, tá?"
+ },
+ "LuciaTalk": {
+  "who": "lucia",
+  "medium": "helmet",
+  "seconds": 6.68,
+  "text": "O Cado me trouxe uma tala e perguntou se eu tinha visto um parafuso chamado Jorge. Acho que vou ficar bem aqui."
+ },
+ "AnneIntercom": {
+  "who": "anne",
+  "medium": "radio",
+  "seconds": 7.12,
+  "text": "{name}?! Você ouviu! A cabine segura ar, mas meu traje tá vazio. Preciso de dois cilindros pra sair. Um caiu naquela pedra alta."
+ },
+ "AnneThanks": {
+  "who": "anne",
+  "medium": "helmet",
+  "seconds": 7.78,
+  "text": "Dois toques curtos e um longo. Era como eu te acordava pro café no LUNA-3. Achei que você ia lembrar. Consegui salvar as sementes também."
+ },
+ "AnneTalk": {
+  "who": "anne",
+  "medium": "helmet",
+  "seconds": 6.68,
+  "text": "Com o gel daqueles bichinhos de adubo e um pouco de luz, dá pra fazer estas sementes brotarem. Eu preciso de uma estufa."
+ },
+ "AnneLineGreenhouse": {
+  "who": "anne",
+  "medium": "helmet",
+  "seconds": 7.93,
+  "text": "Quatro batatas-semente. Tudo que sobrou do banco genético. Vamos montar uma estufa? Quero ter um motivo pra te acordar cedo outra vez."
+ },
+ "AnneTalkFarm": {
+  "who": "anne",
+  "medium": "helmet",
+  "seconds": 6.32,
+  "text": "Eu cuido de um canteiro livre e guardo a colheita no depósito. Os outros são seus. Tenta usar gel como adubo!"
+ },
+ "AnneCanteen": {
+  "who": "anne",
+  "medium": "helmet",
+  "seconds": 7.45,
+  "text": "Olha o tamanho dessa batata! No LUNA-3 a gente comia por turnos. Vamos montar um refeitório? Quero uma mesa onde caiba todo mundo."
+ },
+ "havenBody": {
+  "who": "anne",
+  "medium": "radio",
+  "seconds": 5.43,
+  "text": "Anne — As raízes reabriram o poço C-07! Dois trajes no scanner. Henrique e Gabriel estão vivos!"
+ },
+ "frightLine": {
+  "who": "you",
+  "medium": "helmet",
+  "seconds": 2.91,
+  "text": "Ah! Que susto! Cado, aquela pedra… ela pulou em mim!"
+ },
+ "wreckWords": {
+  "who": "luna2",
+  "medium": "tape",
+  "seconds": 3.25,
+  "text": "“LUNA-1, afasta! O tanque rompeu! Vou desviar a nave. Segura!”"
+ },
+ "orbitReply": {
+  "who": "daiana",
+  "medium": "radio",
+  "seconds": 3.61,
+  "text": "Collins? Aqui é a Daiana! Estamos em três. Ricardo, Luci e eu."
+ },
+ "orbitSupply": {
+  "who": "daiana",
+  "medium": "radio",
+  "seconds": 3.87,
+  "text": "Soltei a cápsula perto da antena. O porto vai dobrado lá dentro."
+ },
+ "descentLine": {
+  "who": "daiana",
+  "medium": "radio",
+  "seconds": 2.96,
+  "text": "Daiana · Collins, avistamos as luzes! Iniciando a descida."
+ },
+ "homeLine": {
+  "who": "daiana",
+  "medium": "radio",
+  "seconds": 3.75,
+  "text": "Daiana · Collins, os três em solo. Pode apagar a luz. Chegamos em casa."
+ },
+ "crewAskText": {
+  "who": "ricardo",
+  "medium": "helmet",
+  "seconds": 3.94,
+  "text": "Ricardo · Ei! Quem ficou acordado a noite inteira acendendo aquelas luzes?"
+ },
+ "crewReplyText": {
+  "who": "you",
+  "medium": "helmet",
+  "seconds": 4.38,
+  "text": "Você · Todo mundo. A gente prometeu que ninguém ia passar mais uma noite lá em cima."
+ },
+ "crewGiftText": {
+  "who": "daiana",
+  "medium": "helmet",
+  "seconds": 3.7,
+  "text": "Daiana · Achei que a gente ia morrer lá. Vem cá. Guardei uma fita pra você."
+ },
+ "crewNight": {
+  "who": "luci",
+  "medium": "helmet",
+  "seconds": 3.39,
+  "text": "Luci · Deixa os filtros comigo. Amanhã quero conhecer a estufa."
+ },
+ "crewDay": {
+  "who": "daiana",
+  "medium": "helmet",
+  "seconds": 4.16,
+  "text": "Daiana · Eu começo na bancada. Ricardo, mostra pra Luci onde fica o abrigo."
+ },
+ "flightLine": {
+  "who": "daiana",
+  "medium": "helmet",
+  "seconds": 5.75,
+  "text": "Houston chamou a evacuação de pesquisa. A gente embarcou sem saber. O fim da fita ecoa em Yaping."
+ },
+ "earthLine": {
+  "who": "houston",
+  "medium": "tape",
+  "seconds": 9.37,
+  "text": "…proteja a tripulação. Eles não sabiam. Eu sabia, e mandei vocês mesmo assim. Me perdoa. Se alguém receber isso… me conta uma coisa. O que foi que nasceu aí?"
+ },
+ "pilotLine": {
+  "who": "daiana",
+  "medium": "radio",
+  "seconds": 4.18,
+  "text": "Daiana · Olha lá! As outras crateras estão acendendo. Estão ouvindo a gente!"
+ },
+ "keeperEnd": {
+  "who": "guardian",
+  "medium": "nari",
+  "seconds": 0.96,
+  "text": "Guardiã · Deu tempo."
+ },
+ "keeperBody": {
+  "who": "guardian",
+  "medium": "nari",
+  "seconds": 7.04,
+  "text": "Guardiã — Minha lente… vocês me ouvem! Baixinho. Ele sente a raiz vibrar. Há uma nave em órbita. Escutem à noite."
+ },
+ "signOne": {
+  "who": "guardian",
+  "medium": "nari",
+  "seconds": 7.93,
+  "text": "O Devorador de Ecos nos seguiu até Shepard. Arrancou o Coração da nave e partiu a antena. Como avisar vocês sem voz?"
+ },
+ "signTwo": {
+  "who": "guardian",
+  "medium": "nari",
+  "seconds": 7.76,
+  "text": "O campo dele desviou a rocha pra Terra. Se a gente não tivesse vindo… Desenhei a rota e a data no pó. Vocês viram?"
+ },
+ "heartOrigin": {
+  "who": "guardian",
+  "medium": "nari",
+  "seconds": 9.08,
+  "text": "Quis plantar pra quem escapasse da Terra. Sem o Coração de Orla, a raiz guarda vozes, até a de Houston. Mas não leva água aos jardins."
+ },
+ "heartFear": {
+  "who": "guardian",
+  "medium": "nari",
+  "seconds": 9.97,
+  "text": "Tentei soltar o cristal da couraça. Seus motores acordaram o Devorador e o pó subiu até as naves. Se eu tentar de novo e ele me seguir até a Iri?"
+ },
+ "heartPromise": {
+  "who": "you",
+  "medium": "helmet",
+  "seconds": 5.55,
+  "text": "Vocês também perderam sua casa. Vamos construir outra juntos. Fica com a Iri. Eu cuido dele."
+ },
+ "heartSight": {
+  "who": "guardian",
+  "medium": "nari",
+  "seconds": 7.62,
+  "text": "A lente que achou em Shepard é de Orla. Calibrei pra enxergar fissuras. Use Q quando ele atacar. Eu puxo o Coração."
+ },
+ "heartPlan": {
+  "who": "guardian",
+  "medium": "nari",
+  "seconds": 8.98,
+  "text": "Meus avós abriam túneis com a Lança de Orla sem ferir as raízes. Aqui, encaixa no Pulsador. Mire numa fissura e ela atravessa a couraça."
+ },
+ "nariLast": {
+  "who": "guardian",
+  "medium": "nari",
+  "seconds": 9.61,
+  "text": "Esses três pulsos… Iri passou a viagem inteira batendo esse ritmo no casco. Queria que a primeira coisa que vocês ouvissem aqui fosse uma canção."
+ },
+ "nestWarning": {
+  "who": "guardian",
+  "medium": "nari",
+  "seconds": 7.11,
+  "text": "Devagar. Ele escuta pelas paredes. Quando chegar à raiz vermelha, bata nela. Vou segurar a outra ponta."
+ },
+ "polarLog": {
+  "who": "iri",
+  "medium": "nari",
+  "seconds": 10.69,
+  "text": "O gelo guardou três notas de Orla. Os tubos do sul responderam ao som com um acorde que acordou as raízes nos dois polos. Agora posso reabastecer o traje nos dois lados do horizonte."
+ },
+ "northReady": {
+  "who": "iri",
+  "medium": "nari",
+  "seconds": 5.53,
+  "text": "Iri · Ouviu? Meu pai me chamava assim. Volte por Collins e siga para o sul. Os tubos devem se lembrar."
+ },
+ "quietRoots": {
+  "who": "henrique",
+  "medium": "radio",
+  "seconds": 4.09,
+  "text": "O chão sossegou. Escuta… é o Coração batendo em Yaping."
+ },
+ "belowSample": {
+  "who": "henrique",
+  "medium": "helmet",
+  "seconds": 5.74,
+  "text": "Henrique — Deixa o âmbar na caixa isolada. Os nódulos da raiz guardam os esporos do filtro."
+ },
+ "eastAir": {
+  "who": "gabriel",
+  "medium": "radio",
+  "seconds": 7.28,
+  "text": "O filtro de Shepard sentiu a mudança. O arco leste já está soltando oxigênio. Fique perto dele para encher o tanque."
+ },
+ "westAir": {
+  "who": "gabriel",
+  "medium": "radio",
+  "seconds": 6.03,
+  "text": "O ar chegou ao arco oeste. Até daqui eu vi a pressão subir! Chegue perto do arco para reabastecer."
+ },
+ "glassReady": {
+  "who": "gabriel",
+  "medium": "radio",
+  "seconds": 7.04,
+  "text": "Essas bolhas ficaram presas no gelo. Agora a árvore mantém os três bolsões de ar abertos. Dá pra respirar no vale!"
+ },
+ "basaltReady": {
+  "who": "gabriel",
+  "medium": "radio",
+  "seconds": 7.52,
+  "text": "Ouvi seus passos daqui! Agora Collins detecta Saltadores 12 s antes da chegada. Com vigia, são 20 s."
+ },
+ "replyLine": {
+  "who": "you",
+  "medium": "helmet",
+  "seconds": 3.76,
+  "text": "Houston… nasceu uma árvore. E debaixo dela, hoje, cabe a nossa casa."
+ },
+ "henriqueBody": {
+  "who": "henrique",
+  "medium": "helmet",
+  "seconds": 7.88,
+  "text": "Henrique — Ficamos pra medir os tremores. A descarga queimou o guincho. Depressa, Gabriel precisa de dois prismas pro filtro!"
+ },
+ "gabrielBody": {
+  "who": "gabriel",
+  "medium": "helmet",
+  "seconds": 4.78,
+  "text": "Gabriel — Filtro ligado! Essa lente nas raízes… ela se encaixou no seu scanner. Tá ouvindo?"
+ },
+ "orbitField": {
+  "who": "daiana",
+  "medium": "radio",
+  "seconds": 5.5,
+  "text": "A poeira apagava o painel. Já tínhamos nos despedido. A bobina de Collins abriu uma passagem, mas sem balizas não vejo onde pousar."
+ },
+ "peopleOne": {
+  "who": "guardian",
+  "medium": "nari",
+  "seconds": 8.82,
+  "text": "Sou a Guardiã de Shepard. A pequena de coroa laranja é minha irmã, Iri. Perdeu a primeira pétala no dia em que plantamos essa raiz."
+ },
+ "peopleTwo": {
+  "who": "guardian",
+  "medium": "nari",
+  "seconds": 9.99,
+  "text": "Nós, os Nári, viemos da lua de Orla em naves-semente. Cada família cuidava de um jardim. Aqui, só eu fiquei acordada. Os outros dormem nas raízes."
+ },
+ "lossOne": {
+  "who": "guardian",
+  "medium": "nari",
+  "seconds": 8.91,
+  "text": "Vê a cicatriz em Orla? Quando a rocha caiu, eu estava em órbita. Ainda ouvi meu pai perguntar se dava tempo de voltar para buscar a Iri."
+ },
+ "lossTwo": {
+  "who": "guardian",
+  "medium": "nari",
+  "seconds": 7.54,
+  "text": "Voltei pela Iri. Meu pai já não respondia. Quando vi a rocha de vocês, pensei em quem ainda dava tempo de buscar."
+ }
+}

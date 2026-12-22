@@ -1,3 +1,4 @@
+import {garden} from '../../progression/garden.ts';
 import {staff} from '../../colony/freight.ts';
 import { type Camera, Vector3 } from 'three';
 import type { PlayOptions } from '../../audio/AudioEngine.ts';
@@ -181,7 +182,7 @@ export class CanteenSystem implements InteractionHandler {
         const clue = state.hasFlag(flags.answered) ? 'endHint2' : nextGlyph(state) ? 'sigilDetail' : 'replyDetail';
         this.host.hud.showDiscovery({
           stamp: t('endStamp'), name: t('endName'), description: t('endBody'), hints: [t(clue)],
-        });
+        }, false, () => !state.hasFlag(garden.traced));
       };
       window.setTimeout(end, delayMs + 500);
     }

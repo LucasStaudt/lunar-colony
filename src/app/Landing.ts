@@ -43,7 +43,7 @@ export class Landing {
     if(!finishWork(state,id))return false;
     if(id===terminals.tower.id){
       this.age=0;
-      this.audio.radio('approach');
+      this.audio.speak('descentLine',.35);
       this.host.sound('burn');
     }else{
       this.host.sound('build');
@@ -142,12 +142,20 @@ export class Landing {
       this.host.sound('hull');this.host.dust.burst(p.x,y+.25,p.z,52,4,1);
       this.host.rings.spawn(p.x,y+.3,p.z,0,1,0,9,1);
     }
-    if(prev<14&&this.age>=14)this.audio.radio('home');
-    if(prev<18.9&&this.age>=18.9)this.audio.radio('crewAsk');
-    if(prev<23.8&&this.age>=23.8)this.audio.radio('crewReply');
-    if(prev<28.7&&this.age>=28.7)this.audio.radio('crewGift');
+    this.audio.cutscene('landing',this.age);
+    const at=(time:number)=>prev<time&&this.age>=time;
+    if(at(2.6)||at(5.1)||at(7))this.host.sound('burn');
+    if(at(8.7))this.host.sound('separate');
+    if(at(10.1)||at(12))this.host.sound('air-refill');
+    if(at(11.2))this.host.sound('door');
+    if(at(13.2)||at(13.7)||at(14.6))this.host.sound('land',{intensity:.35});
+    if(at(14))this.audio.speak('homeLine');
+    if(at(18.9))this.audio.speak('crewAskText');
+    if(at(23.8))this.audio.speak('crewReplyText');
+    if(at(28.7))this.audio.speak('crewGiftText');
+    if(at(31.4)||at(33))this.host.sound('suit-rub');
     if(this.age>34||(locked&&skip)){
-      this.audio.stopRadio();this.label.hidden=true;
+      this.audio.hush();this.audio.endCutscene();this.label.hidden=true;
       this.age=-1;this.view.animate(20);
       this.host.hud.showToast(t('flightDetail'));
       return;

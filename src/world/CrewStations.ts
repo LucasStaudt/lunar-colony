@@ -1,5 +1,5 @@
 import { AdditiveBlending, Group, Mesh, MeshBasicMaterial, type Scene, SphereGeometry } from 'three';
-import { bar, cyan, navy, rust, shell, steel } from '../rendering/OrbitModels.ts';
+import { bar, cyan } from '../rendering/OrbitModels.ts';
 import { mergeStaticMeshes } from '../rendering/mergeStatic.ts';
 import { palette } from '../rendering/palette.ts';
 import { toon } from '../rendering/toon.ts';
@@ -61,12 +61,15 @@ export const crewStations: readonly MemberStations[] = [
 ];
 
 /** Prop position: in front of the person (or under them, for a seat). */
-function propSpot(s: Station): { x: number; z: number; seat: boolean } {
+export function propSpot(s: Station): { x: number; z: number; seat: boolean } {
   const seat = s.prop === 'crate' && s.task === 'rest';
   const d = seat ? -0.05 : s.prop === 'mast' ? 0.55 : 0.78;
   return { x: s.x + Math.sin(s.facing) * d, z: s.z + Math.cos(s.facing) * d, seat };
 }
 
+// Bake the opaque workstation colours together. Leave the display and
+// the live effects separate so the dish, lights and sparks can animate.
+const navy=toon(0x173445), steel=toon(0x678597), rust=toon(0xe2642a), shell=toon(0xf6e6c9);
 function buildProp(kind: Prop): Group {
   const g = new Group();
   switch (kind) {
@@ -185,13 +188,18 @@ export class CrewStations {
           spin.userData.noMerge = true;
           prop.add(spin);
         }
-        mergeStaticMeshes(prop);
-        root.add(prop);
+        // Bake the station transform once and batch by resident (visibility).
+        prop.updateMatrix();
+        for (const child of [...prop.children]) {
+          child.applyMatrix4(prop.matrix);
+          root.add(child);
+        }
         if (s.effect) {
           const e: LiveEffect = { kind: s.effect, x: p.x, y: prop.position.y, z: p.z, facing: s.facing, parts: [], spin };
           const count = s.effect === 'lights' ? 3 : s.effect === 'dish' ? 0 : 6;
           for (let i = 0; i < count; i++) {
             const m = new Mesh(dot, s.effect === 'sparks' ? spark : s.effect === 'lights' ? blink : s.effect === 'dust' ? dust : drop);
+            m.userData.noMerge = true;
             m.visible = false;
             root.add(m);
             e.parts.push(m);
@@ -199,6 +207,7 @@ export class CrewStations {
           live.push(e);
         }
       }
+      mergeStaticMeshes(root);
       scene.add(root);
       this.memberProps.push(root);
       this.effects.push(live);

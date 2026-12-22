@@ -2,11 +2,13 @@ import { DoubleSide, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, PlaneG
 import type { PlayOptions } from '../../audio/AudioEngine.ts';
 import type { SoundCue } from '../../audio/sounds.ts';
 import type { GameState } from '../../core/GameState.ts';
+import { shelves } from '../../world/ArcaSpur.ts';
 import { CraterMarks, restoreCraters } from '../../effects/CraterMarks.ts';
 import type { DustSystem } from '../../effects/DustSystem.ts';
 import type { ShockRings } from '../../effects/ShockRings.ts';
 import type { InteractionHandler } from '../../interaction/InteractionSystem.ts';
 import type { ItemId } from '../../inventory/itemDefinitions.ts';
+import {seam} from '../FieldEvents.ts';
 import type { PlayerController } from '../../player/PlayerController.ts';
 import { flags } from '../../progression/objectives.ts';
 import { Fireball } from '../../effects/Fireball.ts';
@@ -28,6 +30,7 @@ const STREAK_HEIGHT = 70;
 const MARKER_POOL = 12;
 
 export interface MeteorHost {
+  forward:()=>{x:number;z:number};
   readonly state: GameState;
   readonly hud: HUD;
   readonly scene: Scene;
@@ -80,12 +83,16 @@ export class MeteorShower implements InteractionHandler {
   constructor(host: MeteorHost) {
     this.host = host;
     this.area = {
+      forward:host.forward,
       baseX: worldData.base.x,
       baseZ: worldData.base.z,
       get boundsRadius() {
         return host.boundsRadius();
       },
       isFree: (x,z) => !worldData.buildPads.some(p=>Math.hypot(x-p.x,z-p.z)<p.radius+5)
+        && Math.hypot(x-25,z+4)>3 && Math.hypot(x+19,z-12)>3
+        && Math.hypot(x+6,z+35)>4 // The scavenger's shelter.
+        && !shelves.some(p=>Math.hypot(x-p.x,z-p.z)<p.radius+4)
         && !(Math.abs(x-110)<16&&z>123&&z<193)
         && !(Math.abs(x-(z>0?140:-145))<16&&Math.abs(z)>217&&Math.abs(z)<295)
         && !overlapsAny(x,terrainHeight(x,z)+.6,z,3.6,host.staticColliders),
@@ -174,7 +181,9 @@ export class MeteorShower implements InteractionHandler {
   /** Fixed step (not while the player is locked). */
   fixedUpdate(dt: number): void {
     const p = this.host.player.position;
-    const active = this.host.state.hasFlag(flags.reachedBase);
+    const active = this.host.state.hasFlag(flags.rescued) || this.host.state.hasFlag('meteor-witnessed');
+    if(active&&!this.host.state.hasFlag('meteor-witnessed')&&this.state.phase==='idle')
+      this.state.untilNext=Math.min(this.state.untilNext,meteorConfig.warning+8);
     for (const event of tickMeteors(this.state, dt, active, p.x, p.z, this.area, this.random)) this.onEvent(event);
   }
 
@@ -182,6 +191,14 @@ export class MeteorShower implements InteractionHandler {
   skipTime(seconds: number): void {
     if (!this.host.state.hasFlag(flags.reachedBase)) return;
     for (const f of this.falling) this.hide(f);
+    // Save the first shower for an awake player, including rests during the warning.
+    if(!this.host.state.hasFlag('meteor-witnessed')){
+      this.state.untilNext=Math.max(meteorConfig.warning+5,this.state.untilNext-seconds);
+      this.state.phase='idle';
+      this.state.impacts=[];
+      this.state.phaseTime=0;
+      return;
+    }
     if (skipMeteors(this.state,seconds,this.area,this.random,impact=>this.dig(impact)) > 0) {
       window.setTimeout(() => this.host.hud.showToast(t('toastMeteorsSlept')), 3200);
     }
@@ -219,7 +236,7 @@ export class MeteorShower implements InteractionHandler {
   snapshot(): { untilNext: number; fragments: Omit<Fragment, 'id'>[]; craters: { x: number; z: number; r: number }[] } {
     return {
       craters: this.craters.craters.map((c) => ({ x: c.x, z: c.z, r: Math.round(c.r * 10) / 10 })),
-      untilNext: Math.round(this.state.phase === 'idle' ? this.state.untilNext : meteorConfig.gap[0]),
+      untilNext: Math.round(this.state.phase === 'idle' ? this.state.untilNext : this.state.phase==='warning'||!this.host.state.hasFlag('meteor-witnessed') ? meteorConfig.warning+5 : meteorConfig.gap[0]),
       fragments: this.state.fragments.map(({ x, z, iron, scrap }) => ({ x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, iron, scrap })),
     };
   }
@@ -249,18 +266,29 @@ export class MeteorShower implements InteractionHandler {
     switch (event.type) {
       case 'warning': {
         const header = state.hasFlag(flags.rescued) ? `${t('sallyName')} · ${t('sallyRole')}` : t('meteorRadioHeader');
-        hud.showTransmission(header, t('meteorWarning'));
+        hud.showTransmission(header,t(state.hasFlag('meteor-witnessed')?'meteorWarning':'firstFall'),4800,'instant',()=>this.state.phase==='warning');
         this.host.sound('meteor-rumble');
         break;
       }
-      case 'start':
+      case 'start': {
+        // Keep the telegraph and fragment at the same position as the strike.
+        const p=this.host.player.position;
+        const hit=this.state.impacts.find(i=>!i.marked);
+        if(hit && !state.hasFlag(seam.flag) && Math.hypot(p.x-seam.x,p.z-seam.z)>8
+            && this.area.isFree(seam.x,seam.z)){
+          hit.x=seam.x;
+          hit.z=seam.z;
+        }
         hud.showToast(t('toastMeteorStart'), 'warning');
         break;
+      }
       case 'marker':
         this.mark(event.impact);
         break;
       case 'impact':
+        state.setFlag('meteor-witnessed');
         this.strike(event.impact);
+        if(Math.hypot(event.impact.x-seam.x,event.impact.z-seam.z)<.5)state.setFlag(seam.flag);
         break;
       case 'end':
         window.setTimeout(() => hud.showToast(t('toastMeteorEnd')), 1500);

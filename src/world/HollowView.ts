@@ -32,6 +32,14 @@ export class HollowView {
   private readonly shadow=group(this.scene);
   private scanAt=-5;
   private firstLight=-1;
+  private readonly lens=group(this.scene);
+  private foundAt=-10;
+  private linked=false;
+
+  collectLens(time:number){
+    this.foundAt=time;
+    this.player.scanPulse();
+  }
   private readonly guardian=group(this.scene,0,0,-11);
   private readonly nodes:Mesh[]=[];
   private readonly sap=glow(0xffbc5e);
@@ -43,7 +51,7 @@ export class HollowView {
   private readonly veins=glow(0x41678e);
   private readonly eye=glow(0xffc175);
   private readonly samples=[group(this.scene,-11,0,-1),group(this.scene,10,0,4)];
-  private readonly crew=[new PlayerModel({role:'radio',accent:0x35d7cc}),new PlayerModel({role:'engineer',accent:0xf55686})];
+  private readonly crew=[new PlayerModel({role:'geologist',accent:0x35d7cc}),new PlayerModel({role:'support',accent:0xf55686})];
 
   constructor(){
     const scene=this.scene, set=this.staticSet;
@@ -162,6 +170,15 @@ export class HollowView {
     }
     vine(set,bark,.18,[-6,.1,-9],[-2,.06,-7],[2,.08,-5],[5,.15,-6],[9.45,.53,-7]);
     vine(set,this.veins,.041,[-6,.28,-9],[-2,.24,-7],[2,.26,-5],[5,.33,-6],[9.45,.71,-7]);
+    // Suspended in the roots above Gabriel’s filter until power returns.
+    const brass=stone(0xba6e37),glass=glow(0x72ffe7);
+    add(this.lens,hoop,brass,0,0,0,.48);
+    add(this.lens,hoop,glass,0,0,0,.37);
+    add(this.lens,gem,glass,0,0,0,.18,.3,.12);
+    for(let i=0;i<3;i++){
+      const a=i*2*Math.PI/3;
+      add(this.lens,gem,brass,.48*Math.sin(a),.48*Math.cos(a),0,.095);
+    }
     mergeStaticMeshes(set);
     // The Keeper has a coral crown, six flexible roots and a luminous facial disc.
     const g=this.guardian;
@@ -188,7 +205,20 @@ export class HollowView {
     this.samples[1]!.visible=!s.hasFlag(hollow.east.flag);
     this.sap.color.setHex(s.hasFlag(hollow.shoal.flag)?0x63ffcf:0xffbd67);
     this.nodes.forEach((m,i)=>m.scale.y=.37+.06*Math.sin(time*2+i));
-    const awake=s.hasFlag(hollow.gabriel.flag);
+    const filtered=s.hasFlag(hollow.gabriel.flag);
+    const u=Math.max(0,Math.min(1,(time-this.foundAt)/1.24));
+    this.lens.visible=!filtered||u<1;
+    if(this.lens.visible){
+      const f=filtered?u*u:0,filter=hollow.gabriel;
+      this.lens.position.set((filter.x+1.45)*(1-f)+x*f,2.15+.15*Math.sin(time*3)+Math.sin(f*Math.PI)-f*.84,filter.z*(1-f)+z*f);
+      this.lens.scale.setScalar(1-.88*f);
+      this.lens.rotation.set(-.62,time*.65+f*5,0);
+    }
+    if(filtered&&u===1&&!this.linked){
+      this.linked=true;
+      if(time-this.foundAt<1.5)this.scan(time,x,z);
+    }
+    const awake=filtered&&(this.linked||s.hasFlag(hollow.keeper.flag));
     this.shadow.position.set(x,0,z);
     this.pulse.visible=time-this.scanAt<.8;
     if(this.pulse.visible)this.pulse.scale.setScalar(.25+5*(time-this.scanAt));

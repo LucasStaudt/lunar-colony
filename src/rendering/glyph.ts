@@ -9,19 +9,22 @@ export function drawGlyph(c: CanvasRenderingContext2D, i: number, ground = false
     c.stroke();
   };
   function field() {
+    if (i === 0) {
+      // Three orbits. The larger body and its moon identify the third.
+      ring(0,0,6,11);
+      ring(0,0,34,4);
+      ring(0,0,63,5);
+      ring(0,0,94,7);
+      ring(0,-34,3,5);
+      ring(-63,0,4,7);
+      ring(75.2,56.4,8,15);
+      ring(92,38,3,5);
+      return;
+    }
     ring(0,0,109,2);
     ring(0,0,101,7);
     ring(0,0,93,1.5);
-    if (i === 0) {
-      ring(0,0,64,4);
-      ring(0,0,39,6);
-      ring(0,0,15,29);
-      for(let k=0;k<8;k++){
-        ring(0,65,19,4);
-        ring(0,65,7,13);
-        c.rotate(tau/8);
-      }
-    } else if (i === 1) {
+    if (i === 1) {
       ring(0,0,83,4);
       for(let k=0;k<6;k++){
         ring(0,40,40,6);

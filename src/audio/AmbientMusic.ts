@@ -1,4 +1,5 @@
 import type {Terrain} from './Soundscape.ts';
+import { strike } from './instruments.ts';
 import { chordAt, type Mood, moodFor, musicConfig, noteHz, phrase, phraseDelay } from './composition.ts';
 
 /** How far ahead (s) notes are scheduled, so a slow frame never cuts them. */
@@ -30,6 +31,11 @@ export class AmbientMusic {
   private nextChordAt = 0;
   private nextPhraseAt = 0;
   private mood: Mood = 'day';
+  /** At Collins: a warm tune that only plays there. */
+  private home = false;
+  private tense = false;
+  private nextPulse = 0;
+  private tune = 0;
 
   constructor(ctx: AudioContext, out: AudioNode) {
     this.ctx = ctx;
@@ -87,6 +93,21 @@ export class AmbientMusic {
     this.nextPhraseAt = now + 4;
   }
 
+  /** Near the base lights / short of air. */
+  place(home: boolean, tense: boolean): void {
+    if (home !== this.home) {
+      this.home = home;
+      // Come home and the tune answers at once; walk away and the open space returns.
+      this.nextPhraseAt = this.ctx.currentTime + (home ? 0.8 : 3);
+      this.tune = 0;
+    }
+    if (tense !== this.tense) {
+      this.tense = tense;
+      this.nextPulse = this.ctx.currentTime + 0.3;
+      this.filterAt = 0;
+    }
+  }
+
   /** Per frame. `daylight` 0..1 from the day cycle. */
   update(daylight: number,terrain:Terrain='moon'): void {
     const now = this.ctx.currentTime;
@@ -102,7 +123,7 @@ export class AmbientMusic {
     if(this.nextChordAt<now-.2)this.nextChordAt=now+.1;
     // Brighter pad by day, muffled at night.
     if(now>=this.filterAt){
-      this.padFilter.frequency.setTargetAtTime(500+daylight*700,now,3);
+      this.padFilter.frequency.setTargetAtTime((500+daylight*700+(this.home?260:0))*(this.tense?.45:1),now,this.tense?.8:3);
       this.filterAt=now+.35;
     }
 
@@ -118,7 +139,15 @@ export class AmbientMusic {
       this.nextChordAt += musicConfig.chordSeconds;
     }
 
-    if (now + LOOKAHEAD >= this.nextPhraseAt) {
+    if (this.tense && now + LOOKAHEAD >= this.nextPulse) {
+      const at = Math.max(now, this.nextPulse);
+      strike(this.ctx, this.melodyBus, 'bass', 26, at, 0.3, 0.13);
+      strike(this.ctx, this.melodyBus, 'pulse', 38, at + 0.45, 0.2, 0.035);
+      this.nextPulse = at + 1.5;
+    }
+    if (now + LOOKAHEAD >= this.nextPhraseAt && terrain === 'moon' && this.home && !this.tense) {
+      this.nextPhraseAt += this.homePhrase(this.nextPhraseAt);
+    } else if (now + LOOKAHEAD >= this.nextPhraseAt) {
       // The same fourth resolves upward in the desert and falls back on the ice.
       const answer=this.chordIndex%2===1;
       const notes=terrain==='vesper'?(answer?[69,66,64]:[62,69,71,66]):
@@ -130,6 +159,31 @@ export class AmbientMusic {
     // After a long pause (tab in the background) do not try to catch up.
     if (this.nextPhraseAt < now) this.nextPhraseAt = now + 1;
     if (this.nextChordAt < now) this.nextChordAt = now + 1;
+  }
+
+  /**
+   * Collins: four short phrases on felt piano, each opening with Anne's call
+   * (two short, one long). At night the same tune, slower and lower.
+   */
+  private homePhrase(at: number): number {
+    const night = this.mood === 'night';
+    const phrases = night
+      ? [[62, 65, 69], [62, 64, 67], [62, 69, 65], [60, 64, 62]]
+      : [[69, 74, 78], [69, 76, 73], [71, 78, 74], [69, 73, 74]];
+    const [knock, high, rest] = phrases[this.tune % 4]!;
+    const slow = night ? 1.35 : 1;
+    const level = night ? 0.075 : 0.095;
+    const play = (midi: number, delay: number, k = 1): void => strike(this.ctx, this.melodyBus, 'felt', midi, at + delay * slow, 1, level * k, (midi - 70) * 0.025);
+    play(knock!, 0, 0.8);
+    play(knock!, 0.28, 0.75);
+    play(high!, 0.62);
+    play(rest!, 1.75, 0.85);
+    play(knock! - 12, 0.62, 0.6);
+    play(rest! - 12, 1.75, 0.5);
+    if (this.tune % 4 === 3) strike(this.ctx, this.melodyBus, 'strings', night ? 57 : 62, at + 1.8, 3.5, 0.022, -0.3);
+    this.tune++;
+    // Breathing room: a pair of phrases, then silence.
+    return (this.tune % 2 ? 4.6 : 11 + Math.random() * 7) * slow;
   }
 
   /** One soft, bell-like note: a sine and its octave, quick attack, long fade. */

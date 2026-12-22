@@ -1,3 +1,5 @@
+import { podLayout } from '../world/podLayout.ts';
+import { terrainHeight } from '../world/terrainHeight.ts';
 import { GameState } from '../core/GameState.ts';
 import { createSave, type SaveData } from '../persistence/SaveSchema.ts';
 import { glyphs, flags } from '../progression/objectives.ts';
@@ -13,7 +15,7 @@ export const chapterNames = ['oficina', 'planicies', 'chawla', 'luna3', 'estufa'
 // Optional activities are available independently of campaign chapter order.
 import {portal} from '../progression/afterglow.ts';
 import {chambers} from '../progression/chambers.ts';
-export const activityNames=['raizes','rotas','portal','lucia','eixo','inercia','mares','ninho','limite','rover','mare','sonda','gruta','vidro','basalto','vigilia'] as const;
+export const activityNames=['socorro','noturna','fenda','colheita','foto','toca','bancada','eco','flor','farol','reserva','cado','raizes','rotas','portal','lucia','eixo','inercia','mares','ninho','limite','rover','mare','sonda','gruta','vidro','basalto','vigilia'] as const;
 const shortcuts:readonly string[]=[...chapterNames,...activityNames];
 export type ChapterName = (typeof chapterNames)[number] | (typeof activityNames)[number];
 
@@ -42,6 +44,10 @@ export function isChapter(name: string | null): name is ChapterName {
 
 export function chapterSave(name: ChapterName, playerName = ''): SaveData {
   const selected=name;
+  if(name==='colheita')name='sinais';
+  if(name==='socorro'||name==='noturna'||name==='fenda'||name==='foto')name='refeitorio';
+  if(name==='bancada'||name==='eco'||name==='flor')name='refeitorio';
+  if(name==='farol')name='refeitorio';
   if(name==='lucia')name='chawla';
   if(name==='portal'||name==='rotas'||name==='raizes')name='horizonte';
   if(name==='eixo'||name==='inercia'||name==='mares')name='horizonte';
@@ -56,6 +62,45 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
   if(underground)name='jardim';
   const state = new GameState();
   state.playerName = playerName;
+  if(selected==='toca'){
+    state.setFlag(flags.reachedBase);
+    return createSave(state,{
+      player:{x:-9,y:terrainHeight(-9,-14),z:-14,facing:-2.72},
+      pulsador:{charges:0,maxCharges:1},survivor:null,props:[]
+    },new Date(),{clock:{time:240,nights:0,lightSeconds:660}});
+  }
+  if (selected === 'reserva') {
+    for (const flag of workshopFlags) {
+      if (flag === flags.heardLog) break;
+      state.setFlag(flag);
+    }
+    state.colony.add({ id:'chapter-relay', definitionId:'building-relay-tower', padId:'pad-relay-01', rotation:0 });
+    const x=-22, z=-22;
+    return createSave(state, {
+      player: { x, y:terrainHeight(x,z), z, facing:-1.93 },
+      pulsador: { charges:1, maxCharges:1 },
+      survivor: { mode:'trapped', x:worldData.pod.x, z:worldData.pod.z },
+      props:[]
+    }, new Date(), {clock:{time:240,nights:0,lightSeconds:660}});
+  }
+  if (selected === 'cado') {
+    for (const flag of workshopFlags) {
+      if (flag === flags.rescued) break;
+      state.setFlag(flag);
+    }
+    state.colony.add({ id:'chapter-relay', definitionId:'building-relay-tower', padId:'pad-relay-01', rotation:0 });
+    const pod = podLayout();
+    const x = pod.hatchX + 1.8*Math.sin(pod.facing);
+    const z = pod.hatchZ + 1.8*Math.cos(pod.facing);
+    const sx = pod.hatchX - 3.2*Math.cos(pod.facing);
+    const sz = pod.hatchZ + 3.2*Math.sin(pod.facing);
+    return createSave(state, {
+      player: { x, y:terrainHeight(x,z), z, facing:pod.facing+Math.PI },
+      pulsador: { charges:2, maxCharges:2 },
+      survivor: { mode:'trapped', x:pod.x, z:pod.z },
+      props: [{ id:pod.slab.id, x:sx, y:terrainHeight(sx,sz)+pod.slab.radius, z:sz }]
+    }, new Date(), {clock:{time:240,nights:0,lightSeconds:660}});
+  }
   for (const f of workshopFlags) state.setFlag(f);
   state.colony.add({ id: 'chapter-relay', definitionId: 'building-relay-tower', padId: 'pad-relay-01', rotation: 0 });
   state.colony.add({ id: 'chapter-workshop', definitionId: 'building-workshop', padId: 'pad-relay-02', rotation: 0 });
@@ -194,6 +239,15 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
     player={x:worldData.rover.x,z:worldData.rover.z+7,facing:Math.PI};
     state.inventory.add('item-iron',3);
   }
+  if(selected==='bancada')player={x:4,z:18,facing:-.98};
+  if(selected==='eco')player={x:10,z:20,facing:2.55};
+  if(selected==='flor')player={x:4.5,z:1,facing:-.97};
+  if(selected==='socorro')player={x:25,z:2,facing:Math.PI};
+  if(selected==='noturna')player={x:-19,z:17,facing:Math.PI};
+  if(selected==='fenda')player={x:34,z:-10,facing:Math.PI};
+  if(selected==='foto')player={x:4,z:10,facing:Math.PI};
+  if(selected==='colheita')player={x:-1,z:8,facing:Math.PI};
+  if(selected==='farol')player={x:-16,z:-14,facing:Math.atan2(22,27)};
   if(selected==='vigilia'){
     state.setFlag('unlock-pulsador-3');
     state.stores.scrap=10;
@@ -212,8 +266,8 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
       ...(selected==='lucia'?{expedition:{Lucia:{x:-30,z:-126},Guga:{x:-27,z:-127}}}:{}),
       ...(explore?{rover:{mode:'parked',x:player.x-4,z:player.z-1,yaw:player.facing}}:{}),
       // Mid-morning, so there is daylight to test in.
-      clock: { time: selected==='ninho'?840:selected==='vigilia'?675:240, nights: selected==='ninho'||selected==='vigilia'?1:0, lightSeconds:660 },
-      farm: name === 'sinais' ? [{state:'growing',remaining:25,total:25,fertilised:false}] : [],
+      clock: { time: selected==='farol'||selected==='noturna'?780:selected==='ninho'?840:selected==='vigilia'?675:240, nights: selected==='noturna'||selected==='farol'||selected==='ninho'||selected==='vigilia'?1:0, lightSeconds:660 },
+      farm: name === 'sinais' ? [{state:'growing',remaining:selected==='colheita'?0:25,total:25,fertilised:false}] : [],
       // The first creature meeting stays a surprise (not pre-seen), except
       // once you have been as far as Chawla.
       creatures: { firstDone: name === 'luna3' || name === 'estufa' || (name === 'refeitorio' || name === 'jardim') || name === 'sinais', companions: selected==='vigilia'?[

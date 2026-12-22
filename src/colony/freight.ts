@@ -8,14 +8,15 @@ export const other=(site:Site):Site=>site==='vesper'?'nivea':'vesper';
 export const duration=12;
 export const capacity=12;
 export const cycle=18;
-const factory=()=>({stock:0,spares:0,work:0,heat:0});
+const factory=()=>({stock:0,spares:0,work:0,heat:0,requested:false,reinforced:false});
 type Factory=ReturnType<typeof factory>;
 type Flight={from:Port;to:Port;left:number;passenger:number|null;units:number};
 export function network(){
   return {vesper:factory(),nivea:factory(),crew:flightCrew.map(():Port=>'moon'),flight:null as Flight|null};
 }
 type Network=ReturnType<typeof network>;
-export const blocked=(f:Factory)=>f.heat>=3;
+export const limit=(f:Factory)=>f.reinforced?6:3;
+export const blocked=(f:Factory)=>f.heat>=limit(f);
 export const staff=(net:Network,port:Port)=>net.crew.filter((p,i)=>p===port&&net.flight?.passenger!==i).length;
 export const present=(net:Network,i:number,port:Port)=>net.crew[i]===port&&net.flight?.passenger!==i;
 
@@ -31,6 +32,7 @@ function produce(net:Network,site:Site,seconds:number){
     f.work-=cycle;
     f.stock++;
     f.heat++;
+    if(f.heat>=2)f.requested=true;
     service(f);
     if(blocked(f)||f.stock>=capacity){f.work=0;break;}
   }
@@ -94,7 +96,8 @@ export function readNetwork(s:GameState,raw:unknown){
   for(const {id} of planets){
     const f=saved[id];
     if(f&&valid(id))n[id]={stock:Math.floor(safe(f.stock,capacity)),spares:Math.floor(safe(f.spares,capacity)),
-      work:safe(f.work,cycle-.000001),heat:Math.floor(safe(f.heat,3))};
+      work:safe(f.work,cycle-.000001),heat:Math.floor(safe(f.heat,f.reinforced===true?6:3)),
+      requested:f.requested===true||safe(f.stock,capacity)>=2||safe(f.heat,6)>=2,reinforced:f.reinforced===true};
   }
   n.crew=n.crew.map((_,i)=>valid(saved.crew?.[i]!)?saved.crew[i]!:'moon');
   const t=saved.flight;

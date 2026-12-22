@@ -58,7 +58,7 @@ export class Luna3Search {
   readonly site = new Luna3Site();
   private readonly host: Luna3Host;
   readonly Anne: Survivor;
-  readonly AnneModel = new PlayerModel({ role: 'botanist', accent: palette.orangeDark });
+  readonly AnneModel = new PlayerModel({ role: 'botanist', accent: 0x367e53 });
   private readonly AnneCollider: MovingSphereCollider;
   private readonly AnneTalk: { id: string; x: number; y: number; z: number; range: number; promptKey: StringKey };
   private readonly surveyPoints: Interactable[];
@@ -110,7 +110,7 @@ export class Luna3Search {
       const p = surveyPosition(survey);
       this.host.rings.spawn(p.x, p.y + 1.4, p.z, 0, 1, 0, 3, 0.5, { color: palette.mustard });
       if (state.hasFlag(flags.surveyChawla) && state.hasFlag(flags.surveyGlenn)) {
-        hud.showTransmission(`${t('GugaName')} · ${t('GugaRole')}`, t('GugaLuna3Located'));
+        hud.showTransmission(`${t('GugaName')} · ${t('GugaRole')}`, t('GugaLuna3Located'), undefined, 'instant', () => !state.hasFlag(flags.reachedModule));
       } else hud.showToast(t('toastSurveyOne'));
       return true;
     }
@@ -157,7 +157,7 @@ export class Luna3Search {
       this.Anne.release(h.x, h.z, h.facing);
       this.host.dust.burst(h.x, terrainHeight(h.x, h.z), h.z, 18, 1.2, 0.4);
       this.host.celebrate({ stamp: t('rescuedStamp'), name: t('AnneName'), description: t('AnneRescuedDescription'), hints: [t('objEscortAnneDetail')] });
-      window.setTimeout(() => hud.showTransmission(`${t('AnneName')} · ${t('AnneRole')}`, t('AnneThanks')), 4500);
+      window.setTimeout(() => hud.showTransmission(`${t('AnneName')} · ${t('AnneRole')}`, t('AnneThanks'), undefined, 'instant', () => !state.hasFlag(flags.greenhouseUnlocked)), 4500);
     }, 1300);
   }
 
@@ -165,7 +165,7 @@ export class Luna3Search {
     const { state, hud } = this.host;
     if (!state.hasFlag(flags.crewHome) || !state.setFlag(flags.luna3Heard)) return null;
     this.host.sound('luna-call');
-    hud.showTransmission(`${t('GugaName')} · ${t('GugaRole')}`, t('GugaLuna3Signal'));
+    hud.showTransmission(`${t('GugaName')} · ${t('GugaRole')}`, t('GugaLuna3Signal'), undefined, 'instant', () => !state.hasFlag(flags.surveyChawla));
     return this.nearestSurvey(x, z);
   }
 
@@ -175,7 +175,7 @@ export class Luna3Search {
     if (state.hasFlag(flags.surveyChawla) && state.hasFlag(flags.surveyGlenn) && !state.hasFlag(flags.reachedModule) && Math.hypot(playerX - m.x, playerZ - m.z) < ARRIVE_RADIUS) {
       state.setFlag(flags.reachedModule);
       this.host.celebrate({ stamp: t('discoveredStamp'), name: t('luna3ModuleName'), description: t('luna3ModuleDescription'), hints: [t('discoveryJournalHint')] });
-      window.setTimeout(() => hud.showTransmission(`${t('AnneName')} · ${t('AnneRole')}`, t('AnneIntercom')), 3500);
+      window.setTimeout(() => hud.showTransmission(`${t('AnneName')} · ${t('AnneRole')}`, t('AnneIntercom'), undefined, 'instant', () => !state.hasFlag(flags.AnneFree)), 3500);
     }
     if (!state.hasFlag(flags.AnneFree)) return;
     this.Anne.fixedUpdate(dt, playerX, playerZ);

@@ -50,7 +50,7 @@ export function vaultGate(site:Chamber,first:boolean) {
   key.scale.y=1.9;
   key.userData.noMerge=true;
   mergeStaticMeshes(g);
-  return {root:g,light,key};
+  return {root:g,light,key,activeColor:light.color.getHex()};
 }
 
 function makePad(p:Pad,index:number) {

@@ -7,11 +7,11 @@
  */
 export const meteorConfig = {
   /** First shower this long after the meteor clock starts (reaching the base). */
-  firstDelay: 240,
+  firstDelay: 95,
   /** Then one every [min, max] seconds. */
-  gap: [600, 900] as const,
+  gap: [240, 360] as const,
   /** Radio warning this long before the first impact. */
-  warning: 25,
+  warning: 12,
   /** Impacts spread over this many seconds. */
   duration: 16,
   /** Impacts per shower [min, max]. */
@@ -70,6 +70,7 @@ export interface ShowerArea {
   baseX: number;
   baseZ: number;
   boundsRadius: number;
+  forward?: () => {x:number; z:number};
   isFree(x: number, z: number): boolean;
 }
 
@@ -84,8 +85,10 @@ export function planShower(px: number, pz: number, area: ShowerArea, random: () 
   const c = meteorConfig;
   const count = Math.round(between(random, c.impacts));
   const impacts: Impact[] = [];
+  const view=area.forward?.();
   for (let tries = 0; impacts.length < count && tries < count * 8; tries++) {
-    const a = random() * Math.PI * 2;
+    const a = view && impacts.length < count*.6 && tries < count*3
+      ? Math.atan2(view.x,view.z)+(random()-.5)*1.25 : random()*Math.PI*2;
     const r = between(random, c.ring);
     const x = px + Math.sin(a) * r;
     const z = pz + Math.cos(a) * r;
@@ -140,6 +143,11 @@ export function tickMeteors(s: MeteorState, dt: number, active: boolean, px: num
     s.phase = 'falling';
     s.phaseTime = 0;
     s.impacts = planShower(px, pz, area, random);
+    if(!s.impacts.length){
+      s.phase='idle';
+      s.untilNext=c.warning+8;
+      return events;
+    }
     events.push({ type: 'start' });
   }
   for (const impact of s.impacts) {

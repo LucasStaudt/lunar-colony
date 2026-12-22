@@ -125,11 +125,15 @@ export class HUD {
   /** Fila de avisos: toasts (max 3, danger first) and one big card at a time. */
   private readonly toastQueue = new ToastQueue();
   private readonly toastEls = new Map<number, { el: HTMLDivElement; count: number }>();
-  private readonly cards = new CardQueue<() => void>();
+  private readonly cards = new CardQueue<{ render: () => void; key: string; expires: number; valid?: () => boolean }>();
   private readonly tickTimer: number;
   private resourcesCard: HTMLElement | null = null;
   /** Interface sounds: set by the game (the HUD only says what happened). */
   onCue: (cue: HudCue) => void = () => undefined;
+  /** A radio card appeared: its voice (Game wires it to the audio). */
+  onSpeech: (header: string, body: string) => void = () => undefined;
+  /** Seconds of recorded voice for a line (0 = none): the card waits for it. */
+  speechSeconds: (body: string) => number = () => 0;
 
   constructor(container: HTMLElement, onStart: () => void) {
     this.root = this.el('div', 'hud', container);
@@ -415,8 +419,8 @@ export class HUD {
 
   /** Routine radio is immediately readable. Only scripted reveals opt in. */
   showTransmission(header: string, body: string, durationMs = Math.max(TRANSMISSION_DURATION_MS, body.length * 55),
-                   style: 'instant' | 'reveal' = 'instant'): void {
-    this.queueCard(() => this.renderTransmission(header, body, style === 'reveal'), durationMs);
+                   style: 'instant' | 'reveal' = 'instant', valid?: () => boolean): void {
+    this.queueCard(() => this.renderTransmission(header, body, style === 'reveal'), Math.max(durationMs, this.speechSeconds(body) * 1000 + 700), body, valid, style === 'reveal');
   }
 
   private readonly finishReveal = (event: KeyboardEvent): void => {
@@ -427,6 +431,7 @@ export class HUD {
 
   private renderTransmission(header: string, body: string, reveal: boolean): void {
     this.onCue('radio');
+    this.onSpeech(header, body);
     this.discovery.classList.remove('is-visible');
     this.transmission.replaceChildren();
     this.el('div', 'hud-card-header', this.transmission).textContent = header;
@@ -439,9 +444,23 @@ export class HUD {
   }
 
   /** One big card at a time; a newer one waits until the current one has been read a little. */
-  private queueCard(render: () => void, durationMs: number): void {
-    const event = this.cards.push(render, durationMs, this.noticeNow());
-    if (event && 'show' in event) event.show();
+  private pruneCards(now: number, incoming?: string): void {
+    const hidden = this.cards.prune((card, waiting) =>
+      (!waiting || (card.expires > now && card.key !== incoming)) && (card.valid?.() ?? true));
+    if (hidden) {
+      this.transmission.classList.remove('is-visible');
+      this.discovery.classList.remove('is-visible');
+    }
+  }
+
+  private queueCard(render: () => void, durationMs: number, key: string, valid?: () => boolean, reveal = false): void {
+    if (valid && !valid()) return;
+    const now = this.noticeNow();
+    // Scripted reveals take the radio immediately. Routine lines can wait one short exchange.
+    if (reveal) this.cards.prune(() => false);
+    else this.pruneCards(now, key);
+    const event = this.cards.push({ render, key, valid, expires: now + 6500 }, durationMs, now);
+    if (event && 'show' in event) event.show.render();
   }
 
   /** 10×/s: toasts expire and waiting ones come in; cards end or swap. */
@@ -449,9 +468,10 @@ export class HUD {
     if (this.pausedAt !== null) return;
     const now = this.noticeNow();
     if (this.toastQueue.update(now)) this.renderToasts();
+    this.pruneCards(now);
     const event = this.cards.update(now);
     if (!event) return;
-    if ('show' in event) event.show();
+    if ('show' in event) event.show.render();
     else {
       this.transmission.classList.remove('is-visible');
       this.discovery.classList.remove('is-visible');
@@ -460,6 +480,8 @@ export class HUD {
 
   /** Short ceremony when a new tool/thing is found (GAME_DESIGN: cerimônia). */
   /** True while a discovery/tip card or a radio message is on screen (tips wait for these). */
+  get radioBusy(){return this.transmission.classList.contains('is-visible');}
+
   get cardBusy(): boolean {
     return this.cards.busy || this.cards.waiting > 0;
   }
@@ -483,12 +505,13 @@ export class HUD {
     if (!placement) return;
     w.root.style.transform = `translate(${placement.x.toFixed(1)}px, ${placement.y.toFixed(1)}px)`;
     w.root.classList.toggle('is-offscreen', !placement.onScreen);
+    w.root.classList.toggle('on-prop',!!placement.onProp);
     if (!placement.onScreen) w.arrow.style.transform = `rotate(${((placement.angle * 180) / Math.PI).toFixed(0)}deg)`;
     if (w.label.textContent !== label) w.label.textContent = label;
   }
 
-  showDiscovery(model: DiscoveryModel, tip = false): void {
-    this.queueCard(() => this.renderDiscovery(model, tip), DISCOVERY_DURATION_MS);
+  showDiscovery(model: DiscoveryModel, tip = false, valid?: () => boolean): void {
+    this.queueCard(() => this.renderDiscovery(model, tip), DISCOVERY_DURATION_MS, model.description, valid);
   }
 
   private renderDiscovery(model: DiscoveryModel, tip: boolean): void {

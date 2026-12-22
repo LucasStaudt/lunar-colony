@@ -34,7 +34,7 @@ export class SeedSuit {
   private flower=new Group();
   readonly emblem=new Group();
   mount(torso:Group,helmet:Group,accent:number,explorer:boolean,limbs:Record<string,Group[]>){
-    const colors:Record<string,number>={steel:0x526070,shell:0xffefd1,ink:0x182739,trim:accent,brass:0xf97828,sea:0x182739,light:0xfffbd9,mint:0x5affdf,lime:0xbfff51,glass:0x86fff7};
+    const colors:Record<string,number>={steel:0x526070,shell:0xffefd1,ink:0x182739,trim:accent,brass:explorer?0xf97828:accent,sea:0x182739,light:0xfffbd9,mint:0x5affdf,lime:0xbfff51,glass:0x86fff7};
     const cloth=new MeshToonMaterial({vertexColors:true});
     const glow=new MeshBasicMaterial({vertexColors:true});
     const glass=new MeshPhongMaterial({transparent:true,opacity:.14,depthWrite:false,vertexColors:true,shininess:40});
@@ -64,6 +64,7 @@ export class SeedSuit {
       else groups[joint]!.add(m);
     }
     this.setStage(0);
+    return cloth;
   }
   setStage(stage:number){
     this.shoot.visible=this.emblem.visible=stage>=1;

@@ -1,4 +1,4 @@
-import {assign,blocked,capacity,cycle,other,send,staff,type Port,type Site} from '../colony/freight.ts';
+import {assign,blocked,limit,capacity,cycle,other,send,staff,type Port,type Site} from '../colony/freight.ts';
 import {flightCrew} from '../progression/landing.ts';
 import {currentLocale,t} from '../ui/strings.ts';
 import type {GameState} from '../core/GameState.ts';
@@ -56,7 +56,7 @@ export class Dispatch {
       'LUNA-1    /    '+port(id).toUpperCase()+'     ·     J '+label('Fechar','Close'),
       this.trip(s),
       f.stock+'/'+capacity+' '+product(id)+'    ·    '+this.status(s,id),
-      label('Reserva','Reserve')+'   '+f.spares+' '+product(peer)+'    ·    '+label('Ciclos','Cycles')+'   '+f.heat+'/3',
+      label('Reserva','Reserve')+'   '+f.spares+' '+product(peer)+'    ·    '+label('Ciclos','Cycles')+'   '+f.heat+'/'+limit(f),
       ...flightCrew.map((name,i)=>{
         const p=net.crew[i]!;
         const action=p===id?label('Voltar à Lua','Recall'):label('Enviar','Assign');
@@ -65,7 +65,7 @@ export class Dispatch {
       'Q    '+port(peer)+'   ·   '+(s.hasFlag(peer)?(id==='vesper'?label('Aquecer bomba','Heat pump'):label('Resfriar extrator','Cool extractor')):label('Sem base','No base')),
       'E    '+port('moon')+'   ·   '+lunar,
       t('returnMoon'),
-      (time<this.until&&this.feedback)||label('Até 3 por voo  ·  1 reserva a cada 3 ciclos','Up to 3 per flight  ·  1 reserve per 3 cycles')
+      (time<this.until&&this.feedback)||label('Até 3 por voo  ·  1 reserva por manutenção','Up to 3 per flight  ·  1 reserve per service')
     ];
     const text=lines.join('\n');
     if(text===this.last)return;

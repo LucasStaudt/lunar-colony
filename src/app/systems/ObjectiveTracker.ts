@@ -161,16 +161,14 @@ export class ObjectiveTracker {
     const b = worldData.base;
     if (Math.hypot(px - b.x, pz - b.z) < 12 && state.setFlag(flags.reachedBase)) {
       // The abandoned base's radio is still looping: it points at ARCA-7.
-      hud.showTransmission(t('baseRadioHeader'), t('baseRadioBody'));
+      hud.showTransmission(t('baseRadioHeader'), t('baseRadioBody'), undefined, 'instant', () => !state.hasFlag(flags.reachedWreck));
     }
     const w = worldData.wreck;
-    if (Math.hypot(px - w.x, pz - w.z) < 16 && state.setFlag(flags.reachedWreck)) {
-      this.host.celebrate({ stamp: t('discoveredStamp'), name: t('arca7Name'), description: t('arca7Description'), hints: [t('discoveryJournalHint')] });
-    }
+    if (Math.hypot(px - w.x, pz - w.z) < 16) state.setFlag(flags.reachedWreck);
     const story=currentObjective(state);
     if(this.campaignId&&this.campaignId!==story.id)this.host.onObjectiveDone?.(this.campaignId);
     this.campaignId=story.id;
-    if ((this.job&&state.hasFlag(this.job.id)) || (this.pin==='rover' && state.hasFlag(flags.roverRepaired)) ||
+    if ((this.pin===portal.id && story.id===portal.id) || (this.job&&state.hasFlag(this.job.id)) || (this.pin==='rover' && state.hasFlag(flags.roverRepaired)) ||
         (this.detour?.done && state.hasFlag(this.detour.done))) this.selectRoute('story');
     let objective = story;
     if(this.job)objective={id:this.job.id,titleKey:this.job.key,detailKey:this.job.detail};

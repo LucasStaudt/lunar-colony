@@ -112,7 +112,7 @@ export class CraterStory implements InteractionHandler {
         stamp: t('discoveredStamp'),
         name: t('pulsadorName'),
         description: t('pulsadorDescription'),
-        hints: [t('pulsadorHintJump'), t('pulsadorHintPush'), t('discoveryJournalHint')],
+        hints: [t('pulsadorHintJump')],
       });
       return true;
     }
@@ -120,7 +120,7 @@ export class CraterStory implements InteractionHandler {
       if (!state.setFlag(flags.heardLog)) return true;
       site.setLogHeard();
       this.addBeaconCollider();
-      hud.showTransmission(t('logHeader'), t('logBody'), undefined, 'reveal');
+      hud.showTransmission(t('logHeader'), t('logBody'), undefined, 'instant');
       this.host.addTrauma(0.1);
       return true;
     }
@@ -146,7 +146,7 @@ export class CraterStory implements InteractionHandler {
   update(): void {
     if (this.bayMessagePending && this.host.site.doorProgress >= 1) {
       this.bayMessagePending = false;
-      this.host.hud.showTransmission(t('bayHeader'), t('bayBody'));
+      this.host.hud.showTransmission(t('bayHeader'), t('bayBody'), undefined, 'instant', () => !this.host.state.hasFlag(flags.heardLog));
     }
     if (this.host.base.isPowered && !this.panelUpright) this.standUpPanel();
   }

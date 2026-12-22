@@ -100,7 +100,7 @@ export class Expedition {
     };
     this.Guga = member(expeditionPoi.Guga, palette.mustard, 1, 'promptTalkGuga');
     // Twisted ankle: slower, so the player has to wait for her.
-    this.Lucia = member(expeditionPoi.Lucia, palette.inkSoft, 0.75, 'promptTalkLucia', 1);
+    this.Lucia = member(expeditionPoi.Lucia, 0xbe3545, 0.75, 'promptTalkLucia', 1);
 
     this.cellPoints = worldData.chawla.cells.map((c) => {
       const p = cellPosition(c);
@@ -182,7 +182,7 @@ export class Expedition {
       this.Lucia.survivor.release(l.doorX - sx, l.doorZ - sz, l.facing);
       this.host.dust.burst(l.doorX, terrainHeight(l.doorX, l.doorZ), l.doorZ, 20, 1.4, 0.4);
       this.host.celebrate({ stamp: t('rescuedPairStamp'), name: t('crewPairName'), description: t('crewRescuedDescription'), hints: [t('objEscortCrewDetail')] });
-      window.setTimeout(() => hud.showTransmission(`${t('LuciaName')} · ${t('LuciaRole')}`, t('LuciaThanks')), 4500);
+      window.setTimeout(() => hud.showTransmission(`${t('LuciaName')} · ${t('LuciaRole')}`, t('LuciaThanks'), undefined, 'instant', () => !state.hasFlag(flags.crewHome)), 4500);
     }, 1700);
   }
 
@@ -192,7 +192,7 @@ export class Expedition {
     if (state.hasFlag(flags.campFound) && !state.hasFlag(flags.reachedChawla) && Math.hypot(playerX - l.x, playerZ - l.z) < ARRIVE_RADIUS) {
       state.setFlag(flags.reachedChawla);
       this.host.celebrate({ stamp: t('discoveredStamp'), name: t('chawlaName'), description: t('chawlaDescription'), hints: [t('discoveryJournalHint')] });
-      window.setTimeout(() => hud.showTransmission(`${t('GugaName')} · ${t('GugaRole')}`, t('GugaIntercom')), 3500);
+      window.setTimeout(() => hud.showTransmission(`${t('GugaName')} · ${t('GugaRole')}`, t('GugaIntercom'), undefined, 'instant', () => !state.hasFlag(flags.chawlaPowered)), 3500);
     }
     if (!this.crewOut) return;
 

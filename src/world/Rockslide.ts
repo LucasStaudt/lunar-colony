@@ -1,4 +1,5 @@
-import { DodecahedronGeometry, Group, Mesh } from 'three';
+import type { Strike, Support } from '../progression/komarov.ts';
+import { CatmullRomCurve3, DodecahedronGeometry, Group, Mesh, MeshBasicMaterial, TubeGeometry, Vector3 } from 'three';
 import { palette } from '../rendering/palette.ts';
 import { toon } from '../rendering/toon.ts';
 import { type MovingSphereCollider, moveSphereCollider, movingSphereCollider } from './collision.ts';
@@ -28,6 +29,9 @@ export class Rockslide {
   readonly boulders: Boulder[] = [];
   /** Centre of the plug, for hit tests and the objective marker. */
   readonly center: { x: number; y: number; z: number };
+  private readonly seams = new Map<Strike, Mesh>();
+  private readonly charge = new MeshBasicMaterial({ color: 0x68ffdf });
+  private readonly released = new Map<Boulder, number>();
   private wobble = 0;
   private roll = -1;
 
@@ -80,31 +84,56 @@ export class Rockslide {
   }
 
   get colliders(): MovingSphereCollider[] {
-    return this.boulders.map((b) => b.collider);
+    return this.boulders.map(b => b.collider);
+  }
+
+  rock(id: Strike): Boulder {
+    return this.boulders[id === 'core' ? 0 : id === 'komarov-west' ? 5 : 4]!;
+  }
+
+  // Bolt-shaped veins sit across the front faces, readable even at night.
+  highlight(targets: readonly Strike[], elapsed: number): void {
+    for (const [id, seam] of this.seams) seam.visible = targets.includes(id);
+    for (const id of targets) {
+      const rock = this.rock(id);
+      let seam = this.seams.get(id);
+      if (!seam) {
+        const { dirX, dirZ } = worldData.pass;
+        const path = [[-.31,.58],[.03,.22],[-.12,.04],[.19,-.21],[.06,-.42]];
+        const points = path.map(([u,v]) => {
+          const depth = Math.sqrt(1 - u! ** 2 - v! ** 2);
+          return new Vector3(dirZ*u! - dirX*depth, v!, -dirX*u! - dirZ*depth).multiplyScalar(rock.radius);
+        });
+        seam = new Mesh(new TubeGeometry(new CatmullRomCurve3(points), 16, .082, 5), this.charge);
+        this.root.add(seam);
+        this.seams.set(id, seam);
+      }
+      seam.position.copy(rock.mesh.position);
+    }
+    if (targets.length) this.charge.color.setRGB(.24 + .16*Math.sin(elapsed*5), 1, .77);
+  }
+
+  release(id: Support, instant = false): void {
+    const rock = this.rock(id);
+    this.released.set(rock, instant ? 1 : 0);
+    this.moveSupport(rock, instant ? 1 : 0);
+  }
+
+  private moveSupport(rock: Boulder, progress: number): void {
+    const { dirX, dirZ } = worldData.pass;
+    const distance = 4.6 * (1 - (1-progress)**3);
+    rock.shift.x = dirX * distance;
+    rock.shift.z = dirZ * distance;
+    rock.tilt = distance / rock.radius;
+    const x = rock.home.x + rock.shift.x, z = rock.home.z + rock.shift.z;
+    const y = terrainHeight(x,z) + rock.radius*.55 + .27*Math.sin(progress*Math.PI);
+    rock.mesh.position.set(x,y,z);
+    moveSphereCollider(rock.collider,x,y,z);
   }
 
   /** A hit that is not enough: the plug shudders. */
   shake(strength: number): void {
     this.wobble = Math.max(this.wobble, strength);
-  }
-
-  /**
-   * A hit that counts (playtest: two hits did "nothing", then the third
-   * suddenly rolled everything): the whole plug gives way a step toward the
-   * far side and tips a little, so each hit shows progress. `fraction` is
-   * the share of the needed hits landed so far (1/3, 2/3).
-   */
-  budge(fraction: number): void {
-    for (const [i, b] of this.boulders.entries()) {
-      const k = 0.07 * fraction * (1 + (i % 3) * 0.25);
-      b.shift.x = (b.rest.x - b.home.x) * k;
-      b.shift.z = (b.rest.z - b.home.z) * k;
-      b.tilt = 0.18 * fraction * (i % 2 ? 1 : -1);
-      const x = b.home.x + b.shift.x;
-      const z = b.home.z + b.shift.z;
-      moveSphereCollider(b.collider, x, terrainHeight(x, z) + b.radius * 0.55, z);
-    }
-    this.wobble = Math.max(this.wobble, 1.4);
   }
 
   /** Starts the boulders rolling out; their colliders leave until they settle. */
@@ -125,8 +154,18 @@ export class Rockslide {
       return;
     }
     if (this.roll >= 0) return;
+    for (const [rock, progress] of this.released) {
+      if (progress >= 1) continue;
+      const next = Math.min(1, progress + dt / .72);
+      this.released.set(rock, next);
+      this.moveSupport(rock, next);
+    }
     this.wobble = Math.max(0, this.wobble - dt * 1.8);
     for (const [i, b] of this.boulders.entries()) {
+      if (this.released.has(b)) {
+        b.mesh.rotation.set(i*1.3+b.tilt, i*2.1, i*.7);
+        continue;
+      }
       const w = this.wobble * Math.sin(elapsed * 40 + i) * 0.14;
       const x = b.home.x + b.shift.x;
       const z = b.home.z + b.shift.z;
@@ -146,7 +185,7 @@ export class Rockslide {
       b.mesh.position.set(x, terrainHeight(x, z) + b.radius * 0.55 + bounce, z);
       // Rolls forward: rotation about the axis across the pass.
       const distance = Math.hypot(x - b.home.x, z - b.home.z);
-      b.mesh.rotation.set(i * 1.3 + distance / b.radius, i * 2.1, i * 0.7);
+      b.mesh.rotation.set(i * 1.3 + b.tilt + distance / b.radius, i * 2.1, i * 0.7);
       // Settled: solid again where it came to rest (the pass is wide enough to go round).
       if (k >= 1) {
         moveSphereCollider(b.collider, x, b.mesh.position.y, z);

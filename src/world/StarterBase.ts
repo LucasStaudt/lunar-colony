@@ -117,10 +117,22 @@ export class StarterBase {
     // Antenna mast with dish and blinking light.
     const ant = baseLayout.antenna;
     this.add(new Mesh(new CylinderGeometry(0.05, 0.1, ant.height, 6), metal), ant.x, ant.height / 2, ant.z);
-    const dish = this.add(new Mesh(new SphereGeometry(0.6, 12, 6, 0, Math.PI * 2, 0, Math.PI / 3), cream), ant.x, ant.height - 1.2, ant.z);
-    dish.rotation.x = -1.1;
-    this.add(new Mesh(new SphereGeometry(0.1, 8, 6), lamp), ant.x, ant.height + 0.1, ant.z, false);
-    this.antennaGlow = createGlow(palette.mustard, 1.4);
+    // Collins has a striped crown and a split orange receiver, visible from the pod.
+    for (let i=0; i<5; i++) {
+      const y = ant.height - 4.6 + i*.54;
+      this.add(new Mesh(new CylinderGeometry(.19,.19,.54,8),i%2 ? cream : orange),ant.x,y,ant.z);
+    }
+    const dish = this.add(new Mesh(new SphereGeometry(1.26, 16, 6, 0, Math.PI*2, 0, Math.PI/3), cream), ant.x, ant.height-1.52, ant.z);
+    dish.rotation.x = -.94;
+    const rim = this.add(new Mesh(new TorusGeometry(1.1,.079,6,24), orange), ant.x, ant.height-1.15, ant.z-.51);
+    rim.rotation.x = Math.PI/2-.94;
+    for (const side of [-1,1]) {
+      const fork = this.add(new Mesh(new BoxGeometry(.16,1.62,.19), orange), ant.x+side*.49,ant.height-.75,ant.z);
+      fork.rotation.z = -side*.51;
+      this.add(new Mesh(new SphereGeometry(.12,6,4), lamp), ant.x+side*.89,ant.height-.045,ant.z,false);
+    }
+    this.add(new Mesh(new SphereGeometry(.18, 8, 6), lamp), ant.x, ant.height + .1, ant.z, false);
+    this.antennaGlow = createGlow(palette.mustard, 2.7);
     this.antennaGlow.position.set(ant.x, ant.height + 0.1, ant.z);
     this.root.add(this.antennaGlow);
     this.cable(new Vector3(ant.x, 0.12, ant.z), new Vector3(h.radius * 0.8, 0.12, -h.radius * 0.5), ink);
@@ -211,12 +223,19 @@ export class StarterBase {
     if (this.repairT >= 1 && !this.powered) this.powered = true;
     // Lamps flicker on, then stay steady.
     const target = this.powered ? 1.5 + this.night * 1.2 : 0.15;
-    this.doorLight.intensity = 16 + this.night * 14;
+    const power = Math.max(0,this.repairT);
+    this.doorLight.intensity = (16 + this.night * 14)*(.22+.78*power);
     this.floodLight.intensity = this.powered ? this.night * 55 : 0;
     this.padLamp.emissiveIntensity += (target - this.padLamp.emissiveIntensity) * Math.min(1, dt * 3);
-    const blink = Math.sin(elapsed * 3) > 0.6 ? 1 : 0.15;
-    this.antennaGlow.material.opacity = blink;
-    this.doorGlow.material.opacity = 0.7 + Math.sin(elapsed * 1.3) * 0.1;
+    // Collins: a long, soft pulse and a short echo, distinct from the wreck's SOS.
+    const phase = elapsed % 3.6;
+    const pulse = (center:number, width:number) =>
+      .5 + .5*Math.cos(Math.PI*Math.min(1,Math.abs(phase-center)/width));
+    const signal = pulse(.68,.63) + .76*pulse(1.67,.29);
+    this.antennaGlow.material.opacity = .22 + .16*this.night + signal*(.78-.16*this.night);
+    const span = 2.7 + this.night*(1.2+1.4*signal);
+    this.antennaGlow.scale.set(span,span,1);
+    this.doorGlow.material.opacity = .24+.51*power + Math.sin(elapsed * 1.3) * .08;
   }
 
   /** A cable lying on the ground between two local points, sagging into the dust. */

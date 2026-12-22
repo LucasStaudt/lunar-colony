@@ -357,7 +357,7 @@ Tudo o que falta até a demo e o lançamento (**sem data fixa** desde 19/12/2026
 *Como jogador, quero que as falas contem a mesma história do começo ao fim, para os Nári e o Devorador não parecerem vindos do nada.*
 - **Feito (19/12):** LUNA-1 com três nas falas e no código, com os nomes novos do autor (**Daiana, Ricardo e Luci**; antes Bia, Tomás e Rita). Henrique e Gabriel ganharam origem: o rádio de Collins já diz que ficaram no poço C-07 e não respondem, a Anne liga o poço ao rádio, e o fim do capítulo explica por que ficam lá embaixo (filtro do jardim e escuta das raízes).
 - Aplicar no `strings.ts` (pt e en) o resto da tabela do `LORE.md` §8: sementes de Orla, tempestade eletrostática ligada ao Devorador, Houston que sabia, a frase completa no fim e o "Deu tempo." da Guardiã.
-- Falas com voz gravada (abertura, rádio do LUNA-1, arquivo de Houston) precisam de voz nova gerada com licença comercial gratuita; até lá, a fala antiga fica.
+- Vozes: refeitas em 21/12 com o texto atual (US-55).
 - Ganchos pé no chão nos Atos 1–2: registro de Collins com tremores em três e poeira que sobe; gravador de Cado com a poeira "dançando"; Saltadores saindo do chão em anel.
 - Nenhum id salvo muda (skill `lunar-narrative-consistency`); `npm test` passa.
 - P1 · M
@@ -381,6 +381,14 @@ Tudo o que falta até a demo e o lançamento (**sem data fixa** desde 19/12/2026
 - Se acertar: te empurra para trás, a câmera treme e o traje perde **20 s de ar** (aviso na tela). Depois ele recua 3,5 s antes de tentar de novo; depois de 3 acertos se acalma até você se afastar.
 - Nunca mata: o pior caso é o ar acabar e o desmaio de sempre (acorda na base, perde metade dos materiais brutos). Dirigindo o rover ou dentro de área pressurizada, nada acontece.
 - Código: `src/creatures/aggression.ts` (regras, testadas em `tests/aggression.test.ts`).
+- P1 · M
+
+### US-55 · Som, vozes e trilha das cutscenes ✅
+*Como jogador, quero ouvir os personagens e sentir as cenas pelo som, para me importar com quem encontro.*
+- 87 falas em português com voz gravada, um timbre por personagem; as demais (e o inglês) em murmúrio.
+- Trilha própria para abertura, resgate do Cado, pouso, órbita, contato e final.
+- Respiração e batimento com pouco ar; ambientes com ecos diferentes; volume **Vozes** nas Opções.
+- Falta: o autor ouvir e apontar falas ou volumes que incomodam.
 - P1 · M
 
 ---

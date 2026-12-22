@@ -113,6 +113,16 @@ export class CardQueue<T> {
     return this.pending.length;
   }
 
+  /** Drop obsolete guidance, including a currently visible instruction. */
+  prune(keep: (item: T, waiting: boolean) => boolean): boolean {
+    for (let i = this.pending.length - 1; i >= 0; i--) {
+      if (!keep(this.pending[i]!.item, true)) this.pending.splice(i, 1);
+    }
+    if (!this.current || keep(this.current.item, false)) return false;
+    this.dismiss();
+    return true;
+  }
+
   /** Queues a card. Returns it when it can show right away (nothing up). */
   push(item: T, durationMs: number, now: number): CardEvent<T> {
     if (!this.current) {

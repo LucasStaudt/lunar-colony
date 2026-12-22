@@ -1,0 +1,519 @@
+{
+ "cast": {
+  "cado": {
+   "mix": {
+    "pm_alex": 0.75,
+    "im_nicola": 0.25
+   },
+   "speed": 1.06,
+   "pitch": 1.0
+  },
+  "guga": {
+   "mix": {
+    "pm_santa": 0.55,
+    "em_alex": 0.45
+   },
+   "speed": 1.0,
+   "pitch": 0.95
+  },
+  "lucia": {
+   "mix": {
+    "pf_dora": 0.55,
+    "if_sara": 0.45
+   },
+   "speed": 0.97,
+   "pitch": 0.94
+  },
+  "anne": {
+   "mix": {
+    "pf_dora": 0.8,
+    "af_heart": 0.2
+   },
+   "speed": 1.06,
+   "pitch": 1.03
+  },
+  "daiana": {
+   "mix": {
+    "pf_dora": 0.6,
+    "ef_dora": 0.4
+   },
+   "speed": 1.02,
+   "pitch": 0.97
+  },
+  "ricardo": {
+   "mix": {
+    "pm_alex": 0.6,
+    "am_puck": 0.4
+   },
+   "speed": 1.0,
+   "pitch": 1.03
+  },
+  "luci": {
+   "mix": {
+    "pf_dora": 0.6,
+    "af_bella": 0.4
+   },
+   "speed": 1.08,
+   "pitch": 1.09
+  },
+  "henrique": {
+   "mix": {
+    "pm_santa": 0.6,
+    "bm_george": 0.4
+   },
+   "speed": 0.95,
+   "pitch": 0.91
+  },
+  "gabriel": {
+   "mix": {
+    "pm_alex": 0.6,
+    "am_fenrir": 0.4
+   },
+   "speed": 1.03,
+   "pitch": 1.08
+  },
+  "houston": {
+   "mix": {
+    "pm_santa": 1.0
+   },
+   "speed": 0.96,
+   "pitch": 0.97
+  },
+  "lab": {
+   "mix": {
+    "pm_alex": 1.0
+   },
+   "speed": 1.04,
+   "pitch": 1.05
+  },
+  "guardian": {
+   "mix": {
+    "pf_dora": 0.85,
+    "bf_emma": 0.15
+   },
+   "speed": 0.86,
+   "pitch": 0.9
+  },
+  "iri": {
+   "mix": {
+    "pf_dora": 0.6,
+    "jf_alpha": 0.4
+   },
+   "speed": 1.04,
+   "pitch": 1.2
+  },
+  "you": {
+   "mix": {
+    "pm_alex": 0.7,
+    "pf_dora": 0.3
+   },
+   "speed": 1.04,
+   "pitch": 1.0
+  },
+  "luna2": {
+   "mix": {
+    "pm_santa": 0.5,
+    "pm_alex": 0.5
+   },
+   "speed": 1.12,
+   "pitch": 1.02
+  },
+  "station": {
+   "mix": {
+    "pf_dora": 0.8,
+    "af_kore": 0.2
+   },
+   "speed": 0.95,
+   "pitch": 0.98
+  },
+  "ending": {
+   "mix": {
+    "pf_dora": 1.0
+   },
+   "speed": 0.9,
+   "pitch": 0.96
+  }
+ },
+ "lines": {
+  "labOne": [
+   "lab",
+   "room",
+   3.3
+  ],
+  "labTwo": [
+   "houston",
+   "room",
+   1.7
+  ],
+  "labThree": [
+   "lab",
+   "room",
+   1.6
+  ],
+  "labFour": [
+   "houston",
+   "room",
+   2.9
+  ],
+  "labReply": [
+   "lab",
+   "room",
+   1.9
+  ],
+  "introLine2": [
+   "houston",
+   "radio",
+   3.05
+  ],
+  "introLine3": [
+   "anne",
+   "helmet",
+   2.0
+  ],
+  "introAlarm": [
+   "anne",
+   "helmet",
+   2.0
+  ],
+  "introBreak": [
+   "anne",
+   "radio",
+   2.1
+  ],
+  "introCall": [
+   "houston",
+   "radio",
+   3.6
+  ],
+  "introWitness": [
+   "houston",
+   "radio",
+   null,
+   0.74
+  ],
+  "baseRadioBody": [
+   "station",
+   "tape"
+  ],
+  "transmissionBody": [
+   "cado",
+   "radio"
+  ],
+  "logBody": [
+   "cado",
+   "tape"
+  ],
+  "cadoPoint": [
+   "cado",
+   "helmet",
+   1.6
+  ],
+  "sallyLineRescue": [
+   "cado",
+   "helmet"
+  ],
+  "sallyLineWorkshop": [
+   "cado",
+   "helmet"
+  ],
+  "sallyLineWaiting": [
+   "cado",
+   "helmet"
+  ],
+  "sallyLineUpgrade": [
+   "cado",
+   "helmet"
+  ],
+  "sallyPassBrief": [
+   "cado",
+   "helmet"
+  ],
+  "sallyPassOpen": [
+   "cado",
+   "radio"
+  ],
+  "sallyLineAfter": [
+   "cado",
+   "helmet"
+  ],
+  "sallyLineIron": [
+   "cado",
+   "helmet"
+  ],
+  "sallyLineTank": [
+   "cado",
+   "helmet"
+  ],
+  "sallyLineRover": [
+   "cado",
+   "helmet"
+  ],
+  "sallyReunion": [
+   "cado",
+   "helmet"
+  ],
+  "sallyFirstSighting": [
+   "cado",
+   "radio"
+  ],
+  "sallySunset": [
+   "cado",
+   "radio"
+  ],
+  "answerFright": [
+   "cado",
+   "radio"
+  ],
+  "cadoFound": [
+   "cado",
+   "helmet"
+  ],
+  "firstFall": [
+   "cado",
+   "radio"
+  ],
+  "GugaIntercom": [
+   "guga",
+   "radio"
+  ],
+  "GugaTalk": [
+   "guga",
+   "helmet"
+  ],
+  "GugaLuna3Signal": [
+   "guga",
+   "radio"
+  ],
+  "GugaLuna3Located": [
+   "guga",
+   "radio"
+  ],
+  "GugaAfterAnne": [
+   "guga",
+   "helmet"
+  ],
+  "plantSignal": [
+   "guga",
+   "radio"
+  ],
+  "LuciaThanks": [
+   "lucia",
+   "helmet"
+  ],
+  "LuciaTalk": [
+   "lucia",
+   "helmet"
+  ],
+  "AnneIntercom": [
+   "anne",
+   "radio"
+  ],
+  "AnneThanks": [
+   "anne",
+   "helmet"
+  ],
+  "AnneTalk": [
+   "anne",
+   "helmet"
+  ],
+  "AnneLineGreenhouse": [
+   "anne",
+   "helmet"
+  ],
+  "AnneTalkFarm": [
+   "anne",
+   "helmet"
+  ],
+  "AnneCanteen": [
+   "anne",
+   "helmet"
+  ],
+  "havenBody": [
+   "anne",
+   "radio"
+  ],
+  "frightLine": [
+   "you",
+   "helmet"
+  ],
+  "wreckWords": [
+   "luna2",
+   "tape"
+  ],
+  "orbitReply": [
+   "daiana",
+   "radio",
+   4.9
+  ],
+  "orbitSupply": [
+   "daiana",
+   "radio"
+  ],
+  "descentLine": [
+   "daiana",
+   "radio",
+   4.0
+  ],
+  "homeLine": [
+   "daiana",
+   "radio",
+   4.8
+  ],
+  "crewAskText": [
+   "ricardo",
+   "helmet",
+   4.8
+  ],
+  "crewReplyText": [
+   "you",
+   "helmet",
+   4.8
+  ],
+  "crewGiftText": [
+   "daiana",
+   "helmet",
+   5.2
+  ],
+  "crewNight": [
+   "luci",
+   "helmet"
+  ],
+  "crewDay": [
+   "daiana",
+   "helmet"
+  ],
+  "flightLine": [
+   "daiana",
+   "helmet"
+  ],
+  "earthLine": [
+   "houston",
+   "tape"
+  ],
+  "pilotLine": [
+   "daiana",
+   "radio",
+   4.9
+  ],
+  "keeperEnd": [
+   "ending",
+   "nari"
+  ],
+  "keeperBody": [
+   "guardian",
+   "nari"
+  ],
+  "signOne": [
+   "guardian",
+   "nari"
+  ],
+  "signTwo": [
+   "guardian",
+   "nari"
+  ],
+  "heartOrigin": [
+   "guardian",
+   "nari"
+  ],
+  "heartFear": [
+   "guardian",
+   "nari"
+  ],
+  "heartPromise": [
+   "you",
+   "helmet"
+  ],
+  "heartSight": [
+   "guardian",
+   "nari"
+  ],
+  "heartPlan": [
+   "guardian",
+   "nari"
+  ],
+  "nariLast": [
+   "guardian",
+   "nari"
+  ],
+  "nestWarning": [
+   "guardian",
+   "nari"
+  ],
+  "polarLog": [
+   "iri",
+   "nari"
+  ],
+  "northReady": [
+   "iri",
+   "nari"
+  ],
+  "quietRoots": [
+   "henrique",
+   "radio"
+  ],
+  "belowSample": [
+   "henrique",
+   "helmet"
+  ],
+  "eastAir": [
+   "gabriel",
+   "radio"
+  ],
+  "westAir": [
+   "gabriel",
+   "radio"
+  ],
+  "glassReady": [
+   "gabriel",
+   "radio"
+  ],
+  "basaltReady": [
+   "gabriel",
+   "radio"
+  ],
+  "replyLine": [
+   "you",
+   "helmet",
+   4.5
+  ],
+  "henriqueBody": [
+   "henrique",
+   "helmet"
+  ],
+  "gabrielBody": [
+   "gabriel",
+   "helmet"
+  ],
+  "orbitField": [
+   "daiana",
+   "radio",
+   5.7
+  ],
+  "peopleOne": [
+   "guardian",
+   "nari"
+  ],
+  "peopleTwo": [
+   "guardian",
+   "nari"
+  ],
+  "lossOne": [
+   "guardian",
+   "nari"
+  ],
+  "lossTwo": [
+   "guardian",
+   "nari"
+  ]
+ },
+ "spoken": {
+  "introWitness": "Se alguém me ouve... proteja a tripulação",
+  "orbitReply": "Collins? Aqui é a Daiana! Estamos em três. Ricardo, Luci e eu.",
+  "keeperEnd": "Deu tempo.",
+  "plantSignal": "Os tubos da irrigação estão vibrando. É o ritmo de Riúston! Use o scanner e siga o eco até Leonov.",
+  "AnneIntercom": "Ei! Você ouviu! A cabine segura o ar... Mas o meu traje tá vazio. Preciso de dois cilindros pra sair. Um caiu naquela pedra alta.",
+  "firstFall": "Olha pra cima... É a Terra, caindo.",
+  "logBody": "Guga... vou buscar ar na cápsula, a leste. É a da luz vermelha.",
+  "replyLine": "Riúston. Nasceu uma árvore. E debaixo dela, hoje, cabe a nossa casa."
+ }
+}
