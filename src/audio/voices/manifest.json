@@ -50,8 +50,8 @@
  "introBreak": {
   "who": "anne",
   "medium": "radio",
-  "seconds": 1.69,
-  "text": "Anne  ›  Soltou! Você tá me ouvindo?"
+  "seconds": 2.05,
+  "text": "Anne  ›  A nave partiu! Tô na outra metade!"
  },
  "introCall": {
   "who": "houston",
@@ -128,8 +128,8 @@
  "sallyLineAfter": {
   "who": "cado",
   "medium": "helmet",
-  "seconds": 7.86,
-  "text": "Antes do rádio apagar, o Guga disse que ia buscar ajuda com a Lucia. Ouvi “passo norte” e depois um estrondo. A cápsula inteira tremeu."
+  "seconds": 7.56,
+  "text": "O Guga viu sua nave partir no céu. Achou que não tinha sobrado ninguém. Ele e a Lucia foram pedir ajuda no norte. Aí veio um estrondo."
  },
  "sallyLineIron": {
   "who": "cado",
@@ -224,8 +224,8 @@
  "LuciaThanks": {
   "who": "lucia",
   "medium": "helmet",
-  "seconds": 4.11,
-  "text": "Ar fresco! Bom, ar de tanque, mas fresco. Obrigada, {name}. Eu vou devagar, tá?"
+  "seconds": 5.21,
+  "text": "Ar fresco! A gente viu sua nave partir no céu, {name}. Que bom que a gente errou. Eu vou devagar, tá?"
  },
  "LuciaTalk": {
   "who": "lucia",
@@ -434,8 +434,8 @@
  "northReady": {
   "who": "iri",
   "medium": "nari",
-  "seconds": 5.53,
-  "text": "Iri · Ouviu? Meu pai me chamava assim. Volte por Collins e siga para o sul. Os tubos devem se lembrar."
+  "seconds": 6.31,
+  "text": "Meu pai assobiava assim pra me chamar. E o sul respondeu, ouviu? Tô indo pra Collins. Guarda um lugar no banco!"
  },
  "quietRoots": {
   "who": "henrique",
@@ -464,8 +464,8 @@
  "glassReady": {
   "who": "gabriel",
   "medium": "radio",
-  "seconds": 7.04,
-  "text": "Essas bolhas ficaram presas no gelo. Agora a árvore mantém os três bolsões de ar abertos. Dá pra respirar no vale!"
+  "seconds": 7.0,
+  "text": "Essas bolhas ficaram presas no gelo. Agora a árvore mantém o ar solto em volta da agulha. Dá pra respirar no vale!"
  },
  "basaltReady": {
   "who": "gabriel",
@@ -526,5 +526,35 @@
   "medium": "helmet",
   "seconds": 1.52,
   "text": "Cadó — Não… aquilo é a Terra?"
+ },
+ "roverCall": {
+  "who": "cado",
+  "medium": "helmet",
+  "seconds": 6.83,
+  "text": "Espera, não vai a pé! O rover da Collins parou a leste, perto de Glenn. O ferro da roda eu já separei. Leva quatro sucatas."
+ },
+ "tankHeard": {
+  "who": "cado",
+  "medium": "radio",
+  "seconds": 2.43,
+  "text": "Cadó — Eu ouvi isso daqui! Foi um dos meus tanques?"
+ },
+ "tankAim": {
+  "who": "cado",
+  "medium": "radio",
+  "seconds": 3.28,
+  "text": "Cadó — Tá bom, tá divertido. Mas mira pra longe da cápsula!"
+ },
+ "tankAgain": {
+  "who": "cado",
+  "medium": "helmet",
+  "seconds": 1.52,
+  "text": "Cadó — De novo! Pela ciência."
+ },
+ "glimpseCado": {
+  "who": "cado",
+  "medium": "helmet",
+  "seconds": 1.9,
+  "text": "Cadó — Você viu aquilo? Pedra não pula."
  }
 }

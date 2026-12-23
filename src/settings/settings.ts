@@ -19,6 +19,8 @@ export interface GameSettings {
   sensitivity: number;
   /** Mouse up looks down (flight-sim style). */
   invertY: boolean;
+  /** Controller rumble. */
+  rumble: boolean;
   graphics: GraphicsQuality;
   /** US-01: the FPS panel (also F3). */
   showFps: boolean;
@@ -34,6 +36,7 @@ export const defaultSettings: Readonly<GameSettings> = {
   music: 0.8,
   sensitivity: 1,
   invertY: false,
+  rumble: true,
   graphics: 'high',
   showFps: false,
   autoResolution: true,
@@ -82,6 +85,7 @@ export function restoreSettings(raw: unknown, legacyAudio?: unknown): GameSettin
     s.sensitivity = Math.max(sensitivityRange.min, Math.min(sensitivityRange.max, r.sensitivity));
   }
   if (typeof r.invertY === 'boolean') s.invertY = r.invertY;
+  if (typeof r.rumble === 'boolean') s.rumble = r.rumble;
   if (r.graphics === 'high' || r.graphics === 'medium' || r.graphics === 'low') s.graphics = r.graphics;
   if (typeof r.showFps === 'boolean') s.showFps = r.showFps;
   if (typeof r.autoResolution === 'boolean') s.autoResolution = r.autoResolution;

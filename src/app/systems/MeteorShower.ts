@@ -188,11 +188,12 @@ export class MeteorShower implements InteractionHandler {
   /** Fixed step (not while the player is locked). */
   fixedUpdate(dt: number): void {
     const p = this.host.player.position;
-    const active = this.host.state.hasFlag(flags.rescued) || this.host.state.hasFlag('meteor-witnessed');
+    // Never over the walk home and the lights coming back on: the first one waits for the talk with Cadó.
+    const active = this.host.state.hasFlag(flags.workshopUnlocked) || this.host.state.hasFlag('meteor-witnessed');
     // Decided while idle, so the first shower keeps its short warning to the end.
     if(this.state.phase==='idle')this.state.first=!this.host.state.hasFlag('meteor-witnessed');
     if(active&&this.state.first&&this.state.phase==='idle')
-      this.state.untilNext=Math.min(this.state.untilNext,warningTime(this.state)+8);
+      this.state.untilNext=Math.min(this.state.untilNext,warningTime(this.state)+5);
     // The line and the sky go together: wait for the radio to be free.
     if(this.state.phase==='idle'&&(this.host.hud.radioBusy||this.host.hud.cardBusy))
       this.state.untilNext=Math.max(this.state.untilNext,warningTime(this.state)+.4);

@@ -73,11 +73,13 @@ export class Guidance {
     this.lastX=p.x;this.lastZ=p.z;
     const state=this.host.state;
     this.calm=hud.cardBusy?0:this.calm+realDelta;
-    if(this.calm<3 || this.walked<3)return;
-    if(!state.hasFlag(flags.reachedWreck) && !state.hasFlag(flags.reachedBase) && state.setFlag(flags.tipWaypoint)){
-      hud.showToast(t('callAnne'));
+    // Only for someone who has not found the keys yet: the view of Earth stays clean otherwise.
+    if(this.calm>6 && this.walked<1 && !state.hasFlag(flags.reachedBase) && !state.hasFlag(flags.reachedWreck) && state.setFlag(flags.tipWaypoint)){
+      hud.showToast(t('firstSteps'));
       this.calm=0;
-    }else if(state.hasFlag(flags.reachedBase) && !state.hasFlag(flags.reachedWreck)
+    }
+    if(this.calm<3 || this.walked<3)return;
+    if(state.hasFlag(flags.reachedBase) && !state.hasFlag(flags.reachedWreck)
         && this.calm>7 && state.setFlag(flags.tipAir)){
       hud.showToast(t('firstAir'));
     }

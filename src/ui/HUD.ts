@@ -4,7 +4,7 @@ import { createLogo } from './logo.ts';
 import { OptionsPanel } from './OptionsPanel.ts';
 import type { GameSettings } from '../settings/settings.ts';
 import { type ItemId, itemDefinitions, itemIds } from '../inventory/itemDefinitions.ts';
-import { type StringKey, t } from './strings.ts';
+import { keyLabel, type StringKey, t } from './strings.ts';
 import { JetMeter } from './JetMeter.ts';
 import type { WaypointPlacement } from './waypoint.ts';
 
@@ -87,6 +87,8 @@ export class HUD {
   private readonly buildCard: HTMLDivElement;
   private readonly transmission: HTMLDivElement;
   private readonly controlsList: HTMLUListElement;
+  private readonly interactKey: HTMLSpanElement;
+  private stamp: StringKey = 'clickToPlay';
   private readonly discovery: HTMLDivElement;
   private readonly tool: HTMLDivElement;
   private readonly fuel=new JetMeter();
@@ -147,6 +149,7 @@ export class HUD {
     const actions = this.el('div', 'hud-start-actions', page);
     this.startStamp = this.el('div', 'hud-stamp', actions);
     this.startStamp.textContent = t('clickToPlay');
+    this.startStamp.tabIndex = -1; // the controller can land on it
     this.optionsButton = this.el('button', 'hud-options-button', actions);
     this.optionsButton.type = 'button';
     this.optionsButton.textContent = t('optionsOpen');
@@ -166,11 +169,12 @@ export class HUD {
     const list = this.el('ul', '', controls);
     this.controlsList = list;
     const keys = ['controlsMove', 'controlsJump', 'controlsRun', 'controlsSlide', 'controlsInteract', 'controlsScan', 'controlsJournal', 'controlsInventory', 'controlsRotate', 'controlsCamera', 'controlsMute', 'controlsRelease'] as const;
-    for (const key of keys) this.el('li', '', list).textContent = t(key);
+    for (const key of keys) this.controlLine(key, '');
 
     // Interaction prompt: "[E] Coletar sucata"
     this.interact = this.el('div', 'hud-interact', this.root);
-    this.el('span', 'hud-key', this.interact).textContent = 'E';
+    this.interactKey = this.el('span', 'hud-key', this.interact);
+    this.interactKey.textContent = keyLabel('E');
     this.interactLabel = this.el('span', '', this.interact);
 
     // Resource counters: a cargo tag (top-left).
@@ -282,7 +286,8 @@ export class HUD {
     this.startCard.classList.add('is-paused');
     this.missionTitle.textContent = t('pausedTitle');
     this.missionBody.textContent = t('pausedBody', { objective: this.objectiveTitle.textContent ?? '' });
-    this.startStamp.textContent = t('clickToResume');
+    this.stamp = 'clickToResume';
+    this.startStamp.textContent = t(this.stamp);
   }
 
   /** The options page of the card (one per game). Changes apply at once. */
@@ -403,7 +408,7 @@ export class HUD {
     const keys = this.el('div', 'hud-build-keys', this.buildCard);
     for (const [key, label] of [['E', t('buildConfirm')], ['R', t('buildRotate')]] as const) {
       const k = this.el('span', 'hud-key', keys);
-      k.textContent = key;
+      k.textContent = keyLabel(key);
       if (key === 'E' && !model.ready) k.classList.add('is-disabled');
       this.el('span', 'hud-build-key-label', keys).textContent = label;
     }
@@ -446,13 +451,14 @@ export class HUD {
     }
   }
 
-  private queueCard(render: () => void, durationMs: number, key: string, valid?: () => boolean, reveal = false): void {
+  private queueCard(render: () => void, durationMs: number, key: string, valid?: () => boolean, reveal = false, lasting = false): void {
     if (valid && !valid()) return;
     const now = this.noticeNow();
     // Scripted reveals take the radio immediately. Routine lines can wait one short exchange.
-    if (reveal) this.cards.prune(() => false);
+    // A discovery never comes back, so it keeps its place in the line instead of expiring.
+    if (reveal) this.cards.prune((card, waiting) => waiting && card.expires === Infinity);
     else this.pruneCards(now, key);
-    const event = this.cards.push({ render, key, valid, expires: now + 6500 }, durationMs, now);
+    const event = this.cards.push({ render, key, valid, expires: lasting ? Infinity : now + 6500 }, durationMs, now);
     if (event && 'show' in event) event.show.render();
   }
 
@@ -518,7 +524,7 @@ export class HUD {
   }
 
   showDiscovery(model: DiscoveryModel, tip = false, valid?: () => boolean): void {
-    this.queueCard(() => this.renderDiscovery(model, tip), DISCOVERY_DURATION_MS, model.description, valid);
+    this.queueCard(() => this.renderDiscovery(model, tip), DISCOVERY_DURATION_MS, model.description, valid, false, !tip);
   }
 
   private renderDiscovery(model: DiscoveryModel, tip: boolean): void {
@@ -541,7 +547,8 @@ export class HUD {
   setContinueMode(objectiveTitle: string, onNewGame: () => void): void {
     this.missionTitle.textContent = t('continueTitle');
     this.missionBody.textContent = t('continueBody', { objective: objectiveTitle });
-    this.startStamp.textContent = t('clickToContinue');
+    this.stamp = 'clickToContinue';
+    this.startStamp.textContent = t(this.stamp);
     this.newGameButton.style.display = '';
     let armed = false;
     this.newGameButton.addEventListener('click', (e) => {
@@ -616,9 +623,22 @@ export class HUD {
     this.report.hidden = false;
   }
 
+  private controlLine(key: StringKey, className: string): void {
+    const li = this.el('li', className, this.controlsList);
+    li.dataset.key = key;
+    li.textContent = t(key);
+  }
+
+  /** Keyboard ↔ controller: the lines written once change their button names. */
+  relabel(): void {
+    this.interactKey.textContent = keyLabel('E');
+    this.startStamp.textContent = t(this.stamp);
+    for (const li of this.controlsList.querySelectorAll('li')) li.textContent = t(li.dataset.key as StringKey);
+  }
+
   /** Adds a line to the controls checklist (new verbs appear as they unlock). */
   addControl(key: StringKey): void {
-    this.el('li', 'is-new', this.controlsList).textContent = t(key);
+    this.controlLine(key, 'is-new');
   }
 
   /** Shows the tool tag with `charges` lit pips, or hides it with `null`. */

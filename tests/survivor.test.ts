@@ -108,6 +108,13 @@ test('objective chain: rescue, escort, talk, workshop, upgrade', () => {
   state.setFlag(flags.crewHome);
   assert.equal(currentObjective(state).id, 'obj-beyond');
   state.setFlag(flags.luna3Heard);
+  // The rover comes before the long legs east, and only asks for scrap (23/12).
+  state.inventory.remove('item-scrap', state.inventory.count('item-scrap'));
+  assert.equal(currentObjective(state).id, 'obj-rover');
+  assert.equal(currentObjective(state).target, 'resources');
+  state.inventory.add('item-scrap', 4);
+  assert.equal(currentObjective(state).target, 'rover');
+  state.setFlag(flags.roverRepaired);
   assert.equal(currentObjective(state).id, 'obj-triangulate-0');
   assert.equal(currentObjective(state).target, 'survey');
   state.setFlag(flags.surveyGlenn);

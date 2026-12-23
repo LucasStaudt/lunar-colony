@@ -50,7 +50,6 @@ export class Frontier {
   private nextStatic = 0;
   private nextWarning = 0;
   private nearRim = false;
-  private roverDelay=-1;
   private signalDelay=0;
   private readonly glint=new Mesh(new SphereGeometry(.33,8,6),new MeshBasicMaterial({color:0xffcf64,transparent:true,depthWrite:false}));
   private beaconAge=Infinity;
@@ -180,7 +179,6 @@ export class Frontier {
     this.host.addTrauma(0.32);
     const c = this.slide.center;
     for (let i = 0; i < 4; i++) dust.burst(c.x + (i - 1.5) * 2, c.y - 1.2, c.z, 12, 3.2, 0.8);
-    this.roverDelay=12;
     hud.showToast(t('passDescription'));
     window.setTimeout(() => hud.showTransmission(`${t('sallyName')} · ${t('sallyRole')}`, t('sallyPassOpen'), undefined, 'instant', () => !state.hasFlag(flags.campFound)), 3500);
   }
@@ -193,10 +191,6 @@ export class Frontier {
       this.glint.visible=flash>0;
       this.glint.scale.setScalar(.65+flash);
       this.glint.material.opacity=flash;
-    }
-    if(playing&&this.roverDelay>0){
-      this.roverDelay-=dt;
-      if(this.roverDelay<=0&&!this.host.state.hasFlag(flags.roverRepaired))this.host.hud.showToast(t('roverHintRepair'));
     }
     const blocked=this.open&&!this.host.state.hasFlag('archive-tree');
     const {state:s}=this.host;
@@ -226,7 +220,9 @@ export class Frontier {
         this.nextStatic = elapsed + 0.54 + Math.random() * 0.19;
       }
       if (margin > 9) this.nearRim = false;
-      if (margin < 4 && !this.nearRim && elapsed >= this.nextWarning) {
+      // At the pass itself the objective already says it.
+      const atPass = this.tuned && Math.hypot(x - this.slide.center.x, z - this.slide.center.z) < 24;
+      if (margin < 4 && !atPass && !this.nearRim && elapsed >= this.nextWarning) {
         this.nearRim = true;
         this.nextWarning = elapsed + 14;
         const prompt = this.tuned ? 'stormPass' : this.host.state.colony.has('building-workshop') ? 'stormTune' : 'stormStop';

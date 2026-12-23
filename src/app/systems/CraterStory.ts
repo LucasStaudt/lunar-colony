@@ -11,12 +11,13 @@ import type { Arca7Site } from '../../world/Arca7Site.ts';
 import { cargoLayout } from '../../world/arca7Layout.ts';
 import { type CapsuleCollider, capsuleCollider } from '../../world/collision.ts';
 import type { StarterBase } from '../../world/StarterBase.ts';
-import { baseLayout, solarPanelColliders } from '../../world/structureLayout.ts';
+import { antennaPoint, baseLayout, solarPanelColliders } from '../../world/structureLayout.ts';
 import { terrainHeight } from '../../world/terrainHeight.ts';
 import { worldData } from '../../world/worldData.ts';
 
 /** Story points of interest near ARCA-7 (interactable ids). */
 const poi = {
+  antenna: 'poi-call-anne',
   cargoDoor: 'poi-arca7-cargo-door',
   pulsador: 'poi-arca7-pulsador',
   recorder: 'poi-arca7-recorder',
@@ -44,6 +45,7 @@ export interface CraterStoryHost {
  * and the solar panel that stands up once Cado repairs it.
  */
 export class CraterStory implements InteractionHandler {
+  private calling = false;
   private bayMessagePending = false;
   private beaconSolid = false;
   private panelUpright = false;
@@ -58,7 +60,9 @@ export class CraterStory implements InteractionHandler {
     const cargo = cargoLayout();
     const doorY = terrainHeight(cargo.doorX, cargo.doorZ);
     const r = this.host.site.recorder;
+    const ant = antennaPoint();
     return [
+      { id: poi.antenna, x: ant.x, y: terrainHeight(ant.x, ant.z), z: ant.z, range: 3.2, promptKey: 'promptCallAnne' },
       { id: poi.cargoDoor, x: cargo.doorX, y: doorY, z: cargo.doorZ, range: 2.8, promptKey: 'promptOpenBay' },
       { id: poi.pulsador, x: cargo.doorX, y: doorY, z: cargo.doorZ, range: 2.8, promptKey: 'promptTakePulsador' },
       { id: poi.recorder, x: r.x, y: r.y, z: r.z, range: 2.2, promptKey: 'promptPlayLog' },
@@ -68,6 +72,8 @@ export class CraterStory implements InteractionHandler {
   isAvailable(id: string): boolean | undefined {
     const state = this.host.state;
     switch (id) {
+      case poi.antenna:
+        return !this.calling && !state.hasFlag(flags.reachedBase) && !state.hasFlag(flags.reachedWreck);
       case poi.cargoDoor:
         return !state.hasFlag(flags.cargoOpened);
       case poi.pulsador:
@@ -85,6 +91,10 @@ export class CraterStory implements InteractionHandler {
 
   use(id: string): boolean {
     const { state, hud, site } = this.host;
+    if (id === poi.antenna) {
+      this.callAnne();
+      return true;
+    }
     if (id === poi.cargoDoor) {
       if (!state.hasFlag(flags.signalReceived)) {
         // Before the signal: knock, nothing. Plants the question.
@@ -125,6 +135,20 @@ export class CraterStory implements InteractionHandler {
       return true;
     }
     return false;
+  }
+
+  /** Her own wake-up knock goes out, nobody answers, and the looping radio of Collins points at ARCA-7. */
+  private callAnne(): void {
+    const { state, hud, sound } = this.host;
+    this.calling = true;
+    sound('luna-call');
+    hud.showToast(t('callAnne'));
+    window.setTimeout(() => {
+      this.calling = false;
+      if (!state.setFlag(flags.reachedBase)) return;
+      sound('lost-link');
+      hud.showTransmission(t('baseRadioHeader'), t('baseRadioBody'), undefined, 'instant', () => !state.hasFlag(flags.reachedWreck));
+    }, 3200);
   }
 
   /** From a save: doors open, the stand empty, the beacon raised (no cards, no toasts). */

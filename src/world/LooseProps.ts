@@ -14,6 +14,8 @@ export interface PropDef {
   readonly radius: number;
   /** Heavier props fly less; 3+ can't be shoved by walking into them. Default 1. */
   readonly mass?: number;
+  /** Seconds of gas under pressure: a hard knock breaks the valve and it flies off. */
+  readonly gas?: number;
 }
 
 /** One loose prop (crate/drum). Plain data + its moving collider. */
@@ -28,6 +30,10 @@ export interface Prop {
   spinAxisX: number;
   spinAxisZ: number;
   asleep: boolean;
+  /** Gas left in a pressure tank (seconds), how long it is still venting, and where its nose points. */
+  gas: number;
+  burn: number;
+  heading: number;
   readonly collider: MovingSphereCollider;
 }
 
@@ -35,6 +41,9 @@ export interface PushHit {
   readonly prop: Prop;
   readonly strength: number;
 }
+
+/** A venting tank: push (m/s²), lift (a little over gravity), top speed and how much the nose wanders (rad/s). */
+export const tankConfig = { thrust: 11, lift: 2, maxSpeed: 12, ceiling: 4, wander: 1.9, chainSpeed: 2.2 } as const;
 
 /**
  * Tiny lunar physics for a handful of props: ballistic flight in 1/6 g,
@@ -48,6 +57,8 @@ export class LooseProps {
   private readonly columns: readonly ColumnCollider[];
   /** Props stay inside this radius (grows when the pass opens). */
   boundsRadius: number;
+  /** A tank just lost its valve. */
+  onVent?: (prop: Prop) => void;
 
   constructor(
     defs: readonly PropDef[],
@@ -72,6 +83,9 @@ export class LooseProps {
         spinAxisX: 1,
         spinAxisZ: 0,
         asleep: true,
+        gas: d.gas ?? 0,
+        burn: 0,
+        heading: 0,
         collider: movingSphereCollider(d.id, d.radius),
       };
       moveSphereCollider(prop.collider, prop.position.x, prop.position.y, prop.position.z);
@@ -133,9 +147,39 @@ export class LooseProps {
       prop.velocity.z += (dirZ / len) * s;
       prop.velocity.y += (lift * (0.5 + falloff)) / prop.mass;
       prop.asleep = false;
+      this.vent(prop, dirX, dirZ);
       hits.push({ prop, strength: s });
     }
     return hits;
+  }
+
+  /** Breaks the valve of a full tank: it leaves along (dirX, dirZ). */
+  private vent(prop: Prop, dirX: number, dirZ: number): void {
+    if (prop.gas <= 0) return;
+    prop.burn = prop.gas;
+    prop.gas = 0;
+    prop.heading = Math.atan2(dirX, dirZ);
+    prop.asleep = false;
+    this.onVent?.(prop);
+  }
+
+  /** Thrust of a venting tank: it wanders, climbs a little and follows its own bounces. */
+  private fly(prop: Prop, dt: number): void {
+    const c = tankConfig;
+    const v = prop.velocity;
+    prop.burn = Math.max(0, prop.burn - dt);
+    const speed = Math.hypot(v.x, v.z);
+    if (speed > 2) {
+      // After a bounce the nose turns to where it is really going.
+      const off = Math.atan2(v.x, v.z) - prop.heading;
+      prop.heading += Math.atan2(Math.sin(off), Math.cos(off)) * Math.min(1, dt * 7);
+    }
+    prop.heading += Math.sin(prop.burn * 6.3 + prop.radius * 40) * c.wander * dt;
+    if (speed < c.maxSpeed) {
+      v.x += Math.sin(prop.heading) * c.thrust * dt;
+      v.z += Math.cos(prop.heading) * c.thrust * dt;
+    }
+    if (prop.position.y - this.heightAt(prop.position.x, prop.position.z) < c.ceiling) v.y += c.lift * dt;
   }
 
   /** Light props (mass under 3) get shoved by the rover; heavy ones stop it like a rock. */
@@ -204,6 +248,7 @@ export class LooseProps {
   private step(prop: Prop, dt: number): void {
     const p = prop.position;
     const v = prop.velocity;
+    if (prop.burn > 0) this.fly(prop, dt);
     v.y -= GRAVITY * dt;
     p.x += v.x * dt;
     p.y += v.y * dt;
@@ -259,7 +304,7 @@ export class LooseProps {
       prop.spinAxisZ = -v.x / h;
       prop.spin += (h / prop.radius) * dt * (grounded ? 1 : 0.4);
     }
-    if (grounded && h < SLEEP_SPEED && Math.abs(v.y) < SLEEP_SPEED) {
+    if (prop.burn <= 0 && grounded && h < SLEEP_SPEED && Math.abs(v.y) < SLEEP_SPEED) {
       v.x = 0;
       v.y = 0;
       v.z = 0;
@@ -302,6 +347,11 @@ export class LooseProps {
           b.velocity.z += j2 * nz;
           a.asleep = false;
           b.asleep = false;
+          // One tank into another: the second one goes too.
+          if (-rel > tankConfig.chainSpeed) {
+            this.vent(a, -nx, -nz);
+            this.vent(b, nx, nz);
+          }
         }
       }
     }

@@ -51,6 +51,8 @@ export class CameraRig {
   /** Options menu: mouse look multiplier and vertical inversion. */
   sensitivityScale = 1;
   invertY = false;
+  /** Every shake also reaches the controller. */
+  onTrauma?: (amount: number) => void;
   private readonly camera: PerspectiveCamera;
   private readonly heightAt: (x: number, z: number) => number;
   private desiredDistance: number = cameraRigConfig.distance;
@@ -97,6 +99,7 @@ export class CameraRig {
     rig.solid=solid;
     rig.sensitivityScale=this.sensitivityScale;
     rig.invertY=this.invertY;
+    rig.onTrauma=this.onTrauma;
     rig.setShakeStrength(this.shakeStrength);
     rig.pitch=.44;
     rig.desiredDistance=rig.distance=rig.effectiveDistance=8;
@@ -107,6 +110,7 @@ export class CameraRig {
     const rig=new CameraRig(this.camera,()=>0,[]);
     rig.sensitivityScale=this.sensitivityScale;
     rig.invertY=this.invertY;
+    rig.onTrauma=this.onTrauma;
     rig.setShakeStrength(this.shakeStrength);
     rig.desiredDistance=rig.distance=rig.effectiveDistance=this.desiredDistance;
     rig.pitch=.19;
@@ -117,6 +121,7 @@ export class CameraRig {
   /** Adds camera trauma (0..1). Shake = trauma², so small events barely move it. */
   addTrauma(amount: number): void {
     this.trauma = clamp(this.trauma + amount, 0, 1);
+    this.onTrauma?.(amount);
   }
 
   /** Player accessibility setting, 0 = no shake. */

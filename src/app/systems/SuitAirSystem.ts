@@ -100,6 +100,7 @@ export class SuitAirSystem {
     if (safe && !this.wasSafe && airFraction(this.air) < 0.98) this.host.sound('air-refill');
     this.wasSafe = safe;
     const sliding = this.host.player.sliding;
+    if (!safe) this.lowest = Math.min(this.lowest, airFraction(this.air));
     for (const event of tickAir(this.air, dt, safe, running || sliding, this.host.state.hasFlag(orbitSites.cargo.id))) this.onEvent(event);
     if (airLevel(this.air) === 'critical' && !safe) {
       this.alarmTimer -= dt;
@@ -123,6 +124,8 @@ export class SuitAirSystem {
     this.host.sound('suit-leak');
     return true;
   }
+
+  private lowest = 1;
 
   /** Low on air, outside: the HUD shows the way back. */
   get needsReturn(): boolean {
@@ -184,7 +187,9 @@ export class SuitAirSystem {
         hud.showToast(t('toastAirCritical'), 'warning');
         break;
       case 'refilled':
-        hud.showToast(t('toastAirRefilled'));
+        // Silent when there was plenty left: a short walk is not news.
+        if (this.lowest < 0.5) hud.showToast(t('toastAirRefilled'));
+        this.lowest = 1;
         break;
       case 'empty':
         this.blackout();

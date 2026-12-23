@@ -129,6 +129,10 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
     // Met the Saltadores on the way (their journal page; US-47 wake-ups pick up from here).
     state.setFlag(flags.saltadorSeen);
     if (name === 'estufa' || (name === 'refeitorio' || name === 'jardim') || name === 'sinais') {
+      // The rover came along for the east legs.
+      state.setFlag(flags.roverKit);
+      state.setFlag(flags.roverFound);
+      state.setFlag(flags.roverRepaired);
       // Anne is home with her seeds; materials for the greenhouse in the cargo.
       for (const f of [flags.surveyChawla, flags.surveyGlenn, flags.reachedModule, flags.AnneFree, flags.AnneHome]) state.setFlag(f);
       for (const o of worldData.luna3.oxygen) state.setFlag(o.flag);
@@ -310,6 +314,7 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
     {
       ...(selected==='cafe'?{canteen:{meals:5,hungry:[],served:0}}:{}),
       ...(selected==='lucia'?{expedition:{Lucia:{x:-30,z:-126},Guga:{x:-27,z:-127}}}:{}),
+      ...(state.hasFlag(flags.roverRepaired)&&!explore&&selected!=='borda'?{rover:{mode:'parked',x:24,z:10,yaw:.6}}:{}),
       ...(explore||selected==='borda'?{rover:{mode:'parked',x:player.x-4,z:player.z-1,yaw:player.facing}}:{}),
       // Mid-morning, so there is daylight to test in.
       clock: { time: selected==='volta-noite'||selected==='farol'||selected==='noturna'?780:selected==='ninho'?840:selected==='vigilia'?675:240, nights: selected==='volta-noite'||selected==='noturna'||selected==='farol'||selected==='ninho'||selected==='vigilia'?1:0, lightSeconds:660 },

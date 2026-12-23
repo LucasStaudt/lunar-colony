@@ -1,4 +1,4 @@
-import { BoxGeometry, Group, type Material, Mesh, MeshBasicMaterial, PlaneGeometry, Sprite } from 'three';
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, Sprite } from 'three';
 import { palette } from '../rendering/palette.ts';
 import { buildPadTexture, dashedRingTexture } from '../rendering/paintedTextures.ts';
 import { toon } from '../rendering/toon.ts';
@@ -39,13 +39,17 @@ export class BuildSiteView {
     const side = toon(palette.regolithShadow);
     worldData.buildPads.forEach((pad, i) => {
       const top = toon(0xffffff, { map: buildPadTexture(i + 1) });
-      // Box face order: +x, -x, +y (top), -y, +z, -z
-      const materials: Material[] = [side, side, top, side, side, side];
-      const slab = new Mesh(new BoxGeometry(PAD_SIZE, PAD_THICKNESS, PAD_SIZE), materials);
+      // Two draws per pad: the slab, and its painted top just above it.
+      const slab = new Mesh(new BoxGeometry(PAD_SIZE, PAD_THICKNESS, PAD_SIZE), side);
       slab.position.set(pad.x, padSlabCenterY(pad), pad.z);
       slab.rotation.y = pad.yaw;
       slab.receiveShadow = true;
       slab.name = pad.id;
+      const face = new Mesh(new PlaneGeometry(PAD_SIZE, PAD_SIZE), top);
+      face.rotation.x = -Math.PI / 2;
+      face.position.y = PAD_THICKNESS / 2 + 0.004;
+      face.receiveShadow = true;
+      slab.add(face);
       this.root.add(slab);
     });
   }

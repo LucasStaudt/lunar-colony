@@ -89,6 +89,23 @@ export function mesaCameraCollider(m: MesaLayout): CapsuleCollider {
 export function loosePropDefs(): PropDef[] {
   return worldData.looseProps.map((d) => {
     const p = 'along' in d ? wreckLocal(d.along, d.side) : { x: d.worldX, z: d.worldZ };
-    return { id: d.id, x: p.x, z: p.z, radius: d.radius };
+    return { id: d.id, x: p.x, z: p.z, radius: d.radius, ...('gas' in d ? { gas: d.gas } : {}) };
   });
+}
+
+/**
+ * The rock can only be climbed from uphill: on the side facing ARCA-7 its wall
+ * is over 9 m, twice what a pulse-jump reaches (23/12). Cadó's prints go round
+ * it, from the cargo bay to the foot of the climb.
+ */
+export const mesaTrail: readonly (readonly [number, number])[] = [[-13.7, -36.6], [-13.2, -41], [-13.8, -46.5], [-15.6, -52], [-19.8, -54.2], [-24.2, -51.4]];
+export const mesaFoot = { x: -24.4, z: -51.6 } as const;
+const mesaCorner = { x: -16, z: -52.6 } as const;
+
+/** Where the marker points: round the rock, then its foot, then the top. */
+export function mesaAim(x: number, y: number, z: number): { x: number; z: number } {
+  const m = mesaLayout();
+  if (y > m.top - 3 || Math.hypot(x - mesaFoot.x, z - mesaFoot.z) < 3.4) return { x: m.x, z: m.z };
+  const turn = Math.atan2(x - m.x, z - m.z) - Math.atan2(mesaFoot.x - m.x, mesaFoot.z - m.z);
+  return Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) < 1.75 ? mesaFoot : mesaCorner;
 }

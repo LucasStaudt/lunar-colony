@@ -1,3 +1,5 @@
+import { padKey, type PadStyle, padText } from './padLabels.ts';
+
 /** Centralized UI strings. Add a locale by adding a key set here. */
 const strings = {
   'pt-BR': {
@@ -14,8 +16,10 @@ const strings = {
     optionsMusic: 'Música',
     optionsVoice: 'Vozes',
     optionsControls: 'Controles',
-    optionsSensitivity: 'Sensibilidade do mouse',
+    optionsSensitivity: 'Sensibilidade da câmera',
     optionsInvertY: 'Inverter câmera (vertical)',
+    optionsRumble: 'Vibração do controle',
+    padSound: 'Sem som? Aperte uma tecla do teclado ou clique uma vez.',
     optionsGraphics: 'Gráficos',
     optionsGraphicsHigh: 'Alta',
     optionsGraphicsMedium: 'Média',
@@ -34,7 +38,7 @@ const strings = {
     introLine3: "Anne  ›  A poeira tá subindo!",
     introAlarm: "Anne  ›  O motor apagou! Segura!",
     introTagline: 'A Terra se foi. Nós ainda não.',
-    introBreak: "Anne  ›  Soltou! Você tá me ouvindo?",
+    introBreak: "Anne  ›  A nave partiu! Tô na outra metade!",
     scopeLabel: "HOUSTON  /  TELESCÓPIO 07",
     labReply: "OBSERVATÓRIO  ›  Eles tão contando!",
     introSilence: "HOUSTON   /   SINAL PERDIDO",
@@ -129,6 +133,12 @@ const strings = {
     firstFall: "Olha pra cima… É a Terra caindo.",
     firstAir: "O ar recarrega em Collins.",
     callAnne: "Anne? Responde…",
+    promptCallAnne: "Chamar Anne",
+    tankHeard: "Cadó — Eu ouvi isso daqui! Foi um dos meus tanques?",
+    tankAim: "Cadó — Tá bom, tá divertido. Mas mira pra longe da cápsula!",
+    tankAgain: "Cadó — De novo! Pela ciência.",
+    glimpseCado: "Cadó — Você viu aquilo? Pedra não pula.",
+    firstSteps: "WASD · Andar   /   Mouse · Olhar",
     firstSky: "A gente ficou olhando. Nenhum dos dois perguntou se ainda havia alguém lá.",
     cupPrompt: "Examinar a caneca",
     cupMemory: "A caneca da Anne. Dois toques curtos e um longo. Hora do café.",
@@ -494,7 +504,7 @@ const strings = {
     crewRescuedDescription: "Guga e Lucia buscaram abrigo na Chawla. A antena caiu, a porta travou e o interfone virou o único contato com o lado de fora.",
     rescuedPairStamp: 'Resgatados',
     crewPairName: 'Guga e Lucia',
-    LuciaThanks: 'Ar fresco! Bom, ar de tanque, mas fresco. Obrigada, {name}. Eu vou devagar, tá?',
+    LuciaThanks: "Ar fresco! A gente viu sua nave partir no céu, {name}. Que bom que a gente errou. Eu vou devagar, tá?",
     toastCrewWait: 'Lucia não consegue acompanhar: espere por ela.',
     crewHomeDescription: 'A base tem uma médica e um comandante. Agora somos quatro.',
     newResidentsStamp: 'Novos moradores',
@@ -578,7 +588,7 @@ const strings = {
     defaultPlayerName: 'Tripulante',
     introSkipConfirm: 'Tem certeza que quer pular a abertura? Espaço ou clique — pular · outra tecla — continuar',
     objReachBaseTitle: "Chame Anne pelo rádio",
-    objReachBaseDetail: "Siga a antena de Collins.",
+    objReachBaseDetail: "Sua nave partiu ao meio. A Anne caiu longe, na outra metade. E · Chamar na antena de Collins.",
     baseRadioHeader: 'Base Collins · rádio automático',
     baseRadioBody: "Collins evacuada. Rádio sem alcance. Peças de relé na ARCA-7.",
     continueTitle: 'De volta à Base Collins, {name}',
@@ -779,7 +789,7 @@ const strings = {
     journalTabLogs: 'Registros',
     journalTabFinds: 'Achados',
     journalEmpty: 'Nada aqui ainda. Explore.',
-    journalHint: '1 · 2 · 3 — páginas    J — fechar',
+    journalHint: '1 · 2 · 3 — páginas    W / S — rolar    J — fechar',
     hopperHunt: 'Patrulha lunar',
     huntBonus: 'Derrote 5 Saltadores · +25% na corrida e 3 ferros',
     huntDone: 'Patrulha concluída · Corrida +25% · 3 ferros no depósito',
@@ -953,19 +963,19 @@ const strings = {
     // ---- Objectives (title = what, detail = why/how/where)
     objNew: 'Novo',
     objReachWreckTitle: "Busque peças na ARCA-7",
-    objReachWreckDetail: "Shift · Correr pelas pegadas a noroeste.",
+    objReachWreckDetail: "Outra nave caiu na mesma tempestade. Fica a noroeste. Shift · Correr.",
     objGatherRelayTitle: "Recupere o sinal de Anne",
     objGatherRelayDetail: 'Sucata na ARCA-7. Regolito nos montes claros.',
     objBuildRelayTitle: "Erga a torre para chamar Anne",
     objBuildRelayDetail: 'E · Construir num pad da base.',
     objTuningTitle: "Anne, tá ouvindo?",
     objTuningDetail: "Buscando o canal da LUNA-3…",
-    objInvestigateTitle: 'Volte à ARCA-7',
-    objInvestigateDetail: "Q · Escaneie os sinais perto da nave.",
-    objTakePulsadorTitle: 'Pegue o equipamento do suporte',
-    objTakePulsadorDetail: 'Pegue o Pulsador no suporte.',
+    objInvestigateTitle: "Abra a carga da ARCA-7",
+    objInvestigateDetail: "Cadó destravou a porta ao lado da nave. Q · Procurar sinais.",
+    objTakePulsadorTitle: "Pegue o Pulsador",
+    objTakePulsadorDetail: "E · Está no suporte, dentro da carga.",
     objReachMesaTitle: 'Suba no rochedo ao lado da nave',
-    objReachMesaDetail: "Espaço de novo no ar. Alcance o gravador.",
+    objReachMesaDetail: "Siga as pegadas de Cadó até atrás da pedra. Espaço de novo no ar.",
     objFindPodTitle: 'Siga a luz vermelha',
     objFindPodDetail: 'Uma cápsula de fuga caiu no platô leste. Cadó foi até lá.',
     objFreeHatchTitle: 'Solte a escotilha da cápsula',
@@ -998,6 +1008,11 @@ const strings = {
     roverHintRepair: 'V · Conserto   3 ferro + 4 sucata',
     roverRepairedDescription: 'Roda nova no lugar e motor ligado. No banco, o traje fica ligado aos tanques de oxigênio do rover: dirigindo, você não gasta ar.',
     roverHintDrive: 'E entra e sai · W/S acelera e freia · A/D vira',
+    roverCall: "Espera, não vai a pé! O rover da Collins parou a leste, perto de Glenn. O ferro da roda eu já separei. Leva quatro sucatas.",
+    objRoverTitle: "Busque o rover da base",
+    objRoverDetail: "Siga os rastros de pneu a leste. E · Consertar.",
+    objRoverScrap: "Junte sucata para o chassi.",
+    roverHintKit: "E · Consertar com 4 sucatas",
     toastRoverNeeds: "Faltam materiais. Pressione V para acompanhar a missão do rover.",
     promptRoverRepair: 'Consertar rover',
     promptRoverDrive: 'Dirigir rover',
@@ -1022,7 +1037,7 @@ const strings = {
     sallyLineWorkshop: "Trouxe as peças da cápsula. Com um pouco de regolito, monto a oficina.",
     sallyLineWaiting: "Dá pra montar a oficina em qualquer pad livre.",
     sallyLineUpgrade: "Duas cargas. A bobina abriu uma brecha na tempestade ao norte.",
-    sallyLineAfter: "Antes do rádio apagar, o Guga disse que ia buscar ajuda com a Lucia. Ouvi “passo norte” e depois um estrondo. A cápsula inteira tremeu.",
+    sallyLineAfter: "O Guga viu sua nave partir no céu. Achou que não tinha sobrado ninguém. Ele e a Lucia foram pedir ajuda no norte. Aí veio um estrondo.",
     pulsadorUpgradeName: 'Pulsador · 2 cargas',
     pulsadorUpgradeDescription: 'Cadó adicionou uma câmara de pressão: dois pulso-saltos seguidos no ar (pulo triplo).',
     mapSally: 'Cadó',
@@ -1053,8 +1068,10 @@ const strings = {
     optionsMusic: 'Music',
     optionsVoice: 'Voices',
     optionsControls: 'Controls',
-    optionsSensitivity: 'Mouse sensitivity',
+    optionsSensitivity: 'Camera sensitivity',
     optionsInvertY: 'Invert camera (vertical)',
+    optionsRumble: 'Controller rumble',
+    padSound: 'No sound? Press any keyboard key or click once.',
     optionsGraphics: 'Graphics',
     optionsGraphicsHigh: 'High',
     optionsGraphicsMedium: 'Medium',
@@ -1073,7 +1090,7 @@ const strings = {
     introLine3: "Anne  ›  The dust is rising!",
     introAlarm: "Anne  ›  Controls are dead. We’ve lost the engine!",
     introTagline: 'Earth is gone. We are not.',
-    introBreak: "Anne  ›  My module broke loose! Can you hear m—",
+    introBreak: "Anne  ›  The ship split! I’m in the other half!",
     scopeLabel: "HOUSTON  /  TELESCOPE 07",
     labReply: "OBSERVATORY  ›  They’re counting!",
     introSilence: "HOUSTON   /   SIGNAL LOST",
@@ -1168,6 +1185,12 @@ const strings = {
     firstFall: "Look up… That’s Earth falling.",
     firstAir: "Air refills at Collins.",
     callAnne: "Anne? Come in…",
+    promptCallAnne: "Call Anne",
+    tankHeard: "Cadó — I heard that from here! Was that one of my tanks?",
+    tankAim: "Cadó — Okay, it’s fun. Just aim away from the capsule!",
+    tankAgain: "Cadó — Do it again. For science.",
+    glimpseCado: "Cadó — Did you see that? Rocks don’t jump.",
+    firstSteps: "WASD · Walk   /   Mouse · Look",
     firstSky: "We just stood there. Neither of us asked if anyone was still down there.",
     cupPrompt: "Inspect the mug",
     cupMemory: "Anne’s mug. Two short taps and a long one. Coffee time.",
@@ -1533,7 +1556,7 @@ const strings = {
     crewRescuedDescription: "Guga and Lucia took shelter at Chawla. When the antenna fell, the door locked. Only the intercom still reached outside.",
     rescuedPairStamp: 'Rescued',
     crewPairName: 'Guga and Lucia',
-    LuciaThanks: "Fresh air! Well, tank air, but fresh. Thank you, {name}. I'll take it slow, okay?",
+    LuciaThanks: "Fresh air! We saw your ship break apart in the sky, {name}. I’m so glad we were wrong. I’ll take it slow, okay?",
     toastCrewWait: "Lucia can't keep up: wait for her.",
     crewHomeDescription: 'The base has a medic and a commander. There are four of us now.',
     newResidentsStamp: 'New residents',
@@ -1617,7 +1640,7 @@ const strings = {
     defaultPlayerName: 'Crew member',
     introSkipConfirm: 'Skip the opening? Space or click — skip · any other key — keep watching',
     objReachBaseTitle: "Call Anne on the radio",
-    objReachBaseDetail: "Head for the Collins antenna.",
+    objReachBaseDetail: "Your ship split in two. Anne fell far away in the other half. E · Call from the Collins antenna.",
     baseRadioHeader: 'Collins Base · automatic radio',
     baseRadioBody: "Collins evacuated. Radio out of range. Relay parts at ARCA-7.",
     continueTitle: 'Back at Collins Base, {name}',
@@ -1818,7 +1841,7 @@ const strings = {
     journalTabLogs: 'Logs',
     journalTabFinds: 'Finds',
     journalEmpty: 'Nothing here yet. Go explore.',
-    journalHint: '1 · 2 · 3 — pages    J — close',
+    journalHint: '1 · 2 · 3 — pages    W / S — scroll    J — close',
     hopperHunt: 'Lunar patrol',
     huntBonus: 'Defeat 5 Hoppers · +25% sprint speed and 3 iron',
     huntDone: 'Patrol complete · Sprint +25% · 3 iron at depot',
@@ -1992,19 +2015,19 @@ const strings = {
     // ---- Objectives (title = what, detail = why/how/where)
     objNew: 'New',
     objReachWreckTitle: "Find parts at ARCA-7",
-    objReachWreckDetail: "Shift · Run along the tracks northwest.",
+    objReachWreckDetail: "Another ship fell in the same storm, to the northwest. Shift · Run.",
     objGatherRelayTitle: "Recover Anne’s signal",
     objGatherRelayDetail: 'There is scrap around ARCA-7 and regolith in the pale mounds along the way.',
     objBuildRelayTitle: "Build the tower to call Anne",
     objBuildRelayDetail: 'Go back to base and press E on one of the marked pads.',
     objTuningTitle: "Anne, can you hear me?",
     objTuningDetail: "Searching for LUNA-3…",
-    objInvestigateTitle: 'Go back to ARCA-7',
-    objInvestigateDetail: "Q · Scan for signals near the ship.",
-    objTakePulsadorTitle: 'Take the equipment from the rack',
-    objTakePulsadorDetail: 'Cadó left the Pulsador on its rack. Take it to follow his trail.',
+    objInvestigateTitle: "Open the ARCA-7 cargo bay",
+    objInvestigateDetail: "Cadó unlocked the door beside the ship. Q · Scan for signals.",
+    objTakePulsadorTitle: "Take the Pulsador",
+    objTakePulsadorDetail: "E · It is on the rack, inside the bay.",
     objReachMesaTitle: 'Climb the rock next to the ship',
-    objReachMesaDetail: "Space again in midair. Reach the recorder.",
+    objReachMesaDetail: "Follow Cadó’s prints round the back. Space again in the air.",
     objFindPodTitle: 'Follow the red light',
     objFindPodDetail: 'An escape pod came down on the east plateau. Cadó went there.',
     objFreeHatchTitle: 'Free the pod hatch',
@@ -2037,6 +2060,11 @@ const strings = {
     roverHintRepair: "V · Track rover repairs. Gather 3 iron and 4 scrap.",
     roverRepairedDescription: 'New wheel on and engine running. In the seat your suit plugs into the rover oxygen tanks: while driving you use no air.',
     roverHintDrive: 'E gets in and out · W/S speed up and brake · A/D steer',
+    roverCall: "Wait, don’t walk! The Collins rover stopped east of here, near Glenn. I already saved the iron for the wheel. Take four scrap.",
+    objRoverTitle: "Fetch the base rover",
+    objRoverDetail: "Follow the tyre tracks east. E · Repair.",
+    objRoverScrap: "Gather scrap for the chassis.",
+    roverHintKit: "E · Repair with 4 scrap",
     toastRoverNeeds: "Missing materials. Press V to track the rover mission.",
     promptRoverRepair: 'Fix rover',
     promptRoverDrive: 'Drive rover',
@@ -2061,7 +2089,7 @@ const strings = {
     sallyLineWorkshop: "I salvaged the pod parts. A little regolith and I can set up shop.",
     sallyLineWaiting: "Any free pad will work for the workshop.",
     sallyLineUpgrade: "Two charges. The coil cleared a gap in the storm to the north.",
-    sallyLineAfter: "Before the radio died, Guga said he and Lucia were going for help. I heard “north pass”, then a crash. The whole pod shook.",
+    sallyLineAfter: "Guga saw your ship break apart in the sky. He thought nobody was left. He and Lucia went north for help. Then came the rumble.",
     pulsadorUpgradeName: 'Pulsador · 2 charges',
     pulsadorUpgradeDescription: 'Cadó added a pressure chamber: two pulse-jumps in a row in the air (triple jump).',
     mapSally: 'Cadó',
@@ -2102,8 +2130,34 @@ export function setPlayerName(name: string): void {
   playerName = name;
 }
 
-export function t(key: StringKey, params?: Readonly<Record<string, string | number>>): string {
+/** Lines read on a menu, where the button that confirms is not the trigger. */
+const menuLines: ReadonlySet<StringKey> = new Set(['clickToPlay', 'clickToResume', 'clickToContinue', 'newGameConfirm', 'introSkipConfirm', 'nameHint', 'introSkip']);
+let padStyle: PadStyle | undefined;
+const padLines = new Map<string, string>();
+
+/** A controller is in use (or not any more): key names on screen follow it. */
+export function setPadStyle(style: PadStyle | undefined): void {
+  if (style === padStyle) return;
+  padStyle = style;
+  padLines.clear();
+}
+
+/** The label for one key box ("E", "R"). */
+export function keyLabel(key: string): string {
+  return padStyle ? padKey(key, padStyle) : key;
+}
+
+function written(key: StringKey): string {
   const text: string = strings[currentLocale][key];
+  if (!padStyle) return text;
+  const id = `${currentLocale}:${key}`;
+  let line = padLines.get(id);
+  if (line === undefined) padLines.set(id, (line = padText(text, padStyle, currentLocale === 'en', menuLines.has(key))));
+  return line;
+}
+
+export function t(key: StringKey, params?: Readonly<Record<string, string | number>>): string {
+  const text = written(key);
   if (!text.includes('{')) return text;
   const all: Record<string, string | number> = { name: playerName || strings[currentLocale].defaultPlayerName, ...params };
   return text.replace(/\{(\w+)\}/g, (match, name: string) => (name in all ? String(all[name]) : match));

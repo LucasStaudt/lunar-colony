@@ -97,6 +97,11 @@ export class Construction implements InteractionHandler {
     return out;
   }
 
+  /** A module is on its way up (its story hook has not run yet). */
+  raising = false;
+  /** E pressed while standing on the pad: hop off, then build. */
+  private steppingOff = false;
+
   /** Per frame while the blueprint is open: rotate, preview, confirm. */
   update(): void {
     const mode = this.mode;
@@ -112,11 +117,22 @@ export class Construction implements InteractionHandler {
     if (input.consumePress('rotate')) mode.rotation = ((mode.rotation + 1) % 4) as Rotation;
 
     const request = { definitionId: this.def.id, padId: pad.id, rotation: mode.rotation, playerDistance: distance } as const;
-    const check = checkBuild(state, request);
+    // Standing on the pad is not the player's problem: the suit hops off by itself.
+    const check = checkBuild(state, { ...request, playerDistance: Infinity });
     this.sites.showGhost(pad.id, this.def, mode.rotation, check.ok);
     this.refreshCard(check);
 
-    if (!input.consumePress('interact')) return;
+    const pressed = input.consumePress('interact');
+    if (!pressed && !this.steppingOff) return;
+    if (check.ok && distance < this.def.footprintRadius) {
+      if (pressed && player.grounded) {
+        const back = distance > 0.05 ? { x: (p.x - pad.x) / distance, z: (p.z - pad.z) / distance } : { x: -Math.sin(player.facing), z: -Math.cos(player.facing) };
+        player.knockback(back.x, back.z, 3.6, 0.9);
+        this.steppingOff = true;
+      }
+      return;
+    }
+    this.steppingOff = false;
     const result = build(state, request);
     if ('failed' in result) {
       hud.showToast(statusText(result.failed), 'warning');
@@ -146,7 +162,9 @@ export class Construction implements InteractionHandler {
     dust.burst(pad.x, y, pad.z, 40, 2.2, 0.5);
     cameraRig.addTrauma(0.3);
     this.host.sound('build');
+    this.raising = true;
     this.sites.place(placed, true, () => {
+      this.raising = false;
       dust.burst(pad.x, y, pad.z, 30, 1.6, 0.3);
       cameraRig.addTrauma(0.35);
       this.host.sound('built');
@@ -155,6 +173,7 @@ export class Construction implements InteractionHandler {
   }
 
   private exit(): void {
+    this.steppingOff = false;
     this.mode = null;
     this.sites.hideGhost();
     this.host.hud.setBuildCard(null);

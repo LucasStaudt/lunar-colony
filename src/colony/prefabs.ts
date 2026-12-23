@@ -305,5 +305,8 @@ const factories: Readonly<Record<PrefabId, () => Prefab>> = {
 };
 
 export function createPrefab(id: PrefabId): Prefab {
-  return factories[id]();
+  const prefab = factories[id]();
+  // Whatever stands still becomes one mesh per material (23/12: four buildings cost 120 draw calls).
+  mergeStaticMeshes(prefab.root);
+  return prefab;
 }

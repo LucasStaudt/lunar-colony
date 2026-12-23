@@ -40,9 +40,10 @@ export const buildingDefinitions: Readonly<Record<BuildingId, BuildingDefinition
     id: 'building-relay-tower',
     nameKey: 'buildingRelayName',
     functionKey: 'buildingRelayFunction',
+    // One mound and two wrecks: the first errand after the end of the world is short (23/12).
     cost: [
-      { itemId: 'item-scrap', quantity: 6 },
-      { itemId: 'item-regolith', quantity: 6 },
+      { itemId: 'item-scrap', quantity: 4 },
+      { itemId: 'item-regolith', quantity: 3 },
     ],
     footprintRadius: 1.5,
     height: 7.4,

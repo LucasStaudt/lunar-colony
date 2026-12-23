@@ -38,6 +38,7 @@ export class OptionsPanel {
       () => `${this.settings.sensitivity.toFixed(2)}×`,
     );
     this.toggle('optionsInvertY', () => this.settings.invertY, (v) => (this.settings.invertY = v));
+    this.toggle('optionsRumble', () => this.settings.rumble, (v) => (this.settings.rumble = v));
     this.heading('optionsGraphics');
     this.choice<GraphicsQuality>(
       [

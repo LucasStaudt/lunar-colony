@@ -8,7 +8,7 @@ import type { InteractionHandler } from '../../interaction/InteractionSystem.ts'
 import type { ItemId } from '../../inventory/itemDefinitions.ts';
 import type { PlayerController } from '../../player/PlayerController.ts';
 import type { PlayerModel } from '../../player/PlayerModel.ts';
-import { flags } from '../../progression/objectives.ts';
+import { flags, ROVER_SCRAP } from '../../progression/objectives.ts';
 import type { CameraRig } from '../../rendering/CameraRig.ts';
 import { treadTexture } from '../../rendering/paintedTextures.ts';
 import type { DiscoveryModel, HUD } from '../../ui/HUD.ts';
@@ -22,8 +22,12 @@ import { RoverModel } from '../../vehicle/RoverModel.ts';
 /** What fixing the rover costs: a new wheel hub (Earth iron) and plating. */
 export const ROVER_REPAIR: readonly { itemId: ItemId; quantity: number }[] = [
   { itemId: 'item-iron', quantity: 3 },
-  { itemId: 'item-scrap', quantity: 4 },
+  { itemId: 'item-scrap', quantity: ROVER_SCRAP },
 ];
+/** What the repair takes right now. */
+export function roverCost(state: GameState): typeof ROVER_REPAIR {
+  return state.hasFlag(flags.roverKit) ? ROVER_REPAIR.filter((c) => c.itemId !== 'item-iron') : ROVER_REPAIR;
+}
 const ROVER_ID = 'rover';
 /** The discovery card shows when you first get this close. */
 const SPOT_DISTANCE = 22;
@@ -183,7 +187,7 @@ export class RoverSystem implements InteractionHandler {
   fixedUpdate(dt:number,throttle:number,steer:number,jump=false,run=false):void {
     const p = this.host.player.position;
     if (this.mode === 'stuck' && Math.hypot(p.x - this.rover.x, p.z - this.rover.z) < SPOT_DISTANCE && this.host.state.setFlag(flags.roverFound)) {
-      this.host.celebrate({ stamp: t('discoveredStamp'), name: t('roverName'), description: t('roverDescription'), hints: [t('roverHintRepair')] });
+      this.host.celebrate({ stamp: t('discoveredStamp'), name: t('roverName'), description: t('roverDescription'), hints: [t(this.host.state.hasFlag(flags.roverKit) ? 'roverHintKit' : 'roverHintRepair')] });
     }
     const r=this.rover;
     if(this.mode==='stuck'||(this.mode==='parked'&&r.y<=terrainHeight(r.x,r.z)+.0001&&r.speed===0))return;
@@ -293,12 +297,13 @@ export class RoverSystem implements InteractionHandler {
 
   private repair(): void {
     const { state, hud } = this.host;
-    const missing = ROVER_REPAIR.some((c) => state.inventory.count(c.itemId) < c.quantity);
+    const cost = roverCost(state);
+    const missing = cost.some((c) => state.inventory.count(c.itemId) < c.quantity);
     if (missing) {
       hud.showToast(t('toastRoverNeeds'), 'warning');
       return;
     }
-    for (const c of ROVER_REPAIR) this.host.spendItems(c.itemId, c.quantity);
+    for (const c of cost) this.host.spendItems(c.itemId, c.quantity);
     state.setFlag(flags.roverRepaired);
     this.mode = 'parked';
     this.applyMode();

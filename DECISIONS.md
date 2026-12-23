@@ -762,3 +762,42 @@ Pedido do autor: melhorar o som do jogo, dos personagens e das cutscenes.
 - **Prismas de Yaping:** um Q no meio (ou E em qualquer prisma) acorda os três. Antes eram seis apertos de E.
 - **Cavernas das sondas:** as conchas acendem quando alguém passa. Acabou a ordem das conchas.
 - **Regra que fica:** uma ação por lugar. Repetir uma sequência só existe nos sinos de Shepard. Dois objetivos seguidos da história não ficam em cantos opostos do mapa.
+
+## "Eles foram explorar e eu fiquei no chão?" (23/12/2026, retorno de quem jogou)
+
+- **A dúvida:** parecia que Guga, Lucia e Anne tinham saído juntos e largado o jogador. A história tinha resposta (duas naves, e a do jogador partiu ao meio), mas só no `LORE.md`.
+- **Agora o jogo diz em cinco momentos curtos:** Anne grita na queda que está na outra metade; o primeiro objetivo repete isso; o objetivo da ARCA-7 diz que é outra nave; Cadó conta que Guga viu a nave partir e achou que ninguém tinha sobrado; Lucia diz "que bom que a gente errou" quando sai de Chawla.
+- **Traje:** saiu o brilho pintado sobre o vidro do peito. O vidro é quase invisível e o brilho parecia um ponto branco solto. O reflexo do próprio material continua.
+
+## O rover entrou na história (23/12/2026)
+
+- **O que aconteceu:** o autor jogou tudo e não encontrou o rover. Ele estava a 19 m do tripé de Glenn, mas o jogo dependia de alguém notar.
+- **Agora é uma missão** logo depois do bipe do LUNA-3 e antes dos tripés: "Busque o rover da base". Vem antes das pernas longas para leste (Glenn, LUNA-3, Leonov), que passam a ser de carro.
+- **Sem espera:** Cadó já guardou o ferro da roda (`flag-rover-kit`), então o conserto pede só 4 sucatas. Quem consertar antes, por conta própria, ainda usa 3 ferros.
+- **Saves antigos:** quem já leu os dois tripés não é chamado de volta no meio da missão; o rover vira o último objetivo depois dos portais. Ele continua em J e na tecla V.
+- **Falha na fila de avisos:** um cartão de descoberta esperava no máximo 6,5 s. Com duas mensagens na frente ou uma cena de rádio, sumia para sempre. Agora toda descoberta espera a vez dela.
+
+## Segunda análise dos 15 primeiros minutos (23/12/2026)
+
+Um robô jogou do acordar até o acampamento de Guga e Lucia, na velocidade publicada, parando para ler. Levou 4 min 17 s de jogo e andou 488 m.
+
+- **A mesma velocidade para todos:** `npm run dev` corria a 15 m/s e a versão publicada a 7,5 m/s. O autor sentia as caminhadas pela metade. Agora é 7,5 nos dois; `?rapido` no dev devolve a corrida dobrada.
+- **Rochedo do gravador:** a parede voltada para a ARCA-7 tem mais de 9 m e o pulso-salto alcança 5,7 m. Só dá para subir por trás, e nada avisava. Agora as pegadas de Cadó dão a volta, o marcador contorna a pedra (`mesaAim`) e o texto aponta as pegadas.
+- **Chamar Anne é uma ação:** antes o primeiro objetivo acabava sozinho a 12 m da base, em menos de 10 s. Agora é E na antena de Collins: toca o toque dela, vem estática e só então o rádio automático.
+- **Resposta da torre com pausa:** o chamado sai, volta estática e 4 s depois responde Cadó. Antes eram menos de 2 s.
+- **Por que ninguém procurou o jogador:** a fala de Cadó sobre Guga ter visto a nave partir só tocava se alguém voltasse a falar com ele. Agora toca na caminhada até a base.
+- **Primeira chuva depois da chegada:** ela começava no instante em que Cadó chegava e as luzes voltavam. Agora espera a conversa da oficina.
+- **Construir em cima do pad:** o marcador levava o jogador para cima do pad e o jogo recusava. Agora o traje dá um pulinho para trás e constrói.
+- **Menos avisos:** saíram "Traje recarregado" com o tanque quase cheio, o aviso do rover ao abrir Komarov e o da poeira para quem já está nas rochas. "WASD · Mouse" aparece só para quem fica parado.
+- **Torre mais barata:** 4 sucatas e 3 regolitos (eram 6 e 6). A primeira tarefa depois do fim do mundo era uma lista de compras; agora a resposta de Cadó chega antes.
+
+## Os quatro itens que faltavam nos 15 primeiros minutos (23/12/2026)
+
+A segunda análise deu 7/10 e listou quatro faltas. As quatro foram feitas. A nota que vale é a de quem jogar.
+
+- **Brincar com o Pulsador antes de precisar dele:** cinco garrafas de oxigênio pressurizadas caíram do porão da ARCA-7 entre a nave e a cápsula. Um tiro quebra a válvula e a garrafa voa por 2 a 3 s, quica e acende outra se bater nela. Há quatro caixas juntas no caminho para derrubar. Quem fica na frente é jogado para longe, sem perder ar. Não tem objetivo, marcador, cartão nem prêmio. Cadó comenta pelo rádio uma vez.
+- **Algo vivo antes de Komarov:** uma "pedra" abre os olhos, encara o jogador, foge em três saltos e se enterra. Acontece três vezes (indo para a cápsula, levando Cadó para a base e perto do passo) e só quando o jogador está olhando para ela. Ninguém dá nome ao bicho; o cartão dos Saltadores continua depois de Komarov. Na segunda vez Cadó diz "Você viu aquilo? Pedra não pula."
+- **Controle:** Xbox e PlayStation pelo navegador, com menus, diário, vibração (Opções) e os botões certos nos textos. O controle vira as mesmas teclas do teclado, então cavernas, arenas e planetas funcionam sem código próprio. Remapear teclas ficou para depois.
+- **Collins cheia mais leve:** a equipe usa uma versão leve do traje (9 mil triângulos em vez de 24 mil; a do jogador não mudou), as construções viram uma peça só, cada pad são dois desenhos em vez de seis e coisas pequenas longe do jogador não fazem sombra. Medido na mesma cena: refeitório 623 → 525 chamadas e 398 mil → 274 mil triângulos; colônia 828 → 693 e 549 mil → 344 mil. O FPS real precisa do F3 na máquina do autor.
+- **Falha achada no caminho:** as páginas Registros e Achados do diário não rolavam com o mouse preso pelo jogo. Agora W/S rolam.
+- **Traje mudou no arquivo original?** Rodar `tools/suit/make_low.py` de novo para refazer a versão leve.

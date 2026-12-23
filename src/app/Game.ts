@@ -103,6 +103,10 @@ export class Game {
   private readonly fields:FieldEvents;
   private readonly regions:Regions;
   private readonly thief:ScrapThief;
+  private readonly glimpse:Glimpse;
+  private readonly pad:PadFlow;
+  private readonly smallShadows:readonly NearShadows[];
+  private readonly tanks:RocketTanks;
   private readonly crater: CraterStory;
   private readonly dayNight: DayNight;
   private readonly objectives: ObjectiveTracker;
@@ -207,6 +211,7 @@ export class Game {
     this.scene.add(this.anticipation.finds.root,this.anticipation.gardenView.root);
     this.tool = new PulsadorActions({
       onPulse:kind=>{
+        if(kind==='push')this.glimpse.startle();
         const session=this.persistence.observation;
         if(!session)return;
         if(kind==='jump')session.pulseJump();
@@ -229,6 +234,13 @@ export class Game {
       },
     });
     this.thief=new ScrapThief(services);
+    this.smallShadows=[new NearShadows(this.world.propsView.root,30),new NearShadows(this.resources.root,30)];
+    this.pad=new PadFlow({input:this.input,hud:this.hud,container,opening:()=>this.intro.locked,
+      reading:()=>this.anticipation.journalOpen&&!this.archive.active&&!this.hollow.active&&!this.landing.active&&!this.orbit.active,
+      page:step=>this.anticipation.turnPage(step),silent:()=>this.audio.waiting,rumble:()=>this.options.rumble});
+    this.cameraRig.onTrauma=amount=>this.pad.shake(amount);
+    this.glimpse=new Glimpse({...services,player:this.player,look:()=>({x:this.cameraRig.forwardX,z:this.cameraRig.forwardZ})});
+    this.tanks=new RocketTanks({...services,player:this.player,props:this.world.props,cado:()=>this.rescue.survivor.position});
     this.fields=new FieldEvents(services,this.world.colliders);
     this.regions=new Regions(services);
     this.crater = new CraterStory({
@@ -317,6 +329,7 @@ export class Game {
       gather: (places) => this.residents.gather(places), gathered: () => this.residents.gathered, cheer: () => this.residents.cheer() });
     this.objectives = new ObjectiveTracker({
       ...services,
+      playerHeight: () => this.player.position.y,
       // US-47: a finished objective can wake a small group beyond the base perimeter.
       onObjectiveDone: () => window.setTimeout(() => this.creatures.wakeUp(this.cameraRig.forwardX, this.cameraRig.forwardZ), 2500),
       locate: {
@@ -416,6 +429,7 @@ export class Game {
     this.options.dispose();
     this.audio.dispose();
     this.loop.stop();
+    this.pad.dispose();
     this.input.dispose();
     this.rescue.dispose();
     this.archive.dispose();
@@ -440,13 +454,18 @@ export class Game {
   private callDelay=2;
   private radioCalls(dt:number){
     if(this.relayReply>0){
+      const before=this.relayReply;
       this.relayReply-=dt;
-      if(this.relayReply<=0 && !this.state.hasFlag(flags.cargoOpened)){
+      // The knock goes out, static comes back, and only then a voice. It is not hers.
+      if(before>1.5&&this.relayReply<=1.5)this.audio.play('lost-link');
+      if(this.relayReply<=0 && this.state.setFlag(flags.signalReceived)){
+        this.relayReply=0;
         this.audio.play('radio');
         this.hud.showTransmission(t('transmissionHeader'),t('transmissionBody'),5200,'instant',
           ()=>!this.state.hasFlag(flags.cargoOpened));
       }
     }
+    else if(!this.state.hasFlag(flags.signalReceived)&&this.state.colony.has('building-relay-tower')&&!this.construction.raising)this.relayReply=1.6;
     if(!this.state.hasFlag('archive-tree'))return;
     this.callDelay-=dt;
     for(const id of ['vesper','nivea'] as const){
@@ -525,6 +544,7 @@ export class Game {
     const pz = player.position.z;
     this.world.props.nudgeFrom(px, pz, bvx, bvz, playerConfig.radius);
     this.world.props.fixedUpdate(step);
+    this.tanks.fixedUpdate(step);
     this.rescue.fixedUpdate(step, px, pz);
     this.creatures.fixedUpdate(step, intent.run, fx, fz);
     this.expedition.fixedUpdate(step, px, pz, fx, fz);
@@ -543,6 +563,7 @@ export class Game {
 
   private readonly render = (alpha: number, frameDelta: number, realDelta: number): void => {
     // The title/pause card is up (mouse released, no opening playing): the world waits.
+    this.pad.update();
     this.loop.paused = !this.input.pointerLocked && !this.intro.locked;
     const silent=this.loop.paused||this.intro.locked||this.dayNight.sleeping||this.landing.active||this.orbit.active;
     this.audio.scene(silent?{terrain:'quiet'}:this.archive.active?this.archive.soundFrame:
@@ -631,6 +652,7 @@ export class Game {
     const cam = this.renderer.camera.position;
     this.world.site.update(frameDelta, elapsed, cam.x, cam.z);
     this.world.propsView.update(frameDelta);
+    for(const group of this.smallShadows)group.update(pp.x,pp.z);
     this.world.rings.update(frameDelta);
     this.tool.update(realDelta);
     this.world.base.update(elapsed, frameDelta, Math.hypot(pp.x-worldData.base.x,pp.z-worldData.base.z));
@@ -641,6 +663,7 @@ export class Game {
       this.persistence.observation?.update(realDelta,this.state,pp.x,pp.z,this.dayNight.isNight);
     }
     this.thief.update(roaming?frameDelta:0,elapsed,pp.x,pp.z);
+    if(roaming)this.glimpse.update(frameDelta,elapsed);
     this.fields.update(roaming?frameDelta:0,elapsed,pp.x,pp.z,this.dayNight.isNight);
     this.regions.update(roaming?frameDelta:0,pp.x,pp.z,this.dayNight.daylight);
     if(this.input.consumePress('roverMission')&&this.input.pointerLocked&&!this.intro.locked&&!this.anticipation.journalOpen&&!this.dayNight.sleeping)this.objectives.toggleRover();
@@ -756,9 +779,9 @@ export class Game {
 
   /** Story hooks when a building finishes rising. */
   private onBuildingRaised(id: BuildingId, pad: BuildPad, rotation: 0 | 1 | 2 | 3): void {
-    if (id === 'building-relay-tower' && this.state.setFlag(flags.signalReceived)) {
+    if (id === 'building-relay-tower' && !this.state.hasFlag(flags.signalReceived)) {
       this.audio.play('luna-call');
-      this.relayReply=1.85;
+      this.relayReply=4.2;
     }
     if (id === 'building-workshop') {
       this.rescue.onWorkshopBuilt(pad, rotation);
@@ -776,6 +799,10 @@ import {Landing} from './Landing.ts';
 import {FieldEvents} from './FieldEvents.ts';
 import {Regions} from './Regions.ts';
 import {ScrapThief} from './ScrapThief.ts';
+import {Glimpse} from './Glimpse.ts';
+import {NearShadows} from '../rendering/nearShadows.ts';
+import {PadFlow} from './PadFlow.ts';
+import {RocketTanks} from './RocketTanks.ts';
 import {Residents} from './Residents.ts';
 
 import {Archive} from './Archive.ts';

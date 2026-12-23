@@ -1,6 +1,7 @@
 import {BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshPhongMaterial, MeshToonMaterial} from 'three';
 import type {DamageResponse} from './DamageResponse.ts';
 import {suitParts} from './SuitMesh.ts';
+import {suitPartsLow} from './SuitMeshLow.ts';
 
 export class SeedSuit {
   readonly visor=new MeshPhongMaterial({vertexColors:true,shininess:34,specular:0x67431a,emissive:0x321404});
@@ -33,7 +34,7 @@ export class SeedSuit {
   private shoot=new Group();
   private flower=new Group();
   readonly emblem=new Group();
-  mount(torso:Group,helmet:Group,accent:number,explorer:boolean,limbs:Record<string,Group[]>){
+  mount(torso:Group,helmet:Group,accent:number,explorer:boolean,limbs:Record<string,Group[]>,light=!explorer){
     const colors:Record<string,number>={steel:0x526070,shell:0xffefd1,ink:0x182739,trim:accent,brass:explorer?0xf97828:accent,sea:0x182739,light:0xfffbd9,mint:0x5affdf,lime:0xbfff51,glass:0x86fff7};
     const cloth=new MeshToonMaterial({vertexColors:true});
     const glow=new MeshBasicMaterial({vertexColors:true});
@@ -41,8 +42,8 @@ export class SeedSuit {
     this.surfaces.push(cloth, glow, this.visor, glass);
     const groups:Record<string,Group>={torso,helmet,shoot:this.shoot,flower:this.flower,seed:torso};
     torso.add(this.shoot,this.flower);
-    for(const [joint,key,coords,indices] of suitParts){
-      if(!explorer && (joint==='pocket'||joint==='shoot'||joint==='flower'||joint==='seed'))continue;
+    // Up to seven people stand in Collins: the crew wears the light copy of the same suit.
+    for(const [joint,key,coords,indices] of light?suitPartsLow:suitParts){
       const geometry=new BufferGeometry();
       const rgb:number[]=[];
       const color=new Color(key==='lens'?(explorer?0x261d2c:0x10152f):colors[key]??0xffffff);

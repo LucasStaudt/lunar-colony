@@ -1,4 +1,5 @@
 import { BoxGeometry, CylinderGeometry, Group, Mesh, type MeshToonMaterial, SphereGeometry, TorusGeometry } from 'three';
+import { mergeOwnedStatic } from '../rendering/mergeStatic.ts';
 import { palette } from '../rendering/palette.ts';
 import { toon } from '../rendering/toon.ts';
 
@@ -53,6 +54,8 @@ export class PulsadorModel {
     const plate = new Mesh(new BoxGeometry(0.02, 0.2, 0.08), dark);
     plate.position.set(0.075, 0.01, 0.02);
     this.root.add(plate);
+    // The bulbs change on their own; everything else is one piece.
+    mergeOwnedStatic(this, this.root);
   }
 
   /** The third bulb only exists after the workshop upgrade. */

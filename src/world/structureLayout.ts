@@ -60,6 +60,12 @@ export function solarPanelColliders(panelId: string, broken: boolean): CapsuleCo
   ];
 }
 
+/** Foot of the Collins antenna, where the player calls Anne. */
+export function antennaPoint(): { x: number; z: number } {
+  const b = worldData.base;
+  return toWorld(b.x, b.z, b.yaw, baseLayout.antenna.x, baseLayout.antenna.z);
+}
+
 /** In front of the habitat door (where you go in to sleep). */
 export function habitatDoor(): { x: number; z: number } {
   const b = worldData.base;

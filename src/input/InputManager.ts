@@ -15,6 +15,11 @@ export class InputManager {
   private zoom = 0;
   private dragging = false;
   private readonly lookFilter = new LookFilter();
+  /** A controller is in use: playing does not need the mouse. */
+  padActive = false;
+  private padLocked = false;
+  private stickForward = 0;
+  private stickStrafe = 0;
   private readonly lockListeners = new Set<(locked: boolean) => void>();
 
   constructor(target: HTMLElement) {
@@ -29,11 +34,61 @@ export class InputManager {
     document.addEventListener('pointerlockchange', this.onPointerLockChange);
   }
 
+  /** Playing: the mouse is held by the game, or a controller took over. */
   get pointerLocked(): boolean {
+    return this.padLocked || this.mouseLocked;
+  }
+
+  private get mouseLocked(): boolean {
     return document.pointerLockElement === this.target;
   }
 
+  private setPadLock(on: boolean): void {
+    if (on === this.padLocked) return;
+    const before = this.pointerLocked;
+    this.padLocked = on;
+    if (this.pointerLocked !== before) for (const listener of this.lockListeners) listener(!before);
+  }
+
+  /** Pause: lets go of the mouse and of the controller. */
+  releasePointer(): void {
+    if (this.mouseLocked) document.exitPointerLock();
+    this.setPadLock(false);
+  }
+
+  /** Left stick, -1 to 1 (0, 0 = let go). */
+  setStick(forward: number, strafe: number): void {
+    this.stickForward = forward;
+    this.stickStrafe = strafe;
+  }
+
+  /** Right stick, already in mouse pixels. */
+  addLook(dx: number, dy: number): void {
+    this.lookX += dx;
+    this.lookY += dy;
+  }
+
+  /** The trigger: same as the left mouse button while playing. */
+  fire(): void {
+    if (this.pointerLocked) this.queued.add('tool');
+  }
+
+  /** Forward/back or right/left from -1 to 1: keys are all or nothing, the stick is not. */
+  axis(which: 'forward' | 'strafe'): number {
+    const [plus, minus, tilt] = which === 'forward' ? (['forward', 'back', this.stickForward] as const) : (['right', 'left', this.stickStrafe] as const);
+    const keys = Number(this.held(plus)) - Number(this.held(minus));
+    return keys || tilt;
+  }
+
   isDown(action: InputAction): boolean {
+    if (action === 'forward' && this.stickForward > 0.45) return true;
+    if (action === 'back' && this.stickForward < -0.45) return true;
+    if (action === 'right' && this.stickStrafe > 0.45) return true;
+    if (action === 'left' && this.stickStrafe < -0.45) return true;
+    return this.held(action);
+  }
+
+  private held(action: InputAction): boolean {
     return keyBindings[action].some((code) => this.pressed.has(code));
   }
 
@@ -64,7 +119,11 @@ export class InputManager {
   }
 
   requestPointerLock(): void {
-    if (this.pointerLocked) return;
+    if (this.mouseLocked) return;
+    if (this.padActive) {
+      this.setPadLock(true);
+      return;
+    }
     try {
       const result: unknown = this.target.requestPointerLock();
       // Newer browsers return a Promise that may reject (e.g. inside iframes).
@@ -84,7 +143,7 @@ export class InputManager {
     this.target.removeEventListener('wheel', this.onWheel);
     document.removeEventListener('pointerlockchange', this.onPointerLockChange);
     this.lockListeners.clear();
-    if (this.pointerLocked) document.exitPointerLock();
+    if (this.mouseLocked) document.exitPointerLock();
   }
 
   private readonly onKeyDown = (e: KeyboardEvent): void => {
@@ -98,6 +157,8 @@ export class InputManager {
       }
     }
     this.pressed.add(e.code);
+    // The browser only handles Esc by itself when it holds the mouse.
+    if (e.code === 'Escape' && this.padLocked) this.releasePointer();
   };
 
   private readonly onKeyUp = (e: KeyboardEvent): void => {
@@ -108,12 +169,14 @@ export class InputManager {
     this.pressed.clear();
     this.queued.clear();
     this.dragging = false;
+    this.setStick(0, 0);
+    if (this.padLocked) this.setPadLock(false);
   };
 
   private readonly onMouseDown = (e: MouseEvent): void => {
     if (e.button !== 0) return;
     // While playing, a click is the tool action; the first click only grabs the mouse.
-    if (this.pointerLocked) {
+    if (this.mouseLocked) {
       this.queued.add('tool');
       return;
     }
@@ -126,7 +189,7 @@ export class InputManager {
   };
 
   private readonly onMouseMove = (e: MouseEvent): void => {
-    if (!this.pointerLocked && !this.dragging) return;
+    if (!this.mouseLocked && !this.dragging) return;
     if (!this.lookFilter.accept(e.movementX, e.movementY)) return;
     this.lookX += e.movementX;
     this.lookY += e.movementY;
@@ -138,9 +201,13 @@ export class InputManager {
   };
 
   private readonly onPointerLockChange = (): void => {
-    const locked = this.pointerLocked;
+    const locked = this.mouseLocked;
     if (!locked) this.dragging = false;
     this.lookFilter.reset();
+    // The mouse takes over from the controller without a pause in between.
+    const already = this.padLocked;
+    this.padLocked = false;
+    if (already && locked) return;
     for (const listener of this.lockListeners) listener(locked);
   };
 }

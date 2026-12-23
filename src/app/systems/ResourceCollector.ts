@@ -30,6 +30,10 @@ export class ResourceCollector implements InteractionHandler {
     scene.add(this.view.root);
   }
 
+  get root() {
+    return this.view.root;
+  }
+
   interactables(): Interactable[] {
     return [...this.nodes.values()].map((node) => {
       const def = resourceDefinitions[node.kind];

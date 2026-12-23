@@ -69,6 +69,11 @@ export class JournalView {
     if (this.open) this.render();
   }
 
+  /** Long pages: the mouse is held by the game, so the keys scroll. */
+  scroll(pixels: number): void {
+    this.body.scrollTop += pixels;
+  }
+
   get currentTab(): JournalTab {
     return this.tab;
   }

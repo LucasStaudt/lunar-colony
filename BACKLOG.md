@@ -33,7 +33,7 @@ Legenda: **P1** = agora · **P2** = em seguida · **P3** = depois · ⏳ em anda
 
 ### Fase 4
 14. **P1 · Build desktop** (Electron/Tauri) com save em arquivo + Steamworks (conquistas, nuvem).
-15. **P1 · Suporte a controle** + remapear teclas + 3 saves + tutorial por etapas.
+15. ~~Suporte a controle~~ (feito em 23/12/2026) · **P1 · Remapear teclas** + 3 saves + tutorial por etapas.
 16. **P1 · Página da Steam no ar** (GIFs do pulso-salto e do rover) + trailer.
 
 ### Fase 5 — demo

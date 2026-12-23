@@ -2,6 +2,7 @@ import { BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, MeshBasicMate
 import { Footprints } from '../effects/Footprints.ts';
 import { palette } from '../rendering/palette.ts';
 import { createRandom } from '../utils/math.ts';
+import { mesaTrail } from './arca7Layout.ts';
 import { terrainHeight } from './terrainHeight.ts';
 import { worldData } from './worldData.ts';
 
@@ -19,6 +20,7 @@ export class Storytelling {
     this.root.name = 'storytelling';
     this.root.add(this.oldTrail(bootPrint));
     this.root.add(this.crewTrail(bootPrint));
+    this.root.add(this.cadoTrail(bootPrint));
     for (const track of this.roverTracks(tread)) this.root.add(track);
   }
 
@@ -52,6 +54,23 @@ export class Storytelling {
         // Occasional gap: the trail is old and partly scuffed away.
         if (random() < 0.12) continue;
         prints.stamp(ax + dirX * t + dirZ * side, az + dirZ * t - dirX * side, yaw + (random() - 0.5) * 0.25);
+      }
+    }
+    return prints.mesh;
+  }
+
+  /** Cadó, from the cargo bay round the high rock to the side where it can be climbed. */
+  private cadoTrail(bootPrint: Texture): Footprints['mesh'] {
+    const prints = new Footprints(90, bootPrint, terrainHeight, 0.72);
+    const random = createRandom(77);
+    let left = true;
+    for (let i = 0; i < mesaTrail.length - 1; i++) {
+      const [ax, az] = mesaTrail[i]!, [bx, bz] = mesaTrail[i + 1]!;
+      const len = Math.hypot(bx - ax, bz - az), dirX = (bx - ax) / len, dirZ = (bz - az) / len;
+      for (let t = 0; t < len; t += 0.72) {
+        const side = left ? -0.15 : 0.15;
+        left = !left;
+        prints.stamp(ax + dirX * t + dirZ * side, az + dirZ * t - dirX * side, Math.atan2(dirX, dirZ) + (random() - 0.5) * 0.2);
       }
     }
     return prints.mesh;

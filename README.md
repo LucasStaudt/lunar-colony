@@ -62,6 +62,8 @@ npm run preview  # serve o build de produção → http://localhost:4173
 npm test         # testes unitários da lógica pura (node:test, sem dependências extras)
 ```
 
+No `npm run dev`, `?rapido` dobra a velocidade da corrida (só para conferir lugares longe).
+
 ### Controles
 
 Clique na tela para capturar o mouse.
@@ -80,6 +82,25 @@ Clique na tela para capturar o mouse.
 - **M** — som: tudo → só efeitos (sem música) → mudo (fica salvo)
 - **Esc** — pausa: o mundo para (ar, relógio, estufa, criaturas) e o jogo salva
 - **F3** — painel de desempenho: FPS, tempo de quadro (média e pior), desenhos e triângulos por quadro (também em Opções → Gráficos → Mostrar FPS)
+
+**Com controle** (Xbox ou PlayStation; os nomes dos botões na tela trocam sozinhos):
+
+| Xbox | PlayStation | Faz |
+|---|---|---|
+| Analógico esquerdo · direito | igual | andar (devagar ou rápido) · câmera |
+| A | ✕ | pular, pulso-salto, confirmar |
+| X | □ | interagir (E) |
+| Y | △ | scanner (Q) |
+| B | ○ | deslizar (C), voltar |
+| RT · LT | R2 · L2 | Pulsador · jato (F) |
+| LB, ou clicar o analógico esquerdo | L1 | correr |
+| RB | R1 | girar construção, recuar (R) |
+| View · Menu | Share · Options | diário · pausa |
+| D-pad ↑ · ↓ | igual | missão do rover (V) · inventário |
+
+No diário, LB e RB trocam a página e o D-pad anda na lista. Tocar no teclado ou no mouse volta aos nomes das teclas. O Chrome só solta o som depois de uma tecla ou um clique de verdade.
+
+No diário, pelo teclado, **W / S** rolam as páginas compridas.
 
 ### Avisos na tela
 
@@ -159,7 +180,7 @@ Os **lugares** levam nomes de astronautas reais (cratera Gagarin, Base Collins, 
 - Mundo feito à mão: `src/world/worldData.ts` · Pulsador: `src/tools/Pulsador.ts`
 - Criaturas: `src/creatures/species.ts` (status), `encounters.ts` e `awakening.ts` (quando aparecem), `aggression.ts` (quando atacam)
 - Postos de trabalho dos moradores: `src/world/CrewStations.ts` · poses e ferramentas: `src/player/PlayerModel.ts` e `HandTools.ts`
-- No `npm run dev`, o Shift corre a 15 m/s para testar mais rápido; na versão publicada a corrida é 7,5 m/s.
+- A corrida é 7,5 m/s em toda parte. No `npm run dev`, `?rapido` dobra para conferir lugares longe.
 - No `npm run dev`, o console expõe `__lunar` (jogador, câmera, estado, jogo). Estrutura de pastas em `TECHNICAL_ARCHITECTURE.md`.
 
 ## Publicar no GitHub Pages

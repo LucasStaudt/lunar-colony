@@ -155,6 +155,13 @@ export class SaltadorModel implements CreatureModel {
     }
   }
 
+  /** Pretending to be a rock: eyes shut, crystals almost out (after pose). */
+  setAsleep(on: boolean): void {
+    if (!on) return;
+    for (const lid of this.lids) lid.visible = true;
+    this.glow.emissiveIntensity = 0.12;
+  }
+
   /** Angry: eyes and crystals turn coral and flare (after pose, which sets the calm pulse). */
   setRage(level: number, elapsed: number): void {
     const k = level <= 0 ? 0 : level >= 1 ? 1 : 0.65;

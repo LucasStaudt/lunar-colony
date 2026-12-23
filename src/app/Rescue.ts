@@ -86,6 +86,7 @@ export class Rescue {
   private slab: Prop | null = null;
   private slabStart = { x: 0, z: 0 };
   private escortDelay=0;
+  private storyDelay=0;
   private poweredAnnounced = false;
   private residentCelebrated = false;
   private waitToastCooldown = 0;
@@ -250,7 +251,15 @@ export class Rescue {
   update(alpha: number, dt: number, elapsed: number): void {
     if(this.escortDelay>0){
       this.escortDelay-=dt;
-      if(this.escortDelay<=0)this.say('sallyLineRescue',()=>!this.host.state.hasFlag(flags.survivorHome));
+      if(this.escortDelay<=0){
+        this.say('sallyLineRescue',()=>!this.host.state.hasFlag(flags.survivorHome));
+        this.storyDelay=5;
+      }
+    }
+    // The walk home answers why nobody came for the player.
+    if(this.storyDelay>0){
+      this.storyDelay-=dt;
+      if(this.storyDelay<=0)this.say('sallyLineAfter',()=>!this.host.state.hasFlag(flags.workshopUnlocked));
     }
     this.podView.update(dt, elapsed);
     if (this.survivor.mode !== 'trapped') {

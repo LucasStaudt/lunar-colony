@@ -952,6 +952,8 @@ body {
   pointer-events:none;z-index:10;text-align:center;
 }
 #app:has(> .hud:not(.is-playing)) > .landing-caption {display:none}
+/* Somebody on the radio: the reading waits, never on top of the words. */
+#app:has(.hud-transmission.is-visible) > .landing-caption.is-meter {visibility:hidden}
 
 /* ---- Journal note under the objective ---- */
 .hud-objective-note {
@@ -1897,3 +1899,9 @@ body {
 .crew-pick div:nth-child(2){background:none;color:inherit;padding-top:.8em}
 .crew-pick div:nth-child(4){font-size:inherit;color:inherit}
 .crew-pick div:nth-child(5){border-top:0;padding-top:.65em;font-size:.86em}
+
+/* Controller: the focused menu item is always visible. */
+.is-pad :is(.hud-stamp, button, input, summary):focus {
+  outline: 3px solid var(--mustard);
+  outline-offset: 3px;
+}

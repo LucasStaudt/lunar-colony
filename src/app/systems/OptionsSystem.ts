@@ -38,6 +38,10 @@ export class OptionsSystem {
     this.refreshPanel = host.hud.attachOptions(this.settings, (s) => this.change(s));
   }
 
+  get rumble(): boolean {
+    return this.settings.rumble;
+  }
+
   /** Per frame: F3, and the FPS panel's numbers. */
   update(realDelta: number): void {
     if (this.host.input.consumePress('perf')) {

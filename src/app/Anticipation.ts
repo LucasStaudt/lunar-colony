@@ -223,6 +223,9 @@ export class Anticipation {
           this.host.trackRoute(this.journal.selectedRoute);
           this.journal.setOpen(false);
         }
+      } else if (wasReading && input.pointerLocked) {
+        const held = Number(input.isDown('back')) - Number(input.isDown('forward'));
+        this.journal.scroll((Number(down) - Number(up)) * 60 + held * 620 * dt);
       }
       this.markTabSeen();
     } else {
@@ -377,6 +380,13 @@ export class Anticipation {
   }
 
   /** Pages on the tab being looked at count as seen (the highlight stays until reopened). */
+  /** Controller: LB/RB turn the pages. */
+  turnPage(step: -1 | 1): void {
+    const order = ['map', 'logs', 'finds'] as const;
+    this.journal.setTab(order[(order.indexOf(this.journal.currentTab) + step + order.length) % order.length]!);
+    this.markTabSeen();
+  }
+
   private markTabSeen(): void {
     const tab = this.journal.currentTab;
     if (tab === 'map') return;

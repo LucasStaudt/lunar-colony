@@ -78,6 +78,8 @@ export const flags = {
   /** The Base Collins rover: seen, and fixed. */
   roverFound: 'flag-rover-found',
   roverRepaired: 'unlock-rover',
+  /** Cadó set the wheel iron aside: from here on the repair only takes scrap. */
+  roverKit: 'flag-rover-kit',
   // M10: beyond the crater
   /** Cado has told the player about the Komarov Pass. */
   passBriefed: 'flag-pass-briefed',
@@ -107,6 +109,19 @@ export const flags = {
   firstBreakfast: 'flag-first-breakfast',
 } as const;
 
+/** Scrap for the rover's chassis (the iron comes from Cadó in the story). */
+export const ROVER_SCRAP = 4;
+
+/**
+ * The rover is part of the story since 23/12 (someone finished the game without
+ * ever seeing it): fetched before the long legs to the east, never after a wait.
+ */
+function roverStep(state: GameState): ObjectiveView {
+  const have = Math.min(ROVER_SCRAP, state.inventory.count('item-scrap'));
+  const ready = have >= ROVER_SCRAP;
+  return { id: 'obj-rover', titleKey: 'objRoverTitle', detailKey: ready ? 'objRoverDetail' : 'objRoverScrap', checklist: [{ itemId: 'item-scrap', have, need: ROVER_SCRAP }], target: ready ? 'rover' : 'resources' };
+}
+
 /** Oxygen cylinders Anne needs to walk out (M12). */
 export const Anne_OXYGEN = 2;
 
@@ -115,7 +130,7 @@ export const Anne_OXYGEN = 2;
  * like "nearest resource I still need", depend on the live world).
  */
 import {archiveObjective} from './archive.ts';
-export type ObjectiveTarget = 'rover' | 'iron' | 'archive' | 'landing' | 'orbit' | 'garden' | 'glyph' | 'wreck' | 'resources' | 'free-pad' | 'cargo' | 'mesa' | 'pod' | 'base' | 'survivor' | 'pass' | 'camp' | 'chawla' | 'cell' | 'crew' | 'survey' | 'luna3' | 'oxygen' | 'Anne' | 'greenhouse' | 'canteen';
+export type ObjectiveTarget = 'antenna' | 'rover' | 'iron' | 'archive' | 'landing' | 'orbit' | 'garden' | 'glyph' | 'wreck' | 'resources' | 'free-pad' | 'cargo' | 'mesa' | 'pod' | 'base' | 'survivor' | 'pass' | 'camp' | 'chawla' | 'cell' | 'crew' | 'survey' | 'luna3' | 'oxygen' | 'Anne' | 'greenhouse' | 'canteen';
 
 export interface ChecklistRow {
   readonly itemId: ItemId;
@@ -162,7 +177,7 @@ export function currentObjective(state: GameState): ObjectiveView {
 
   // Older saves (before the opening existed) already know the base.
   if (!has(flags.reachedBase) && !has(flags.reachedWreck) && !relayBuilt) {
-    return { id: 'obj-reach-base', titleKey: 'objReachBaseTitle', detailKey: 'objReachBaseDetail', target: 'base' };
+    return { id: 'obj-reach-base', titleKey: 'objReachBaseTitle', detailKey: 'objReachBaseDetail', target: 'antenna' };
   }
   if (!has(flags.reachedWreck) && !relayBuilt) {
     return { id: 'obj-reach-wreck', titleKey: 'objReachWreckTitle', detailKey: 'objReachWreckDetail', target: 'wreck' };
@@ -206,6 +221,8 @@ export function currentObjective(state: GameState): ObjectiveView {
   if (!has(flags.crewHome)) return { id: 'obj-escort-crew', titleKey: 'objEscortCrewTitle', detailKey: 'objEscortCrewDetail', target: 'base' };
   // ---- M12: the LUNA-3 signal
   if (!has(flags.luna3Heard)) return { id: 'obj-beyond', titleKey: 'objBeyondTitle', detailKey: 'objBeyondDetail' };
+  // Saves already past the tripods are not called back.
+  if (!has(flags.roverRepaired) && !(has(flags.surveyChawla) && has(flags.surveyGlenn)) && !has(flags.reachedModule)) return roverStep(state);
   if (!has(flags.surveyChawla) || !has(flags.surveyGlenn)) {
     const done = (has(flags.surveyChawla) ? 1 : 0) + (has(flags.surveyGlenn) ? 1 : 0);
     return { id: `obj-triangulate-${done}`, titleKey: 'objTriangulateTitle', detailKey: done === 0 ? 'objTriangulateDetail' : 'objTriangulateDetailOne', target: 'survey' };
@@ -264,7 +281,9 @@ export function currentObjective(state: GameState): ObjectiveView {
   const task=landingStep(state);
   if(task==='port')return {id:'linked',titleKey:'portTitle',detailKey:'portDetail',target:'landing'};
   if(task==='tower')return {id:'clearance',titleKey:'clearTitle',detailKey:'clearDetail',target:'landing'};
-  return archiveObjective(state);
+  const late=archiveObjective(state);
+  // An older save that ended without the rover gets it as the last thing to do.
+  return late.id==='free'&&!has(flags.roverRepaired)?roverStep(state):late;
 }
 
 /**

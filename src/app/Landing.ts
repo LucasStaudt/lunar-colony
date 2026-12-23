@@ -107,6 +107,7 @@ export class Landing {
     const target=landingTarget(state);
     this.view.mark(target);
     this.view.bank.color.setHex(state.hasFlag(terminals.battery.id)?daylight>.1?0x53ffd4:0x6acfff:0xffb044);
+    this.label.classList.toggle('is-meter',!this.active);
     if(this.active)return;
     const near=state.hasFlag(lots.port.id)&&Math.hypot(x-lots.home.x,z-lots.home.z)<3.5;
     this.label.hidden=!near;

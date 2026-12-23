@@ -254,6 +254,17 @@ export const worldData = {
     { id: 'prop-drum-04', along: -13.5, side: -5.2, radius: 0.38 },
     // Clear of the fallen solar panel and of Cado's path to his spot.
     { id: 'prop-crate-05', worldX: 14.5, worldZ: 8, radius: 0.45 },
+    // Thrown out of the ARCA-7 hold on the way down: pressure bottles still full,
+    // two of them side by side, and a spill of crates on the way to the capsule.
+    { id: 'prop-tank-01', worldX: -8.6, worldZ: -31.4, radius: 0.42, gas: 2.6 },
+    { id: 'prop-tank-02', worldX: -7.2, worldZ: -30.2, radius: 0.42, gas: 2.2 },
+    { id: 'prop-tank-03', worldX: 0, worldZ: -26.6, radius: 0.42, gas: 3 },
+    { id: 'prop-tank-04', worldX: 8.4, worldZ: -25.6, radius: 0.42, gas: 2.4 },
+    { id: 'prop-tank-05', worldX: 29.6, worldZ: -15.4, radius: 0.42, gas: 2.8 },
+    { id: 'prop-crate-06', worldX: 14.6, worldZ: -22.2, radius: 0.4 },
+    { id: 'prop-crate-07', worldX: 15.4, worldZ: -21, radius: 0.46 },
+    { id: 'prop-crate-08', worldX: 15.9, worldZ: -22.3, radius: 0.38 },
+    { id: 'prop-crate-09', worldX: 16.7, worldZ: -21.2, radius: 0.42 },
   ],
 
   /** Landmark boulders placed by hand. */

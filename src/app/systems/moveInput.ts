@@ -19,8 +19,8 @@ export interface MoveBlocks {
  * the rover.
  */
 export function readMoveInput(input: InputManager, forwardX: number, forwardZ: number, blocks: MoveBlocks, intent: MoveIntent): { forward: number; strafe: number } {
-  const forward = (input.isDown('forward') ? 1 : 0) - (input.isDown('back') ? 1 : 0);
-  const strafe = (input.isDown('right') ? 1 : 0) - (input.isDown('left') ? 1 : 0);
+  const forward = input.axis('forward');
+  const strafe = input.axis('strafe');
   let mx = forwardX * forward - forwardZ * strafe;
   let mz = forwardZ * forward + forwardX * strafe;
   const len = Math.hypot(mx, mz);

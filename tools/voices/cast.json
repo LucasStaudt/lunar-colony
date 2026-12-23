@@ -246,6 +246,26 @@
    "cado",
    "helmet"
   ],
+  "roverCall": [
+   "cado",
+   "helmet"
+  ],
+  "tankHeard": [
+   "cado",
+   "radio"
+  ],
+  "tankAim": [
+   "cado",
+   "radio"
+  ],
+  "tankAgain": [
+   "cado",
+   "helmet"
+  ],
+  "glimpseCado": [
+   "cado",
+   "helmet"
+  ],
   "sallyLineRover": [
    "cado",
    "helmet"
@@ -509,6 +529,7 @@
   ]
  },
  "spoken": {
+  "introBreak": "A nave partiu! Eu tô, na outra metade!",
   "introWitness": "Se alguém me ouve... proteja a tripulação",
   "orbitReply": "Collins? Aqui é a Daiana! Estamos em três. Ricardo, Luci e eu.",
   "keeperEnd": "Deu tempo.",

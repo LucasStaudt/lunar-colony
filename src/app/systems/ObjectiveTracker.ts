@@ -4,7 +4,8 @@ import { currentObjective, flags, glyphAim, type ObjectiveTarget, type Objective
 import { relativeBearing } from '../../progression/signals.ts';
 import type { DiscoveryModel, HUD } from '../../ui/HUD.ts';
 import { t } from '../../ui/strings.ts';
-import { cargoLayout, mesaLayout } from '../../world/arca7Layout.ts';
+import { cargoLayout, mesaAim } from '../../world/arca7Layout.ts';
+import { antennaPoint } from '../../world/structureLayout.ts';
 import { worldData } from '../../world/worldData.ts';
 
 type Point = { x: number; z: number };
@@ -33,6 +34,7 @@ export interface ObjectiveHost {
   readonly state: GameState;
   readonly hud: HUD;
   readonly locate: ObjectiveLocator;
+  playerHeight(): number;
   celebrate(model: DiscoveryModel): void;
   /** US-47: an objective was just finished (not on loading a save). */
   onObjectiveDone?(id: string): void;
@@ -99,7 +101,7 @@ export class ObjectiveTracker {
     const options = this.detours().filter(d => !storyPoint || Math.hypot(d.point.x-storyPoint.x,d.point.z-storyPoint.z)>1);
     const routes = options.map(d => ({id:d.id, title:t(d.titleKey), point:d.point, hint:t(d.detailKey)}));
     routes.sort((a,b) => Math.hypot(a.point.x-px,a.point.z-pz)-Math.hypot(b.point.x-px,b.point.z-pz));
-    if (state.hasFlag(flags.passOpened) && !state.hasFlag(flags.roverRepaired)) {
+    if (story.id !== 'obj-rover' && state.hasFlag(flags.passOpened) && !state.hasFlag(flags.roverRepaired)) {
       const repair = this.repairRoute(px,pz);
       routes.unshift({id:'rover',title:t('repairTitle'),hint:t(repair.detailKey),
         point:(repair.target && this.locateTarget(repair.target,repair,px,pz)) || worldData.rover});
@@ -130,7 +132,7 @@ export class ObjectiveTracker {
   }
   private repairRoute(px:number,pz:number):ObjectiveView{
     const {state,locate}=this.host;
-    const checklist=ROVER_REPAIR.map(c=>({itemId:c.itemId,have:Math.min(c.quantity,state.inventory.count(c.itemId)),need:c.quantity}));
+    const checklist=roverCost(state).map(c=>({itemId:c.itemId,have:Math.min(c.quantity,state.inventory.count(c.itemId)),need:c.quantity}));
     const missing=(key:ItemId)=>checklist.some(r=>r.itemId===key&&r.have<r.need);
     const iron=missing('item-iron'),scrap=missing('item-scrap');
     const found=state.hasFlag(flags.roverFound);
@@ -166,16 +168,18 @@ export class ObjectiveTracker {
   /** Story flags from position + the current objective note (the HUD only touches the DOM on change). */
   update(px: number, pz: number): void {
     const { state, hud } = this.host;
-    const b = worldData.base;
-    if (Math.hypot(px - b.x, pz - b.z) < 12 && state.setFlag(flags.reachedBase)) {
-      // The abandoned base's radio is still looping: it points at ARCA-7.
-      hud.showTransmission(t('baseRadioHeader'), t('baseRadioBody'), undefined, 'instant', () => !state.hasFlag(flags.reachedWreck));
-    }
     const w = worldData.wreck;
-    if (Math.hypot(px - w.x, pz - w.z) < 16) state.setFlag(flags.reachedWreck);
+    if (Math.hypot(px - w.x, pz - w.z) < 16 && state.setFlag(flags.reachedWreck)) {
+      // Straight to the ship without calling Anne first: the suit clock still starts.
+      state.setFlag(flags.reachedBase);
+    }
     const story=currentObjective(state);
     if(this.campaignId&&this.campaignId!==story.id)this.host.onObjectiveDone?.(this.campaignId);
     this.campaignId=story.id;
+    // Cadó speaks once Guga is done, so neither line eats the other.
+    if(story.id==='obj-rover'&&!hud.cardBusy&&state.setFlag(flags.roverKit)){
+      hud.showTransmission(`${t('sallyName')} · ${t('sallyRole')}`,t('roverCall'),undefined,'instant',()=>!state.hasFlag(flags.roverRepaired));
+    }
     if ((gates.some(g=>g.id===this.pin) && story.id===this.pin) || (this.job&&state.hasFlag(this.job.id)) || (this.pin==='rover' && state.hasFlag(flags.roverRepaired)) ||
         (this.detour?.done && state.hasFlag(this.detour.done))) this.selectRoute('story');
     let objective = story;
@@ -238,10 +242,8 @@ export class ObjectiveTracker {
         const c = cargoLayout();
         return { x: c.doorX, z: c.doorZ };
       }
-      case 'mesa': {
-        const m = mesaLayout();
-        return { x: m.x, z: m.z };
-      }
+      case 'antenna': return antennaPoint();
+      case 'mesa': return mesaAim(px, this.host.playerHeight(), pz);
       case 'base':
         return { x: worldData.base.x, z: worldData.base.z };
       case 'camp': {
@@ -311,4 +313,4 @@ import {outerOpen} from '../../progression/reach.ts';
 import {glassSites,basaltSites,archiveTarget,bearingPoint,probes,tubes,trials,tree,gardens} from '../../progression/archive.ts';
 
 import {ice,recorded,records} from '../../progression/polar.ts';
-import {ROVER_REPAIR} from './RoverSystem.ts';
+import {roverCost} from './RoverSystem.ts';

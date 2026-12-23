@@ -205,6 +205,9 @@ export class PlayerModel {
       this.part(new TorusGeometry(.132,.015,6,24),lens,0,0,-.052,this.disk,false);
       this.part(new BoxGeometry(.018,.123,.013),lens,0,.06,-.062,this.disk,false);
       this.part(new SphereGeometry(.03,8,6),lens,0,0,-.068,this.disk,false);
+      this.disk.userData.noMerge=false;
+      mergeStaticMeshes(this.disk);
+      this.disk.userData.noMerge=true;
       const emblem=this.seedSuit.emblem;
       pack.add(emblem);
       emblem.position.set(0,.035,-.321);
@@ -222,7 +225,7 @@ export class PlayerModel {
     const cloth = this.seedSuit.mount(this.torso,this.helmet,options.accent??palette.orange,!options.role||options.role==='explorer',{
       thigh:[this.legL.upper,this.legR.upper],shin:[this.legL.lower,this.legR.lower],boot:[this.legL.boot,this.legR.boot],
       sleeve:[this.armL.upper,this.armR.upper],glove:[this.armL.lower,this.armR.lower]
-    });
+    }, options.role !== 'explorer' && (options.role !== undefined || options.accent !== undefined));
     // Pulsador strapped to the outside of the right forearm (hidden until found).
     this.pulsador.root.position.set(0.091, -0.13, 0.01);
     this.pulsador.root.scale.set(1.12, 0.94, 1.12);

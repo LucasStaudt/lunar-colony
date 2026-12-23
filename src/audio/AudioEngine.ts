@@ -216,6 +216,11 @@ export class AudioEngine {
     window.addEventListener('keydown', this.unlock);
   }
 
+  /** The browser still waits for a key or a click before it lets sound out. */
+  get waiting(): boolean {
+    return this.ctx?.state !== 'running' && this.settings.mode !== 'off';
+  }
+
   get mode(): SoundMode {
     return this.settings.mode;
   }
