@@ -751,3 +751,14 @@ Pedido do autor: melhorar o som do jogo, dos personagens e das cutscenes.
 - **Regra que fica:** missão da história nunca é "espere". Se algo precisa de tempo, o jogador recebe outra coisa para fazer ou um jeito de apressar.
 - **Energia do jato visível em todo lugar:** o mesmo medidor na Lua, em Véspera e em Nívea (`JetMeter.ts`), com nome, número e barra grossa. Antes, nos planetas, era só um número pequeno no texto do canto.
 - **Porquê de cada mundo dito com todas as letras:** o texto do portal e o da chegada da equipe contam que a água de Nívea vira comida e o âmbar de Véspera vira ferro. A função já existia, mas ninguém percebia. Comidas novas e itens raros ficaram no `BACKLOG.md`.
+
+## Fim do vaivém no mapa (23/12/2026, retorno de quem jogou)
+
+- **O que ouvimos:** deu vontade de parar quando as missões viraram "vá para um lado do mapa apertar 3 botões, vá para o outro lado apertar E em 3 canos em ordem, vá para o outro lado...".
+- **Onde era:** depois da árvore, a história encadeava arco leste, arco oeste, polo norte, polo sul, Vale de Vidro, Estrada de Basalto e as duas sondas com suas cavernas. Eram cerca de 3,7 km em linha reta, com pernas de até 560 m entre cantos opostos.
+- **A história não manda mais ninguém para longe depois da árvore.** Os objetivos ficam em Collins: escolher um portal, mandar a equipe, atender chamados, receber Iri. O teste `tests/afterTree.test.ts` garante isso.
+- **O resto virou escolha** e aparece em J, do mais perto ao mais longe. Terminar um lugar não aponta para outro.
+- **Gelo e órgão:** um Q no meio das pedras toca a melodia inteira e o sul responde sozinho. Acabou a repetição em ordem nos tubos.
+- **Prismas de Yaping:** um Q no meio (ou E em qualquer prisma) acorda os três. Antes eram seis apertos de E.
+- **Cavernas das sondas:** as conchas acendem quando alguém passa. Acabou a ordem das conchas.
+- **Regra que fica:** uma ação por lugar. Repetir uma sequência só existe nos sinos de Shepard. Dois objetivos seguidos da história não ficam em cantos opostos do mapa.

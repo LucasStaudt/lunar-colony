@@ -3,10 +3,9 @@ import type { GameState } from '../core/GameState.ts';
 import type { ObjectiveView } from './objectives.ts';
 import { terminals } from './landing.ts';
 
-import {scope} from './scope.ts';
-import {gateOf} from './afterglow.ts';
+import {gateOf,gates} from './afterglow.ts';
 import {unstaffedSite} from './colonySurvey.ts';
-import {polarTarget} from './polar.ts';
+import {iri,south} from './polar.ts';
 export const receiver={x:-18,z:24.9,id:'archive-receiver',promptKey:'readFlight'} as const;
 export const core={x:70,z:96,id:'archive-core',promptKey:'readEcho'} as const;
 export const memories=[
@@ -36,6 +35,7 @@ export function turnsLeft(s:GameState,m:typeof mirrors[number]){
   while(n>0&&s.hasFlag(m.id+'-'+n))n--;
   return n;
 }
+export const aligned=(s:GameState)=>mirrors.every(m=>!turnsLeft(s,m));
 // One stop per region since 22/12 (there were three of each). The first ids stay in old saves.
 export const glassSites=[211].map((x,i)=>({
   x,z:-184-i*35,id:'glass-'+(i+1),key:'glassValley',detail:'glassGuide'
@@ -74,32 +74,22 @@ export const relics=[...probes,...tubes];
 export function archiveTarget(s:GameState){
   if(!s.hasFlag(terminals.tower.id))return;
   if(!s.hasFlag(receiver.id))return receiver;
-  const mirror=mirrors.find(m=>turnsLeft(s,m));
-  if(!s.hasFlag(core.id)&&mirror)return mirror;
+  // One call from the middle wakes all three prisms.
+  if(!s.hasFlag(core.id)&&!aligned(s))return {x:core.x,z:core.z,id:mirrors[0]!.id,key:'prismTitle' as const,detail:'prismDetail' as const};
   if(!s.hasFlag(contact.id))return contact;
   if(!s.hasFlag(watcher.id))return s.hasFlag('nest-entered')?{...watcher,detail:'nestInside' as const}:{...watcher,...nestMouth};
   if(!s.hasFlag(core.id))return core;
   if(!s.hasFlag(tree.id))return tree;
+  // After the tree nothing sends the player across the Moon: only what is at home.
+  // Everything far away waits in the journal (ObjectiveTracker.detours).
+  if(s.hasFlag(south.id)&&!s.hasFlag(iri.id))return iri;
+  const closed=gates.filter(g=>!s.hasFlag(g.site));
+  if(closed.length===gates.length)return {x:-20.5,z:3.2,id:'gates',key:'gatesTitle' as const,detail:'gatesGoal' as const};
   const site=unstaffedSite(s);
   if(site)return {...gateOf(site),key:site==='vesper'?'staffVesper' as const:'staffNivea' as const,detail:'staffGoal' as const};
   const call=nextCall(s);
   if(call)return {...gateOf(call),key:call==='vesper'?'sosVesper' as const:'sosNivea' as const,detail:'helpAtGate' as const};
-  return trials.find(g=>!s.hasFlag(g.id))??polarTarget(s)??(scope.cuttings?gardens.find(g=>!s.hasFlag(g.id)):undefined)
-    ??glassSites.find(p=>!s.hasFlag(p.id))??basaltSites.find(p=>!s.hasFlag(p.id))
-    ??nextSurvey(s);
-}
-function nextSurvey(s:GameState){
-  for(const i of [0,1] as const){
-    const probe=probes[i],tube=tubes[i];
-    if(!s.hasFlag(probe.id))return probe;
-    // Aim at the trail, never at the buried sample itself.
-    if(!s.hasFlag(tube.id)){
-      const next=forks(tube).find(n=>!s.hasFlag(n.id));
-      if(!next)return {...tube,detail:'lensGuide' as const};
-      if(s.hasFlag(tube.id+'-entered'))return {...tube,x:next.x,z:next.z,detail:i?'tideOrder' as const:'bellOrder' as const};
-      return {...tube,z:Math.sign(tube.z)*224,detail:'trailGuide' as const};
-    }
-  }
+  return closed[0];
 }
 export function archiveObjective(s:GameState):ObjectiveView{
   const p=archiveTarget(s);
@@ -110,8 +100,7 @@ export function archiveObjective(s:GameState):ObjectiveView{
   if('detail' in p)return {id:p.id,titleKey:p.key,detailKey:p.detail,target};
   if(p===core)return {id:p.id,titleKey:'echoTitle',detailKey:'echoDetail',target};
   if(p===tree)return {id:p.id,titleKey:'rootTitle',detailKey:'rootDetail',target};
-  if('key' in p)return {id:p.id,titleKey:'groveTitle',detailKey:p.key,target};
-  return {id:p.id,titleKey:'prismTitle',detailKey:'prismDetail',target};
+  return {id:'free',titleKey:'afterTitle',detailKey:'afterDetail'};
 }
 
 

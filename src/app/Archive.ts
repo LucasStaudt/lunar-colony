@@ -17,13 +17,13 @@ import {vaultGate} from '../world/GravityVault.ts';
 import {Resonance} from './Resonance.ts';
 import {OuterRegions} from '../world/OuterRegions.ts';
 import {LavaTube} from '../world/LavaTube.ts';
-import {forks,nestMouth,relics,tubes,glassSites,basaltSites,contact,watcher,trials,archiveTarget,mirrors,turnsLeft,core,tree,gardens,receiver} from '../progression/archive.ts';
+import {forks,nestMouth,relics,tubes,glassSites,basaltSites,contact,watcher,trials,archiveTarget,mirrors,aligned,turnsLeft,core,tree,gardens,receiver} from '../progression/archive.ts';
 import {ArchiveView} from '../world/ArchiveView.ts';
 import {terrainHeight} from '../world/terrainHeight.ts';
 import {capsuleCollider,sphereCollider} from '../world/collision.ts';
 import {t} from '../ui/strings.ts';
 
-import {nearPolar,records,organ,iri,south,sequence,recorded} from '../progression/polar.ts';
+import {nearIce,records,organ,iri,south,sequence,recorded} from '../progression/polar.ts';
 import {PolarView} from '../world/PolarView.ts';
 
 export class Archive{
@@ -31,7 +31,7 @@ export class Archive{
   private playAt=-10;
   private now=0;
   private lastNote=-1;
-  private step=0;
+  private organHeard=false;
   private regions?:OuterRegions;
   private nest?:LavaTube;
   private activate(site:{id:string;x:number;z:number},glass:boolean){
@@ -45,37 +45,14 @@ export class Archive{
   }
   scan(x:number,z:number){
     const {state:s,hud}=this.host;
+    if(s.hasFlag(receiver.id)&&!aligned(s)&&Math.hypot(x-core.x,z-core.z)<10){this.alignFrom=this.now;return true;}
     if(s.hasFlag(tree.id))for(const tube of tubes){
       const mouth=Math.sign(tube.z)*234;
-      if(!s.hasFlag(tube.id)){
-        const nodes=forks(tube);
-        const node=nodes.find(n=>Math.hypot(n.x-x,n.z-z)<3.5);
-        if(node){
-          const next=nodes.find(n=>!s.hasFlag(n.id));
-          if(!next){hud.showToast(t('lensGuide'));return true;}
-          if(node.id!==next.id){
-            this.host.sound('warning');
-            hud.showToast(t(tube===tubes[0]?'bellOrder':'tideOrder'));
-          }else{
-            s.setFlag(node.id);
-            this.host.sound(next===nodes[0]?'bellOne':'gardenSong');
-            hud.showToast(t(next===nodes[0]?'toneOne':'lensGuide'));
-          }
-          return true;
-        }
-        if(Math.sign(tube.z)*z>238&&Math.abs(x-tube.x)<11&&Math.abs(z)<286){
-          const next=nodes.find(n=>!s.hasFlag(n.id));
-          const aim=next??tube;
-          this.host.rings.spawn(aim.x,terrainHeight(aim.x,aim.z)+.25,aim.z,0,1,0,3,.85,{color:0xaaffdd});
-          hud.showToast(t(!next?'lensGuide':tube===tubes[0]?'bellOrder':'tideOrder'));
-          return true;
-        }
-      }
       if(!s.hasFlag(tube.id)&&Math.hypot(x-tube.x,z-mouth)<53){
         const signalZ=Math.abs(z)>234?tube.z:mouth;
         this.host.rings.spawn(tube.x,terrainHeight(tube.x,signalZ)+.32,signalZ,0,1,0,4,1.6,{color:0x8affdf});
         this.regions?.caves?.reveal(tube.id);
-        hud.showToast(t('tubeDistance',{n:Math.round(Math.hypot(x-tube.x,z-mouth))}));
+        hud.showToast(Math.abs(z)>234?t('trailGuide'):t('tubeDistance',{n:Math.round(Math.hypot(x-tube.x,z-mouth))}));
         return true;
       }
     }
@@ -85,18 +62,23 @@ export class Archive{
       else this.activate(site,true);
       return true;
     }
-    if(!nearPolar(s,x,z))return false;
-    const ice=records.find(p=>Math.hypot(p.x-x,p.z-z)<3);
-    if(ice){
-      this.host.sound(ice.note);
-      if(s.setFlag(ice.id)&&recorded(s))hud.showTransmission('Iri',t('northReady'));
-      else hud.showToast(t('northFound',{n:records.filter(p=>s.hasFlag(p.id)).length}));
-      return true;
-    }
-    if(!recorded(s)||s.hasFlag(south.id))return false;
-    this.step=0;this.playAt=this.now;this.lastNote=-1;
-    hud.showToast(t('pipeClue'));
+    if(!nearIce(s,x,z))return false;
+    for(const p of records)s.setFlag(p.id);
+    this.playAt=this.now;this.lastNote=-1;
     return true;
+  }
+  /** The prisms turn one after the other, then the crystal in the middle wakes. */
+  private alignFrom=-1;
+  private align(time:number){
+    if(this.alignFrom<0)return;
+    const s=this.host.state;
+    const i=mirrors.findIndex(m=>turnsLeft(s,m));
+    if(i<0){this.alignFrom=-1;return;}
+    if(time-this.alignFrom<.5+i*.85)return;
+    const m=mirrors[i]!;
+    for(let n=turnsLeft(s,m);n>0;n--)s.setFlag(m.id+'-'+n);
+    this.host.rings.spawn(m.x,terrainHeight(m.x,m.z)+1.6,m.z,0,1,0,3,.7,{color:0x74ffe1});
+    this.host.sound((['bellOne','bellThree','gardenSong'] as const)[i]!);
   }
   private polarUpdate(x:number,z:number,time:number){
     const s=this.host.state;
@@ -110,16 +92,24 @@ export class Archive{
         this.host.addSolid([capsuleCollider(p.id,{...p,y},{...p,y:y+2.7},.81),sphereCollider(p.id+'-base',{x:p.x,y:y-.35,z:p.z},1.3)]);
       }
     }
-    this.now=time;
+    // The organ plays when someone walks up to it. Nothing to press.
+    const organGap=Math.hypot(x-south.x,z-south.z);
+    if(organGap>24)this.organHeard=false;
+    if(s.hasFlag(south.id)&&organGap<11&&!this.organHeard){this.organHeard=true;this.playAt=time;this.lastNote=-1;}
     const elapsed=time-this.playAt,index=Math.floor(elapsed/.97);
     const note=sequence[index];
     if(note!==undefined&&this.lastNote!==index){
       this.lastNote=index;
       this.host.sound((['bellOne','bellTwo','bellThree'] as const)[note]);
     }
-    this.polar.draw(s,x,z,time,elapsed% .97<.68?(note??-1):-1);
-    this.label.hidden=!recorded(s)||s.hasFlag(south.id)||Math.hypot(x,z-south.z)>=11;
-    if(!this.label.hidden)this.label.textContent=t('pipeHelp');
+    this.polar.draw(s,x,z,time,elapsed%.97<.68&&note!==undefined?index:-1);
+    if(recorded(s)&&!s.hasFlag(south.id)&&elapsed>sequence.length*.97+.6){
+      s.setFlag(south.id);
+      this.host.sound('gardenSong');
+      this.host.hud.showTransmission('Iri',t('northReady'),7600);
+    }
+    this.label.hidden=!nearIce(s,x,z);
+    if(!this.label.hidden)this.label.textContent=t('iceHelp');
   }
   private host:GameServices;
   private audio:AudioEngine;
@@ -194,7 +184,7 @@ export class Archive{
     container.append(this.label);
   }
   interactables():Interactable[]{
-    return [...gates,...chambers,receiver,...mirrors,contact,watcher,core,tree,...gardens,...trials,...organ,iri,...relics].map(p=>({...p,y:terrainHeight(p.x,p.z)+.7,range:3}));
+    return [...gates,...chambers,receiver,...mirrors,contact,watcher,core,tree,...gardens,...trials,iri,...relics].map(p=>({...p,y:terrainHeight(p.x,p.z)+.7,range:3}));
   }
   isAvailable(id:string){
     const s=this.host.state;
@@ -203,9 +193,8 @@ export class Archive{
     if(chambers.some(site=>site.id===id))return this.age<0&&s.hasFlag(tree.id)&&!s.hasFlag(id);
     if(id===watcher.id)return s.hasFlag(contact.id)&&s.hasFlag('nest-entered')&&!s.hasFlag(id)&&!s.hasFlag(core.id);
     if(relics.some(p=>p.id===id))return s.hasFlag(tree.id)&&!s.hasFlag(id);
-    if(m)return s.hasFlag(receiver.id)&&turnsLeft(s,m)>0;
+    if(m)return s.hasFlag(receiver.id)&&turnsLeft(s,m)>0&&this.alignFrom<0;
     if(id===iri.id)return s.hasFlag(south.id)&&!s.hasFlag(id);
-    if(organ.some(p=>p.id===id))return recorded(s)&&!s.hasFlag(south.id);
     if(gardens.some(p=>p.id===id))return scope.cuttings&&s.hasFlag(tree.id)&&!s.hasFlag(id);
     if(trials.some(p=>p.id===id))return s.hasFlag(tree.id)&&!s.hasFlag(id);
     if([receiver.id,contact.id,core.id,tree.id].some(key=>key===id))return archiveTarget(s)?.id===id;
@@ -227,12 +216,6 @@ export class Archive{
     const m=mirrors.find(p=>p.id===id);
     const relic=relics.find(p=>p.id===id);
     if(relic){
-      const tube=tubes.find(p=>p.id===id);
-      if(tube&&forks(tube).some(n=>!s.hasFlag(n.id))){
-        hud.showToast(t(tube===tubes[0]?'bellOrder':'tideOrder'));
-        this.host.sound('warning');
-        return true;
-      }
       s.setFlag(id);
       const cave=tubes.some(p=>p.id===id);
       this.host.sound(cave?'gardenSong':'bellTwo');
@@ -241,28 +224,12 @@ export class Archive{
       return true;
     }
     if(m){
-      s.setFlag(id+'-'+turnsLeft(s,m));
-      const n=mirrors.filter(p=>!turnsLeft(s,p)).length;
-      this.host.sound(turnsLeft(s,m)?'bellOne':n===3?'gardenSong':'bellThree');
-      hud.showToast(t(turnsLeft(s,m)?'tryTurn':'lightCount',{n}));
+      this.alignFrom=this.now;
       return true;
     }
     if(id===iri.id){
       s.setFlag(id);this.host.sound('gardenSong');
       this.host.celebrate({stamp:'IRI',name:t('iriVisit'),description:t('iriEnd'),hints:[t('iriReward')]});
-      return true;
-    }
-    const tube=organ.findIndex(p=>p.id===id);
-    if(tube>=0){
-      this.playAt=-10;
-      this.host.sound((['bellOne','bellTwo','bellThree'] as const)[tube]!);
-      if(tube!==sequence[this.step]){
-        this.step=0;hud.showToast(t('pipeMiss'));return true;
-      }
-      if(++this.step===sequence.length){
-        s.setFlag(south.id);this.host.sound('gardenSong');
-        hud.showTransmission('Iri',t('polarLog'));
-      }else hud.showToast(t('pipeCount',{n:this.step}));
       return true;
     }
     if(id===contact.id){
@@ -300,6 +267,7 @@ export class Archive{
     this.regions.update(s,x,z,time,s.hasFlag(tree.id));
   }
   update(time:number,x:number,z:number){
+    this.now=time;
     this.updateGates(time);
     const s=this.host.state;
     if(outerOpen(s)&&!this.active)this.outer(x,z,time);
@@ -338,10 +306,13 @@ export class Archive{
     if(s.hasFlag(tree.id)&&!this.active){
       for(const tube of tubes)if(Math.abs(x-tube.x)<6&&z*Math.sign(tube.z)>227&&z*Math.sign(tube.z)<284&&
         !s.hasFlag(tube.id)&&s.setFlag(tube.id+'-entered')){
-        this.host.hud.showToast(t(tube===tubes[0]?'bellOrder':'tideOrder'));
+        this.host.hud.showToast(t('trailGuide'));
       }
+      // The shells light up as someone walks past them.
+      for(const tube of tubes)if(!s.hasFlag(tube.id))for(const n of forks(tube))
+        if(Math.hypot(n.x-x,n.z-z)<4.5&&s.setFlag(n.id))this.host.sound(n.beats===1?'bellOne':'bellThree');
     }
-    if(!this.active)this.polarUpdate(x,z,time);
+    if(!this.active){this.align(time);this.polarUpdate(x,z,time);}
     this.view.update(s,time,x,z,this.age);
   }
   // Only the model moves in this shot. The controller stays on its safe landing point.

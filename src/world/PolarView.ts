@@ -2,7 +2,7 @@ import {Group,Mesh,OctahedronGeometry,CylinderGeometry,TorusGeometry,SphereGeome
 import {piece,enamel,lit,navy,cyan,steel,windowLight,rust} from '../rendering/OrbitModels.ts';
 import {mergeStaticMeshes} from '../rendering/mergeStatic.ts';
 import {terrainHeight} from './terrainHeight.ts';
-import {records,organ,iri,south,recorded} from '../progression/polar.ts';
+import {records,organ,iri,south,sequence} from '../progression/polar.ts';
 import {bearingPoint} from '../progression/archive.ts';
 import type {GameState} from '../core/GameState.ts';
 
@@ -72,9 +72,9 @@ export class PolarView{
       g.visible=Math.hypot(q.x-x,q.z-z)<74;
       if(!g.visible)continue;
       g.position.set(q.x,terrainHeight(q.x,q.z),q.z);
-      const done=i<3?s.hasFlag(p.id):s.hasFlag(south.id),litNow=i===3+flash;
+      const done=i<3?s.hasFlag(p.id):s.hasFlag(south.id),litNow=flash>=0&&(i<3?i===flash&&!s.hasFlag(south.id):i-3===sequence[flash]);
       mark.material=ring.material=litNow?rose:done?cyan:windowLight;
-      mark.visible=litNow||(!done&&(i<3||recorded(s)));
+      mark.visible=litNow||(!done&&i<3);
       mark.scale.setScalar(litNow?1.9:1);
       mark.rotation.y=time*2;
       mark.position.y=4.48+.27*Math.sin(time*2+i);

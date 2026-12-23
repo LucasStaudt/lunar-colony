@@ -70,8 +70,7 @@ export class ObjectiveTracker {
       const detailKey = 'reward' in f ? 'routeScrap' : kind === 'marker' ? 'routeSurvey' : 'routeInspect';
       items.push({id:f.id, titleKey, detailKey, point:f, done:f.flag});
     }
-    // With the tree these two join the main list on their own.
-    if (outerOpen(state) && !state.hasFlag(tree.id)) {
+    if (outerOpen(state)) {
       for (const p of [...glassSites, ...basaltSites]) if (!state.hasFlag(p.id)) items.push({id:p.id, point:p, done:p.id, titleKey:p.key, detailKey:p.detail});
     }
     if (state.hasFlag(tree.id)) {
@@ -79,6 +78,11 @@ export class ObjectiveTracker {
       for (const site of chambers) {
         if (!state.hasFlag(site.id)) items.push({id:site.id,point:site,done:site.id,titleKey:site.key,detailKey:site.detail});
       }
+      if (!recorded(state)) items.push({id:'ice-song', point:ice, done:records[0].id, titleKey:'northTitle', detailKey:'northDetail'});
+      // A cave shows up once its probe has told about it.
+      tubes.forEach((p,i) => {
+        if (state.hasFlag(probes[i]!.id) && !state.hasFlag(p.id)) items.push({id:p.id, point:p, done:p.id, titleKey:p.key, detailKey:'trailGuide'});
+      });
       for (const p of [...probes, ...trials, ...(scope.cuttings ? gardens : [])]) {
         if (!state.hasFlag(p.id)) items.push({id:p.id, point:p, done:p.id, titleKey:p.key,
           detailKey:'detail' in p ? p.detail : 'plantCutting'});
@@ -304,6 +308,7 @@ import {scope} from '../../progression/scope.ts';
 import {gates,contracts,progressOf,type Contract} from '../../progression/afterglow.ts';
 import {chambers} from '../../progression/chambers.ts';
 import {outerOpen} from '../../progression/reach.ts';
-import {glassSites,basaltSites,archiveTarget,bearingPoint,probes,trials,tree,gardens} from '../../progression/archive.ts';
+import {glassSites,basaltSites,archiveTarget,bearingPoint,probes,tubes,trials,tree,gardens} from '../../progression/archive.ts';
 
+import {ice,recorded,records} from '../../progression/polar.ts';
 import {ROVER_REPAIR} from './RoverSystem.ts';

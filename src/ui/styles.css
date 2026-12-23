@@ -1151,7 +1151,9 @@ body {
 @keyframes jet-empty {50%{background:#5a1f1ced}}
 @media(prefers-reduced-motion:reduce){.jet-fuel[data-state=empty]{animation:none}}
 /* On planets the hint line sits at the bottom centre: step above it on narrow screens. */
-@media(max-width:1180px){.hollow-line ~ .jet-fuel{bottom:calc(5% + 74px)}}
+@media(max-width:1180px){.hollow-line ~ .jet-fuel,.hud .jet-fuel{bottom:calc(5% + 74px)}}
+/* The journal opens over the meter. */
+.hud .jet-fuel{z-index:0}
 /* ---- Expedition report ---- */
 .hud-report-rows {
   display: grid;

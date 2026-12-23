@@ -110,17 +110,18 @@ Ordem dos objetivos (`progression/objectives.ts` e `progression/archive.ts`); en
 16. Porto (pista, balizas, painéis, abrigo com leitos de sobra para quem ainda vier), bateria, autorização de pouso. Daiana, Ricardo e Luci ficam em Collins e fazem turnos.
 
 **Ato 7 — Orla** (`prismas`, `nari`, `devorador`)
-17. Daiana revela que a evacuação foi apresentada como pesquisa. Houston tirou da tripulação a escolha de ficar. Daiana entrega a última fita. O resto do eco vem de **Yaping**. Três prismas.
+17. Daiana revela que a evacuação foi apresentada como pesquisa. Houston tirou da tripulação a escolha de ficar. Daiana entrega a última fita. O resto do eco vem de **Yaping**. Um chamado do scanner acorda os três prismas de lá.
 18. A **Guardiã** responde a três perguntas (quem são, por que arriscaram, por que símbolos) e conta do pai e da rocha. Entrega a **Lança** e calibra a **Lente de Orla** encontrada em Shepard para revelar fissuras. O jogador promete: "Vocês também perderam sua casa. Vamos construir outra juntos. Fica com a Iri. Eu cuido dele."
 19. **Devorador de Ecos**, na Garganta Surda, a sudeste de Yaping. A raiz protege o traje na entrada do ninho durante o confronto (perder não custa nada). Quando ele cai, a poeira assenta pela primeira vez desde a queda. Iri acorda.
 20. O Coração volta, e com ele a gravação completa de Houston, que os Nári guardaram. Ela termina a frase da abertura: "…proteja a tripulação. Eles não sabiam. Eu sabia, e mandei vocês mesmo assim. Me perdoa. Se alguém receber isso… me conta uma coisa. O que foi que nasceu aí?"
 21. O jogador planta em **Collins** uma **semente de árvore de Orla** que voltou presa ao Coração. A Guardiã e Iri vêm até a borda. A resposta para Houston: "Houston… nasceu uma árvore. E debaixo dela, hoje, cabe a nossa casa." A Guardiã completa a pergunta do pai: "Deu tempo." O sinal de Anne, dois toques curtos e um longo, responde antes dos créditos. O jetpack é entregue logo em seguida.
 
 **Pós-jogo — Raízes** (`horizonte`, `polos`)
+- A história só aponta para Collins: os dois portais, a equipe e Iri no banco. Tudo o que fica longe é opcional e aparece no diário (J).
 - Plantios em 20 s; árvores recarregam o ar a até 6 m.
 - Mudas de Orla em **Glenn**, **Lovell** e **Mukai**.
 - Arcos: **Asa de Vidro** (leste) e **Espinhal** (oeste).
-- Polos: notas do gelo cantante e órgão de Orla; visita de Iri e o filtro (+60 s de ar).
+- Polos: um pulso do scanner acorda o gelo do norte, que canta o assobio do pai de Iri; o órgão de Orla, no sul, responde sozinho; visita de Iri e o filtro (+60 s de ar). Quem chega perto do órgão ouve a melodia.
 - **Horizonte**. Antes disso, a antena do rover já levava o sinal de Collins ao Vale de Vidro e à Estrada de Basalto. A árvore cobre o resto da borda. A travessia entre bordas continua desativada.
 
 **Pós-jogo — Colônias**

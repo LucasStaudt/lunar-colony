@@ -234,7 +234,7 @@ export class Anticipation {
     const tutorial = state.hasFlag(flags.crewHome) && !state.hasFlag(flags.luna3Heard);
     const gardenScan=state.hasFlag(flags.firstBreakfast) && state.hasFlag(flags.answered) && !state.hasFlag(garden.tuned)
       && (state.hasFlag(garden.traced) ? Math.hypot(px-garden.x,pz-garden.z)<15 : Math.hypot(px-worldData.base.x,pz-worldData.base.z)<=10);
-    const inRange = nearPolar(state,px,pz)||(state.hasFlag(tree.id)&&tubes.some(p=>!state.hasFlag(p.id)&&Math.hypot(px-p.x,pz-Math.sign(p.z)*234)<53))||(outerOpen(state)&&glassSites.some(p=>Math.hypot(px-p.x,pz-p.z)<=6))||gardenScan || canAnswer(state, Math.hypot(px-worldData.base.x,pz-worldData.base.z)) || target && Math.hypot(target.x-px, target.z-pz) <= 6;
+    const inRange = nearIce(state,px,pz)||(state.hasFlag(tree.id)&&tubes.some(p=>!state.hasFlag(p.id)&&Math.hypot(px-p.x,pz-Math.sign(p.z)*234)<53))||(outerOpen(state)&&glassSites.some(p=>Math.hypot(px-p.x,pz-p.z)<=6))||gardenScan || canAnswer(state, Math.hypot(px-worldData.base.x,pz-worldData.base.z)) || target && Math.hypot(target.x-px, target.z-pz) <= 6;
     if (input.consumePress('scan') && input.pointerLocked && !this.journal.open && (tutorial || inRange || now >= this.scanCooldownUntil)) {
       this.scan(now, px, pz);
     }
@@ -400,7 +400,8 @@ export class Anticipation {
     if(has(tree.id)){
       for(const p of probes)places.push({...p,label:(has(p.id)?'✓ ':'')+t(p.key),kind:'wreck'});
       for(const p of tubes)if(has(p.id))places.push({...p,label:t(p.key),kind:'find'});
-      places.push({x:0,z:-236,label:t('iceMap'),kind:'beacon'},{...south,label:t('pipesMap'),kind:'beacon'});
+      places.push({x:ice.x,z:ice.z,label:t('iceMap'),kind:'beacon'});
+      if(has(south.id))places.push({...south,label:t('pipesMap'),kind:'beacon'});
       for(const p of trials)places.push({...p,label:(has(p.id)?'✓ ':'')+t(p.key),kind:'beacon'});
       for(const p of gardens)if(has(p.id))places.push({...p,label:t('mapAir'),kind:'beacon'});
     }
@@ -498,4 +499,4 @@ import {landingTarget,lots} from '../progression/landing.ts';
 
 import {bearingPoint,archiveTarget,contact,watcher,nestMouth,tubes,probes,glassSites,basaltSites,trials,tree,gardens,core,receiver} from '../progression/archive.ts';
 
-import {nearPolar,south} from '../progression/polar.ts';
+import {nearIce,ice,south} from '../progression/polar.ts';
