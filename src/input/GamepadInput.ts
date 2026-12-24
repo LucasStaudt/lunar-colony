@@ -19,6 +19,8 @@ export interface PadHost {
   key(code: string, down: boolean): void;
   /** Same as the left mouse button. */
   fire(): void;
+  /** The trigger is being kept down. */
+  holdFire?(on: boolean): void;
   move(forward: number, strafe: number): void;
   look(dx: number, dy: number): void;
   menu(command: MenuCommand): void;
@@ -123,6 +125,7 @@ export class GamepadInput {
       for (const [i, code] of playKeys) if (hit(i)) this.hold(`${i}:key`, code, true);
       for (const [i, code] of choiceKeys) if (hit(i)) this.hold(`${i}:choice`, code, true);
       if (hit(B.rt)) this.host.fire();
+      this.host.holdFire?.(!!now[B.rt]);
       // Stick click: run until the stick is let go.
       if (hit(B.l3)) this.running = !this.running;
       if (left.length === 0) this.running = false;
@@ -130,6 +133,7 @@ export class GamepadInput {
       if (hit(B.start)) this.host.pause();
     } else {
       this.running = false;
+      this.host.holdFire?.(false);
       this.hold('run', '', false);
       this.navigate(mode, now, hit, left, dt);
     }

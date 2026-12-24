@@ -19,6 +19,8 @@ import {contracts} from '../progression/afterglow.ts';
 import {reachAt} from '../progression/reach.ts';
 import {Jetpack} from '../player/Jetpack.ts';
 import {chambers} from '../progression/chambers.ts';
+import { Unstick } from '../player/Unstick.ts';
+import { SoundNote } from '../ui/SoundNote.ts';
 import { flags } from '../progression/objectives.ts';
 import { CameraRig } from '../rendering/CameraRig.ts';
 import { disposePaintedTextures } from '../rendering/paintedTextures.ts';
@@ -88,6 +90,7 @@ export class Game {
 
   // Player
   private readonly player: PlayerController;
+  private readonly unstick: Unstick;
   private readonly jet=new Jetpack();
   private readonly wash=new JetWash('moon');
   private readonly damage = new DamageResponse();
@@ -152,6 +155,8 @@ export class Game {
     });
     this.hud.onCue = (cue) => this.audio.play(cue);
     this.hud.onSpeech = (header, body) => this.audio.say(header, body);
+    const note = new SoundNote(container, this.audio.mode);
+    this.audio.onMode = (mode) => note.show(mode);
     this.hud.speechSeconds = (body) => this.audio.speechSeconds(body);
     this.loop = new GameLoop({ fixedUpdate: this.fixedUpdate, render: this.render }, gameConfig.loop);
     this.time = new TimeEffects(this.loop);
@@ -168,6 +173,7 @@ export class Game {
       columns: this.world.colliders.columns,
       boundsRadius: worldData.boundsRadius,
     });
+    this.unstick = new Unstick(this.world.colliders.player, terrainHeight, playerConfig.radius, playerConfig.height);
     this.playerModel.seedSuit.bindDamage(this.damage);
     this.scene.add(this.playerModel.root,this.wash.root);
     this.cameraRig = new CameraRig(this.renderer.camera, terrainHeight, this.world.colliders.camera);
@@ -545,6 +551,11 @@ export class Game {
       player.edgeGraceBonus=this.state.hasFlag(chambers[2].id)?.16:0;
       player.airControlScale=this.state.hasFlag(chambers[0].id)?1.35:1;
       player.fixedUpdate(step, intent);
+      // Something came down or went up where they stood: back to where they could walk.
+      if(!locked&&!reading&&this.unstick.after(player,intent,step)){
+        this.cameraRig.snapFocus();
+        this.hud.showToast(t('toastFreed'));
+      }
     }
 
     const px = player.position.x;

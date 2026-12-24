@@ -2,7 +2,6 @@ import type { SoundMode } from '../../audio/AudioEngine.ts';
 import type { InputManager } from '../../input/InputManager.ts';
 import { findFocus, type Interactable, type InteractionHandler, InteractionRouter, type Viewer } from '../../interaction/InteractionSystem.ts';
 import type { HUD } from '../../ui/HUD.ts';
-import { t } from '../../ui/strings.ts';
 
 export interface InteractionFlowHost {
   readonly input: InputManager;
@@ -39,8 +38,7 @@ export class InteractionFlow {
     const { input, hud } = this.host;
     if (input.consumePress('inventory')) hud.setInventoryOpen(!hud.inventoryOpen);
     if (input.consumePress('mute')) {
-      const mode = this.host.cycleSound();
-      hud.showToast(t(mode === 'all' ? 'toastSoundOn' : mode === 'sfx' ? 'toastSoundSfx' : 'toastSoundOff'));
+      this.host.cycleSound(); // says so itself, on any screen (SoundNote)
     }
     const { construction, rover } = this.host;
     if (construction.active) {

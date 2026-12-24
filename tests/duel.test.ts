@@ -52,7 +52,7 @@ function play(d: Duel, seconds: number, skill = 1) {
     for (const e of d.update(dt, p, () => { if (invul <= 0 && d.hurt()) invul = 0.8; })) log.push(e);
     if (skill <= 0 || wait > 0) continue;
     const at = d.rock?.stage === 'in' ? d.rock : d.target() ?? (d.act === 'giant' ? { x: 0, y: 9, z: 0 } : null);
-    if (at && d.lined(aimAt(at), p)) { d.shoot(aimAt(at), p); wait = 0.45; }
+    if (at && (d.act === 'giant' || d.lined(aimAt(at), p))) { d.shoot(aimAt(at), p); wait = 0.23; }
   }
   return { log, clock };
 }
@@ -94,6 +94,32 @@ test('cracks change sides, and the shell hides them from the wrong one', () => {
   const t = d.target()!;
   assert.ok(t.z < 0, 'the last one is on its back');
   assert.ok(!d.facing(t, { x: 0, y: 0, z: 6 }) && d.facing(t, { x: 0, y: 0, z: -6 }));
+});
+
+test('shots with nothing open still count: heat cracks the shell and wears the field down', () => {
+  const d = new Duel(), p = { x: 0, y: 0, z: 6, grounded: true };
+  const atBoss = () => { const from = { x: 0, y: 2.2, z: 9 }, x = d.boss.x, y = d.boss.y - 2.2, z = d.boss.z - 9, n = Math.hypot(x, y, z); return { from, dir: { x: x / n, y: y / n, z: z / n } }; };
+  assert.equal(d.shoot(atBoss(), p), 'shell');
+  assert.ok(d.heat > 0);
+  for (let i = 0; i < 40 && d.move !== 'stuck'; i++) d.shoot(atBoss(), p);
+  assert.equal(d.move, 'stuck');
+  assert.ok(d.flush().includes('overheat'));
+  d.act = 'fall';
+  d.skipFall();
+  d.update(dt, p, () => undefined);
+  let shots = 0;
+  for (; shots < 60 && d.move !== 'bare'; shots++) assert.equal(d.shoot(atBoss(), p), 'ward');
+  assert.ok(shots > 20 && shots < 40, `${shots}`);
+});
+
+test('the mountain needs the Lance at full power, and to be near', () => {
+  const d = new Duel(), p = { x: 0, y: 1, z: 9.6, grounded: true }, up = { from: { x: 0, y: 3, z: 14 }, dir: { x: 0, y: 0.5, z: -0.86 } };
+  d.begin(3);
+  assert.equal(d.shoot(up, p), 'chip');
+  d.giant = 0.95;
+  assert.equal(d.shoot(up, p), 'chip', 'near, but not enough shots');
+  for (let i = 0; i < 20 && d.act === 'giant'; i++) d.shoot(up, p);
+  assert.equal(d.act, 'won');
 });
 
 test('there is always a slab to stand on, and the player is never left without a next one', () => {

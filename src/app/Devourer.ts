@@ -6,9 +6,10 @@ import { DamageResponse, impactTiming } from '../player/DamageResponse.ts';
 import { astronautConfig } from '../player/PlayerConfig.ts';
 import { type MoveIntent, PlayerController } from '../player/PlayerController.ts';
 import { watcher } from '../progression/archive.ts';
-import { cracks, Duel, duelConfig, type DuelEvent, ease, type Move, type P3, type Sight, type Slab } from '../progression/duel.ts';
+import { cracks, Duel, duelConfig, type DuelEvent, ease, type Move, type P3, type Sight, type Shot, type Slab } from '../progression/duel.ts';
 import type { CameraRig } from '../rendering/CameraRig.ts';
 import { DuelArena, endBeats, fallBeats } from '../world/DuelArena.ts';
+import type { Struck } from '../world/LanceFx.ts';
 import { type StringKey, t } from '../ui/strings.ts';
 import { NestAmbush } from './NestAmbush.ts';
 import type { GameServices } from './services.ts';
@@ -16,9 +17,9 @@ import { readMoveInput } from './systems/moveInput.ts';
 
 /** What to do about each thing it does; shown the first times only. */
 const tips: Partial<Record<Move, StringKey>> = { slam: 'duelSlam', chain: 'duelChain', wave: 'duelWave', sweep: 'duelSweep', stuck: 'duelCrack', drop: 'duelDrop', pulse: 'duelPulse', sling: 'duelSling', bare: 'duelHeart', call: 'duelGiant' };
-const shotEvery = 0.3, floorOf = -30;
-/** The sight sits over the head of the suit, not on its back. */
-const raise = 1.15;
+const shotEvery = 0.23, floorOf = -30;
+/** The camera looks over the shoulder of the hand that holds the Lance, so the shot is seen leaving the hand and the sight is never on the helmet. */
+const raise = 0.75, aside = -1.3;
 
 /**
  * The fight with the Echo Eater on screen: keys, camera, sounds and signs over
@@ -56,6 +57,9 @@ export class Devourer {
   private readonly tip = document.createElement('div');
   private readonly sight = document.createElement('div');
   private readonly mark = document.createElement('div');
+  private readonly tick = document.createElement('div');
+  private readonly heat = document.createElement('div');
+  private taps = 0;
   private readonly veil = document.createElement('div');
   private barKey = '';
 
@@ -65,7 +69,10 @@ export class Devourer {
     this.sight.className = 'duel-sight';
     this.mark.className = 'duel-mark';
     this.veil.className = 'duel-veil';
-    container.append(this.veil, this.bar, this.tip, this.mark, this.sight);
+    this.tick.className = 'duel-tick';
+    this.heat.className = 'duel-heat';
+    this.heat.innerHTML = '<span></span><i><u></u></i>';
+    container.append(this.veil, this.bar, this.tip, this.mark, this.sight, this.tick, this.heat);
     this.hideSigns();
   }
 
@@ -87,6 +94,7 @@ export class Devourer {
     this.ambushed = this.warned = false;
     this.time = this.end = this.wait = this.still = 0;
     this.seen.clear();
+    this.taps = 0;
     this.note.left = 0;
     this.barKey = '';
     this.place();
@@ -128,7 +136,7 @@ export class Devourer {
     input.consumeLook(this.look);
     const zoom = input.consumeZoom();
     for (const key of ['journal', 'inventory', 'scan', 'page1', 'page2', 'page3'] as const) input.consumePress(key);
-    const fire = input.consumePress('tool'), use = input.consumePress('interact'), leave = input.consumePress('rotate');
+    const press = input.consumePress('tool'), fire = press || input.firing, use = input.consumePress('interact'), leave = input.consumePress('rotate');
     const stage = d.act === 'armor' ? 1 : d.act === 'field' ? 2 : 3;
     this.conductor = audio;
     if (!input.pointerLocked) {
@@ -181,10 +189,10 @@ export class Devourer {
     const act = d.act;
     d.held = !!this.ambush?.active;
     let events = d.update(dt, p, harm);
-    if (this.ambush?.active && this.ambush.step(dt, p, fire, host, harm)) v.suit.playPush();
+    if (this.ambush?.active && this.ambush.step(dt, p, press, host, harm)) v.suit.playPush();
     if (d.lost) this.ambush?.clear();
     const sight = this.aim(cam);
-    if (fire && !d.held && !scene && !won && !d.lost && this.wait <= 0) this.shoot(sight, p, cam, host);
+    if (fire && !scene && !won && !d.lost && this.wait <= 0) this.shoot(sight, p, host);
     events = events.concat(d.flush());
     for (const e of events) this.react(e, p, host);
     if (act === 'fall' && d.act === 'field') {
@@ -297,36 +305,85 @@ export class Devourer {
     return { from: cam.position, dir: f };
   }
 
-  private shoot(sight: Sight, p: P3, cam: PerspectiveCamera, host: GameServices): void {
-    const d = this.duel, v = this.view!, rock = d.rock ? { x: d.rock.x, y: d.rock.y, z: d.rock.z } : null, target = d.target(), first = d.hits;
-    const giant = d.act === 'giant', wasArmor = d.act === 'armor';
-    const shot = d.shoot(sight, p), good = shot === 'crack' || shot === 'parry' || shot === 'heart' || shot === 'giant';
-    this.wait = shot === 'early' ? 0.75 : shotEvery;
-    const far = giant ? 40 : Math.hypot(d.boss.x - cam.position.x, d.boss.z - cam.position.z);
-    const to = shot === 'parry' && rock ? rock : (shot === 'crack' || shot === 'heart') && target ? target
-      : { x: sight.from.x + sight.dir.x * far, y: Math.max(this.onFloor ? 0 : -20, sight.from.y + sight.dir.y * far), z: sight.from.z + sight.dir.z * far };
+  /** Where the sight ends: on the field, the shell, a rock, the ground, the walls — or nowhere. */
+  private strike(sight: Sight, p: P3): { at: P3; normal: P3; kind: Struck } {
+    const { from: o, dir: v } = sight, d = this.duel;
+    let far = 70, kind: Struck = 'air', normal: P3 = { x: -v.x, y: -v.y, z: -v.z };
+    // Nothing between the camera and the player counts.
+    const near = Math.max(0, (p.x - o.x) * v.x + (p.y + 1 - o.y) * v.y + (p.z - o.z) * v.z);
+    const ball = (c: P3, r: number, what: Struck): void => {
+      const x = c.x - o.x, y = c.y - o.y, z = c.z - o.z, along = x * v.x + y * v.y + z * v.z, miss = x * x + y * y + z * z - along * along;
+      if (along < near || miss > r * r) return;
+      const t = Math.max(near, along - Math.sqrt(r * r - miss));
+      if (t >= far) return;
+      far = t;
+      kind = what;
+      normal = { x: (o.x + v.x * t - c.x) / r, y: (o.y + v.y * t - c.y) / r, z: (o.z + v.z * t - c.z) / r };
+    };
+    const disc = (y: number, x: number, z: number, r: number): void => {
+      const t = (y - o.y) / v.y;
+      if (!(t > near && t < far) || Math.hypot(o.x + v.x * t - x, o.z + v.z * t - z) > r) return;
+      far = t;
+      kind = 'stone';
+      normal = { x: 0, y: 1, z: 0 };
+    };
+    ball(d.boss, d.warded || d.act === 'giant' ? 4.5 : 2.55, d.warded || d.act === 'giant' ? 'ward' : 'shell');
+    if (d.rock) ball(d.rock, 1.5, 'rock');
+    if (this.onFloor) {
+      disc(0, 0, 0, 10.8);
+      // The walls of the nest: a tall drum.
+      const a = v.x * v.x + v.z * v.z, b = o.x * v.x + o.z * v.z, c = o.x * o.x + o.z * o.z - 17.5 * 17.5, t = (-b + Math.sqrt(Math.max(0, b * b - a * c))) / Math.max(1e-6, a);
+      if (t < far && t > near) {
+        far = t;
+        kind = 'stone';
+        normal = { x: -(o.x + v.x * t) / 17.5, y: 0, z: -(o.z + v.z * t) / 17.5 };
+      }
+    } else for (const q of d.slabs) if (!q.gone) disc(q.top, q.x, q.z, q.radius);
+    const giant = this.view!.giantAt;
+    if (giant && v.y > -0.1) ball(giant.at, giant.radius, 'rock');
+    return { at: { x: o.x + v.x * far, y: o.y + v.y * far, z: o.z + v.z * far }, normal, kind };
+  }
+
+  private shoot(sight: Sight, p: P3, host: GameServices): void {
+    const d = this.duel, v = this.view!, rock = d.rock ? { x: d.rock.x, y: d.rock.y, z: d.rock.z } : null, target = d.target(), first = d.hits, wasArmor = d.act === 'armor';
+    const met = this.strike(sight, p), shot: Shot = d.shoot(sight, p);
+    const crit = shot === 'crack' || shot === 'heart' || shot === 'giant' || shot === 'perfect', good = crit || shot === 'parry';
+    const kind: Struck = shot === 'perfect' ? 'perfect' : good ? 'good' : met.kind;
+    const at = (shot === 'parry' || shot === 'perfect') && rock ? rock : (shot === 'crack' || shot === 'heart') && target ? target : met.at;
+    this.wait = shotEvery;
     v.suit.playPush();
-    host.sound('push');
-    v.fire(to, good);
-    if (shot === 'shell') {
-      host.sound('push-hit');
-      v.chips(to, 5, 3, 0xffa04a);
-      if (d.act === 'field') this.say('duelWard', 2.2);
-    } else if (shot === 'early') this.say('duelEarly', 1.6);
-    if (!good) return;
-    host.freeze(0.07);
-    if (shot === 'parry') {
-      host.sound('push-hit');
-      v.chips(to, 16, 7, 0x9ffff0);
-      this.rig?.addTrauma(0.22);
-      this.rig?.punchFov(-3);
+    host.sound('lance-shot');
+    // Out of the raised hand, not of wherever the arm still is this frame.
+    const rig = this.rig!, hand = { x: p.x - rig.forwardZ * -0.42 + rig.forwardX * 0.75, y: p.y + 1.22, z: p.z + rig.forwardX * -0.42 + rig.forwardZ * 0.75 };
+    v.fire(hand, at, met.normal, kind);
+    this.rig?.punchFov(good ? -4 : -0.7);
+    this.rig?.addTrauma(good ? 0.28 : 0.07);
+    if (!good) {
+      if (kind === 'shell' || kind === 'ward' || kind === 'rock') {
+        v.tap(at, kind);
+        host.sound(kind === 'ward' ? 'lance-ward' : 'lance-shell');
+        v.chips(at, kind === 'ward' ? 4 : 8, kind === 'rock' ? 7 : 4.5, kind === 'ward' ? 0x9fefff : 0xffa04a);
+        this.hitMark(false);
+        if (kind === 'ward' && d.act === 'field' && (this.taps += 1) < 14) this.say('duelWard', 1.6);
+      } else if (kind === 'stone') {
+        host.sound('lance-stone');
+        v.chips(at, 5, 3, 0xb9a8d8);
+      }
       return;
     }
+    this.hitMark(true);
+    host.freeze(crit ? 0.08 : 0.05);
+    if (shot === 'parry' || shot === 'perfect') {
+      host.sound(shot === 'perfect' ? 'lance-crit' : 'push-hit');
+      v.chips(at, shot === 'perfect' ? 30 : 18, shot === 'perfect' ? 10 : 7, shot === 'perfect' ? 0xffdf8a : 0x9ffff0);
+      if (shot === 'perfect') this.say('duelPerfect', 1.6);
+      return;
+    }
+    host.sound('lance-crit');
     host.sound('vault-break');
     v.hit();
-    v.chips(to, 34, 9, shot === 'heart' ? 0x7dffc8 : 0x8dfff0);
-    this.rig?.addTrauma(0.5);
-    this.rig?.punchFov(-5);
+    v.chips(at, 40, 10, shot === 'heart' ? 0x7dffc8 : 0x8dfff0);
+    this.rig?.addTrauma(0.35);
     if (shot === 'giant') {
       host.state.setFlag(watcher.id);
       return;
@@ -337,6 +394,12 @@ export class Devourer {
       this.ambush?.start(2, p, host);
       this.say('repelPack', 3.2);
     }
+  }
+
+  /** The sight answers every shot that landed. */
+  private hitMark(crit: boolean): void {
+    this.tick.className = crit ? 'duel-tick crit' : 'duel-tick';
+    this.tick.animate([{ opacity: 1, transform: `translate(-50%,-50%) scale(${crit ? 1.9 : 1.35})` }, { opacity: 0, transform: 'translate(-50%,-50%) scale(.9)' }], { duration: crit ? 380 : 170, easing: 'ease-out' });
   }
 
   // ------------------------------------------------------------------- events
@@ -365,6 +428,12 @@ export class Devourer {
         host.sound('deafArrival');
         rig.addTrauma(0.7);
         v.chips(d.local(cracks[2]!), 60, 11, 0x8dfff0);
+        return;
+      case 'overheat':
+        host.sound('vault-break');
+        rig.addTrauma(0.3);
+        v.chips(b, 26, 8, d.act === 'armor' ? 0xff8a3a : 0x9fefff);
+        this.say(d.act === 'armor' ? 'duelCracked' : 'duelDropped', 2.4);
         return;
       case 'windup':
         if (!this.warned) this.speak('Gabriel', 'duelReturn', 5);
@@ -400,15 +469,16 @@ export class Devourer {
     const rig = this.rig!, d = this.duel, look = this.look;
     this.still = Math.abs(look.x) + Math.abs(look.y) > 0.5 ? 0 : this.still + dt;
     if (d.act === 'won') this.still = 1;
-    const eye = { x: p.x, y: p.y + raise + 1.5, z: p.z };
-    const to = d.act === 'giant' ? { x: d.boss.x, y: d.boss.y + 1 + 5 * d.giant * d.giant, z: d.boss.z } : d.rock?.stage === 'in' && d.rock.t > 0.15 ? d.rock : d.target() ?? { x: d.boss.x, y: d.boss.y - 0.4, z: d.boss.z };
+    const eye = { x: p.x - rig.forwardZ * aside, y: p.y + raise + 1.5, z: p.z + rig.forwardX * aside };
+    const giant = d.act === 'giant' ? this.view!.giantAt : null;
+    const to = giant ? giant.at : d.rock?.stage === 'in' && d.rock.t > 0.15 ? d.rock : d.target() ?? { x: d.boss.x, y: d.boss.y - 0.4, z: d.boss.z };
     const gap = Math.hypot(to.x - eye.x, to.z - eye.z), slow = Math.min(1, Math.max(0, (this.still - 0.25) / 0.5));
     if (slow > 0 && gap > 1.5) {
       const k = 1 - Math.exp(-dt * 3.4 * slow), yaw = Math.atan2(eye.x - to.x, eye.z - to.z) - rig.yaw;
       rig.yaw += Math.atan2(Math.sin(yaw), Math.cos(yaw)) * k;
-      rig.pitch += (Math.max(-0.5, Math.min(0.5, -Math.atan2(to.y - eye.y, gap))) - rig.pitch) * k;
+      rig.pitch += (Math.max(-0.4, Math.min(0.5, -Math.atan2(to.y - eye.y, gap))) - rig.pitch) * k;
     }
-    rig.update(dt, look.x, look.y, zoom, { x: p.x, y: p.y + raise, z: p.z });
+    rig.update(dt, look.x, look.y, zoom, { x: eye.x, y: p.y + raise, z: eye.z });
   }
 
   /** The downfall, in three shots: it lies there; the floor goes; the sky opens over everything. */
@@ -498,7 +568,7 @@ export class Devourer {
   private signs(cam: PerspectiveCamera, p: P3, sight: Sight): void {
     const d = this.duel, playing = d.act !== 'fall' && d.act !== 'won', hot = playing && !d.lost && d.lined(sight, p);
     this.sight.hidden = !playing || d.lost;
-    this.sight.className = `duel-sight${hot ? ' hot' : ''}${this.wait > shotEvery ? ' cold' : ''}`;
+    this.sight.className = `duel-sight${hot ? ' hot' : ''} ${d.act}${this.wait > shotEvery * 0.45 ? ' kick' : ''}`;
     // The way to the crack, drawn even through the shell.
     const target = playing && !d.lost && !d.held ? (d.rock?.stage === 'in' ? d.rock : d.target()) : null;
     this.mark.hidden = !target;
@@ -508,6 +578,13 @@ export class Devourer {
       this.mark.className = `duel-mark${out > 1 || behind ? ' edge' : ''}${d.rock ? ' rock' : ''}${d.rock || d.facing(target, p) ? '' : ' hidden-side'}`;
       this.mark.style.transform = `translate(-50%,-50%) translate(${(w / 2 + x / out).toFixed(1)}px,${(h / 2 + y / out).toFixed(1)}px) rotate(45deg)`;
     }
+    // What the shots are adding up to.
+    const label = d.act === 'armor' ? 'duelHeatShell' : d.act === 'field' ? 'duelHeatWard' : 'duelHeatGiant';
+    this.heat.hidden = !playing || d.lost;
+    this.sight.style.setProperty('--heat', `${(d.heat * 360).toFixed(0)}deg`);
+    this.heat.className = `duel-heat ${d.act}${d.heat > 0.75 ? ' high' : ''}`;
+    (this.heat.lastElementChild!.firstElementChild as HTMLElement).style.width = `${(d.heat * 100).toFixed(1)}%`;
+    if (this.heat.firstElementChild!.textContent !== t(label)) this.heat.firstElementChild!.textContent = t(label);
     const goal = d.goal, name = d.act === 'armor' ? 'duelOne' : d.act === 'giant' ? 'duelThree' : 'duelTwo', key = `${d.act}${d.hits}${d.shields}`;
     this.bar.hidden = !playing;
     if (key !== this.barKey) {
@@ -540,7 +617,7 @@ export class Devourer {
   }
 
   private hideSigns(): void {
-    this.bar.hidden = this.tip.hidden = this.sight.hidden = this.mark.hidden = true;
+    this.bar.hidden = this.tip.hidden = this.sight.hidden = this.mark.hidden = this.heat.hidden = true;
   }
 
   private close(): void {
@@ -554,6 +631,6 @@ export class Devourer {
 
   dispose(): void {
     this.close();
-    for (const e of [this.bar, this.tip, this.sight, this.mark, this.veil]) e.remove();
+    for (const e of [this.bar, this.tip, this.sight, this.mark, this.veil, this.tick, this.heat]) e.remove();
   }
 }

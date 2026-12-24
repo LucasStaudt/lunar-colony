@@ -18,6 +18,8 @@ export class InputManager {
   /** A controller is in use: playing does not need the mouse. */
   padActive = false;
   private padLocked = false;
+  private mouseFire = false;
+  private padFire = false;
   private stickForward = 0;
   private stickStrafe = 0;
   private readonly lockListeners = new Set<(locked: boolean) => void>();
@@ -66,6 +68,15 @@ export class InputManager {
   addLook(dx: number, dy: number): void {
     this.lookX += dx;
     this.lookY += dy;
+  }
+
+  /** Mouse button or trigger kept down (the Lance fires on while it is). */
+  get firing(): boolean {
+    return this.pointerLocked && (this.mouseFire || this.padFire);
+  }
+
+  setPadFire(on: boolean): void {
+    this.padFire = on;
   }
 
   /** The trigger: same as the left mouse button while playing. */
@@ -168,7 +179,7 @@ export class InputManager {
   private readonly onBlur = (): void => {
     this.pressed.clear();
     this.queued.clear();
-    this.dragging = false;
+    this.dragging = this.mouseFire = this.padFire = false;
     this.setStick(0, 0);
     if (this.padLocked) this.setPadLock(false);
   };
@@ -178,13 +189,15 @@ export class InputManager {
     // While playing, a click is the tool action; the first click only grabs the mouse.
     if (this.mouseLocked) {
       this.queued.add('tool');
+      this.mouseFire = true;
       return;
     }
     this.dragging = true;
     this.requestPointerLock();
   };
 
-  private readonly onMouseUp = (): void => {
+  private readonly onMouseUp = (e: MouseEvent): void => {
+    if (e.button === 0) this.mouseFire = false;
     this.dragging = false;
   };
 
@@ -202,7 +215,7 @@ export class InputManager {
 
   private readonly onPointerLockChange = (): void => {
     const locked = this.mouseLocked;
-    if (!locked) this.dragging = false;
+    if (!locked) this.dragging = this.mouseFire = false;
     this.lookFilter.reset();
     // The mouse takes over from the controller without a pause in between.
     const already = this.padLocked;

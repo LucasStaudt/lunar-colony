@@ -1,7 +1,7 @@
 import {
   AdditiveBlending, BackSide, BoxGeometry, BufferGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, Float32BufferAttribute,
-  Group, HemisphereLight, InstancedMesh, Mesh, MeshBasicMaterial, Object3D, OctahedronGeometry, Points, PointsMaterial, RingGeometry, Scene,
-  ShaderMaterial, SphereGeometry, TorusGeometry, Vector3,
+  Group, HemisphereLight, InstancedMesh, Mesh, MeshBasicMaterial, MeshPhongMaterial, Object3D, OctahedronGeometry, Points, PointsMaterial, RingGeometry, Scene,
+  ShaderMaterial, SphereGeometry, TorusGeometry, Vector3, Vector4,
 } from 'three';
 import { faunaPart, mandibles } from '../creatures/Fauna.ts';
 import { cracks, type Duel, duelConfig, ease, heartAt, type P3 } from '../progression/duel.ts';
@@ -9,8 +9,10 @@ import { BrokenEarth, EARTH_DIRECTION } from '../rendering/BrokenEarth.ts';
 import { mergeStaticMeshes } from '../rendering/mergeStatic.ts';
 import { PlayerModel } from '../player/PlayerModel.ts';
 import { disposeObject3D } from '../utils/dispose.ts';
+import { createGlow } from '../utils/glowTexture.ts';
 import { createRandom, smoothstep } from '../utils/math.ts';
 import { heartSeed } from './HeartSeed.ts';
+import { LanceFx, type Struck } from './LanceFx.ts';
 import { mapGeometry, mapMaterial, mapModel } from './models/mapModel.ts';
 
 const TAU = Math.PI * 2;
@@ -48,7 +50,6 @@ const walls = 15, chips = 90, dustCount = 700;
 export class DuelArena {
   readonly scene = new Scene();
   readonly suit = new PlayerModel();
-  readonly muzzle = this.suit.mountLance();
   readonly beast = new Group();
   readonly heart = heartSeed();
   private readonly heat = glow(0xff6a34);
@@ -73,7 +74,13 @@ export class DuelArena {
   private readonly rock = mapModel('duel-giant');
   private readonly rockGlow = aura(1.75);
   private readonly tether = new Mesh(new CylinderGeometry(0.07, 0.16, 1, 7), glow(0xffa04a));
-  private readonly beam = new Mesh(new CylinderGeometry(0.075, 0.075, 1, 7), glow(0xb9fff4));
+  private readonly lance = new LanceFx();
+  /** The shell as it takes shots: it glows from inside. */
+  private readonly shell = { heat: { value: 0 }, flash: { value: 0 }, clock: { value: 0 } };
+  /** Burns left by the last shots, stuck to the body. */
+  private readonly burns = Array.from({ length: 10 }, () => ({ glow: createGlow(0xff8a3a, 1), age: 9 }));
+  private nextBurn = 0;
+  private spark = 0;
   private readonly giant = mapModel('duel-giant');
   private readonly giantFire = aura(1.5);
   private readonly orbits: Group[] = [];
@@ -83,14 +90,13 @@ export class DuelArena {
   private turned = false;
   private readonly stars: Points<BufferGeometry, PointsMaterial>;
   private readonly dust: Points<BufferGeometry, PointsMaterial>;
-  private readonly burst = new InstancedMesh(new OctahedronGeometry(1), glow(0xffa04a), chips);
+  private readonly burst = new InstancedMesh(new OctahedronGeometry(1), glow(0xffffff), chips);
   private readonly bits = Array.from({ length: chips }, () => ({ x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, life: 0, size: 0 }));
   private nextBit = 0;
   private readonly sun = new DirectionalLight(0xffcf9e, 2.5);
   private readonly fillLight = new HemisphereLight(0xa9c8f2, 0x6d4a86, 1.15);
   private readonly dummy = new Object3D();
   private readonly tmp = new Vector3();
-  private beamFor = 0;
   private flinch = 0;
   private ward = 1;
   private readonly sky = new ShaderMaterial({
@@ -133,14 +139,25 @@ export class DuelArena {
   /** The field itself, a skin of light round the beast. */
   private readonly shield = new Mesh(new SphereGeometry(4.5, 40, 26), new ShaderMaterial({
     transparent: true, depthWrite: false, blending: AdditiveBlending,
-    uniforms: { clock: { value: 0 }, power: { value: 0 } },
+    // Up to four places where it was hit: xyz on the unit sphere, w = age.
+    uniforms: { clock: { value: 0 }, power: { value: 0 }, weak: { value: 0 }, taps: { value: [0, 1, 2, 3].map(() => new Vector4(0, 1, 0, 9)) } },
     vertexShader: 'varying vec3 n, v, o; void main(){ n = normalize(normalMatrix*normal); o = position; vec4 q = modelViewMatrix*vec4(position,1.); v = normalize(-q.xyz); gl_Position = projectionMatrix*q; }',
-    fragmentShader: `uniform float clock, power; varying vec3 n, v, o;
+    fragmentShader: `uniform float clock, power, weak; uniform vec4 taps[4]; varying vec3 n, v, o;
+      float dice(vec3 p){ p = fract(p*vec3(.1031,.103,.0973)); p += dot(p,p.yzx+33.33); return fract((p.x+p.y)*p.z); }
+      float noise(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+        return mix(mix(mix(dice(i),dice(i+vec3(1,0,0)),f.x),mix(dice(i+vec3(0,1,0)),dice(i+vec3(1,1,0)),f.x),f.y),mix(mix(dice(i+vec3(0,0,1)),dice(i+vec3(1,0,1)),f.x),mix(dice(i+vec3(0,1,1)),dice(i+vec3(1,1,1)),f.x),f.y),f.z); }
       void main(){ float rim = pow(1.-abs(dot(n,v)), 2.6);
         // Lines of a magnet, pole to pole.
         float a = atan(o.x,o.z)+clock*.5, lines = pow(abs(sin(a*7.+sin(o.y*.9)*1.2)), 26.);
         float run = pow(.5+.5*sin(o.y*2.2-clock*6.), 3.);
-        gl_FragColor = vec4(mix(vec3(1.,.36,.14), vec3(1.,.8,.45), rim)*(rim*.85+lines*(.12+.4*run))*power, 1.);
+        vec3 light = mix(vec3(1.,.36,.14), vec3(1.,.8,.45), rim)*(rim*.85+lines*(.12+.4*run));
+        vec3 q = normalize(o);
+        for (int i=0;i<4;i++){ float age = taps[i].w, d = acos(clamp(dot(q,taps[i].xyz),-1.,1.));
+          light += (vec3(.55,.95,1.)*smoothstep(.1,.0,abs(d-age*1.7))+vec3(1.,.9,.7)*smoothstep(.2,.0,d)*.8)*max(0.,1.-age*1.6); }
+        // Worn thin, it cracks like glass and flickers.
+        float torn = abs(noise(o*.95)-.5)+.4*abs(noise(o*2.3+3.)-.5), w = .11*weak;
+        light += vec3(.6,.95,1.)*smoothstep(w,w*.2,torn)*step(.05,weak)*(.75+.25*sin(clock*21.+o.y*3.));
+        gl_FragColor = vec4(light*power, 1.);
       }`,
   }));
 
@@ -151,7 +168,8 @@ export class DuelArena {
     this.sun.position.set(-7, 13, 6);
     this.earth.root.visible = false;
     this.horizon.add(this.earth.root);
-    scene.add(this.sun, this.fillLight, this.horizon, this.suit.root, this.beast, this.heart, this.beam, this.tether, this.rock, this.giant);
+    scene.add(this.sun, this.fillLight, this.horizon, this.suit.root, this.beast, this.heart, this.lance.root, this.tether, this.rock, this.giant);
+    this.suit.mountLance();
     this.suit.seedSuit.setStage(1);
     this.suit.setPulsadorVisible(true);
 
@@ -244,6 +262,11 @@ export class DuelArena {
     this.halo.add(hoop);
     mergeStaticMeshes(this.halo);
     this.beast.add(this.halo);
+    this.beast.traverse((m) => { if (m instanceof Mesh && m.material instanceof MeshPhongMaterial) this.kindle(m.material); });
+    for (const b of this.burns) {
+      b.glow.visible = false;
+      this.beast.add(b.glow);
+    }
     this.beast.scale.setScalar(1.4);
     // Cracks: a star of split shell, lit while it is open, burnt after the hit.
     for (const c of cracks) {
@@ -291,31 +314,67 @@ export class DuelArena {
     this.rock.scale.setScalar(1.05);
     this.giant.add(this.giantFire);
     this.giant.castShadow = this.rock.castShadow = false;
-    this.beam.visible = this.tether.visible = this.rock.visible = this.giant.visible = false;
+    this.tether.visible = this.rock.visible = this.giant.visible = false;
   }
 
   /** A shower of splinters. */
   chips(at: P3, count: number, speed: number, color: number): void {
-    (this.burst.material as MeshBasicMaterial).color.setHex(color);
+    const tint = new Color(color), pale = new Color(0xffffff);
     for (let i = 0; i < count; i++) {
-      const b = this.bits[this.nextBit++ % chips]!, a = i * 2.4, k = speed * (0.4 + 0.6 * Math.abs(Math.sin(i * 7.7)));
+      const slot = this.nextBit++ % chips, b = this.bits[slot]!, a = i * 2.4, k = speed * (0.4 + 0.6 * Math.abs(Math.sin(i * 7.7)));
       Object.assign(b, { x: at.x, y: at.y, z: at.z, vx: Math.cos(a) * k, vy: speed * 0.7 * Math.abs(Math.sin(i * 3.1)) + 1, vz: Math.sin(a) * k, life: 1, size: 0.09 + 0.13 * Math.abs(Math.sin(i * 5.3)) });
+      this.burst.setColorAt(slot, i % 3 ? tint : pale);
     }
+    if (this.burst.instanceColor) this.burst.instanceColor.needsUpdate = true;
   }
 
-  /** The Lance's line, for a moment. */
-  fire(to: P3, good: boolean): void {
-    const from = this.muzzle.getWorldPosition(this.tmp), d = new Vector3(to.x, to.y, to.z).sub(from);
-    this.beam.position.copy(from).addScaledVector(d, 0.5);
-    this.beam.scale.set(good ? 1.6 : 1, d.length(), good ? 1.6 : 1);
-    this.beam.quaternion.setFromUnitVectors(up, d.normalize());
-    this.beam.material.color.setHex(good ? 0xc9fff8 : 0xff9f6a);
-    this.beamFor = 0.15;
+  /** The mountain, while it is up there to be shot at. */
+  get giantAt(): { at: P3; radius: number } | null {
+    return this.giant.visible ? { at: this.giant.position, radius: this.giant.scale.x * 0.92 } : null;
   }
 
-  /** The beast was hit. */
+  /** The Lance is fired at a point whose surface looks along `normal`. */
+  fire(from: P3, to: P3, normal: P3, kind: Struck): void {
+    this.lance.fire(from, to, normal, kind);
+  }
+
+  /** Heat shows as seams of fire opening in the shell, a hit as light along its edges. */
+  private kindle(skin: MeshPhongMaterial): void {
+    skin.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, { uHeat: this.shell.heat, uFlash: this.shell.flash, uClock: this.shell.clock });
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBody;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBody = position;');
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
+        varying vec3 vBody; uniform float uHeat, uFlash, uClock;
+        float seed(vec3 p){ p = fract(p*vec3(.1031,.103,.0973)); p += dot(p,p.yzx+33.33); return fract((p.x+p.y)*p.z); }
+        float grain(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+          return mix(mix(mix(seed(i),seed(i+vec3(1,0,0)),f.x),mix(seed(i+vec3(0,1,0)),seed(i+vec3(1,1,0)),f.x),f.y),mix(mix(seed(i+vec3(0,0,1)),seed(i+vec3(1,0,1)),f.x),mix(seed(i+vec3(0,1,1)),seed(i+vec3(1,1,1)),f.x),f.y),f.z); }`)
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        float rimlight = pow(clamp(1.-abs(dot(normalize(normal),normalize(vViewPosition))),0.,1.),2.2);
+        float vein = abs(grain(vBody*2.6)-.5)+.35*abs(grain(vBody*6.)-.5), wide = .16*uHeat;
+        float lava = smoothstep(wide, wide*.25, vein)*smoothstep(.04,.3,uHeat);
+        totalEmissiveRadiance += vec3(1.,.3,.06)*(lava*(1.1+.5*sin(uClock*7.+vBody.y*4.))+rimlight*uHeat*.7);
+        totalEmissiveRadiance += vec3(.75,.95,1.)*uFlash*(rimlight*1.1+.1);`);
+    };
+    skin.customProgramCacheKey = () => 'moonhold-eater-shell-v1';
+  }
+
+  /** The beast was hit where it hurts. */
   hit(): void {
     this.flinch = 1;
+  }
+
+  /** A shot that only met the shell, the field or a rock: it still leaves its mark. */
+  tap(at: P3, kind: Struck): void {
+    this.spark = 1;
+    if (kind === 'ward') {
+      const taps = this.shield.material.uniforms.taps!.value as Vector4[], oldest = taps.reduce((a, b) => (b.w > a.w ? b : a)), c = this.beast.position;
+      const d = this.tmp.set(at.x - c.x, at.y - c.y, at.z - c.z).normalize();
+      oldest.set(d.x, d.y, d.z, 0);
+    } else if (kind === 'shell') {
+      const b = this.burns[this.nextBurn++ % this.burns.length]!;
+      b.age = 0;
+      b.glow.position.copy(this.beast.worldToLocal(this.tmp.set(at.x, at.y, at.z)));
+    }
   }
 
   /** Draws the state of the duel. `end` = seconds since the last blow landed. */
@@ -359,8 +418,9 @@ export class DuelArena {
     });
     this.drawSlabs(d, dt, time, fall, burst);
     this.drawBeast(d, dt, time, fall, end);
-    this.drawAttacks(d, dt, time, player, end);
+    this.drawAttacks(d, time, player, end);
     this.drawBits(dt, burst);
+    this.lance.update(dt);
   }
 
   private drawWalls(since: number, time: number): void {
@@ -427,6 +487,21 @@ export class DuelArena {
     b.rotation.x += (slamming ? 0.35 : 0) + (stuck ? 0.16 + 0.03 * Math.sin(time * 26) : 0) - 0.5 * this.flinch + (bare ? -0.22 : 0);
     b.rotation.z += stuck ? 0.1 * Math.sin(time * 9) : 0.06 * Math.sin(time * 1.9);
     b.position.y += 0.35 * this.flinch;
+    // Small shots shove it a little; it never just ignores them.
+    this.spark = Math.max(0, this.spark - dt * 7);
+    b.position.x -= Math.sin(b.rotation.y) * 0.13 * this.spark;
+    b.position.z -= Math.cos(b.rotation.y) * 0.13 * this.spark;
+    b.rotation.x -= 0.035 * this.spark;
+    const hot = d.act === 'armor' ? d.heat : 0, flash = this.spark * 0.3 + this.flinch, throb = 0.8 + 0.2 * Math.sin(time * (4 + 14 * hot));
+    this.shell.heat.value = hot * throb;
+    this.shell.flash.value = flash;
+    this.shell.clock.value = time;
+    for (const burn of this.burns) {
+      burn.age += dt / 1.1;
+      burn.glow.visible = burn.age < 1;
+      burn.glow.scale.setScalar(0.85 * (1 - 0.5 * burn.age));
+      burn.glow.material.opacity = (1 - burn.age) ** 2;
+    }
     if (d.act === 'giant') b.position.add(this.tmp.set(Math.sin(time * 31), Math.cos(time * 27), 0).multiplyScalar(0.05 + 0.1 * d.giant));
     b.visible = !dead || end < endBeats.hit + 0.9;
     b.scale.setScalar(1.4 * (dead ? Math.max(0.001, 1 - (end - endBeats.hit) / 0.9) : 1) * (1 + 0.1 * this.flinch));
@@ -462,10 +537,12 @@ export class DuelArena {
     this.shield.position.copy(b.position);
     this.shield.scale.setScalar(1 + (bare ? (1 - this.ward) * 0.7 : 0));
     s.uniforms.clock!.value = time;
+    s.uniforms.weak!.value = d.act === 'field' ? d.heat : 0;
+    for (const tap of s.uniforms.taps!.value as Vector4[]) tap.w += dt;
     s.uniforms.power!.value = this.ward * (0.75 + 0.5 * this.flinch + 0.12 * Math.sin(time * 5));
   }
 
-  private drawAttacks(d: Duel, dt: number, time: number, player: P3, end: number): void {
+  private drawAttacks(d: Duel, time: number, player: P3, end: number): void {
     const slam = d.act === 'armor' && (d.move === 'slam' || d.move === 'chain') && !d.lost;
     this.warning.visible = this.fill.visible = slam;
     if (slam) {
@@ -514,7 +591,7 @@ export class DuelArena {
     if (g.visible) {
       // Out of the sky behind the beast; sent back, it lands on it.
       const a = Math.atan2(d.boss.x - player.x, d.boss.z - player.z), k = d.giant;
-      const far = this.tmp.set(Math.sin(a) * 95, 88, Math.cos(a) * 95), near = new Vector3(player.x + Math.sin(a) * 9.5, player.y + 11.5, player.z + Math.cos(a) * 9.5);
+      const far = this.tmp.set(Math.sin(a) * 112, 52, Math.cos(a) * 112), near = new Vector3(player.x + Math.sin(a) * 9.5, player.y + 11.5, player.z + Math.cos(a) * 9.5);
       if (d.act === 'giant') {
         g.position.copy(far).lerp(near, k * k * 0.55 + k * 0.45);
         g.scale.setScalar(12);
@@ -528,8 +605,6 @@ export class DuelArena {
       (this.giantFire.material.uniforms.tint!.value as Color).setHex(hot || d.act === 'won' ? 0x8dfff2 : 0xff7a35);
       this.giantFire.material.uniforms.power!.value = hot ? 1.25 : 0.75;
     }
-    this.beamFor -= dt;
-    this.beam.visible = this.beamFor > 0;
   }
 
   private drawBits(dt: number, floating: boolean): void {

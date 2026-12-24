@@ -646,7 +646,9 @@ Antes do último registro de Houston, os prismas de Yaping ligam Collins a Shepa
 | **I · A couraça** | No ninho fechado | Batida que persegue, três batidas seguidas, onda e braços que giram | No fim da sequência ele fica preso 3 s com uma rachadura aberta: na frente, no lado e nas costas, uma por vez. São 3 acertos. Depois do primeiro, chama um Saltador |
 | **A queda** (8 s, E pula) | O ninho se desfaz | Cai, acende os olhos e liga o campo: o chão racha e sobe em pedaços, as paredes voam, o céu abre com a Terra partida atrás | — |
 | **II · O campo** | 7 pedaços do chão em órbita, com destroços de naves em volta | Derruba o pedaço onde o jogador está, solta ondas e arremessa uma rocha | Rebater a rocha quando brilhar: 1, 2 e 3 trocas. O campo quebra e o Coração fica exposto 4 s. São 3 acertos |
-| **III · Como ele fez com a Terra** | O mesmo lugar | Puxa uma montanha do céu | Esperar chegar perto e devolver com um tiro só |
+| **III · Como ele fez com a Terra** | O mesmo lugar | Puxa uma montanha do céu | Atirar sem parar para encher a força da Lança (12 tiros) e devolvê-la quando chegar perto |
+
+**Todo tiro conta.** Segurar o clique atira sem parar. Na couraça, cada tiro esquenta (18 enchem) e ela racha na hora, por 2,6 s. No campo, cada tiro enfraquece (26 enchem) e ele cai por 2,6 s. As aberturas de esquivar e de rebater são mais longas (3,1 s e 4 s). Rebater a rocha no último instante vale por duas trocas. O anel em volta da mira mostra quanto falta.
 
 Os dois alojamentos, a pista e a usina usam peças reais da mochila ou um kit reservado a partir da mochila e do estoque da equipe. O canteiro mostra a montagem em três etapas.
 

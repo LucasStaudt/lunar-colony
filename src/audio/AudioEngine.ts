@@ -1,5 +1,6 @@
 import {Soundscape,type SoundFrame} from './Soundscape.ts';
 import {VaultScore,type HuntState} from './VaultScore.ts';
+import { SoundPulse } from './SoundPulse.ts';
 import { AmbientMusic } from './AmbientMusic.ts';
 import { type SoundCue, soundRecipes } from './sounds.ts';
 import { reverbImpulse } from './instruments.ts';
@@ -232,6 +233,7 @@ export class AudioEngine {
     this.applyVolume();
     if (this.settings.mode === 'off') this.voices?.stop();
     saveSettings(this.settings);
+    this.onMode?.(this.settings.mode);
     return this.settings.mode;
   }
 
@@ -241,10 +243,57 @@ export class AudioEngine {
     this.applyVolume();
   }
 
+  /** Told every time the sound mode changes, wherever the player is. */
+  onMode?: (mode: SoundMode) => void;
+
   /** Per frame: the score follows the day (bright) and night (dark). */
   update(daylight: number): void {
     this.daylight = daylight;
+    this.keepAlive();
+  }
 
+  private readonly pulse = new SoundPulse();
+  private probe?: AnalyserNode;
+  private readonly probed = new Float32Array(256);
+  /** Times the sound had to be started again (F8 report, tests). */
+  revivals = 0;
+
+  /**
+   * Sound must not leave without being asked to. Unplugged headphones, a call
+   * or a sleeping device pause the browser's audio, some drivers leave it
+   * "running" with its clock stopped, and one bad number kills a filter for
+   * good. Wake it, or build it again.
+   */
+  private keepAlive(): void {
+    const ctx = this.ctx;
+    if (!ctx || document.hidden) return;
+    let broken = false;
+    if (this.probe) {
+      this.probe.getFloatTimeDomainData(this.probed);
+      broken = !Number.isFinite(this.probed[0]!) || !Number.isFinite(this.probed[255]!);
+    }
+    const what = this.pulse.check(performance.now() / 1000, ctx.state, ctx.currentTime, broken);
+    if (what === 'resume') void ctx.resume().catch(() => undefined);
+    else if (what === 'rebuild') this.rebuild();
+  }
+
+  private rebuild(): void {
+    this.revivals++;
+    const old = this.ctx;
+    const quietly = (f: () => void): void => { try { f(); } catch { /* the old graph is already gone */ } };
+    quietly(() => this.layers?.stop());
+    quietly(() => this.huntScore?.stop());
+    quietly(() => this.score?.stop());
+    quietly(() => this.cinema?.stop());
+    quietly(() => this.voices?.stop());
+    this.layers = this.huntScore = this.score = this.cinema = this.voices = this.breath = this.duck = this.ear = this.veil = this.ambience = this.probe = undefined;
+    this.music = null;
+    this.master = this.sfxBus = this.musicBus = this.voiceBus = this.cave = this.echoIn = null;
+    this.deafness = 0;
+    this.lastPlayed.clear();
+    this.ctx = null;
+    void old?.close().catch(() => undefined);
+    this.unlock();
   }
 
   /** The ears follow the camera: position and horizontal look direction. */
@@ -327,6 +376,9 @@ export class AudioEngine {
       this.master = ctx.createGain();
       this.master.gain.value=0;
       this.master.connect(limiter);
+      this.probe = ctx.createAnalyser();
+      this.probe.fftSize = 256;
+      limiter.connect(this.probe);
       // Effects and music each have a bus, for the options menu sliders.
       this.sfxBus = ctx.createGain();
       this.sfxBus.gain.value=0;
@@ -392,7 +444,8 @@ export class AudioEngine {
       this.music.update(this.daylight);
       this.applyVolume();
     }
-    if (this.ctx.state === 'suspended') void this.ctx.resume();
+    // 'interrupted' (Safari) is not in the type: anything but running or closed is woken.
+    if (this.ctx.state !== 'running' && this.ctx.state !== 'closed') void this.ctx.resume().catch(() => undefined);
   };
 
   private applyVolume(): void {

@@ -12,6 +12,7 @@ import type { SoundKit } from './AudioEngine.ts';
 export type SoundCue =
   | 'suit-rub' | 'grab' | 'lab-room' | 'lens' | 'hull-creak' | 'tumble' | 'ringing' | 'grit' | 'far-blast' | 'bloom'
   | 'boss-slam' | 'shield-hit'
+  | 'lance-shot' | 'lance-shell' | 'lance-ward' | 'lance-stone' | 'lance-crit'
   | 'lunge-warn' | 'suit-leak'
   | 'vault-lock' | 'vault-break' | 'wing-call' | 'spine-call'
   | 'rock-chirp' | 'rock-hurt' | 'rock-defeat'
@@ -270,6 +271,28 @@ export const soundRecipes: Record<SoundCue, Recipe> = {
     noise(kit,{filter:'lowpass',freq:1620,to:115,decay:.76,gain:.45});
     tone(kit,{freq:96,to:37,decay:.71,gain:.21});
     for(let i=0;i<5;i++)noise(kit,{filter:'bandpass',freq:1260*vary(kit,.58),at:.12+kit.random()*.46,decay:.15,gain:.145});
+  },
+  // The Lance: a plucked string of light. Short, because it fires four times a second.
+  'lance-shot':kit=>{
+    const f=vary(kit,.05);
+    tone(kit,{type:'triangle',freq:1320*f,to:310,attack:.002,decay:.12,gain:.13});
+    tone(kit,{freq:660*f,to:990*f,at:.012,decay:.16,gain:.05,echo:.18});
+    tone(kit,{freq:150,to:52,decay:.1,gain:.2});
+    noise(kit,{filter:'highpass',freq:3400,to:6200,decay:.07,gain:.07});
+  },
+  'lance-shell':kit=>{
+    voice(kit.ctx,kit.out,'steel',kit.now+.02,.2,1.5+kit.random()*.5,0,.16);
+    noise(kit,{filter:'bandpass',freq:2300*vary(kit,.3),to:900,q:2.4,at:.02,decay:.11,gain:.17});
+  },
+  'lance-ward':kit=>{
+    tone(kit,{freq:430*vary(kit,.12),to:760,at:.02,decay:.22,gain:.09,echo:.3});
+    noise(kit,{filter:'bandpass',freq:1500,to:3200,q:3,at:.02,decay:.14,gain:.08});
+  },
+  'lance-stone':kit=>noise(kit,{filter:'lowpass',freq:1300*vary(kit,.3),to:240,at:.03,decay:.13,gain:.2}),
+  'lance-crit':kit=>{
+    tone(kit,{freq:96,to:34,decay:.42,gain:.34});
+    for(const [i,f] of [784,1175,1568].entries())tone(kit,{type:'triangle',freq:f,at:.02+i*.045,decay:.42,gain:.1,echo:.32});
+    noise(kit,{filter:'highpass',freq:1800,to:7000,decay:.24,gain:.18});
   },
   'shield-hit':kit=>{
     voice(kit.ctx,kit.out,'steel',kit.now,.49,.77,0,.31);

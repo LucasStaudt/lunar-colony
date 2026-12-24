@@ -860,7 +860,7 @@ Três retornos do autor jogando de novo: as torres azuis e roxas estavam mal mod
 - **Motivo (autor):** "fico parado até aparecer um círculo, saio, aperto Q e atiro". Era sempre a mesma sequência, no mesmo lugar. O autor pediu uma segunda parte com o campo magnético, saltos e troca de cenário.
 - **Três atos** (tabela em `GAME_DESIGN.md`, "Nári, Devorador e horizonte"). O campo que derruba naves e puxou o 2061 QK já estava na história; agora é a mecânica: ele levanta o chão, arremessa o que puxa e, no fim, repete o que fez com a Terra.
 - **Ordem fixa dos ataques**, sem sorteio: dá para aprender. Cada ataque é explicado nas duas primeiras vezes e depois não mais.
-- **Mira livre no lugar do Q.** A câmera acompanha o chefe quando o mouse está parado. A tolerância é larga: o desafio é a hora e a posição, não a pontaria. Atirar cedo demais trava a Lança por 0,75 s, para não vencer só clicando.
+- **Mira livre no lugar do Q.** A câmera acompanha o chefe quando o mouse está parado. A tolerância é larga: o desafio é a hora e a posição, não a pontaria. Atirar cedo demais travava a Lança; isso saiu no mesmo dia (ver "O tiro da Lança").
 - **Gravidade só desta luta:** 7 m/s². Com a da Lua, um salto dura demais para servir de esquiva.
 - **Código:** regras em `progression/duel.ts` (testadas por um robô que joga do começo ao fim), cenário em `world/DuelArena.ts`, controle em `app/Devourer.ts`. `Resonance.ts` ficou só com as duas provas da borda. Saiu `world/EchoVault.ts`. A flag `nari-boss` não mudou.
 - **Peças novas no Blender:** chão, paredes, três pedaços flutuantes e a montanha (`duel-*`). O limite de triângulos das peças do mapa subiu de 95 mil para 100 mil.
@@ -885,3 +885,14 @@ Três retornos do autor jogando de novo: as torres azuis e roxas estavam mal mod
 - **Portal resolvido apaga** e as peças param. Os dois da borda continuam soltando ar.
 - O arco de Nívea foi 1,2 m para o lado: os dois ficaram maiores e encostavam. Os ids não mudaram.
 - O limite de triângulos das peças do mapa subiu para 120 mil.
+
+## O tiro da Lança, preso na cápsula e som que some (24/12/2026)
+
+- **O tiro (autor):** "ficou ruim, poderia ter mais efeito" e "se eu fico atirando enquanto não aparece o alvo não acontece nada". Regra nova: **todo tiro tem resposta e serve para algo.**
+  - `world/LanceFx.ts`: raio com dois fios de luz, clarão na mão, impacto diferente para couraça, campo, rocha, pedra e acerto. A couraça abre veios de fogo conforme esquenta; o campo racha como vidro.
+  - Barra de calor (`heat` em `duel.ts`): atirar com nada aberto também abre a couraça ou derruba o campo. Ninguém é mais punido por atirar cedo.
+  - Câmera sobre o ombro da mão que atira. Antes o raio ficava escondido atrás do capacete.
+- **Preso na cápsula (retorno de quem jogou):** a cápsula de suprimentos do LUNA-1 pousa no próprio marcador, e quem corre até lá fica embaixo. Não reproduzimos o caso exato, então a correção vale para o jogo inteiro: `player/Unstick.ts` guarda os últimos lugares livres e devolve o jogador se ele ficar dentro de algo por 0,5 s, ou empurrando para todos os lados por 3 s sem sair do lugar. Encostar em uma parede não conta.
+- **Som que some do nada (retorno de quem jogou):** duas causas possíveis, as duas tratadas.
+  - O navegador pausa ou perde o áudio (fone desconectado, chamada, computador que dormiu). `audio/SoundPulse.ts` confere a cada quadro, acorda o som ou monta de novo.
+  - A tecla **M** desliga o som, a escolha fica salva, e nos planetas e nas lutas isso não aparecia. Agora o aviso sai em qualquer tela (`ui/SoundNote.ts`) e um lembrete pequeno fica no canto enquanto estiver sem som.

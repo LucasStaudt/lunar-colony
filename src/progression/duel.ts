@@ -31,10 +31,16 @@ export const duelConfig = {
   orbit: { radius: 9.6, spin: 0.1, size: 2.35 },
   /** A marked slab drops after this, and is back after that. */
   drop: { warn: 1.55, away: 4.4 },
-  rock: { windup: 1.75, again: 0.5, speed: 10, faster: 1.7, back: 24, reach: 6.8, harm: 1.35 },
+  rock: { windup: 1.75, again: 0.5, speed: 10, faster: 1.7, back: 24, reach: 6.8, perfect: 3.9, harm: 1.35 },
   /** The heart stays bare this long once the field breaks. */
   bare: 4,
-  giant: { first: 8, again: 6, open: 1.35, close: 0.2 },
+  /**
+   * Every shot counts, even with nothing open: on the shell or on the field it
+   * adds heat, and at 1 the thing gives way there and then, for a shorter time.
+   */
+  heat: { shell: 1 / 18, ward: 1 / 26, stuck: 2.6, bare: 2.6 },
+  /** `charge`: shots the mountain takes before it can be sent back. */
+  giant: { first: 8, again: 6, open: 1.6, charge: 12 },
   /** The downfall between acts one and two. */
   fall: 8.4,
 } as const;
@@ -45,7 +51,7 @@ export type Move = 'prowl' | 'slam' | 'chain' | 'wave' | 'sweep' | 'stuck' | 're
 /** What happened in a step, for sounds, shakes and effects. */
 export type DuelEvent =
   | 'lock' | 'slam' | 'wave' | 'sweep' | 'stuck' | 'crack' | 'downfall' | 'field-on' | 'mark' | 'drop' | 'pulse'
-  | 'windup' | 'throw' | 'parry' | 'volley' | 'broken' | 'heart' | 'giant' | 'giant-near' | 'giant-back' | 'harm' | 'lost';
+  | 'overheat' | 'windup' | 'throw' | 'parry' | 'volley' | 'broken' | 'heart' | 'giant' | 'giant-near' | 'giant-back' | 'harm' | 'lost';
 
 export interface Slab {
   /** Where it is (a ColumnCollider the player stands on). */
@@ -64,7 +70,7 @@ export interface Slab {
 export interface Ripple { x: number; z: number; r: number; spent: boolean }
 export interface Rock extends P3 { stage: 'windup' | 'in' | 'back'; t: number; from: P3; speed: number }
 export interface Sight { from: P3; dir: P3 }
-export type Shot = 'miss' | 'shell' | 'crack' | 'parry' | 'early' | 'heart' | 'giant';
+export type Shot = 'miss' | 'shell' | 'ward' | 'crack' | 'chip' | 'parry' | 'perfect' | 'heart' | 'giant';
 
 const TAU = Math.PI * 2;
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
@@ -101,6 +107,10 @@ export class Duel {
   rock: Rock | null = null;
   /** Rocks sent back in this rally. */
   volleys = 0;
+  /** 0–1: how close the shell, the field or the mountain is to giving way under the shots. */
+  heat = 0;
+  private bareFor: number = duelConfig.bare;
+  private stuckFor: number = duelConfig.stuck;
   /** 0 = far away … 1 = here. */
   giant = 0;
   giantTime: number = duelConfig.giant.first;
@@ -150,6 +160,7 @@ export class Duel {
   retry(): void {
     this.shields = duelConfig.shields;
     this.hits = 0;
+    this.heat = 0;
     this.ripples.length = 0;
     this.rock = null;
     this.held = false;
@@ -219,8 +230,10 @@ export class Duel {
   shoot(s: Sight, p: P3): Shot {
     if (this.lost || this.held || this.act === 'fall' || this.act === 'won') return 'miss';
     if (this.act === 'giant') {
+      // Shots eat into it all the way down; near enough, the last one turns it.
       const left = this.giantTime * (1 - this.giant);
-      if (left > duelConfig.giant.open) return 'early';
+      this.heat = Math.min(1, this.heat + 1 / duelConfig.giant.charge);
+      if (left > duelConfig.giant.open || this.heat < 1) return 'chip';
       this.act = 'won';
       this.events.push('giant-back');
       return 'giant';
@@ -230,15 +243,18 @@ export class Duel {
       const d = Math.hypot(rock.x - p.x, rock.y - p.y - 1, rock.z - p.z);
       // Timing is the test, not marksmanship: roughly towards it is enough.
       if (this.angle(s, rock) < 0.5) {
-        if (d > duelConfig.rock.reach) return 'early';
-        this.volleys++;
+        if (d > duelConfig.rock.reach) return 'chip';
+        // Left to the last moment it goes back twice as hard.
+        const perfect = d < duelConfig.rock.perfect;
+        this.volleys += perfect ? 2 : 1;
         Object.assign(rock, { stage: 'back', t: 0, speed: duelConfig.rock.back, from: { x: rock.x, y: rock.y, z: rock.z } });
-        return 'parry';
+        return perfect ? 'perfect' : 'parry';
       }
     }
     const t = this.target();
     if (t && this.near(s, t) < 0.95 && this.facing(t, p)) {
       this.hits++;
+      this.heat = 0;
       // Each blow that lands gives a shield back: going for it is never the wrong idea.
       this.shields = Math.min(duelConfig.shields, this.shields + 1);
       if (this.act === 'armor') {
@@ -252,12 +268,34 @@ export class Duel {
       else this.enter('calm');
       return 'heart';
     }
-    return this.near(s, this.boss) < 2.6 ? 'shell' : 'miss';
+    if (this.near(s, this.boss) > (this.warded ? 4.4 : 2.9)) return 'miss';
+    if (this.warded) {
+      // The rock in its hands is part of the field: that has to be sent back.
+      if (!this.rock) this.warm(duelConfig.heat.ward);
+      return 'ward';
+    }
+    if (this.act === 'armor' && this.move !== 'stuck' && this.move !== 'reel') this.warm(duelConfig.heat.shell);
+    return 'shell';
+  }
+
+  private warm(by: number): void {
+    this.heat = Math.min(1, this.heat + by);
+    if (this.heat < 1) return;
+    this.events.push('overheat');
+    this.heat = 0;
+    if (this.act === 'armor') {
+      this.enter('stuck');
+      this.stuckFor = duelConfig.heat.stuck;
+    } else {
+      this.enter('bare');
+      this.bareFor = duelConfig.heat.bare;
+      this.events.push('broken');
+    }
   }
 
   /** Is this shot lined up with something worth hitting? */
   lined(s: Sight, p: P3): boolean {
-    if (this.act === 'giant') return this.giantTime * (1 - this.giant) <= duelConfig.giant.open;
+    if (this.act === 'giant') return this.heat > 0.9 && this.giantTime * (1 - this.giant) <= duelConfig.giant.open;
     if (this.rock?.stage === 'in') return this.angle(s, this.rock) < 0.5 && Math.hypot(this.rock.x - p.x, this.rock.y - p.y - 1, this.rock.z - p.z) <= duelConfig.rock.reach;
     const t = this.target();
     return !!t && this.near(s, t) < 0.95 && this.facing(t, p);
@@ -344,7 +382,7 @@ export class Duel {
       }
       case 'stuck':
         this.glide(b.x, 1.75, b.z, dt, 9);
-        if (this.t >= c.stuck) this.enter('prowl');
+        if (this.t >= this.stuckFor) this.enter('prowl');
         return;
       default:
         this.glide(b.x, 3.3, b.z, dt, 3);
@@ -358,6 +396,7 @@ export class Duel {
     this.act = 'fall';
     this.clock = 0;
     this.hits = 0;
+    this.heat = 0;
     this.ripples.length = 0;
     this.enter('calm');
     this.events.push('downfall');
@@ -367,6 +406,7 @@ export class Duel {
     this.act = 'field';
     this.clock = 0;
     this.hits = 0;
+    this.heat = 0;
     this.step = 0;
     this.shields = duelConfig.shields;
     Object.assign(this.boss, { x: 0, y: 2.6, z: 0 });
@@ -409,7 +449,7 @@ export class Duel {
         this.sling(dt, p, harm);
         return;
       case 'bare':
-        if (this.t >= duelConfig.bare) {
+        if (this.t >= this.bareFor) {
           this.step = 0;
           this.enter('calm');
         }
@@ -483,6 +523,7 @@ export class Duel {
     this.act = 'giant';
     this.clock = 0;
     this.hits = 0;
+    this.heat = 0;
     this.rock = null;
     this.ripples.length = 0;
     this.shields = duelConfig.shields;
@@ -576,7 +617,11 @@ export class Duel {
     this.t = 0;
     this.strikes = 0;
     this.aim.locked = false;
-    if (move === 'stuck') this.events.push('stuck');
+    if (move === 'stuck') {
+      this.stuckFor = duelConfig.stuck;
+      this.events.push('stuck');
+    }
+    if (move === 'bare') this.bareFor = duelConfig.bare;
     if (move === 'reel') this.step = 0;
   }
 

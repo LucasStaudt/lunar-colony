@@ -34,6 +34,7 @@ export class PadFlow {
         window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: code, bubbles: true, cancelable: true }));
       },
       fire: () => input.fire(),
+      holdFire: (on) => input.setPadFire(on),
       move: (f, s) => input.setStick(f, s),
       look: (x, y) => input.addLook(x, y),
       menu: (c) => this.menu(c),
