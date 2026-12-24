@@ -592,6 +592,9 @@ export class Game {
     const elapsed = this.elapsed;
     this.time.update(realDelta);
     this.saves.update(realDelta);
+    // Before the scenes below, which end the frame early: a shot fired just before E must still fade.
+    this.world.rings.update(frameDelta);
+    this.tool.update(realDelta);
     if(!this.rescue.staging&&!this.hollow.active&&!this.orbit.active&&!this.archive.active&&!this.landing.active)this.interaction.update();
     if (this.rescue.staging) {
       const locked = this.input.pointerLocked;
@@ -602,7 +605,13 @@ export class Game {
       for (const key of ['scan','tool','jump','journal','inventory','slide','rotate','roverMission','trackRoute'] as const)
         this.input.consumePress(key);
       const skip = this.input.consumePress('interact');
-      this.playerModel.update(this.player,1,dt);
+      // Whoever pressed E on the run or in the recoil stands still for the scene (the gait reads the speed).
+      const p = this.player;
+      if (!p.grounded) p.teleport(p.position.x, p.position.z, p.position.y);
+      p.grounded = true;
+      p.hold();
+      this.cameraRig.settleFov(dt);
+      this.playerModel.update(p,1,dt);
       this.rescue.stage(dt,elapsed,locked && skip,this.playerModel);
       if (this.rescue.staging) {
         this.world.sky.position.copy(this.renderer.camera.position);
@@ -616,7 +625,8 @@ export class Game {
     }
     if(this.archive.active){
       this.hud.setIntro(this.input.pointerLocked);
-      this.playerModel.update(this.player,1,0);
+      this.player.hold();
+      this.playerModel.update(this.player,1,Math.min(frameDelta,.08));
       this.archive.frame(Math.min(realDelta,.08),this.input,this.renderer.camera,this.cameraRig);
       if(this.archive.active){
         this.world.sky.position.copy(this.renderer.camera.position);
@@ -672,8 +682,6 @@ export class Game {
     this.world.site.update(frameDelta, elapsed, cam.x, cam.z);
     this.world.propsView.update(frameDelta);
     for(const group of this.smallShadows)group.update(pp.x,pp.z);
-    this.world.rings.update(frameDelta);
-    this.tool.update(realDelta);
     this.world.base.update(elapsed, frameDelta, Math.hypot(pp.x-worldData.base.x,pp.z-worldData.base.z));
     this.rescue.update(alpha, frameDelta, elapsed);
     this.crater.update();

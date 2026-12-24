@@ -914,3 +914,15 @@ Três retornos do autor jogando de novo: as torres azuis e roxas estavam mal mod
 - **Idioma:** o texto em inglês já existia, mas não dava para escolher. Navegador em português abre em português; qualquer outro abre em inglês. O botão fica na tela do nome e no cartão inicial (`ui/languageButton.ts`). As vozes continuam só em português; em inglês os personagens murmuram.
 - **Pulsador** é o nome nos dois idiomas (o inglês misturava Pulser e Pulsator).
 - **Erro corrigido:** sair ou recarregar a página na tela do nome, ou durante a abertura, gravava um save, e o jogo seguinte começava sem nome e sem abertura. Agora nada é salvo até a abertura acabar.
+
+## Mão mexendo e tiro parado na cena do Cadó (24/12/2026)
+
+- **Retorno do autor:** a mão continuava mexendo na cena, e um tiro dado junto com o E ficava na tela.
+- **Causa:** a física para durante a cena, mas a velocidade do jogador ficava guardada, e o boneco seguia andando ou recuando no lugar. Os anéis e o clarão do Pulsador só envelheciam no jogo normal.
+- **Regra:** toda cena que toma o controle chama `player.hold()`, e os efeitos do tiro são atualizados antes das cenas. O zoom do tiro também volta ao normal (`settleFov`).
+
+## Peças flutuando no teto de Chawla (24/12/2026)
+
+- **Retorno do autor:** barras, meias-luas e palas laranja soltas no ar em cima da estação.
+- **Causa:** os portais novos criaram uma segunda função `polar` em `tools/blender/build.py`, que tomou o lugar da primeira. As janelas, nervuras, macacos e baterias de Chawla foram parar no teto. A comparação com o modelo anterior mostrou que só Chawla mudou.
+- **Correção:** a função dos portais agora se chama `arc`. Um teste confere o teto livre e proíbe duas funções com o mesmo nome no script.

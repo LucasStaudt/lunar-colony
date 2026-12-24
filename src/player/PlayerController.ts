@@ -142,6 +142,14 @@ export class PlayerController implements PlayerState {
     this.velocity.z = 0;
   }
 
+  /** A scene takes over: drop the speed and the landing, so the model doesn't keep walking or recoiling on the spot. */
+  hold(): void {
+    this.velocity.x = this.velocity.y = this.velocity.z = 0;
+    this.landingSpeed = 0;
+    this.sliding = false;
+    this.previousFacing = this.facing;
+  }
+
   /** True while a normal jump is still possible (on the ground or within coyote time). */
   get canGroundJump(): boolean {
     return this.grounded || this.airTime < this.config.coyoteTime + this.edgeGraceBonus;

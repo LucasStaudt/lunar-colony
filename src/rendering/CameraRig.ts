@@ -229,6 +229,12 @@ export class CameraRig {
     this.camera.rotateZ(c.shakeMaxRoll * shake * Math.sin(t * 1.1));
   }
 
+  /** While a scene moves the camera: let the run and shot zoom ease out. */
+  settleFov(dt: number): void {
+    this.fovKickTarget = 0;
+    this.applyFov(dt);
+  }
+
   private applyFov(dt: number): void {
     const before = this.fovKick + this.fovPunch;
     this.fovKick += (this.fovKickTarget - this.fovKick) * dampFactor(4, dt);

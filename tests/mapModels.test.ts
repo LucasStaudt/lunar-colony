@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
 import { mesaLayout } from '../src/world/arca7Layout.ts';
@@ -7,6 +8,7 @@ import { buildingDefinitions } from '../src/colony/buildingDefinitions.ts';
 import { mapGeometry, mapModel } from '../src/world/models/mapModel.ts';
 import { type MapModelId, mapModels } from '../src/world/models/mapModels.ts';
 import { terrainHeight } from '../src/world/terrainHeight.ts';
+import { worldData } from '../src/world/worldData.ts';
 
 const ids = Object.keys(mapModels) as MapModelId[];
 
@@ -104,4 +106,14 @@ test('the way down in the roots is clear: the floor stays under the boots', () =
     const a = i * 2.4, r = 13 * Math.sqrt(i / 60), d = hit('root-chamber', [Math.sin(a) * r, 0.6, Math.cos(a) * r], [0, -1, 0]);
     assert.ok(d !== null && d > 0.25 && d < 0.75, `floor at ${(0.6 - (d ?? 9)).toFixed(2)}`);
   }
+});
+
+test('the Chawla roof stays clear: window rims and ribs belong on the wall', () => {
+  // A second helper called `polar` in build.py once sent them floating above the roof.
+  const p = mapGeometry('chawla').getAttribute('position');
+  let top = 0;
+  for (let i = 0; i < p.count; i++) if (Math.hypot(p.getX(i), p.getZ(i)) < 4) top = Math.max(top, p.getY(i));
+  assert.ok(top < worldData.chawla.height + 0.35, `something sits ${top.toFixed(2)} m up`);
+  const names = [...readFileSync(new URL('../tools/blender/build.py', import.meta.url), 'utf8').matchAll(/^def (\w+)/gm)].map((m) => m[1]);
+  assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), [], 'two functions with the same name in build.py');
 });
