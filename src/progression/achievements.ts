@@ -5,7 +5,7 @@ import type { GameState } from '../core/GameState.ts';
 import type { StringKey } from '../ui/strings.ts';
 import { worldData } from '../world/worldData.ts';
 import { planets } from './afterglow.ts';
-import { basaltSites, gardens, glassSites, probes, tree, trials, tubes, watcher } from './archive.ts';
+import { basaltSites, gardens, glassSites, probes, rain, rainClean, tree, trials, tubes, watcher } from './archive.ts';
 import { chambers } from './chambers.ts';
 import { hollow } from './hollow.ts';
 import { terminals } from './landing.ts';
@@ -57,6 +57,7 @@ export const achievements: readonly Achievement[] = [
   { id: 'first-breakfast', group: 'story', titleKey: 'achBreakfast', detailKey: 'achBreakfastGoal', needs: [flags.firstBreakfast] },
   { id: 'under-roots', group: 'story', titleKey: 'achRoots', detailKey: 'achRootsGoal', needs: [hollow.lift.flag] },
   { id: 'luna1-landed', group: 'story', titleKey: 'achLanding', detailKey: 'achLandingGoal', needs: [terminals.tower.id] },
+  { id: 'last-rain', group: 'story', titleKey: 'achRain', detailKey: 'achRainGoal', secret: true, needs: [rain.id] },
   { id: 'the-tree', group: 'story', titleKey: 'achTree', detailKey: 'achTreeGoal', secret: true, needs: [tree.id] },
 
   { id: 'rover', group: 'explore', titleKey: 'achRover', detailKey: 'achRoverGoal', needs: [flags.roverRepaired] },
@@ -81,6 +82,7 @@ export const achievements: readonly Achievement[] = [
 
   { id: 'rover-flight', group: 'feats', titleKey: 'achFlight', detailKey: 'achFlightGoal', needs: [feats.flight] },
   { id: 'meteor-kiss', group: 'feats', titleKey: 'achMeteor', detailKey: 'achMeteorGoal', needs: [feats.meteor] },
+  { id: 'rain-clean', group: 'feats', titleKey: 'achRainClean', detailKey: 'achRainCleanGoal', secret: true, needs: [rainClean] },
   { id: 'fetched', group: 'feats', titleKey: 'achFetched', detailKey: 'achFetchedGoal', secret: true, needs: [feats.fetched] },
   { id: 'annes-mug', group: 'feats', titleKey: 'achMug', detailKey: 'achMugGoal', secret: true, needs: ['arca-cup'] },
 ];

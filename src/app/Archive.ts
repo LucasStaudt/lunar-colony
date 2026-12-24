@@ -15,9 +15,10 @@ import {transitArch} from '../world/Outpost.ts';
 import {ChamberRun} from './ChamberRun.ts';
 import {vaultGate} from '../world/GravityVault.ts';
 import {Resonance} from './Resonance.ts';
+import {LastRain} from './LastRain.ts';
 import {OuterRegions} from '../world/OuterRegions.ts';
 import {LavaTube} from '../world/LavaTube.ts';
-import {forks,nestMouth,relics,tubes,glassSites,basaltSites,contact,watcher,trials,archiveTarget,mirrors,aligned,turnsLeft,core,tree,gardens,receiver} from '../progression/archive.ts';
+import {forks,nestMouth,relics,tubes,glassSites,basaltSites,contact,watcher,trials,archiveTarget,mirrors,aligned,turnsLeft,core,rain,rainClean,tree,gardens,receiver} from '../progression/archive.ts';
 import {ArchiveView} from '../world/ArchiveView.ts';
 import {terrainHeight} from '../world/terrainHeight.ts';
 import {capsuleCollider,sphereCollider} from '../world/collision.ts';
@@ -119,6 +120,8 @@ export class Archive{
   private solid=new Set<string>();
   private talk:NariContact;
   private battle:Resonance;
+  private readonly flight:LastRain;
+  private callAt=-1;
   private readonly container:HTMLElement;
   private run?:ChamberRun;
   private expedition?:PlanetRun;
@@ -160,8 +163,8 @@ export class Archive{
     });
   }
   get soundFrame(){return this.expedition?.soundFrame??{terrain:this.run?'vault' as const:'quiet' as const};}
-  get scene(){return this.expedition?.scene??this.run?.view.scene??this.talk.scene??this.battle.scene;}
-  get active(){return !!this.expedition||!!this.run||this.age>=0||this.talk.active||this.battle.active;}
+  get scene(){return this.expedition?.scene??this.run?.view.scene??this.talk.scene??this.battle.scene??this.flight.scene;}
+  get active(){return !!this.expedition||!!this.run||this.age>=0||this.talk.active||this.battle.active||this.flight.active;}
   private readonly suit:PlayerModel;
   private readonly wash:JetWash;
   private readonly bud=new Mesh(new OctahedronGeometry(.14),new MeshBasicMaterial({color:0x80ffdc}));
@@ -173,6 +176,7 @@ export class Archive{
     this.container=container;
     this.talk=new NariContact(container);
     this.battle=new Resonance(container);
+    this.flight=new LastRain(container);
     this.host=host;
     this.audio=audio;
     this.label.className='landing-caption';
@@ -180,13 +184,15 @@ export class Archive{
     container.append(this.label);
   }
   interactables():Interactable[]{
-    return [...gates,...chambers,receiver,...mirrors,contact,watcher,core,tree,...gardens,...trials,iri,...relics].map(p=>({...p,y:terrainHeight(p.x,p.z)+.7,range:3}));
+    return [...gates,...chambers,receiver,...mirrors,contact,watcher,core,rain,tree,...gardens,...trials,iri,...relics].map(p=>({...p,y:terrainHeight(p.x,p.z)+.7,range:3}));
   }
   isAvailable(id:string){
     const s=this.host.state;
     const m=mirrors.find(p=>p.id===id);
     if(gates.some(g=>g.id===id))return this.age<0&&s.hasFlag(tree.id);
     if(chambers.some(site=>site.id===id))return this.age<0&&s.hasFlag(tree.id)&&!s.hasFlag(id);
+    // Once flown, it stays open until no rock gets through.
+    if(id===rain.id)return s.hasFlag(core.id)&&this.age<0&&(!s.hasFlag(id)&&!s.hasFlag(tree.id)||s.hasFlag(tree.id)&&!s.hasFlag(rainClean));
     if(id===watcher.id)return s.hasFlag(contact.id)&&s.hasFlag('nest-entered')&&!s.hasFlag(id)&&!s.hasFlag(core.id);
     if(relics.some(p=>p.id===id))return s.hasFlag(tree.id)&&!s.hasFlag(id);
     if(m)return s.hasFlag(receiver.id)&&turnsLeft(s,m)>0&&this.alignFrom<0;
@@ -226,6 +232,11 @@ export class Archive{
     if(id===iri.id){
       s.setFlag(id);this.host.sound('gardenSong');
       this.host.celebrate({stamp:'IRI',name:t('iriVisit'),description:t('iriEnd'),hints:[t('iriReward')]});
+      return true;
+    }
+    if(id===rain.id){
+      this.audio.hush();
+      this.flight.start();
       return true;
     }
     if(id===contact.id){
@@ -310,6 +321,14 @@ export class Archive{
     }
     if(!this.active){this.align(time);this.polarUpdate(x,z,time);}
     this.view.update(s,time,x,z,this.age);
+    // Daiana calls once Houston has been heard to the end, or as soon as Collins is near.
+    if(s.hasFlag(core.id)&&!s.hasFlag(rain.id)&&!s.hasFlag(tree.id)&&!s.hasFlag('last-rain-call')&&!this.active){
+      if(this.callAt<0)this.callAt=time;
+      if((time-this.callAt>15||Math.hypot(x-rain.x,z-rain.z)<34)&&s.setFlag('last-rain-call')){
+        this.host.sound('meteor-rumble');
+        this.host.hud.showTransmission('Daiana · LUNA-1',t('rainCall'),7000);
+      }
+    }
   }
   // Only the model moves in this shot. The controller stays on its safe landing point.
   private firstIgnition(cam:PerspectiveCamera,dt:number,time:number,prev:number){
@@ -366,6 +385,7 @@ export class Archive{
     }
     if(this.talk.active)return this.talk.frame(dt,input,cam,this.host,this.audio);
     if(this.battle.active)return this.battle.frame(dt,input,cam,this.host,this.audio,rig);
+    if(this.flight.active)return this.flight.frame(dt,input,cam,this.host,this.audio,rig);
     const locked=input.pointerLocked;
     input.consumeLook({x:0,y:0});input.consumeZoom();
     for(const key of ['jump','scan','tool','journal','inventory','rotate','slide','page1','page2','page3'] as const)input.consumePress(key);
@@ -412,5 +432,5 @@ export class Archive{
     cam.lookAt(x+(gates[0].x-x)*.62*blend,y+.7+Math.min(1,a/4)*2-blend,z+(gates[0].z-z)*.62*blend);
     cam.updateMatrixWorld();
   }
-  dispose(){this.bud.removeFromParent();this.bud.geometry.dispose();this.bud.material.dispose();this.expedition?.dispose();this.run?.dispose();this.polar?.dispose();this.talk.dispose();this.battle.dispose();this.view?.dispose();this.label.remove();}
+  dispose(){this.bud.removeFromParent();this.bud.geometry.dispose();this.bud.material.dispose();this.expedition?.dispose();this.run?.dispose();this.polar?.dispose();this.talk.dispose();this.battle.dispose();this.flight.dispose();this.view?.dispose();this.label.remove();}
 }

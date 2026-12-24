@@ -81,6 +81,7 @@ export class ObjectiveTracker {
       for (const site of chambers) {
         if (!state.hasFlag(site.id)) items.push({id:site.id,point:site,done:site.id,titleKey:site.key,detailKey:site.detail});
       }
+      if (!state.hasFlag(rainClean)) items.push({id:rain.id, point:rain, titleKey:rain.key, detailKey:'rainAgain'});
       if (!recorded(state)) items.push({id:'ice-song', point:ice, done:records[0].id, titleKey:'northTitle', detailKey:'northDetail'});
       // A cave shows up once its probe has told about it.
       tubes.forEach((p,i) => {
@@ -297,7 +298,7 @@ import {scope} from '../../progression/scope.ts';
 import {gates,contracts,progressOf,type Contract} from '../../progression/afterglow.ts';
 import {chambers} from '../../progression/chambers.ts';
 import {outerOpen} from '../../progression/reach.ts';
-import {glassSites,basaltSites,archiveTarget,bearingPoint,probes,tubes,trials,tree,gardens} from '../../progression/archive.ts';
+import {glassSites,basaltSites,archiveTarget,bearingPoint,probes,rain,rainClean,tubes,trials,tree,gardens} from '../../progression/archive.ts';
 
 import {ice,recorded,records} from '../../progression/polar.ts';
 import {roverCost} from './RoverSystem.ts';

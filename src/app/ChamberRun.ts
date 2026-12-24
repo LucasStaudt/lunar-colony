@@ -10,6 +10,7 @@ import {GravityVault} from '../world/GravityVault.ts';
 import {readMoveInput} from './systems/moveInput.ts';
 import type {GameServices} from './services.ts';
 import {t} from '../ui/strings.ts';
+import {LeaveGuard} from '../ui/LeaveGuard.ts';
 import {moveTowards} from '../utils/math.ts';
 
 export class ChamberRun {
@@ -108,6 +109,8 @@ export class ChamberRun {
     return t(role==='left'?'vaultLeft':role==='right'?'vaultRight':'vaultAlign');
   }
 
+  private readonly guard=new LeaveGuard();
+
   /** True asks Archive to return to the untouched surface player. */
   frame(dt:number,input:InputManager,worldRig:CameraRig,host:GameServices) {
     const locked=input.pointerLocked;
@@ -118,7 +121,7 @@ export class ChamberRun {
       input.consumePress(action);
     const use=input.consumePress('interact'),swap=input.consumePress('scan'),leave=input.consumePress('rotate');
     if(!locked)return false;
-    if(leave || (this.won&&use))return true;
+    if(this.won?leave||use:this.guard.step(dt,leave))return true;
     this.time+=dt;
     this.recovery=Math.max(0,this.recovery-dt);
     this.rig??=worldRig.vaultCamera();
@@ -206,7 +209,7 @@ export class ChamberRun {
     const status=this.axis ? t((['axisFloor','axisWall','axisRoof'] as const)[this.axis.face]!)+'   '+(this.axis.face+Number(this.axis.charged))+'/3'
       : this.first ? t(this.heavy?'vaultHeavyMode':'vaultLightMode')+'   '+this.seals.size+'/2'
       : [0,1,2].map(i=>{const n=this.balance.level(i);return ['I','II','III'][i]+' '+(n>0?'+'+n:n===0?'✓':n);}).join('   ');
-    this.panel.textContent=t(this.site.key)+'   ·   '+status+'   ·   '+t('vaultLeave');
+    this.panel.textContent=t(this.site.key)+'   ·   '+status+'   ·   '+(this.guard.question||t('vaultLeave'));
     this.tip.textContent=this.hint(index);
     return false;
   }

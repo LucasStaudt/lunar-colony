@@ -20,6 +20,10 @@ export const trials=[
   {id:'rim-spines',x:-244,z:0,promptKey:'faceSpines',key:'spineName',detail:'spineGoal'}
 ] as const;
 export const tree={x:-9,z:9,id:'archive-tree',promptKey:'rootMemory'} as const;
+// The rocks the Echo Eater kept in orbit, between the Heart and the tree. Daiana waits on LUNA-1's platform.
+export const rain={x:receiver.x,z:receiver.z,id:'last-rain',promptKey:'boardRain',key:'rainTitle',detail:'rainDetail'} as const;
+/** Not a rock got through: the only reason to fly again. */
+export const rainClean='feat-rain-clean';
 export const mirrors=[3,1,2].map((turns,i)=>{
   const angle=i*Math.PI*2/3;
   return {x:core.x+6.4*Math.sin(angle),z:core.z+6.4*Math.cos(angle),
@@ -79,7 +83,7 @@ export function archiveTarget(s:GameState){
   if(!s.hasFlag(contact.id))return contact;
   if(!s.hasFlag(watcher.id))return s.hasFlag('nest-entered')?{...watcher,detail:'nestInside' as const}:{...watcher,...nestMouth};
   if(!s.hasFlag(core.id))return core;
-  if(!s.hasFlag(tree.id))return tree;
+  if(!s.hasFlag(tree.id))return s.hasFlag(rain.id)?tree:rain;
   // After the tree nothing sends the player across the Moon: only what is at home.
   // Everything far away waits in the journal (ObjectiveTracker.detours).
   if(s.hasFlag(south.id)&&!s.hasFlag(iri.id))return iri;

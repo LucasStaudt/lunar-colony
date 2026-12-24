@@ -36,7 +36,7 @@ const aura = (radius: number): Mesh<SphereGeometry, ShaderMaterial> => new Mesh(
 /** Moments of the downfall (s into the act). */
 export const fallBeats = { stir: 2.7, burst: 3.7, risen: 6.4 } as const;
 /** After the last blow: the mountain comes back, hits, and the heart is let go. */
-export const endBeats = { hit: 1.25, heart: 2.3, taken: 4.3, done: 6.6 } as const;
+export const endBeats = { hit: 1.6, heart: 2.7, taken: 4.7, done: 7 } as const;
 
 const walls = 15, chips = 90, dustCount = 700;
 
@@ -68,6 +68,10 @@ export class DuelArena {
   private readonly rims: Mesh<TorusGeometry, MeshBasicMaterial>[] = [];
   private readonly drop: { t: number; y: number; back: number }[] = [];
   private readonly rings: Mesh<RingGeometry, MeshBasicMaterial>[] = [];
+  private readonly walls3: ShaderMaterial[] = [];
+  /** Light drawn in towards the beast before it lets a wave go. */
+  private readonly gather = band(0.8, 0xffd27a, 0.9);
+  private readonly giantLast = new Vector3(0, 40, -90);
   private readonly warning = band(0.86, 0xffb650, 0.95);
   private readonly fill = band(0, 0xff4a2a, 0.3);
   private readonly arms = new Group();
@@ -83,6 +87,7 @@ export class DuelArena {
   private spark = 0;
   private readonly giant = mapModel('duel-giant');
   private readonly giantFire = aura(1.5);
+  private shove = 0;
   private readonly orbits: Group[] = [];
   private readonly earth = new BrokenEarth(150);
   /** Turned once, so the Earth hangs behind the beast for whoever knocked it down. */
@@ -294,10 +299,12 @@ export class DuelArena {
 
     // --- attacks
     for (let i = 0; i < 5; i++) {
-      const r = band(0.94, 0xffc456, 0.95), wash = new Mesh(new CylinderGeometry(1, 1, 1, 64, 1, true), new MeshBasicMaterial({ color: 0xffc456, transparent: true, opacity: 0.34, side: DoubleSide, depthWrite: false }));
+      const r = band(0.94, 0xffc456, 0.95), wash = new Mesh(new CylinderGeometry(1, 1, 1, 96, 1, true), wallMaterial());
       wash.rotation.x = Math.PI / 2;
-      wash.position.z = 0.24;
-      wash.scale.y = 0.5;
+      // Taller than it needs to be cleared by a jump, so it is seen coming over the floor.
+      wash.position.z = 0.42;
+      wash.scale.y = 0.84;
+      this.walls3.push(wash.material);
       r.add(wash);
       this.rings.push(r);
       scene.add(r);
@@ -309,7 +316,8 @@ export class DuelArena {
       this.arms.add(arm, core);
     }
     this.arms.visible = false;
-    scene.add(this.warning, this.fill, this.arms);
+    this.gather.visible = false;
+    scene.add(this.warning, this.fill, this.arms, this.gather);
     this.rock.add(this.rockGlow);
     this.rock.scale.setScalar(1.05);
     this.giant.add(this.giantFire);
@@ -502,9 +510,12 @@ export class DuelArena {
       burn.glow.scale.setScalar(0.85 * (1 - 0.5 * burn.age));
       burn.glow.material.opacity = (1 - burn.age) ** 2;
     }
+    // Before a wave it rises and swells; then it comes down with all its weight.
+    const swell = d.lost ? null : d.swell;
+    if (swell !== null) b.position.y += swell > 0 ? 1.25 * swell * swell : -1.5 * Math.sin((1 + swell) * Math.PI) + 1.25 * swell * swell * swell * -1;
     if (d.act === 'giant') b.position.add(this.tmp.set(Math.sin(time * 31), Math.cos(time * 27), 0).multiplyScalar(0.05 + 0.1 * d.giant));
     b.visible = !dead || end < endBeats.hit + 0.9;
-    b.scale.setScalar(1.4 * (dead ? Math.max(0.001, 1 - (end - endBeats.hit) / 0.9) : 1) * (1 + 0.1 * this.flinch));
+    b.scale.setScalar(1.4 * (dead ? Math.max(0.001, 1 - (end - endBeats.hit) / 0.9) : 1) * (1 + 0.1 * this.flinch + (swell !== null && swell > 0 ? 0.14 * swell : 0)));
     const flap = stuck || down > 0.5 ? 0.05 : d.move === 'wave' || d.move === 'pulse' || d.act === 'giant' ? 0.34 : 0.17;
     this.wings.forEach((w, i) => (w.rotation.z = (i ? 1 : -1) * (Math.sin(time * (flap > 0.3 ? 9 : 3.2)) * flap - 0.55 * down)));
     const gape = bare ? 1 : d.move === 'sling' || d.act === 'giant' ? 0.75 : slamming ? 0.85 : stuck ? 0.15 : 0.1;
@@ -561,7 +572,19 @@ export class DuelArena {
       r.position.set(w.x, field ? 0.5 : 0.07, w.z);
       r.scale.set(w.r, w.r, field ? 3 : 1);
       r.material.opacity = 0.95 * (1 - smoothstep(11, 18, w.r));
+      const u = this.walls3[i]!.uniforms;
+      u.time!.value = time;
+      u.power!.value = 1 - smoothstep(11, 18, w.r);
+      u.cold!.value = field ? 1 : 0;
     });
+    const swell = d.lost ? null : d.swell;
+    this.gather.visible = swell !== null && swell > 0;
+    if (swell !== null && swell > 0) {
+      const inward = (swell * 1.9) % 1;
+      this.gather.position.set(d.act === 'armor' ? d.boss.x : 0, d.act === 'armor' ? 0.09 : 0.6, d.act === 'armor' ? d.boss.z : 0);
+      this.gather.scale.setScalar(6.6 - 5.2 * inward);
+      this.gather.material.opacity = 0.9 * swell * Math.sin(Math.min(1, inward + 0.15) * Math.PI);
+    }
     const sweep = d.act === 'armor' && d.move === 'sweep';
     this.arms.visible = sweep;
     if (sweep) {
@@ -595,15 +618,27 @@ export class DuelArena {
       if (d.act === 'giant') {
         g.position.copy(far).lerp(near, k * k * 0.55 + k * 0.45);
         g.scale.setScalar(12);
+        // Held by the Lance: it shudders in the air and gives way, a little with every shot.
+        const s = this.shove += (d.shoved - this.shove) * 0.16;
+        if (s > 0.004) {
+          // Away from the player, the way it came; the last shot drops it on whoever called it.
+          g.position.lerp(far, 0.5 * s);
+          const shake = d.shoved > 0 ? 0.35 : 0;
+          g.position.x += Math.sin(time * 47) * shake;
+          g.position.y += Math.cos(time * 53) * shake;
+        }
+        this.giantLast.copy(g.position);
       } else {
         const u = end / endBeats.hit;
-        g.position.copy(near).lerp(new Vector3(d.boss.x, d.boss.y, d.boss.z), u * u).add(new Vector3(0, 11 * u * (1 - u) * 2, 0));
+        // From exactly where the last shot left it.
+        g.position.copy(this.giantLast).lerp(new Vector3(d.boss.x, d.boss.y, d.boss.z), u * u * u).add(new Vector3(0, 9 * u * (1 - u), 0));
         g.scale.setScalar(12 - 7.5 * u);
       }
       g.rotation.set(time * 0.35, time * 0.22, 0.4);
-      const hot = d.act === 'giant' && d.giantTime * (1 - d.giant) <= duelConfig.giant.open;
-      (this.giantFire.material.uniforms.tint!.value as Color).setHex(hot || d.act === 'won' ? 0x8dfff2 : 0xff7a35);
-      this.giantFire.material.uniforms.power!.value = hot ? 1.25 : 0.75;
+      // Orange while it falls, the colour of the Lance as the Lance takes hold of it.
+      const held = d.act === 'won' ? 1 : d.shoved > 0 ? 0.75 + 0.25 * d.shoved : 0.6 * d.heat;
+      (this.giantFire.material.uniforms.tint!.value as Color).setHex(0xff7a35).lerp(cold, held);
+      this.giantFire.material.uniforms.power!.value = 0.75 + 0.75 * held + (d.shoved > 0 ? 0.2 * Math.sin(time * 22) : 0);
     }
   }
 
@@ -635,4 +670,20 @@ export class DuelArena {
     this.burst.dispose();
     disposeObject3D(this.scene);
   }
+}
+
+const cold = new Color(0x8dfff2);
+
+/** A shockwave: a wall of broken fire (blue in orbit) with a ragged top. */
+function wallMaterial(): ShaderMaterial {
+  return new ShaderMaterial({
+    transparent: true, depthWrite: false, side: DoubleSide,
+    uniforms: { time: { value: 0 }, power: { value: 1 }, cold: { value: 0 } },
+    vertexShader: 'varying vec2 at; void main(){ at = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: `uniform float time, power, cold; varying vec2 at;
+      void main(){ float a = at.x*6.28318, top = .66+.2*sin(a*38.+time*9.)*sin(a*17.-time*5.)+.12*sin(a*83.-time*13.);
+        float h = at.y/max(.1,top); if (h > 1.) discard;
+        vec3 low = mix(vec3(1.,.93,.66),vec3(.86,1.,1.),cold), high = mix(vec3(1.,.36,.08),vec3(.2,.62,1.),cold);
+        gl_FragColor = vec4(mix(low,high,smoothstep(0.,.8,h)), (1.-.55*h)*power); }`,
+  });
 }

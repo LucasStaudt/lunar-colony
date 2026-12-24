@@ -7,6 +7,7 @@ import type {GameServices} from './services.ts';
 import type {InputManager} from '../input/InputManager.ts';
 import type {AudioEngine} from '../audio/AudioEngine.ts';
 import {t} from '../ui/strings.ts';
+import {LeaveGuard} from '../ui/LeaveGuard.ts';
 import {watcher,trials} from '../progression/archive.ts';
 import {PlayerModel} from '../player/PlayerModel.ts';
 import {disposeObject3D} from '../utils/dispose.ts';
@@ -98,6 +99,7 @@ export class Resonance{
   private camera?:CameraRig;
   private readonly velocity={x:0,y:0,z:0};
   private readonly duel:Devourer;
+  private readonly guard=new LeaveGuard();
   private readonly look={x:0,y:0};
   private kind:Monster=trials[0];
   private panel=document.createElement('div');
@@ -186,7 +188,7 @@ export class Resonance{
         v.scan.position.set(this.x,.11,this.z);
         host.sound('gardenSong');
       }
-    }else if(leave){
+    }else if(!this.shields?leave:this.guard.step(dt,leave)){
       this.close();return;
     }
     if(!won&&!this.shields&&use){
@@ -346,7 +348,7 @@ export class Resonance{
       this.phase=0;this.revealing=this.struck=this.hitWave=false;
     }
     this.panel.textContent=t(this.kind.key)+'   ·   '+t('shells',{n:this.hp,s:this.shields})+'   ·   '+t('retreat');
-    this.tip.textContent=t(!this.hp?'trialWon':!this.shields?'retryWave':!this.started?'startWave':
+    this.tip.textContent=this.guard.question||t(!this.hp?'trialWon':!this.shields?'retryWave':!this.started?'startWave':
       this.phase<warning?(hasWave?'waveSoon':'aimSoon'):this.phase<impact?'dodgeNow':
       this.revealing?aligned?'lockOrla':this.time<this.missUntil?'missOrla':'fireNow':this.struck?(hasWave?'waveSoon':'hitNow'):'pingNow');
     if(!this.hp)this.panel.textContent=t(this.kind.key)+'   ·   '+t('projectionClear');

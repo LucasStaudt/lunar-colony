@@ -12,6 +12,7 @@ import { DuelArena, endBeats, fallBeats } from '../world/DuelArena.ts';
 import type { Struck } from '../world/LanceFx.ts';
 import { type StringKey, t } from '../ui/strings.ts';
 import { NestAmbush } from './NestAmbush.ts';
+import { LeaveGuard } from '../ui/LeaveGuard.ts';
 import type { GameServices } from './services.ts';
 import { readMoveInput } from './systems/moveInput.ts';
 
@@ -60,6 +61,10 @@ export class Devourer {
   private readonly tick = document.createElement('div');
   private readonly heat = document.createElement('div');
   private taps = 0;
+  private readonly guard = new LeaveGuard();
+  private readonly you = document.createElement('div');
+  private gathering = false;
+  private shown = 0;
   private readonly veil = document.createElement('div');
   private barKey = '';
 
@@ -72,7 +77,8 @@ export class Devourer {
     this.tick.className = 'duel-tick';
     this.heat.className = 'duel-heat';
     this.heat.innerHTML = '<span></span><i><u></u></i>';
-    container.append(this.veil, this.bar, this.tip, this.mark, this.sight, this.tick, this.heat);
+    this.you.className = 'duel-you';
+    container.append(this.you, this.veil, this.bar, this.tip, this.mark, this.sight, this.tick, this.heat);
     this.hideSigns();
   }
 
@@ -146,7 +152,8 @@ export class Devourer {
     }
     if (input.consumePress('mute')) audio.cycleMode();
     const won = d.act === 'won';
-    if (leave && !won) return this.close();
+    // With the shield gone the choice is already on screen; anywhere else R has to be meant.
+    if (!won && (d.lost ? leave : this.guard.step(dt, leave))) return this.close();
     if (won) {
       const before = this.end;
       this.end += dt;
@@ -189,6 +196,9 @@ export class Devourer {
     const act = d.act;
     d.held = !!this.ambush?.active;
     let events = d.update(dt, p, harm);
+    const gathers = (d.swell ?? 0) > 0;
+    if (gathers && !this.gathering) host.sound('coil-on');
+    this.gathering = gathers;
     if (this.ambush?.active && this.ambush.step(dt, p, press, host, harm)) v.suit.playPush();
     if (d.lost) this.ambush?.clear();
     const sight = this.aim(cam);
@@ -347,7 +357,7 @@ export class Devourer {
   private shoot(sight: Sight, p: P3, host: GameServices): void {
     const d = this.duel, v = this.view!, rock = d.rock ? { x: d.rock.x, y: d.rock.y, z: d.rock.z } : null, target = d.target(), first = d.hits, wasArmor = d.act === 'armor';
     const met = this.strike(sight, p), shot: Shot = d.shoot(sight, p);
-    const crit = shot === 'crack' || shot === 'heart' || shot === 'giant' || shot === 'perfect', good = crit || shot === 'parry';
+    const crit = shot === 'crack' || shot === 'heart' || shot === 'giant' || shot === 'perfect', good = crit || shot === 'parry' || shot === 'shove';
     const kind: Struck = shot === 'perfect' ? 'perfect' : good ? 'good' : met.kind;
     const at = (shot === 'parry' || shot === 'perfect') && rock ? rock : (shot === 'crack' || shot === 'heart') && target ? target : met.at;
     this.wait = shotEvery;
@@ -372,6 +382,11 @@ export class Devourer {
       return;
     }
     this.hitMark(true);
+    if (shot === 'shove') {
+      host.sound('lance-ward');
+      v.chips(at, 12, 8, 0x9ffff0);
+      return;
+    }
     host.freeze(crit ? 0.08 : 0.05);
     if (shot === 'parry' || shot === 'perfect') {
       host.sound(shot === 'perfect' ? 'lance-crit' : 'push-hit');
@@ -414,8 +429,9 @@ export class Devourer {
         return v.chips({ x: d.aim.x, y: 0.2, z: d.aim.z }, 22, 6, 0xffa04a);
       case 'wave': case 'pulse':
         host.sound('seismicBeat');
-        rig.addTrauma(0.16);
-        return;
+        host.sound('boss-slam');
+        rig.addTrauma(0.3);
+        return v.chips({ x: e === 'wave' ? b.x : 0, y: 0.4, z: e === 'wave' ? b.z : 0 }, 26, 7, e === 'wave' ? 0xffa04a : 0x8fdcff);
       case 'sweep': return host.sound('coil-on');
       case 'stuck': return host.sound('rock-crack');
       case 'mark': return host.sound('rock-crack');
@@ -454,7 +470,19 @@ export class Devourer {
         rig.addTrauma(0.4);
         return;
       case 'giant-near': return host.sound('lunge-warn');
-      case 'giant-back': return host.sound('meteor-incoming');
+      case 'giant-stall':
+        host.sound('vault-lock');
+        host.sound('lance-crit');
+        rig.addTrauma(0.5);
+        host.freeze(0.1);
+        return this.say('duelStall', 4.5);
+      case 'giant-slip':
+        host.sound('lunge-warn');
+        return this.say('duelSlip', 2);
+      case 'giant-back':
+        host.sound('meteor-incoming');
+        rig.addTrauma(0.6);
+        return this.say('duelSentBack', 1.5);
       case 'field-on':
         this.last.clear();
         return;
@@ -579,20 +607,25 @@ export class Devourer {
       this.mark.style.transform = `translate(-50%,-50%) translate(${(w / 2 + x / out).toFixed(1)}px,${(h / 2 + y / out).toFixed(1)}px) rotate(45deg)`;
     }
     // What the shots are adding up to.
-    const label = d.act === 'armor' ? 'duelHeatShell' : d.act === 'field' ? 'duelHeatWard' : 'duelHeatGiant';
+    const label = d.act === 'armor' ? 'duelHeatShell' : d.act === 'field' ? 'duelHeatWard' : d.shoved > 0 ? 'duelHeatPush' : 'duelHeatGiant', heat = d.shoved > 0 ? d.shoved : d.heat;
     this.heat.hidden = !playing || d.lost;
-    this.sight.style.setProperty('--heat', `${(d.heat * 360).toFixed(0)}deg`);
-    this.heat.className = `duel-heat ${d.act}${d.heat > 0.75 ? ' high' : ''}`;
-    (this.heat.lastElementChild!.firstElementChild as HTMLElement).style.width = `${(d.heat * 100).toFixed(1)}%`;
+    this.sight.style.setProperty('--heat', `${(heat * 360).toFixed(0)}deg`);
+    this.heat.className = `duel-heat ${d.act}${heat > 0.75 ? ' high' : ''}`;
+    (this.heat.lastElementChild!.firstElementChild as HTMLElement).style.width = `${(heat * 100).toFixed(1)}%`;
     if (this.heat.firstElementChild!.textContent !== t(label)) this.heat.firstElementChild!.textContent = t(label);
     const goal = d.goal, name = d.act === 'armor' ? 'duelOne' : d.act === 'giant' ? 'duelThree' : 'duelTwo', key = `${d.act}${d.hits}${d.shields}`;
-    this.bar.hidden = !playing;
+    this.bar.hidden = this.you.hidden = !playing;
     if (key !== this.barKey) {
       this.barKey = key;
       const cells = (n: number, of: number, c: string): string => Array.from({ length: of }, (_, i) => `<i class="${i < n ? c : ''}"></i>`).join('');
-      this.bar.innerHTML = `<b>${t('bossName')}</b><span>${t(name)}</span><div class="duel-life">${cells(goal - (d.act === 'fall' ? 0 : d.hits), goal, 'on')}</div><div class="duel-shield">${t('duelShield')} ${cells(d.shields, duelConfig.shields, 'on')}<em>${t('retreat')}</em></div>`;
+      this.bar.innerHTML = `<b>${t('bossName')}</b><span>${t(name)}</span><div class="duel-life">${cells(goal - (d.act === 'fall' ? 0 : d.hits), goal, 'on')}</div>`;
+      const hurt = d.shields < this.shown;
+      this.shown = d.shields;
+      this.you.innerHTML = `<b>${t('duelYou')}</b><div>${cells(d.shields, duelConfig.shields, 'on')}</div><span>${t('retreat')}</span>`;
+      this.you.classList.toggle('last', d.shields === 1);
+      if (hurt) this.you.animate([{ transform: 'scale(1.35)', filter: 'brightness(2)' }, { transform: 'scale(1)', filter: 'none' }], { duration: 420, easing: 'ease-out' });
     }
-    const text = d.lost ? t('retryWave') : this.note.left > 0 ? this.note.text : d.act === 'won' ? '' : d.act === 'fall' ? (d.clock > 0.8 ? t('duelSkip') : '') : this.lesson(p);
+    const text = d.lost ? t('retryWave') : d.act !== 'won' && this.guard.question ? this.guard.question : d.act === 'giant' && d.shoved > 0 ? t('duelStall') : this.note.left > 0 ? this.note.text : d.act === 'won' ? '' : d.act === 'fall' ? (d.clock > 0.8 ? t('duelSkip') : '') : this.lesson(p);
     this.tip.hidden = !text;
     this.tip.classList.toggle('quiet', d.act === 'fall' && this.note.left <= 0);
     if (this.tip.textContent !== text) this.tip.textContent = text;
@@ -617,10 +650,11 @@ export class Devourer {
   }
 
   private hideSigns(): void {
-    this.bar.hidden = this.tip.hidden = this.sight.hidden = this.mark.hidden = this.heat.hidden = true;
+    this.bar.hidden = this.tip.hidden = this.sight.hidden = this.mark.hidden = this.heat.hidden = this.you.hidden = true;
   }
 
   private close(): void {
+    this.guard.reset();
     this.damage.reset();
     this.hideSigns();
     this.conductor?.leaveHunt();
@@ -631,6 +665,6 @@ export class Devourer {
 
   dispose(): void {
     this.close();
-    for (const e of [this.bar, this.tip, this.sight, this.mark, this.veil, this.tick, this.heat]) e.remove();
+    for (const e of [this.bar, this.tip, this.sight, this.mark, this.veil, this.tick, this.heat, this.you]) e.remove();
   }
 }

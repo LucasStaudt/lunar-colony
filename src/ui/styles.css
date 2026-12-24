@@ -2048,6 +2048,19 @@ body {
 .duel-life {display:flex;gap:5px}
 .duel-life i {flex:1;height:12px;background:#1a0d18cc;border:2px solid #0b0612;box-shadow:0 0 0 1px #ffb27a55}
 .duel-life i.on {background:linear-gradient(#ff9a5c,#e2371c)}
+/* The player's own shield, away from the beast's bar. */
+.duel-you {
+  position:absolute;left:2.4%;bottom:6%;z-index:9;pointer-events:none;color:#d8fffa;font-family:'Barlow Condensed',sans-serif;
+  background:rgba(8,18,38,.86);border-left:5px solid #69f0df;padding:9px 18px 9px 14px;transform-origin:0 100%;
+}
+.duel-you[hidden] {display:none}
+.duel-you b {display:block;font-size:20px;line-height:1.1}
+.duel-you div {display:flex;gap:13px;margin:9px 0 8px 5px}
+.duel-you i {width:19px;height:19px;box-sizing:border-box;transform:rotate(45deg);border:2px solid #7debdf88;background:#0b0612aa}
+.duel-you i.on {background:#69f0df;border-color:#d8fffa;box-shadow:0 0 10px #30efd5aa}
+.duel-you span {font-size:15px;color:#fff4d9a8}
+.duel-you.last {border-color:#ff6a4a}
+.duel-you.last i.on {background:#ff7a4a;border-color:#ffe0c8;box-shadow:0 0 12px #ff5a30}
 .duel-shield {display:flex;gap:6px;justify-content:center;align-items:center;margin-top:39px;font-size:16px;color:#a8f3ea}
 .duel-shield i {width:12px;height:12px;transform:rotate(45deg);border:2px solid #7debdf88;background:#0b0612aa}
 .duel-shield i.on {background:#69f0df;border-color:#d8fffa}
@@ -2094,6 +2107,18 @@ body {
   border:3px solid #5afbe3;box-shadow:0 0 16px #30efd599;
 }
 .duel-mark.rock {border-color:#ffb45a;box-shadow:0 0 16px #ff8a3a99}
+/* Low and thin: Collins is right above it. */
+.rain-tip {bottom:1.2%;padding:6px 16px;font-size:clamp(16px,1.7vw,21px);width:auto;max-width:82%}
+/* Rocks about to land, in the last rain. */
+.rain-mark {
+  position:fixed;left:0;top:0;width:46px;height:46px;box-sizing:border-box;z-index:11;pointer-events:none;border-radius:50%;
+  border:3px solid #ff6a4a;box-shadow:0 0 14px #ff5a3aa0;animation:rain-mark .45s ease-in-out infinite alternate;
+}
+.rain-mark.late {border-width:5px;background:#ff4a2a33}
+@keyframes rain-mark {to{opacity:.45}}
+.duel-bar.rain {left:2.4%;transform:none;width:min(320px,34vw);text-align:left}
+.duel-bar.rain .duel-shield {margin-top:8px;justify-content:flex-start}
+.duel-bar.rain .duel-life i.on {background:linear-gradient(#aef8ff,#3fc4e8)}
 .duel-mark.hidden-side {border-style:dashed;opacity:.75}
 .duel-mark.edge {width:26px;height:26px;background:#5afbe3}
 .duel-mark.rock.edge {background:#ffb45a}

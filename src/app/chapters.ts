@@ -13,7 +13,7 @@ import { worldData } from '../world/worldData.ts';
  * The progress is built as an ordinary save (same restore path as a real
  * one) and is never written to storage, so the player's own save is safe.
  */
-export const chapterNames = ['oficina', 'planicies', 'chawla', 'luna3', 'estufa', 'refeitorio', 'sinais', 'jardim', 'subsolo','orbita','pouso','colonia','nari','horizonte','polos','devorador','prismas'] as const;
+export const chapterNames = ['oficina', 'planicies', 'chawla', 'luna3', 'estufa', 'refeitorio', 'sinais', 'jardim', 'subsolo','orbita','pouso','colonia','nari','horizonte','polos','devorador','prismas','pedras'] as const;
 // Optional activities are available independently of campaign chapter order.
 import {gateOf} from '../progression/afterglow.ts';
 import {chambers} from '../progression/chambers.ts';
@@ -67,7 +67,7 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
   if(name==='rover'||name==='limite'||name==='borda')name='planicies';
   if(name==='ninho'||name==='arena')name='devorador';
   const explore=name==='mare'||name==='gruta'||name==='sonda';
-  const far=explore||name==='horizonte'||name==='polos'||name==='vidro'||name==='basalto',nari=name==='prismas'||name==='nari'||name==='devorador'||far;
+  const far=explore||name==='horizonte'||name==='polos'||name==='vidro'||name==='basalto',nari=name==='prismas'||name==='pedras'||name==='nari'||name==='devorador'||far;
   const settled=name==='colonia'||name==='vigilia'||nari;
   const arrival=name==='pouso'||settled;
   const orbital=name==='orbita'||arrival;
@@ -209,8 +209,12 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
     player={x:110,z:126,facing:0};
     for(const entry of [...memories,contact])state.setFlag(entry.id);
   }
+  if(selected==='pedras'){
+    for(const m of [...memories,contact,watcher,core])state.setFlag(m.id);
+    player={x:rain.x+.9,z:rain.z+2,facing:Math.PI};
+  }
   if(far){
-    for(const m of [...memories,contact,watcher,core,tree])state.setFlag(m.id);
+    for(const m of [...memories,contact,watcher,core,rain,tree])state.setFlag(m.id);
     player={x:240,z:0,facing:Math.PI/2};
   }
   if(selected==='polos'){
@@ -346,4 +350,4 @@ import {orbitSites} from '../progression/orbit.ts';
 import {lots,terminals} from '../progression/landing.ts';
 
 import {records,south,iri} from '../progression/polar.ts';
-import {tubes,probes,basaltSites,gardens,glassSites,receiver,mirrors,memories,contact,watcher,core,tree,trials} from '../progression/archive.ts';
+import {tubes,probes,basaltSites,gardens,glassSites,receiver,mirrors,memories,contact,watcher,core,rain,tree,trials} from '../progression/archive.ts';

@@ -567,6 +567,44 @@
   "duelOver": [
    "guardian",
    "nari"
+  ],
+  "rainCall": [
+   "daiana",
+   "radio"
+  ],
+  "rainStart": [
+   "daiana",
+   "radio",
+   4.4
+  ],
+  "rainSplit": [
+   "ricardo",
+   "radio",
+   6.2
+  ],
+  "rainGiant": [
+   "guardian",
+   "nari"
+  ],
+  "rainMine": [
+   "you",
+   "helmet",
+   1.7
+  ],
+  "rainCore": [
+   "daiana",
+   "radio",
+   3.4
+  ],
+  "rainLost": [
+   "daiana",
+   "radio",
+   6.0
+  ],
+  "rainWon": [
+   "daiana",
+   "radio",
+   6.5
   ]
  },
  "spoken": {

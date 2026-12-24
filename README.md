@@ -154,6 +154,7 @@ Para testar partes mais adiantadas da história sem jogar tudo de novo, use um *
 - `http://localhost:5173/?capitulo=oficina`: base com torre e oficina, Cado em casa, Pulsador melhorado (pulo triplo). Próximo passo: abrir o Passo Komarov.
 - `http://localhost:5173/?capitulo=planicies`: passo aberto, você logo depois dele. Próximo passo: o acampamento.
 - `?capitulo=garganta`: a entrada da Garganta Surda.
+- `?capitulo=pedras`: a última chuva, ao lado do LUNA-1 (E para embarcar). `&ato=2` e `&ato=3` começam nas outras ondas.
 - `http://localhost:5173/?capitulo=chawla`: acampamento encontrado, você nele. Próximo passo: a estação Chawla.
 - `http://localhost:5173/?capitulo=luna3`: Guga e Lucia na base e o sinal do LUNA-3 recém-captado. Próximo passo: triangular o sinal.
 - `http://localhost:5173/?capitulo=estufa`: Anne na base, com alguns recursos e gel. Próximo passo: falar com a Anne e construir a estufa.

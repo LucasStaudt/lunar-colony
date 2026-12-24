@@ -66,6 +66,7 @@ export const journalEntries: readonly JournalEntry[] = [
   {id:'log-west-air',tab:'logs',flag:'rim-spines',titleKey:'spineName',bodyKey:'westAir'},
   {id:'log-iri',tab:'logs',flag:'nari-boss',titleKey:'iriTitle',bodyKey:'iriLog'},
   {id:'log-archive',tab:'logs',flag:'archive-core',titleKey:'echoTitle',bodyKey:'echoLog'},
+  {id:'log-rain',tab:'logs',flag:'last-rain',titleKey:'rainTitle',bodyKey:'rainLog'},
   {id:'log-home',tab:'logs',flag:'archive-tree',titleKey:'afterTitle',bodyKey:'homeLog'},
   // Finds (places and things)
   ...sideStops,

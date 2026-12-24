@@ -926,3 +926,13 @@ Três retornos do autor jogando de novo: as torres azuis e roxas estavam mal mod
 - **Retorno do autor:** barras, meias-luas e palas laranja soltas no ar em cima da estação.
 - **Causa:** os portais novos criaram uma segunda função `polar` em `tools/blender/build.py`, que tomou o lugar da primeira. As janelas, nervuras, macacos e baterias de Chawla foram parar no teto. A comparação com o modelo anterior mostrou que só Chawla mudou.
 - **Correção:** a função dos portais agora se chama `arc`. Um teste confere o teto livre e proíbe duas funções com o mesmo nome no script.
+
+## A última chuva, e a luta depois de jogada de novo (24/12/2026)
+
+- **Missão nova (ideia do autor):** "com aquela câmera que a gente fala com o LUNA-1 … depois do boss … destruir alguns meteoros". Fica entre o Coração e a árvore porque os três lugares são em Collins: não cria viagem. Os saves que já plantaram a árvore não voltam atrás; o voo aparece no diário como opcional.
+- **Nada pode ser perdido para sempre:** quem deixar pedra passar pode voar de novo.
+- **"aparece minha vida":** o escudo do jogador dividia o lugar com a barra do chefe. Agora tem um quadro próprio.
+- **"o shockwave aparece do nada e é só um amarelo no chão":** aviso no corpo do chefe (mínimo de 0,55 s, com teste) e onda com altura.
+- **"apertei R sem querer":** `ui/LeaveGuard.ts` pede R de novo por 3 s. Vale para o Devorador, os dois desafios da borda, as câmaras e a última chuva. Nos planetas R continua direto, porque nada se perde.
+- **"o meteoro do final do nada foi para o boss":** antes os tiros enchiam a barra e, perto do fim, um só virava tudo, com um salto de posição. Agora ela para no ar, recua a cada tiro e cai de onde estava.
+- **"não dá para usar o scroll no J":** com o mouse preso no jogo a página não recebe a roda. O diário agora lê a roda do próprio jogo: rola as páginas e troca a rota no mapa.

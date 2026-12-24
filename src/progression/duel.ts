@@ -39,8 +39,8 @@ export const duelConfig = {
    * adds heat, and at 1 the thing gives way there and then, for a shorter time.
    */
   heat: { shell: 1 / 18, ward: 1 / 26, stuck: 2.6, bare: 2.6 },
-  /** `charge`: shots the mountain takes before it can be sent back. */
-  giant: { first: 8, again: 6, open: 1.6, charge: 12 },
+  /** `charge`: shots that stop the mountain in the air; `shove`: shots that then push it back; `slip`: how fast it recovers (per second) if they stop. */
+  giant: { first: 8, again: 7, open: 1.6, charge: 22, shove: 13, slip: 0.14 },
   /** The downfall between acts one and two. */
   fall: 8.4,
 } as const;
@@ -51,7 +51,7 @@ export type Move = 'prowl' | 'slam' | 'chain' | 'wave' | 'sweep' | 'stuck' | 're
 /** What happened in a step, for sounds, shakes and effects. */
 export type DuelEvent =
   | 'lock' | 'slam' | 'wave' | 'sweep' | 'stuck' | 'crack' | 'downfall' | 'field-on' | 'mark' | 'drop' | 'pulse'
-  | 'overheat' | 'windup' | 'throw' | 'parry' | 'volley' | 'broken' | 'heart' | 'giant' | 'giant-near' | 'giant-back' | 'harm' | 'lost';
+  | 'overheat' | 'windup' | 'throw' | 'parry' | 'volley' | 'broken' | 'heart' | 'giant' | 'giant-near' | 'giant-stall' | 'giant-slip' | 'giant-back' | 'harm' | 'lost';
 
 export interface Slab {
   /** Where it is (a ColumnCollider the player stands on). */
@@ -70,7 +70,7 @@ export interface Slab {
 export interface Ripple { x: number; z: number; r: number; spent: boolean }
 export interface Rock extends P3 { stage: 'windup' | 'in' | 'back'; t: number; from: P3; speed: number }
 export interface Sight { from: P3; dir: P3 }
-export type Shot = 'miss' | 'shell' | 'ward' | 'crack' | 'chip' | 'parry' | 'perfect' | 'heart' | 'giant';
+export type Shot = 'miss' | 'shell' | 'ward' | 'crack' | 'chip' | 'parry' | 'perfect' | 'heart' | 'shove' | 'giant';
 
 const TAU = Math.PI * 2;
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
@@ -114,6 +114,8 @@ export class Duel {
   /** 0 = far away … 1 = here. */
   giant = 0;
   giantTime: number = duelConfig.giant.first;
+  /** Held in the air by the Lance: 0 = coming down, up to 1 = on its way back. */
+  shoved = 0;
   /** Somebody else has the stage (the ambush): everything waits. */
   held = false;
   private step = 0;
@@ -230,10 +232,18 @@ export class Duel {
   shoot(s: Sight, p: P3): Shot {
     if (this.lost || this.held || this.act === 'fall' || this.act === 'won') return 'miss';
     if (this.act === 'giant') {
-      // Shots eat into it all the way down; near enough, the last one turns it.
-      const left = this.giantTime * (1 - this.giant);
-      this.heat = Math.min(1, this.heat + 1 / duelConfig.giant.charge);
-      if (left > duelConfig.giant.open || this.heat < 1) return 'chip';
+      // First the shots stop it in the air, then they push it back, a bit each time: nothing happens all at once.
+      const g = duelConfig.giant;
+      if (!this.shoved) {
+        this.heat = Math.min(1, this.heat + 1 / g.charge);
+        if (this.heat < 1) return 'chip';
+        this.shoved = 1.5 / g.shove;
+        this.events.push('giant-stall');
+        return 'shove';
+      }
+      this.shoved += 1 / g.shove;
+      if (this.shoved < 1) return 'shove';
+      this.shoved = 1;
       this.act = 'won';
       this.events.push('giant-back');
       return 'giant';
@@ -293,9 +303,25 @@ export class Duel {
     }
   }
 
+  /**
+   * The next shockwave: 0 to 1 while it gathers, then -1 to 0 for the blow
+   * itself. Null when none is coming. The picture shows both.
+   */
+  get swell(): number | null {
+    const pulse = this.move === 'pulse' && this.act === 'field';
+    if (!pulse && (this.move !== 'wave' || this.act !== 'armor')) return null;
+    const first = pulse ? 1 : 1.15, gap = pulse ? 1.5 : 0.95, count = pulse ? Math.max(1, this.hits) : 1 + this.hits, blow = 0.24;
+    for (let i = 0; i < count; i++) {
+      const at = first + i * gap, lead = i ? gap - blow : first;
+      if (this.t < at) return this.t > at - lead ? 1 - (at - this.t) / lead : (this.t - (at - lead)) / blow;
+      if (this.t < at + blow) return (this.t - at) / blow - 1;
+    }
+    return null;
+  }
+
   /** Is this shot lined up with something worth hitting? */
   lined(s: Sight, p: P3): boolean {
-    if (this.act === 'giant') return this.heat > 0.9 && this.giantTime * (1 - this.giant) <= duelConfig.giant.open;
+    if (this.act === 'giant') return this.shoved > 0;
     if (this.rock?.stage === 'in') return this.angle(s, this.rock) < 0.5 && Math.hypot(this.rock.x - p.x, this.rock.y - p.y - 1, this.rock.z - p.z) <= duelConfig.rock.reach;
     const t = this.target();
     return !!t && this.near(s, t) < 0.95 && this.facing(t, p);
@@ -527,7 +553,7 @@ export class Duel {
     this.rock = null;
     this.ripples.length = 0;
     this.shields = duelConfig.shields;
-    this.giant = 0;
+    this.giant = this.shoved = 0;
     this.giantTime = duelConfig.giant.first;
     Object.assign(this.boss, { x: 0, y: 2.6, z: 0 });
     for (const s of this.slabs) s.marked = -1;
@@ -540,6 +566,13 @@ export class Duel {
     const g = duelConfig.giant, b = this.boss, before = this.giantTime * (1 - this.giant);
     b.yaw += wrap(Math.atan2(p.x, p.z) - b.yaw) * Math.min(1, dt * 3);
     this.glide(0, 2.2 + 0.25 * Math.sin(this.clock * 6), 0, dt, 2);
+    if (this.shoved > 0) {
+      this.shoved -= g.slip * dt;
+      if (this.shoved > 0) return;
+      this.shoved = 0;
+      this.heat = 0.7;
+      this.events.push('giant-slip');
+    }
     this.giant = Math.min(1, this.giant + dt / this.giantTime);
     const left = this.giantTime * (1 - this.giant);
     if (before > g.open && left <= g.open) this.events.push('giant-near');

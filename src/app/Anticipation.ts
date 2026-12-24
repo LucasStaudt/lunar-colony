@@ -219,19 +219,22 @@ export class Anticipation {
     const wasReading = this.journal.open;
     if (input.consumePress('journal')) this.toggleJournal(px, pz, facing);
     if (this.journal.open) {
+      // The game holds the mouse, so the page never gets the wheel by itself.
+      const wheel = input.consumeZoom();
       if (input.consumePress('page1')) this.journal.setTab('map');
       if (input.consumePress('page2')) this.journal.setTab('logs');
       if (input.consumePress('page3')) this.journal.setTab('finds');
       if (input.consumePress('page4')) this.journal.setTab('feats');
       if (wasReading && input.pointerLocked && this.journal.currentTab === 'map') {
         if (up !== down) this.journal.moveRoute(up ? -1 : 1);
+        else if (wheel) this.journal.moveRoute(Math.sign(wheel));
         if (confirm) {
           this.host.trackRoute(this.journal.selectedRoute);
           this.journal.setOpen(false);
         }
       } else if (wasReading && input.pointerLocked) {
         const held = Number(input.isDown('back')) - Number(input.isDown('forward'));
-        this.journal.scroll((Number(down) - Number(up)) * 60 + held * 620 * dt);
+        this.journal.scroll((Number(down) - Number(up)) * 60 + held * 620 * dt + wheel * 110);
       }
       this.markTabSeen();
     } else {

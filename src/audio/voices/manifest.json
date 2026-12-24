@@ -610,5 +610,53 @@
   "medium": "nari",
   "seconds": 3.85,
   "text": "O pó baixou. Ouve? É a Iri batendo na raiz. Ela acordou!"
+ },
+ "rainCall": {
+  "who": "daiana",
+  "medium": "radio",
+  "seconds": 5.06,
+  "text": "As pedras que o Devorador segurava se soltaram. Tão vindo pra Collins! Corre pro LUNA-1!"
+ },
+ "rainStart": {
+  "who": "daiana",
+  "medium": "radio",
+  "seconds": 3.54,
+  "text": "Prendi a Lança no bico da nave. Você mira, eu seguro o LUNA-1."
+ },
+ "rainSplit": {
+  "who": "ricardo",
+  "medium": "radio",
+  "seconds": 5.41,
+  "text": "Agora vêm as grandes. Elas racham em três. As laranja explodem e levam as vizinhas!"
+ },
+ "rainGiant": {
+  "who": "guardian",
+  "medium": "nari",
+  "seconds": 4.0,
+  "text": "Essa ele guardava para a Lua. É irmã da que levou a sua Terra."
+ },
+ "rainMine": {
+  "who": "you",
+  "medium": "helmet",
+  "seconds": 1.09,
+  "text": "Dessa vez não."
+ },
+ "rainCore": {
+  "who": "daiana",
+  "medium": "radio",
+  "seconds": 2.32,
+  "text": "O miolo abriu! Continua atirando nele!"
+ },
+ "rainLost": {
+  "who": "daiana",
+  "medium": "radio",
+  "seconds": 3.46,
+  "text": "A raiz segurou o resto. Collins tá de pé! Vou dar outra volta."
+ },
+ "rainWon": {
+  "who": "daiana",
+  "medium": "radio",
+  "seconds": 4.05,
+  "text": "Acabou. Olha pra baixo… Tá todo mundo na rua, vendo estrela cadente."
  }
 }
