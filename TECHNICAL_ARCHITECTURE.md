@@ -341,7 +341,7 @@ Cada arco da história tem um sistema em `src/app/`, uma regra pura em `src/prog
 | Símbolos e Shepard | `Anticipation.ts`, `Hollow.ts` | `garden.ts`, `hollow.ts` | `world/GardenView.ts`, `ShepardRoots.ts`, `HollowView.ts`, `HeartSeed.ts`, `rendering/glyph.ts` |
 | Ambientes e paradas | `Regions.ts` | `wayside.ts` | `world/regions.ts` (dados), `DeafThroat.ts`, `WaysideView.ts` |
 | LUNA-1 | `OrbitalSearch.ts`, `Landing.ts`, `Residents.ts` | `orbit.ts`, `landing.ts`, `colony/shifts.ts` | `rendering/OrbitModels.ts`, `world/LunaDebris.ts`, `LandingView.ts` |
-| Orla e o Devorador | `Archive.ts`, `NariContact.ts`, `Resonance.ts` | `archive.ts` | `world/ArchiveView.ts`, `NariView.ts`, `EchoVault.ts`, `effects/RimStorm.ts`, `Fireball.ts` |
+| Orla e o Devorador | `Archive.ts`, `NariContact.ts`, `Devourer.ts` (chefe), `Resonance.ts` (as duas provas da borda) | `archive.ts`, `duel.ts` | `world/ArchiveView.ts`, `NariView.ts`, `DuelArena.ts`, `Portals.ts` e `PortalVeil.ts` (portais), `effects/RimStorm.ts`, `Fireball.ts` |
 | Pós-jogo | `Archive.ts` | `archive.ts`, `polar.ts` | `world/PolarView.ts` |
 | Fauna e traje novos | `creatures/Fauna.ts`, `player/SuitGear.ts`, `SeedSuit.ts` | — | `creatures/FaunaMesh.ts`, `player/SuitMesh.ts` (malhas do Blender) |
 | Rotina dos moradores (US-53) | `Residents.ts` | `world/CrewStations.ts` (`crewStations`, `station()`) | `CrewStations` (objetos dos postos e efeitos), `player/HandTools.ts`, `PlayerModel.taskPose` |

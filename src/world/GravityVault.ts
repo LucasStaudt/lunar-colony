@@ -11,6 +11,7 @@ import {PlayerModel} from '../player/PlayerModel.ts';
 import {disposeObject3D} from '../utils/dispose.ts';
 import type {Chamber, Pad} from '../progression/chambers.ts';
 import {terrainHeight} from './terrainHeight.ts';
+import {buildSmallGate} from './Portals.ts';
 
 const mint=0x77ffdd, gold=0xffb442, ivory=0xffebc3;
 const lit=(color:number)=>new MeshBasicMaterial({color});
@@ -29,28 +30,11 @@ function hoop(g:Group,r:number,y:number,mat:Material,thickness=.045) {
   return ring;
 }
 
-/** Twin fractured arches. The open centre is the interaction spot. */
-export function vaultGate(site:Chamber,first:boolean) {
-  const g=new Group(),stone=matte(0x273049),light=lit(site.id==='vault-axis'?0xd2a0ff:first?mint:gold);
-  g.position.set(site.x,terrainHeight(site.x,site.z),site.z);
-  for(const side of [-1,1]){
-    const x=1.93*side;
-    const trunk=part(g,new CylinderGeometry(.31,.6,4.85,6),stone,x,1.7,0);
-    trunk.rotation.z=side*.1;
-    part(g,new BoxGeometry(.12,2.65,.12),light,x,2,.48).rotation.z=side*.1;
-    const arc=part(g,new TorusGeometry(1.78,.125,6,22,2.38),light,0,2.2,0);
-    arc.rotation.z=(side===1?0:Math.PI)+.38;
-  }
-  const base=hoop(g,1.6,.1,light);
-  const verts=base.geometry.getAttribute('position');
-  for(let i=0;i<verts.count;i++){
-    verts.setZ(i,verts.getZ(i)+terrainHeight(site.x+verts.getX(i),site.z-verts.getY(i))-g.position.y);
-  }
-  const key=part(g,new OctahedronGeometry(.4),light,0,2.24,0);
-  key.scale.y=1.9;
-  key.userData.noMerge=true;
-  mergeStaticMeshes(g);
-  return {root:g,light,key,activeColor:light.color.getHex()};
+/** The way into a chamber, on the Moon. Its shape is the first hint of what it teaches. */
+export function vaultGate(site:Chamber) {
+  const gate=buildSmallGate(site.id==='vault-axis'?'axis':site.id==='vault-tides'?'tides':'inertia');
+  gate.root.position.set(site.x,terrainHeight(site.x,site.z),site.z);
+  return gate;
 }
 
 function makePad(p:Pad,index:number) {

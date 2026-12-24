@@ -1183,6 +1183,219 @@ def chamber():
     e.finish(None, crease=.5, wear=.1, dusty=0, reach=.6)
 
 
+# ------------------------------------------------------------------ duelo com o Devorador
+
+NEST, NEST_HI, NEST_LO = 0x3A3356, 0x6A5C8C, 0x1D1930
+
+
+def duel():
+    rng = random.Random(61)
+    def rocky(c, n, col, i):
+        if i != NEST: return col
+        band = noise.cell(V((4, math.floor(c.y / .5 + .5 * noise.noise(c * .7)), 2))); return mix(mix(col, rgb(NEST_LO), .45 * band + max(0, -n.y) * .5), rgb(NEST_HI), max(0, n.y) * .85)
+    # Chão do ninho: laje gasta por mordidas, com valas que descem até a brasa.
+    k = Kit('duel-floor'); lump(k, [((0, -1.0, 0), (10.6, 1.0, 10.6))] + [((math.sin(a) * 9.8, -1.2, math.cos(a) * 9.8), (1.7, 1.1, 1.7)) for a in (i / 16 * math.tau + rng.uniform(-.1, .1) for i in range(16))], NEST, .3, 1900, 62, .12, 60, .25, 1.6, freq=.6)
+    for f in k.bm.verts:
+        if math.hypot(f.co.x, f.co.z) < 9.9 and f.co.y > -.75: f.co.y = -.03 + .03 * noise.noise(f.co * .8)
+    k.finish(None, crease=0, wear=.12, dusty=0, reach=1.5, tint=lambda c, n, col, i: mix(rocky(c, n, col, i), rgb(NEST_LO), max(0, .6 - abs(noise.noise(c * .33)) * 4) * .8))
+    # Fendas acesas (cor do jogo): raios tortos a partir do centro.
+    k = Kit('duel-cracks')
+    for i in range(11):
+        a = i / 11 * math.tau; q = V((math.sin(a) * .5, .02, math.cos(a) * .5)); r = .5
+        while r < 9.4:
+            a += rng.uniform(-.32, .32); L = rng.uniform(.9, 1.7); e = q + V((math.sin(a) * L, 0, math.cos(a) * L)); w = .13 * (1 - r / 12); s = V((math.cos(a), 0, -math.sin(a))) * w
+            p = bmesh.new(); vs = [p.verts.new(t) for t in (q - s, q + s, e + s * .8, e - s * .8)]; p.faces.new(vs); p.normal_update()
+            if p.faces[:][0].normal.y < 0: bmesh.ops.reverse_faces(p, faces=p.faces)
+            k.add(p, 0xFFFFFF); q = e; r = math.hypot(e.x, e.z)
+    k.finish(None, crease=0, wear=0, dusty=0, reach=.1)
+    # Parede do ninho em gomos: costela de osso, rocha e cristal. Cada gomo voa sozinho quando o campo liga.
+    k = Kit('duel-wall')
+    lump(k, [((0, 1.2, 0), (2.1, 2.6, 1.3)), ((-1.0, 3.2, .2), (1.0, 2.4, .9)), ((1.1, 2.4, .1), (.9, 2.7, .9)), ((.2, 4.6, .4), (.8, 1.9, .7)), ((0, -1.2, .2), (1.9, 1.6, 1.3))], NEST, .24, 520, 63, .2, 60, .4, 1.3, freq=.8)
+    root(k, [(-1.7, -.6, -.7), (-1.9, 2.6, -1.4), (-1.3, 5.4, -2.3), (-.2, 7.2, -3.6)], .42, .06, BONE, 7, 4, ridge=.08)
+    root(k, [(1.8, -.6, -.6), (2.0, 1.8, -1.1), (1.7, 3.7, -1.9)], .3, .05, BONE, 6, 4, ridge=.08)
+    k.finish(None, crease=0, wear=.12, dusty=0, reach=1.4, tint=lambda c, n, col, i: rocky(c, n, col, i) if i == NEST else mix(col, rgb(0x6B5442), max(0, .9 - c.y * .22)))
+    k = Kit('duel-wall-light')
+    for x, y, z, dx, L in ((-.3, .6, -1.1, -.3, 2.2), (.35, .5, -1.15, .35, 1.6), (.9, 2.9, -.7, .4, 1.5), (-.9, 3.9, -.6, -.4, 1.3), (0, .4, -1.2, 0, 1.2)): crystal(k, (x, y, z), (dx, 1, -.75), L, L * .13, 0xFFFFFF, 6, x * 7)
+    k.finish(None, crease=0, wear=0, dusty=0, reach=.1, tint=lit)
+    # Pedaços do chão que flutuam: topo plano de raio 1, barriga em estalactite.
+    for v in range(3):
+        r2 = random.Random(70 + v); k = Kit(f'duel-slab-{v + 1}'); parts = [((0, -.22, 0), (1.0, .26, 1.0))]
+        for j in range(6): a = j * 2.4 + v; parts.append(((math.sin(a) * .42, -.45 - .1 * j, math.cos(a) * .42), (.42 - .03 * j, .42 + .07 * j, .42 - .03 * j)))
+        lump(k, parts, NEST, .07, 330, 71 + v, .05, 30, .07, .4, freq=2.2)
+        for q in k.bm.verts:
+            if q.co.y > -.14: q.co.y = 0; d = math.hypot(q.co.x, q.co.z); s = min(1, .99 / max(.01, d)); q.co.x *= s; q.co.z *= s
+        k.finish(None, crease=0, wear=.1, dusty=0, reach=.5, tint=rocky)
+    # A montanha: rocha escura rasgada, com brasa nas fendas.
+    k = Kit('duel-giant'); lump(k, [((0, 0, 0), (.92, .82, .88)), ((.4, .25, .2), (.55, .5, .55)), ((-.45, -.15, .1), (.5, .55, .5)), ((.1, -.4, -.3), (.55, .45, .5))], 0x5B4A46, .055, 900, 75, .06, 70, .09, .5, freq=1.8, holes=[((math.sin(i * 2.4) * .95, math.cos(i * 1.7) * .5, math.cos(i * 2.4) * .95), rng.uniform(.12, .26)) for i in range(9)])
+    k.finish(None, crease=0, wear=.12, dusty=0, reach=.4, tint=lambda c, n, col, i: mix(mix(col, rgb(0x2A2020), max(0, noise.noise(c * 3)) * 1.1), rgb(0xE0702A), max(0, .35 - abs(noise.noise(c * 1.6 + V((5, 0, 0)))) * 5)))
+
+
+# ------------------------------------------------------------------ portais das naves-semente
+# Todos no plano XY, atravessados ao longo de Z. O que brilha vai em peças "-light", brancas: a cor vem do jogo.
+
+RUNE, RUNE_HI, RUNE_LO = 0xB3A5B0, 0xE2D6D4, 0x5E5468
+GLOW = 0xFFFFFF
+
+
+def polar(a, r, cy=2.15, z=0.): return V((math.sin(a) * r, cy + math.cos(a) * r, z))
+
+
+def sector(k, a0, a1, r0, r1, z0, z1, color, bevel=.05, n=3, cy=2.15, m=None, skew=0.):
+    """Pedra de arco: fatia de anel com espessura. Ângulo 0 = topo, em sentido horário. `skew` abre as juntas em cunha."""
+    p = bmesh.new(); out = [polar(a0 + (a1 - a0) * i / n, r1, cy) for i in range(n + 1)] + [polar(a1 - skew + (a0 - a1 + 2 * skew) * i / n, r0, cy) for i in range(n + 1)]
+    f, b = ([p.verts.new((q.x, q.y, z)) for q in out] for z in (z0, z1)); L = len(out)
+    for i in range(L): p.faces.new((f[i], f[(i + 1) % L], b[(i + 1) % L], b[i]))
+    p.faces.new(f); p.faces.new(b); bmesh.ops.recalc_face_normals(p, faces=p.faces); k.add(p, color, m, bevel)
+
+
+def runic(c, n, col, i):
+    """Pedra lavada: topo claro, barriga escura, faixas de sedimento."""
+    if i not in (RUNE, RUNE_LO): return col
+    band = noise.cell(V((7, math.floor(c.length * 2.1 + .8 * noise.noise(c * .9)), 3)))
+    return mix(mix(mix(col, rgb(RUNE_LO), .28 * band), rgb(RUNE_HI), max(0, n.y - .2) * .75), rgb(RUNE_LO), max(0, -n.y) * .35)
+
+
+def barky(c, n, col, i):
+    return mix(col, rgb(BARK_HI), max(0, n.y) * .6) if i == BARK else runic(c, n, col, i)
+
+
+def leaf(k, at, aim, L, w, color):
+    """Folha dobrada na nervura."""
+    d = V(aim).normalized(); s = d.cross(V((0, 0, 1))); s = V((1, 0, 0)) if s.length < .1 else s.normalized(); u = s.cross(d); q = V(at); p = bmesh.new()
+    a, b, l, r = (p.verts.new(t) for t in (q, q + d * L - u * L * .18, q + d * L * .45 + s * w + u * w * .35, q + d * L * .45 - s * w + u * w * .35)); m = p.verts.new(q + d * L * .5 - u * w * .1)
+    for t in ((a, l, m), (l, b, m), (b, r, m), (r, a, m)): p.faces.new(t)
+    p.normal_update()
+    if m.normal.dot(u) < 0: bmesh.ops.reverse_faces(p, faces=p.faces)
+    back_ = p.copy(); bmesh.ops.reverse_faces(back_, faces=back_.faces); k.add(p, color); k.add(back_, color)
+
+
+def great_gate():
+    rng = random.Random(91); k = Kit('gate-ring'); g = Kit('gate-ring-light'); n = 11
+    for i in range(n):  # onze pedras de cunha, cada uma assentada um pouco torta
+        a = (i - (n - 1) / 2) * .485; w = .485 * .5 - .018; key = i == n // 2; o = rng.uniform(-.05, .09); d = .4 + rng.uniform(-.03, .05)
+        tip = Matrix.Translation(polar(a, 2.65)) @ Matrix.Rotation(rng.uniform(-.035, .035), 4, 'Z') @ Matrix.Rotation(rng.uniform(-.03, .03), 4, 'Y') @ Matrix.Translation(-polar(a, 2.65))
+        sector(k, a - w, a + w, 2.3, (3.28 if key else 3.0 + o), -d - .07 * key, d + .07 * key, RUNE, .07, 3, m=tip, skew=.012)
+        for s in (-1, 1):  # o canal cavado onde a luz corre, dos dois lados
+            sector(k, a - w - .02, a + w + .02, 2.46, 2.58, s * (d + .012 + .07 * key), s * (d - .1), RUNE_LO, 0, 3)
+            sector(g, a - w + .02, a + w - .02, 2.49, 2.55, s * (d + .03 + .07 * key), s * (d - .05), GLOW, 0, 3)
+            if key: continue
+            q = polar(a, 2.8, z=s * (d + .008)); t = i % 3  # um sinal por pedra: os três pulsos, a semente, as três luas
+            if t == 0:
+                for j in (-1, 0, 1): g.box(polar(a + j * .05, 2.79, z=s * d), (.045, .2 if j else .28, .05), GLOW, (0, 0, -a), 0)
+            elif t == 1: crystal(g, polar(a, 2.68, z=s * d), polar(a, 1, 0), .24, .06, GLOW, 4)
+            else:
+                for j in (-1, 0, 1): g.tube(polar(a + j * .062, 2.79 + (.05 if j == 0 else 0), z=s * (d - .03)), polar(a + j * .062, 2.79 + (.05 if j == 0 else 0), z=s * (d + .03)), .045, GLOW, seg=6)
+    for s in (-1, 1):  # olho da pedra-chave
+        k.ring(polar(0, 2.86, z=s * .47), .21, .055, RUNE_LO, (math.pi / 2, 0, 0), 14, 5); g.tube(polar(0, 2.86, z=s * .4), polar(0, 2.86, z=s * .5), .17, GLOW, seg=8)
+    for s in (-1, 1):  # sapatas: blocos empilhados que seguram o anel no chão
+        for x, y, w, h, d, r in ((2.95, .1, 1.35, 1.1, 1.5, .1), (3.02, .78, .95, .62, 1.2, -.12), (3.05, 1.2, .55, .4, .85, .2)): k.box((s * x, y, 0), (w, h, d), RUNE, (0, s * r, s * -.06), .09)
+        for z in (-1, 1): k.box((s * 3.35, .05, z * .85), (.62, .5, .55), RUNE, (.1, s * z * .5, 0), .08)
+    for x, z, w, d, r in ((0, .95, 1.5, .8, .04), (-1.15, .8, .7, .75, .3), (1.2, .85, .75, .7, -.22), (0, -.95, 1.45, .8, -.05), (1.12, -.82, .7, .72, .26), (-1.18, -.86, .72, .7, -.2), (0, 0, 1.9, .9, 0), (-.6, 1.72, .8, .55, .2), (.5, 1.75, .95, .5, -.15), (.1, -1.75, 1., .5, .1)):
+        k.box((x, -.27 - .02 * abs(x), z), (w, .64, d), RUNE, (0, r, 0), .05)  # soleira gasta, rente ao chão
+    # A árvore chegou: a raiz sobe pelas duas pernas e se encontra no alto.
+    for s, turns, top in ((-1, 2.6, .18), (1, 1.9, .75)):
+        pts = [V((s * 3.9, -.2, 1.3)), V((s * 3.5, .18, .85))]
+        for j in range(15): t = j / 14; a = s * (2.0 - (2.0 - top) * t); b = turns * t * math.tau * .5 + .5; pts.append(polar(a, 2.68 + math.cos(b) * .5, z=math.sin(b) * .58))
+        line = root(k, pts, .2, .05, BARK, 7, 3, phase=s)
+        for j in range(8, len(line) - 1, 5):
+            q = line[j]; out = (q - V((0, 2.15, 0))).normalized(); z = 1 if q.z > 0 else -1
+            leaf(k, q, out + V((rng.uniform(-.5, .5), .4, z * .7)), .42, .13, MOSS); leaf(k, q, out + V((rng.uniform(-.6, .6), .1, z * .4)), .32, .1, BARK_HI)
+        root(k, [pts[1], V((s * 3.1, .1, 1.3)), V((s * 2.4, .03, 1.9)), V((s * 1.7, -.12, 2.3))], .12, .03, BARK, 6, 3, phase=2)
+    k.finish(None, crease=0, wear=.12, dusty=.5, reach=1.1, tint=barky); g.finish(None, crease=0, wear=0, dusty=0, reach=.1, tint=lambda c, n, col, i: rgb(i) * 1.6)
+
+    # O que cresce de cada mundo em cima da pedra.
+    k = Kit('gate-vesper'); g = Kit('gate-vesper-light')
+    lump(k, [((-3.3, .15, .5), (.7, .5, .7)), ((-2.95, .3, -.75), (.55, .55, .5)), ((3.4, .1, -.5), (.65, .42, .65)), ((3.0, .2, .8), (.4, .36, .4))], 0x7A3426, .09, 300, 92, .06, 26, .08, .45, freq=1.7)
+    for x, y, z, ax, ay, L in ((-3.3, .4, .6, -.5, 1, 1.3), (-3.55, .3, .3, -1, .8, .85), (-3.0, .5, .75, .05, 1, .9), (-3.0, .5, -.85, -.3, 1, .95), (3.4, .3, -.6, .6, 1, 1.05), (3.65, .2, -.3, 1, .7, .7), (3.0, .3, .85, .2, 1, .6)): crystal(g, (x, y, z), (ax, ay, z * .4), L, L * .17, GLOW, 5, x)
+    for a, L in ((-.5, .95), (-.28, 1.35), (-.08, 1.0), (.14, 1.55), (.36, 1.05), (.58, .7)):  # crista em labareda
+        root(k, [polar(a, 2.9), polar(a + .05, 3.1 + L * .45), polar(a + .2, 3.1 + L)], .2, .03, 0xA8502C, 5, 3, ridge=.05, phase=a * 9)
+    k.finish(None, crease=0, wear=.15, dusty=.3, reach=.9, tint=lambda c, n, col, i: mix(col, rgb(0xE79A4E), max(0, n.y) * .5 + max(0, (c.y - 5.4) * .35))); g.finish(None, crease=0, wear=0, dusty=0, reach=.1, tint=lit)
+
+    k = Kit('gate-nivea'); g = Kit('gate-nivea-light')
+    snow = [(polar(a, 3.08 + (.2 if abs(a) < .2 else 0)), (.42, .17, .5), Matrix.Rotation(-a, 4, 'Z')) for a in (-1.0, -.72, -.45, -.2, 0, .24, .5, .78, 1.05)]
+    lump(k, snow + [((s * 3.05, 1.42, 0), (.42, .16, .55)) for s in (-1, 1)] + [((s * 3.2, .5, z), (.62, .22, .5)) for s in (-1, 1) for z in (-.6, .6)], 0xE9F6FB, .08, 520, 93, .03, 0, freq=2)
+    for i in range(9): a = (i - 4) * .27 + .06; L = .2 + .32 * abs(math.sin(i * 2.7)); q = polar(a, 2.34, z=.18 * (-1) ** i); k.tube(q, q - V((0, L, 0)), .055, 0xBFE8F5, .004, 5)
+    for x, y, z, ax, ay, L in ((3.35, .2, .6, .5, 1, 1.75), (3.7, .1, .2, 1, .9, 1.15), (3.0, .3, .9, -.1, 1, 1.1), (3.4, .2, -.7, .6, 1, 1.3), (-3.4, .2, -.6, -.6, 1, 1.5), (-3.75, .1, -.1, -1, .8, .95), (-3.1, .3, .85, -.2, 1, .9)): crystal(g, (x, y, z), (ax, ay, z * .3), L, L * .13, GLOW, 6, x)
+    for a, L in ((-.12, .8), (.1, 1.15), (.3, .7)): crystal(g, polar(a, 3.1), polar(a * 1.6, 1, 0), L, L * .13, GLOW, 6, a)
+    k.finish(None, crease=.5, wear=.04, dusty=0, reach=.7, tint=lambda c, n, col, i: mix(col, rgb(0x8FC4DD), max(0, -n.y) * .8 + .12)); g.finish(None, crease=0, wear=0, dusty=0, reach=.1, tint=lit)
+
+
+def small_gates():
+    rng = random.Random(97)
+    def feet(k, x=1.93):
+        for s in (-1, 1):
+            k.box((s * x, -.1, 0), (1.15, .95, 1.25), RUNE, (0, s * .12, 0), .08); k.box((s * (x + .02), .52, 0), (.86, .42, .95), RUNE, (0, s * -.1, 0), .07)
+            root(k, [(s * (x + 1.5), -.15, .7), (s * (x + .8), .15, .75), (s * (x + .15), .5, .62), (s * (x - .25), 1.1, .4)], .13, .03, BARK, 6, 4, phase=s)
+        for ex, z, w, r in ((0, 0, 1.7, 0), (-.5, .75, .9, .2), (.55, .7, .8, -.15), (.3, -.72, 1.2, .1)): k.box((ex, -.27, z), (w, .6, .7), RUNE, (0, r, 0), .05)
+    def done(k, g): k.finish(None, crease=0, wear=.12, dusty=.5, reach=.9, tint=barky); g.finish(None, crease=0, wear=0, dusty=0, reach=.1, tint=lambda c, n, col, i: rgb(i) * 1.6)
+
+    # Inércia: um giroscópio. Dois mancais de pedra e dois anéis que nunca param.
+    k = Kit('vault-inertia'); g = Kit('vault-inertia-light'); feet(k)
+    for s in (-1, 1):
+        k.lathe([(.44, 0), (.33, .9), (.3, 1.25)], 6, RUNE, place((s * 1.98, .6, 0), (0, .5, 0))); k.box((s * 1.98, 2.2, 0), (.5, .85, .8), RUNE, (0, 0, s * .03), .1); k.box((s * 1.98, 2.86, 0), (.36, .5, .56), RUNE, (0, 0, s * -.05), .08); k.lathe([(.26, 0), (.2, .32), (.001, .75)], 5, RUNE, place((s * 1.98, 3.06, 0)))
+        for z in (-1, 1): g.ring((s * 1.98, 2.2, z * .41), .2, .035, GLOW, (math.pi / 2, 0, 0), 14, 4); g.box((s * 2.0, 1.25, z * .33), (.05, .75, .05), GLOW, bevel=0)
+        k.tube((s * 1.85, 2.2, 0), (s * 1.6, 2.2, 0), .15, RUNE_LO, seg=8)
+    done(k, g)
+    for name, r, w in (('vault-inertia-outer', 1.6, .17), ('vault-inertia-inner', 1.32, .12)):  # centro na origem
+        k = Kit(name)
+        for i in range(6): sector(k, i * math.tau / 6 + .03, (i + 1) * math.tau / 6 - .03, r - w, r, -w * .9, w * .9, RUNE, .035, 3, cy=0)
+        for i in range(6): sector(k, i * math.tau / 6 - .04, i * math.tau / 6 + .04, r - w * .85, r - w * .15, -w * .7, w * .7, RUNE_LO, 0, 1, cy=0)
+        k.lathe([(.2, -.1), (.24, 0), (.2, .1)], 6, RUNE_HI, place((0, r + .02, 0))); k.lathe([(.2, -.1), (.24, 0), (.2, .1)], 6, RUNE_HI, place((0, -r - .02, 0)))
+        k.finish(None, crease=0, wear=.1, dusty=0, reach=.4, tint=runic)
+
+    # Marés: duas ondas de pedra que quase se tocam.
+    k = Kit('vault-tides'); g = Kit('vault-tides-light'); feet(k)
+    big = [(-1.95, .3), (-2.5, 1.45), (-2.42, 2.85), (-1.6, 3.95), (-.35, 4.3), (.7, 3.95), (1.12, 3.4), (.98, 3.0)]
+    low = [(1.95, .3), (2.4, 1.0), (2.36, 1.85), (1.95, 2.5), (1.42, 2.62), (1.2, 2.32)]
+    for wave, s, w0 in ((big, -1, .5), (low, 1, .4)):  # uma grande quebrando sobre uma pequena
+        for j, (z, w, h) in enumerate(((0, w0, 1), (-.36, w0 * .72, .93), (.36, w0 * .72, .93))):
+            line = root(k, [(x * (1 if j == 0 else .985), y * h, z) for x, y in wave], w, .07, RUNE, 6, 3, ridge=.04, phase=j)
+            if j: root(g, [q + V((0, 0, (1 if z > 0 else -1) * w * .86 * (1 - .82 * t / len(line)))) for t, q in enumerate(line) if 0 < t < len(line) - 2 and t % 2 == 0], .06, .025, GLOW, 5, 2, 0)
+            tip = line[-1]; k.lathe([(.001, -.2), (.17, -.04), (.13, .12), (.001, .2)], 6, RUNE_HI, place(tip, (0, j, .4 * s)))
+        for t in range(3, len(line) - 1, 3):  # espuma na crista
+            q = line[t]; out = (V((q.x, q.y - 2, 0))).normalized(); k.lathe([(.18, -.1), (.2, .05), (.001, .3)], 5, RUNE_HI, Matrix.Translation(q + out * (w0 * .75 * (1 - t / len(line))) - V((0, 0, .36))) @ V((0, 1, 0)).rotation_difference(out).to_matrix().to_4x4())
+    for x, y, z, r in ((1.75, 3.3, .1, .15), (1.5, 3.75, -.15, .1), (2.05, 3.0, -.05, .09), (1.95, 3.65, .2, .07)): k.lathe([(.001, -r * 1.2), (r, 0), (.001, r * 1.2)], 5, RUNE_HI, place((x, y, z)))
+    done(k, g)
+    k = Kit('vault-moon'); lump(k, [((0, 0, 0), .5)], RUNE, .06, 190, 98, .03, 10, .05, .25, holes=[((math.sin(i * 2.4) * .5, math.cos(i * 1.9) * .4, math.cos(i * 2.4) * .5), .15 + .03 * (i % 3)) for i in range(7)], freq=2.5); k.finish(None, crease=0, wear=.1, dusty=0, reach=.3, tint=runic)
+
+    # Eixo: a moldura tem escada nos quatro lados, e a de dentro gira um quarto de volta por vez.
+    k = Kit('vault-axis'); g = Kit('vault-axis-light'); feet(k)
+    for q in range(4):
+        m = Matrix.Translation((0, 2.2, 0)) @ Matrix.Rotation(q * math.pi / 2, 4, 'Z')
+        def at(x, y, z, w, h, d, c=RUNE, kit=k, b=.05):
+            p = bmesh.new(); bmesh.ops.create_cube(p, size=1, matrix=Matrix.Diagonal((w, h, d, 1))); kit.add(p, c, m @ Matrix.Translation((x, y, z)), b)
+        at(0, 2.08, 0, 4.0, .42, .8); at(2.02, 2.02, 0, .62, .66, .98, RUNE_HI, b=.09)
+        for j in range(4): at(-1.55 + j * .27, 1.87 - .17 * (3 - j) * .5, 0, .27, .16 + .17 * (3 - j), .56, RUNE, b=.02)  # degraus colados na parede
+        for z in (-1, 1): at(.35, 2.08, z * .41, 2.0, .07, .05, GLOW, g, 0); at(2.02, 2.02, z * .5, .2, .2, .05, GLOW, g, 0)
+    done(k, g)
+    k = Kit('vault-axis-inner')
+    for q in range(4):
+        m = Matrix.Rotation(q * math.pi / 2, 4, 'Z'); p = bmesh.new(); bmesh.ops.create_cube(p, size=1, matrix=Matrix.Diagonal((2.24, .2, .36, 1))); k.add(p, RUNE, m @ Matrix.Translation((0, 1.12, 0)), .04)
+        p = bmesh.new(); bmesh.ops.create_cube(p, size=1, matrix=Matrix.Diagonal((.34, .34, .48, 1))); k.add(p, RUNE_HI, m @ Matrix.Translation((1.12, 1.12, 0)), .05)
+    k.finish(None, crease=0, wear=.1, dusty=0, reach=.4, tint=runic)
+
+    # As duas provas da borda. Meia soleira igual; em cima, o bicho que mora do outro lado.
+    k = Kit('rim-wing'); g = Kit('rim-wing-light')
+    for s in (-1, 1):
+        k.box((s * 1.45, -.05, 0), (1.0, .85, 1.05), RUNE, (0, s * .1, s * -.05), .08); k.box((s * 1.55, .5, 0), (.62, .45, .72), RUNE, (0, s * -.15, 0), .07)
+        for j in range(8):  # penas de vidro, da curta e baixa à longa que fecha o alto
+            t = j / 7; a = s * (2.05 - 1.72 * t); b = polar(a, 1.62, 1.95); L = .75 + 1.15 * t; d = (polar(a - s * .15, 1, 0) + V((s * (.95 - .75 * t), .25 + .3 * t, 0))).normalized(); q = b + d * L; w = d.cross(V((0, 0, 1))) * (.2 + .05 * t); z = .07 * (-1) ** j + .03
+            p = bmesh.new(); vs = [V(e) for e in (b - w * .5, b + d * L * .55 - w, q, b + d * L * .62 + w * .9, b + w * .5)]; f, r = ([p.verts.new(e + V((0, 0, h))) for e in vs] for h in (z - .035, z + .035)); n = len(vs)
+            for i in range(n): p.faces.new((f[i], f[(i + 1) % n], r[(i + 1) % n], r[i]))
+            p.faces.new(f); p.faces.new(r); bmesh.ops.recalc_face_normals(p, faces=p.faces); k.add(p, 0x3E9FB0 if j % 2 else 0x6FCBD0)
+            for h in (-1, 1): g.tube(b + V((0, 0, z + h * .04)), b + d * L * .82 + V((0, 0, z + h * .04)), .022, GLOW, .006, 4)
+        root(k, [(s * 1.45, .55, 0), (s * 1.72, 1.3, 0), (s * 1.68, 2.3, 0), (s * 1.2, 3.1, 0), (s * .45, 3.52, 0), (s * .05, 3.5, 0)], .2, .07, RUNE, 7, 5, ridge=.05)
+    k.finish(None, crease=0, wear=.12, dusty=.5, reach=.7, tint=lambda c, n, col, i: runic(c, n, col, i) if i == RUNE else mix(col, rgb(0xDDF7F4), .25 + .3 * n.y + .15 * noise.noise(c * 3))); g.finish(None, crease=0, wear=0, dusty=0, reach=.1, tint=lit)
+    k = Kit('rim-spine'); g = Kit('rim-spine-light')
+    for s in (-1, 1):
+        k.box((s * 1.45, -.05, 0), (1.0, .85, 1.05), RUNE, (0, s * -.1, s * .05), .08); k.box((s * 1.55, .5, 0), (.62, .45, .72), RUNE, (0, s * .15, 0), .07)
+        root(k, [(s * 1.45, .5, 0), (s * 1.8, 1.4, 0), (s * 1.65, 2.5, 0), (s * 1.05, 3.25, 0), (s * .3, 3.62, 0), (s * .02, 3.6, 0)], .3, .12, 0x6B2B4A, 8, 5, ridge=.1)
+        for j in range(7):
+            a = s * (1.95 - .27 * j); b = polar(a, 1.75, 1.95); L = 1.0 + .75 * math.sin(j * .5); o = polar(a, 1, 0); z = .22 * (-1) ** j
+            root(k, [b, b + o * L * .5 + V((s * .1, .08, z)), b + o * L + V((s * .05, .35, z * 1.6))], .17, .015, 0xD9A15A, 5, 3, ridge=.06, phase=j); g.tube(b + V((0, 0, z * .5)), b + o * .14 + V((0, 0, z * .5)), .2, GLOW, .19, 7)
+    k.finish(None, crease=0, wear=.12, dusty=.5, reach=.7, tint=lambda c, n, col, i: runic(c, n, col, i) if i == RUNE else mix(col, rgb(0x3A1630), max(0, .5 - (c - V((0, 1.95, 0))).length * .1) if i != RUNE else 0)); g.finish(None, crease=0, wear=0, dusty=0, reach=.1, tint=lit)
+
+
 # ------------------------------------------------------------------ exportação
 
 def export():
@@ -1213,7 +1426,7 @@ else:
     crag(); mesa(); pocket(); chawla(); tear(); fin()
     canteen(); workshop(); greenhouse(); relay_tower(); habitat(); pod(); pod_door(); air_tank(); gas_tank()
     for i in range(1, 5): scrap(i)
-    saltador(); pedrisco(); meteor(); chamber()
+    saltador(); pedrisco(); meteor(); chamber(); duel(); great_gate(); small_gates()
     mat = bpy.data.materials.new('Pintura'); mat.use_nodes = True; nt = mat.node_tree
     at = nt.nodes.new('ShaderNodeVertexColor'); at.layer_name = 'Cor'
     shader = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None)

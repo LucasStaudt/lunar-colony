@@ -477,7 +477,7 @@ Pedido do autor: "os monstros pequenos não fazem nada". Agora o Saltador tem o 
 
 Ex.: um guardião gigante bloqueia a entrada de uma caverna. Solução: entender o que ele quer (luz? comida?), cultivar uma isca na estufa, distraí-lo e passar. Liga agricultura → criaturas → exploração.
 
-**Reconciliação (19/12/2026): o Devorador de Ecos.** O chefe final tem fases de ação (desviar, mirar na fissura), mas continua dentro da regra: a luta acontece numa **projeção** da Guardiã, o jogador não morre nem perde carga, e o objetivo é **libertar** o Coração de Orla, não matar. A Asa de Vidro e o Espinhal do pós-jogo seguem a mesma regra. A leitura de comportamento continua sendo a ferramenta: a Lente mostra onde e quando a couraça abre.
+**Reconciliação (19/12/2026): o Devorador de Ecos.** O chefe final tem fases de ação (desviar, mirar na fissura), mas continua dentro da regra: a luta acontece numa **projeção** da Guardiã, o jogador não morre nem perde carga, e o objetivo é **libertar** o Coração de Orla, não matar. A Asa de Vidro e o Espinhal do pós-jogo seguem a mesma regra. A leitura de comportamento continua sendo a ferramenta: ele só fica exposto depois que o jogador escapa do ataque.
 
 ### Ataques à base e captura (decisão do autor, 2026-11-28; detalhado em 2026-11-29)
 
@@ -637,7 +637,16 @@ Depois do pouso, o gravador conduz a Yaping. Três prismas recuperam uma mensage
 
 ## Nári, Devorador e horizonte
 
-Antes do último registro de Houston, os prismas de Yaping ligam Collins a Shepard. As perguntas podem ser feitas em qualquer ordem. O Q repete a chamada da Terra. A Guardiã oferece uma projeção para enfrentar o Devorador em três fases, sem arriscar a carga do jogador. O confronto protege Iri e libera o gravador.
+Antes do último registro de Houston, os prismas de Yaping ligam Collins a Shepard. As perguntas podem ser feitas em qualquer ordem. O Q repete a chamada da Terra. A Guardiã oferece uma projeção para enfrentar o Devorador, sem arriscar a carga do jogador. O confronto protege Iri e libera o gravador.
+
+**A luta (24/12/2026), em três atos.** Correr, saltar (de novo no ar) e atirar com a mira livre. Sem Q. São 3 escudos; cada golpe certo devolve um; perder repete só o ato.
+
+| Ato | Onde | O que ele faz | Como vencer |
+|---|---|---|---|
+| **I · A couraça** | No ninho fechado | Batida que persegue, três batidas seguidas, onda e braços que giram | No fim da sequência ele fica preso 3 s com uma rachadura aberta: na frente, no lado e nas costas, uma por vez. São 3 acertos. Depois do primeiro, chama um Saltador |
+| **A queda** (8 s, E pula) | O ninho se desfaz | Cai, acende os olhos e liga o campo: o chão racha e sobe em pedaços, as paredes voam, o céu abre com a Terra partida atrás | — |
+| **II · O campo** | 7 pedaços do chão em órbita, com destroços de naves em volta | Derruba o pedaço onde o jogador está, solta ondas e arremessa uma rocha | Rebater a rocha quando brilhar: 1, 2 e 3 trocas. O campo quebra e o Coração fica exposto 4 s. São 3 acertos |
+| **III · Como ele fez com a Terra** | O mesmo lugar | Puxa uma montanha do céu | Esperar chegar perto e devolver com um tiro só |
 
 Os dois alojamentos, a pista e a usina usam peças reais da mochila ou um kit reservado a partir da mochila e do estoque da equipe. O canteiro mostra a montagem em três etapas.
 

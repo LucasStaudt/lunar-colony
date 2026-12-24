@@ -137,15 +137,15 @@ export class Archive{
       for(const side of [-1,1]){
         // Two short lengths follow the curve of the ring; the way through stays open.
         const z=gate.z,y=terrainHeight(gate.x,z),x=(r:number)=>gate.x+r*side;
-        this.host.addSolid([capsuleCollider(gate.id+side,{x:x(1.75),y:y+.4,z},{x:x(2.4),y:y+1.7,z},.27),
-          capsuleCollider(gate.id+side+'-top',{x:x(2.43),y:y+1.8,z},{x:x(2.05),y:y+3.5,z},.27)]);
+        this.host.addSolid([capsuleCollider(gate.id+side,{x:x(2.05),y:y+.3,z},{x:x(2.75),y:y+1.7,z},.36),
+          capsuleCollider(gate.id+side+'-top',{x:x(2.75),y:y+1.9,z},{x:x(2.3),y:y+3.7,z},.32)]);
       }
     }
     for(const arch of this.arches)arch.awaken(power,time);
     chambers.forEach((site,i)=>{
       let gate=this.gates[i];
       if(!gate){
-        gate=vaultGate(site,i===0);
+        gate=vaultGate(site);
         this.gates.push(gate);
         this.host.scene.add(gate.root);
         for(const side of [-1,1]){
@@ -156,11 +156,7 @@ export class Archive{
       gate.root.visible=power>=.5;
       gate.root.position.y=terrainHeight(site.x,site.z)-5*Math.max(0,1-(power-.5)*2);
       const done=this.host.state.hasFlag(site.id);
-      gate.light.color.setHex(power<1?0x484857:done?0x426377:gate.activeColor);
-      gate.key.visible=power===1&&!done;
-      gate.key.rotation.y=time;
-      gate.key.position.y=2.24+.2*Math.sin(time*2);
-
+      gate.draw(time,done||power<.9?0:Math.min(1,(power-.9)*10));
     });
   }
   get soundFrame(){return this.expedition?.soundFrame??{terrain:this.run?'vault' as const:'quiet' as const};}
@@ -286,7 +282,7 @@ export class Archive{
       this.solid.add('trials');
       for(const p of trials){
         const y=terrainHeight(p.x,p.z);
-        for(const side of [-1,1])this.host.addSolid([capsuleCollider(p.id+'-ring'+side,{x:p.x,y:y+.5,z:p.z+side*.95},{x:p.x,y:y+2.9,z:p.z+side*1.62},.2)]);
+        for(const side of [-1,1])this.host.addSolid([capsuleCollider(p.id+'-ring'+side,{x:p.x,y:y+.3,z:p.z+side*1.45},{x:p.x,y:y+2.7,z:p.z+side*1.75},.34)]);
       }
     }
     if(s.hasFlag(tree.id)&&!this.solid.has('garden-bench')&&!this.active){

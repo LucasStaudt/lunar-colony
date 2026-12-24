@@ -166,7 +166,7 @@ Para testar partes mais adiantadas da história sem jogar tudo de novo, use um *
   - `?capitulo=colonia` — a tripulação do LUNA-1 (Daiana, Ricardo e Luci) em casa, com turnos.
   - `?capitulo=prismas` — a fita da piloto e os prismas de Yaping.
   - `?capitulo=nari` — conversa com a Guardiã.
-  - `?capitulo=devorador` — a luta contra o Devorador de Ecos.
+  - `?capitulo=devorador` — a luta contra o Devorador de Ecos. `?capitulo=arena` começa na boca do ninho. Junte `&ato=2` ou `&ato=3` para ir direto a esse ato.
   - `?capitulo=horizonte` e `?capitulo=polos` — pós-jogo (arcos, polos, horizonte).
   - `?capitulo=cafe` — refeitório pronto e batatas guardadas: falta chamar a equipe com o toque da Anne.
   - `?capitulo=borda` — rover consertado, na entrada do Vale de Vidro, antes da árvore.

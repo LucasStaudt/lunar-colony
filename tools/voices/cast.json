@@ -551,6 +551,22 @@
   "airCado": [
    "cado",
    "radio"
+  ],
+  "duelDown": [
+   "henrique",
+   "helmet"
+  ],
+  "duelReturn": [
+   "gabriel",
+   "helmet"
+  ],
+  "duelKeeper": [
+   "guardian",
+   "nari"
+  ],
+  "duelOver": [
+   "guardian",
+   "nari"
   ]
  },
  "spoken": {

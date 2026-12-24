@@ -2021,6 +2021,38 @@ body {
 .orla-sight {width:24px;height:24px;background:linear-gradient(white,white) center/2px 100% no-repeat,linear-gradient(white,white) center/100% 2px no-repeat}
 
 
+/* ---- The fight with the Echo Eater ---- */
+.duel-bar {
+  position:absolute;top:3%;left:50%;transform:translateX(-50%);z-index:9;pointer-events:none;
+  width:min(560px,60vw);text-align:center;color:#fff4d9;font-family:'Barlow Condensed',sans-serif;
+  text-shadow:0 2px 5px #050310,0 0 2px #050310;
+}
+.duel-bar b {font-size:clamp(20px,2.5vw,30px);text-transform:uppercase;letter-spacing:.07em}
+.duel-bar span {display:block;font-size:clamp(15px,1.6vw,19px);color:#ffb98c;margin:-2px 0 6px}
+.duel-life {display:flex;gap:5px}
+.duel-life i {flex:1;height:12px;background:#1a0d18cc;border:2px solid #0b0612;box-shadow:0 0 0 1px #ffb27a55}
+.duel-life i.on {background:linear-gradient(#ff9a5c,#e2371c)}
+.duel-shield {display:flex;gap:6px;justify-content:center;align-items:center;margin-top:8px;font-size:16px;color:#a8f3ea}
+.duel-shield i {width:12px;height:12px;transform:rotate(45deg);border:2px solid #7debdf88;background:#0b0612aa}
+.duel-shield i.on {background:#69f0df;border-color:#d8fffa}
+.duel-shield em {font-style:normal;color:#fff4d9b0;margin-left:14px}
+.duel-sight {
+  position:fixed;left:50%;top:50%;width:30px;height:30px;box-sizing:border-box;transform:translate(-50%,-50%);z-index:12;pointer-events:none;
+  border:2px solid #ffffffb8;border-radius:50%;background:radial-gradient(circle,#fff 0 2px,transparent 3px);filter:drop-shadow(0 1px 2px #091126);
+}
+.duel-sight.hot {border-color:#5afbe3;box-shadow:0 0 16px #30efd5,inset 0 0 10px #30efd599;width:38px;height:38px}
+.duel-sight.cold {opacity:.35;border-style:dashed}
+.duel-mark {
+  position:fixed;left:0;top:0;width:44px;height:44px;box-sizing:border-box;z-index:11;pointer-events:none;
+  border:3px solid #5afbe3;box-shadow:0 0 16px #30efd599;
+}
+.duel-mark.rock {border-color:#ffb45a;box-shadow:0 0 16px #ff8a3a99}
+.duel-mark.hidden-side {border-style:dashed;opacity:.75}
+.duel-mark.edge {width:26px;height:26px;background:#5afbe3}
+.duel-mark.rock.edge {background:#ffb45a}
+.duel-veil {position:absolute;inset:0;opacity:0;z-index:8;pointer-events:none}
+.hollow-line.quiet {background:none;border:0;box-shadow:none;text-align:right;width:auto;left:auto;right:3%;transform:none;opacity:.75}
+
 .dispatch {
   position:absolute;top:50%;left:3%;transform:translateY(-50%);z-index:10;
   background:#f4e9d4;color:#142638;border:2px solid #112134;

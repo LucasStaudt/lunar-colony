@@ -79,7 +79,7 @@ export class CameraRig {
     this.baseFov = camera.fov;
   }
 
-  private orbitLimit=Infinity;
+  orbitLimit=Infinity;
   /** Rock that is not a collider: cliffs and tunnels of the wide planets. */
   private solid?:(x:number,y:number,z:number)=>boolean;
   // A separate focus keeps the player's exploration camera intact on return.
@@ -106,15 +106,16 @@ export class CameraRig {
     return rig;
   }
 
-  arenaCamera(){
-    const rig=new CameraRig(this.camera,()=>0,[]);
+  /** Indoors, and round: the boom never passes `limit` metres from the middle (it can be changed: walls fall). */
+  arenaCamera(limit=10.7,ground:(x:number,z:number)=>number=()=>0){
+    const rig=new CameraRig(this.camera,ground,[]);
     rig.sensitivityScale=this.sensitivityScale;
     rig.invertY=this.invertY;
     rig.onTrauma=this.onTrauma;
     rig.setShakeStrength(this.shakeStrength);
     rig.desiredDistance=rig.distance=rig.effectiveDistance=this.desiredDistance;
     rig.pitch=.19;
-    rig.orbitLimit=10.7;
+    rig.orbitLimit=limit;
     return rig;
   }
 

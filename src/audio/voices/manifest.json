@@ -586,5 +586,29 @@
   "medium": "radio",
   "seconds": 2.41,
   "text": "Cadó — Seu ar tá acabando! Segue o marcador azul."
+ },
+ "duelDown": {
+  "who": "henrique",
+  "medium": "helmet",
+  "seconds": 3.66,
+  "text": "Caiu! Você derrubou ele! Espera… ele tá puxando o chão!"
+ },
+ "duelReturn": {
+  "who": "gabriel",
+  "medium": "helmet",
+  "seconds": 4.0,
+  "text": "Ele joga tudo o que puxa! Quando a rocha brilhar, devolve com a Lança!"
+ },
+ "duelKeeper": {
+  "who": "guardian",
+  "medium": "nari",
+  "seconds": 3.28,
+  "text": "Foi assim que ele levou a sua Terra. Agora devolve."
+ },
+ "duelOver": {
+  "who": "guardian",
+  "medium": "nari",
+  "seconds": 3.85,
+  "text": "O pó baixou. Ouve? É a Iri batendo na raiz. Ela acordou!"
  }
 }

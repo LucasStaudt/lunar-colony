@@ -41,7 +41,7 @@ Feitas pelo autor. Enredo completo em `LORE.md`; decisões e riscos em `DECISION
 - **M13 · Os símbolos:** nova abertura em Houston; ecos com Q até Leonov, Ride e Tereshkova; a resposta e o quarto pulso.
 - **M14 · Shepard e o subsolo:** sinos, a semente, o jardim que respira (pontos de O₂), Henrique e Gabriel no poço 07, primeiro contato com a Guardiã.
 - **M15 · LUNA-1:** caixa-preta do LUNA-2, rastreio orbital, cápsula de suprimentos, porto dobrável com energia e pouso; três tripulantes (Daiana, Ricardo e Luci, desde 19/12) com turnos.
-- **M16 · Orla:** prismas de Yaping, conversa com a Guardiã, **Devorador de Ecos** em três fases, o Coração e a árvore de Collins. **Créditos: fim da campanha.**
+- **M16 · Orla:** prismas de Yaping, conversa com a Guardiã, **Devorador de Ecos** em três atos, o Coração e a árvore de Collins. **Créditos: fim da campanha.**
 - **M17 · Pós-jogo:** mudas em Glenn, Lovell e Mukai; Asa de Vidro e Espinhal nos arcos; polos e Iri; horizonte (o mapa dá a volta).
 
 **Estabilização ✅ (19/12):** migração de saves com chaves renomeadas, testes verdes, corrida de teste só no dev e assets registrados.

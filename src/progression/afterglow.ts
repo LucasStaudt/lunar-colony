@@ -5,7 +5,7 @@ import {scope} from './scope.ts';
 // One arch per world, side by side. The first keeps the id of the old shared gate.
 export const gates=[
   {id:'nari-transit',site:'vesper',x:-17,z:3,key:'gateVesper',detail:'gateVesperGoal',promptKey:'enterVesper'},
-  {id:'nari-transit-nivea',site:'nivea',x:-24,z:3.4,key:'gateNivea',detail:'gateNiveaGoal',promptKey:'enterNivea'},
+  {id:'nari-transit-nivea',site:'nivea',x:-25.2,z:3.4,key:'gateNivea',detail:'gateNiveaGoal',promptKey:'enterNivea'},
 ] as const;
 export type Gate=typeof gates[number];
 export const gateOf=(site:Gate['site'])=>gates.find(g=>g.site===site)!;

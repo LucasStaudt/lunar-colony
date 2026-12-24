@@ -702,7 +702,7 @@ Pedido do autor: melhorar o som do jogo, dos personagens e das cutscenes.
 
 ## Portais e gravidade dos planetas (22/12/2026)
 
-- **Um arco por mundo** (`gates` em `afterglow.ts`), com cor e globo próprios. O portal único escolhia o destino sozinho e a troca por 1 e 2 dentro do planeta confundia. O arco de Véspera manteve o id `nari-transit`; o de Nívea é `nari-transit-nivea`.
+- **Um arco por mundo** (`gates` em `afterglow.ts`), com cor própria (o globo em cima saiu em 24/12: agora se vê o mundo pelo portal). O portal único escolhia o destino sozinho e a troca por 1 e 2 dentro do planeta confundia. O arco de Véspera manteve o id `nari-transit`; o de Nívea é `nari-transit-nivea`.
 - **Gravidade:** Lua 1,62, Véspera 5,5 e Nívea 0,95 m/s². O jato ganha força extra em gravidade alta, senão não segurava uma queda em Véspera. Teste em `tests/planets.test.ts`.
 - **Equipe escolhida no lugar:** ao fundar a colônia, ou ao chegar em uma vazia, o cartão "Quem fica aqui?" aparece sozinho. A pessoa chega na hora pelo arco (`settle`). O J continua para cargas e trocas.
 
@@ -854,3 +854,34 @@ Três retornos do autor jogando de novo: as torres azuis e roxas estavam mal mod
 - **Ar acabando:** aviso grande com os segundos e a distância do refúgio, e Cadó avisa no rádio. Ao desmaiar, quem foi buscar aparece ao lado e fala (Cadó, Guga, Lucia e Anne se revezam). Antes do Cadó não há ninguém: o traje volta sozinho.
 - **Dentro das raízes** (`world/HollowView.ts`): paredes, chão, raízes, vagens, cristais, cogumelos e bombas refeitos no Blender. O que brilha usa sombra pintada, para não virar mancha lisa.
 - **Conquistas** (`progression/achievements.ts`): 32 e a platina, na página 4 do diário (J), com o quanto falta. Saem do que já está salvo, então saves antigos recebem as que já mereceram. Nenhuma se perde no caminho; por isso a caneca da Anne agora pode ser achada a qualquer momento. **Os ids `ach-*` e `feat-*` não mudam nunca.** Para a Steam: ouvir o evento `moonhold:achievement`, que traz o id.
+
+## A luta contra o Devorador refeita (24/12/2026)
+
+- **Motivo (autor):** "fico parado até aparecer um círculo, saio, aperto Q e atiro". Era sempre a mesma sequência, no mesmo lugar. O autor pediu uma segunda parte com o campo magnético, saltos e troca de cenário.
+- **Três atos** (tabela em `GAME_DESIGN.md`, "Nári, Devorador e horizonte"). O campo que derruba naves e puxou o 2061 QK já estava na história; agora é a mecânica: ele levanta o chão, arremessa o que puxa e, no fim, repete o que fez com a Terra.
+- **Ordem fixa dos ataques**, sem sorteio: dá para aprender. Cada ataque é explicado nas duas primeiras vezes e depois não mais.
+- **Mira livre no lugar do Q.** A câmera acompanha o chefe quando o mouse está parado. A tolerância é larga: o desafio é a hora e a posição, não a pontaria. Atirar cedo demais trava a Lança por 0,75 s, para não vencer só clicando.
+- **Gravidade só desta luta:** 7 m/s². Com a da Lua, um salto dura demais para servir de esquiva.
+- **Código:** regras em `progression/duel.ts` (testadas por um robô que joga do começo ao fim), cenário em `world/DuelArena.ts`, controle em `app/Devourer.ts`. `Resonance.ts` ficou só com as duas provas da borda. Saiu `world/EchoVault.ts`. A flag `nari-boss` não mudou.
+- **Peças novas no Blender:** chão, paredes, três pedaços flutuantes e a montanha (`duel-*`). O limite de triângulos das peças do mapa subiu de 95 mil para 100 mil.
+
+## Portais refeitos (24/12/2026)
+
+- **Motivo (autor):** melhorar o desenho dos portais e dos portais opcionais. Eram anéis de luz lisa em pedra preta, e os três das câmaras eram o mesmo modelo com outra cor.
+- **Um portal é uma janela.** A abertura mostra o lugar do outro lado e muda conforme o jogador anda (`world/PortalVeil.ts`). É calculada por pixel, sem desenhar uma segunda cena.
+- **Mesma origem, formas diferentes** (`world/Portals.ts`, peças `gate-*`, `vault-*` e `rim-*` no Blender). A pedra clara é a das naves-semente e a raiz da árvore de Collins segura todas. O que muda conta o que há dentro:
+
+| Portal | Forma | O que ela diz |
+|---|---|---|
+| Véspera | Arco com âmbar e crista em labareda | Mundo quente, de âmbar |
+| Nívea | Arco com neve, pingentes e gelo | Mundo frio, de água |
+| Volta à Lua | O mesmo arco, com a Lua e a Terra partida | O caminho de casa |
+| Câmara da Inércia | Giroscópio de dois anéis | Movimento que não para |
+| Câmara das Marés | Uma onda grande quebrando sobre uma pequena, com duas luas | Peso que vai e vem |
+| Câmara do Eixo | Moldura com escada nos quatro lados; a de dentro gira 90° por vez | O chão muda de lugar |
+| Asa de Vidro | Penas de vidro | O bicho que espera ali |
+| Espinhal | Costela com espinhos | O bicho que espera ali |
+
+- **Portal resolvido apaga** e as peças param. Os dois da borda continuam soltando ar.
+- O arco de Nívea foi 1,2 m para o lado: os dois ficaram maiores e encostavam. Os ids não mudaram.
+- O limite de triângulos das peças do mapa subiu para 120 mil.

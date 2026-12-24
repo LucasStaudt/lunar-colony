@@ -2,7 +2,7 @@ import {JetWash} from '../rendering/JetWash.ts';
 import {
   CatmullRomCurve3,TubeGeometry,Color,Group,Scene,DirectionalLight,HemisphereLight,Vector3,Mesh,
   CylinderGeometry,OctahedronGeometry,TorusGeometry,SphereGeometry,
-  MeshBasicMaterial,BackSide,Float32BufferAttribute,BufferGeometry,Points,PointsMaterial
+  MeshBasicMaterial,ShaderMaterial,BackSide,Float32BufferAttribute,BufferGeometry,Points,PointsMaterial
 } from 'three';
 import {blocked,capacity,cycle,present,duration,type network} from '../colony/freight.ts';
 import {flightCrew} from '../progression/landing.ts';
@@ -12,7 +12,7 @@ import {nebulaDome} from '../rendering/OrbitalSky.ts';
 import {PlayerModel} from '../player/PlayerModel.ts';
 import {createRandom} from '../utils/math.ts';
 import {disposeObject3D} from '../utils/dispose.ts';
-import {planets,type Gate,type Planet} from '../progression/afterglow.ts';
+import {type Gate,type Planet} from '../progression/afterglow.ts';
 import {NiveaView} from './NiveaView.ts';
 import {lake,niveaHeight,niveaGround} from './niveaLand.ts';
 import {VesperView} from './VesperView.ts';
@@ -20,73 +20,55 @@ import {garage,vesperHeight} from './vesperLand.ts';
 import {FieldRover} from '../app/FieldRover.ts';
 import type {SoundCue} from '../audio/sounds.ts';
 import {terrainHeight} from './terrainHeight.ts';
+import {buildGreatGate,type Portal} from './Portals.ts';
 import {HarvestBloom} from './HarvestBloom.ts';
 import {capsuleCollider,type CapsuleCollider,type ColumnCollider} from './collision.ts';
 
-// The same keyed stones mark both ends of a seed-ship route.
-function waystones(parent:Group,r:number,y:number){
-  const stone=enamel(0x4c4850),seam=enamel(0xb67d52);
-  for(let i=0;i<9;i++){
-    const start=i*Math.PI*2/9+.035;
-    const block=piece(parent,new TorusGeometry(r,.24,5,6,.62),stone,0,y,0);
-    block.rotation.z=start;
-    const band=piece(parent,new TorusGeometry(r,.253,5,2,.047),seam,0,y,0);
-    band.rotation.z=start+.51;
-  }
+/** The living root under the dust, from the tree to a gate, with the light that runs along it. */
+function rootway(points:Vector3[],color:number){
+  const path=new CatmullRomCurve3(points),g=new Group();
+  g.add(new Mesh(new TubeGeometry(path,48,.15,6),enamel(0x3f7a70)));
+  const vein=new Mesh(new TubeGeometry(new CatmullRomCurve3(points.map(p=>p.clone().setY(p.y+.125))),48,.034,5),new ShaderMaterial({
+    uniforms:{clock:{value:0},tint:{value:new Color(color)}},
+    vertexShader:'varying float u;void main(){u=uv.x;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`uniform float clock;uniform vec3 tint;varying float u;
+      void main(){float run=pow(.5+.5*sin(u*24.-clock*2.6),6.);gl_FragColor=vec4(tint*(.28+.85*run),1.);
+      #include <colorspace_fragment>
+      }`
+  }));
+  g.add(vein);
+  return {g,vein};
 }
 
-// Each arch burns in the colour of its world and carries a small globe of it.
+/** One great gate per world, side by side in Collins (models in Portals.ts). */
 export function transitArch(tree:{x:number;z:number},portal:Gate){
-  const world=planets.find(p=>p.id===portal.site)!;
-  const root=new Group(),frame=new Group(),light=lit(world.id==='nivea'?0x8fe9ff:0xffb04d);
+  const gate=buildGreatGate(portal.site),root=gate.root;
   root.position.set(portal.x,terrainHeight(portal.x,portal.z),portal.z);
-  root.add(frame);
-  waystones(frame,2.43,2.15);
-  mergeStaticMeshes(frame);
-  const route=piece(root,new TorusGeometry(2.15,.056,6,72),light,0,2.15,0);
-  route.rotation.z=-Math.PI/2;
-  const dial=new Group();
-  root.add(dial);
-  dial.position.y=2.15;
-  for(let i=0;i<7;i++){
-    const a=2*Math.PI*i/7;
-    piece(dial,new OctahedronGeometry(.16),light,Math.sin(a)*1.85,Math.cos(a)*1.85,0);
-  }
-  const globe=new Group();
-  root.add(globe);
-  piece(globe,new SphereGeometry(.62,18,12),enamel(world.soil),0,0,0);
-  if(world.id==='nivea'){
-    for(const side of [-1,1])piece(globe,new SphereGeometry(.64,18,5,0,Math.PI*2,0,.62),enamel(0xf4ffff),0,0,0).rotation.x=side<0?Math.PI:0;
-  }else for(const y of [-.24,.06,.33])piece(globe,new CylinderGeometry(Math.sqrt(.4-(y+.05)**2),Math.sqrt(.4-(y-.05)**2),.1,18),enamel(world.rock),0,y,0);
-  mergeStaticMeshes(globe);
   const roots=[-1,1].map(side=>{
     const points=Array.from({length:33},(_,i)=>{
       const t=i/32;
-      const x=tree.x+(portal.x+side*2.3-tree.x)*t;
-      const z=tree.z+(portal.z-tree.z)*t+side*.48*Math.sin(3*Math.PI*t);
-      return new Vector3(x-portal.x,terrainHeight(x,z)-root.position.y+.042,z-portal.z);
+      // Arrives in front of the leg the Blender root climbs, then goes under it.
+      const x=tree.x+(portal.x+side*3.5-tree.x)*t;
+      const z=tree.z+(portal.z+1.1-tree.z)*t+side*.6*Math.sin(3*Math.PI*t)*(1-t*.5);
+      return new Vector3(x-portal.x,terrainHeight(x,z)-root.position.y-.03-.1*Math.sin(t*19+side)**2,z-portal.z);
     });
-    const strand=piece(root,new TubeGeometry(new CatmullRomCurve3(points),48,.063,5),light,0,0,0);
-    return strand;
+    const way=rootway(points,gate.glow);
+    root.add(way.g);
+    return way;
   });
   function awaken(progress:number,time:number){
     // Roots reach the foundations first. Raise the frame from below the dust.
     const rise=Math.max(0,Math.min(1,(progress-.43)/.36));
-    frame.visible=rise>0;
-    frame.position.y=-5.4*(1-rise*rise*(3-2*rise));
+    gate.frame.visible=rise>0;
+    gate.frame.position.y=-7*(1-rise*rise*(3-2*rise));
     const charge=Math.max(0,Math.min(1,(progress-.76)/.24));
-    for(const strand of roots){
-      strand.visible=progress>0;
-      strand.geometry.setDrawRange(0,Math.floor(48*Math.min(1,progress*2))*30);
+    for(const {g,vein} of roots){
+      g.visible=progress>0;
+      vein.material.uniforms.clock!.value=time;
+      const reach=Math.floor(48*Math.min(1,progress*2));
+      for(const m of g.children as Mesh<TubeGeometry>[])m.geometry.setDrawRange(0,reach*m.geometry.parameters.radialSegments*6);
     }
-    route.visible=charge>0;
-    route.geometry.setDrawRange(0,Math.floor(72*charge)*36);
-    globe.visible=charge>0;
-    globe.scale.setScalar(Math.max(.001,charge));
-    globe.position.y=5.55+.09*Math.sin(time*1.4);
-    globe.rotation.y=time*.5;
-    dial.rotation.z=time*.4;
-    dial.children.forEach((gem,i)=>gem.visible=charge>(i+.5)/7);
+    gate.draw(time,charge*charge*(3-2*charge));
   }
   awaken(0,0);
   return {root,awaken};
@@ -130,6 +112,7 @@ export class Outpost {
   private readonly roots:Mesh[]=[];
   private readonly seed=new Group();
   readonly beacon=new Group();
+  private readonly home:Portal;
   readonly cargo=new Group();
   readonly radiator=new Group();
   readonly guide=new Group();
@@ -271,20 +254,13 @@ export class Outpost {
     }
     const stem=enamel(ice?0x27546a:0x275249),leaf=enamel(ice?0x63bcd0:0x65ae79);
     const ringY=this.heightAt(0,4);
-    piece(set,new TorusGeometry(2.6,.09,6,40),light,0,ringY+.14,4).rotation.x=Math.PI/2;
     this.beacon.position.set(0,ringY,4);
-    const stones=new Group();
-    waystones(stones,1.9,1.81);
-    mergeStaticMeshes(stones);
-    this.beacon.add(stones);
-    piece(this.beacon,new TorusGeometry(1.65,.055,6,48),light,0,1.81,0);
-    for(const side of [-1,1]){
-      const blade=piece(this.beacon,new SphereGeometry(1,7,5),leaf,side*1.65,.67,0);
-      blade.scale.set(.34,1.12,.29);
-      blade.rotation.z=-side*.58;
-    }
+    // The far end of the same gate, dressed by this world, with the Moon on the other side.
+    this.home=buildGreatGate('moon',ice?'nivea':'vesper');
+    this.beacon.add(this.home.root);
     for(const side of [-1,1])
-      this.solids.push(capsuleCollider('arch'+side,{x:side*1.8,y:ringY+.1,z:4},{x:side*1.95,y:ringY+2.6,z:4},.32));
+      this.solids.push(capsuleCollider('arch'+side,{x:side*2.05,y:ringY+.3,z:4},{x:side*2.75,y:ringY+1.7,z:4},.36),
+        capsuleCollider('arch-top'+side,{x:side*2.75,y:ringY+1.9,z:4},{x:side*2.3,y:ringY+3.7,z:4},.32));
     this.beacon.add(this.seed);
     piece(this.seed,new OctahedronGeometry(.44),light,0,0,0).scale.y=1.54;
     piece(this.guide,new CylinderGeometry(.42,.01,.7,5),lit(0xfff7d3),0,0,0);
@@ -367,6 +343,7 @@ export class Outpost {
     this.guide.position.set(target.x,(target.y??0)+4.3+.2*Math.sin(time*3),target.z);
     this.guide.visible=!has(this.world.id)&&(!this.ice||echo||target===this.base);
     const growing=has(this.world.id);
+    this.home.draw(time,1);
     this.seed.position.y=growing?Math.max(.27,1.81-age*2):1.81+.16*Math.sin(time*2);
     this.seed.rotation.y=time;
     this.seed.scale.setScalar(growing?.44:1);

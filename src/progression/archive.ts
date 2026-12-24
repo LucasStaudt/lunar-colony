@@ -84,7 +84,7 @@ export function archiveTarget(s:GameState){
   // Everything far away waits in the journal (ObjectiveTracker.detours).
   if(s.hasFlag(south.id)&&!s.hasFlag(iri.id))return iri;
   const closed=gates.filter(g=>!s.hasFlag(g.site));
-  if(closed.length===gates.length)return {x:-20.5,z:3.2,id:'gates',key:'gatesTitle' as const,detail:'gatesGoal' as const};
+  if(closed.length===gates.length)return {x:-21.1,z:3.2,id:'gates',key:'gatesTitle' as const,detail:'gatesGoal' as const};
   const site=unstaffedSite(s);
   if(site)return {...gateOf(site),key:site==='vesper'?'staffVesper' as const:'staffNivea' as const,detail:'staffGoal' as const};
   const call=nextCall(s);

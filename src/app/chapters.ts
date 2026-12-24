@@ -252,7 +252,7 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
     player={x:gate.x,z:gate.z+2.1,facing:Math.PI};
   }
   // Between both arches, or right at the one for Véspera.
-  if(selected==='portal')player={x:-20.5,z:12,facing:Math.PI};
+  if(selected==='portal')player={x:-21,z:12,facing:Math.PI};
   if(selected==='rotas'||selected==='raizes')player={x:gateOf('vesper').x,z:gateOf('vesper').z+2.1,facing:Math.PI};
   if(selected==='eixo'||selected==='inercia'||selected==='mares'){
     const site=chambers[selected==='eixo'?2:selected==='inercia'?0:1];

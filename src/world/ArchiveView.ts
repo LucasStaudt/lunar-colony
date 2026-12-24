@@ -5,6 +5,7 @@ import {keeperBody} from '../creatures/Fauna.ts';
 import {iriModel} from './PolarView.ts';
 import {vine} from './ShepardRoots.ts';
 import {terrainHeight} from './terrainHeight.ts';
+import {buildSmallGate} from './Portals.ts';
 import {scope} from '../progression/scope.ts';
 import {bearingPoint,trials,core,tree,mirrors,gardens,turnsLeft,receiver,watcher} from '../progression/archive.ts';
 import type {GameState} from '../core/GameState.ts';
@@ -48,12 +49,10 @@ export class ArchiveView{
   private bench=new Group();
   private family?:Group;
   private gates=trials.map((p,i)=>{
-    const g=pedestal(p);
-    const hoop=piece(g,new TorusGeometry(1.65,.13,6,i?6:12),steel,0,1.82,0);
-    hoop.rotation.y=Math.PI/2;
-    const inner=piece(g,new TorusGeometry(1.46,.045,6,i?6:12),windowLight,0,1.82,0);
-    inner.rotation.y=Math.PI/2;
-    return {p,g,inner};
+    // Wings of glass to the east, a ribcage of thorns to the west: the animal behind each.
+    const gate=buildSmallGate(i?'spine':'wing'),g=gate.root;
+    g.rotation.y=Math.PI/2;
+    return {p,g,gate};
   });
   private sites=gardens.map(p=>{
     const g=pedestal(p),plant=this.canopy.clone();
@@ -140,12 +139,13 @@ export class ArchiveView{
     }
     const k=age<0?1:Math.min(1,age/4);
     this.canopy.scale.setScalar(.02+.98*k*k*(3-2*k));
-    for(const {p,g,inner} of this.gates){
+    for(const {p,g,gate} of this.gates){
       const aim=bearingPoint(s,p,x,z);
       g.visible=this.canopy.visible&&near(aim);
       if(g.visible)g.position.set(aim.x,height(aim),aim.z);
-      inner.material=s.hasFlag(p.id)?cyan:windowLight;
-      inner.rotation.x=time*.35;
+      // Beaten, it only breathes out air.
+      if(g.visible)gate.draw(time,s.hasFlag(p.id)?0:1,s.hasFlag(p.id));
+      if(s.hasFlag(p.id))gate.light.color.setHex(0x63d8b8);
     }
     for(const {p,g,plant} of this.sites){
       g.visible=this.canopy.visible&&near(p)&&(scope.cuttings||s.hasFlag(p.id));
