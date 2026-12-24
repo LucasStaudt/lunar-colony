@@ -17,7 +17,7 @@ export const chapterNames = ['oficina', 'planicies', 'chawla', 'luna3', 'estufa'
 // Optional activities are available independently of campaign chapter order.
 import {gateOf} from '../progression/afterglow.ts';
 import {chambers} from '../progression/chambers.ts';
-export const activityNames=['ride','espiral','shepard','yaping','leonov','arena','capsula','volta','volta-noite','arquivo','socorro','noturna','fenda','colheita','cafe','foto','toca','garganta','cadeiras','roda','caixa','agulha','bancada','eco','flor','farol','reserva','cado','raizes','rotas','portal','lucia','eixo','inercia','mares','ninho','limite','borda','rover','mare','sonda','gruta','nivea','vespera','vidro','basalto','vigilia'] as const;
+export const activityNames=['ferro','ride','espiral','shepard','yaping','leonov','arena','capsula','volta','volta-noite','arquivo','socorro','noturna','fenda','colheita','cafe','foto','toca','garganta','cadeiras','roda','caixa','agulha','bancada','eco','flor','farol','reserva','cado','raizes','rotas','portal','lucia','eixo','inercia','mares','ninho','limite','borda','rover','mare','sonda','gruta','nivea','vespera','vidro','basalto','vigilia'] as const;
 const shortcuts:readonly string[]=[...chapterNames,...activityNames];
 export type ChapterName = (typeof chapterNames)[number] | (typeof activityNames)[number];
 
@@ -56,6 +56,7 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
   if(name==='garganta')name='prismas';
   if(name==='shepard')name='jardim';
   if(name==='yaping')name='prismas';
+  if(name==='ferro')name='jardim';
   if(name==='colheita'||name==='leonov'||name==='ride'||name==='espiral')name='sinais';
   if(name==='arquivo'||name==='socorro'||name==='noturna'||name==='fenda'||name==='foto')name='refeitorio';
   if(name==='cafe'||name==='bancada'||name==='eco'||name==='flor')name='refeitorio';
@@ -260,6 +261,13 @@ export function chapterSave(name: ChapterName, playerName = ''): SaveData {
   if(selected==='rover'){
     player={x:worldData.rover.x,z:worldData.rover.z+7,facing:Math.PI};
     state.inventory.add('item-iron',3);
+  }
+  if(selected==='ferro'){
+    // Iron in the pack and four buildings to reinforce.
+    state.setFlag(flags.ironFound);
+    state.setFlag(flags.suitTankUpgraded);
+    state.inventory.add('item-iron',26);
+    player={x:3,z:17,facing:-.6};
   }
   if(selected==='bancada')player={x:4,z:18,facing:-.98};
   if(selected==='eco')player={x:10,z:20,facing:2.55};

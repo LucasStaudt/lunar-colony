@@ -180,7 +180,7 @@ Os **lugares** levam nomes de astronautas reais (cratera Gagarin, Base Collins, 
 - Mundo feito à mão: `src/world/worldData.ts` · Pulsador: `src/tools/Pulsador.ts`
 - Criaturas: `src/creatures/species.ts` (status), `encounters.ts` e `awakening.ts` (quando aparecem), `aggression.ts` (quando atacam)
 - Postos de trabalho dos moradores: `src/world/CrewStations.ts` · poses e ferramentas: `src/player/PlayerModel.ts` e `HandTools.ts`
-- A corrida é 7,5 m/s em toda parte. No `npm run dev`, `?rapido` dobra para conferir lugares longe.
+- Andar é 5,5 m/s e correr é 10 m/s, em toda parte. No `npm run dev`, `?rapido` dobra para conferir lugares longe.
 - No `npm run dev`, o console expõe `__lunar` (jogador, câmera, estado, jogo). Estrutura de pastas em `TECHNICAL_ARCHITECTURE.md`.
 
 ## Publicar no GitHub Pages

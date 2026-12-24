@@ -4,6 +4,7 @@ import { type Camera, Vector3 } from 'three';
 import type { PlayOptions } from '../../audio/AudioEngine.ts';
 import type { SoundCue } from '../../audio/sounds.ts';
 import { daysOfFood, newPantry, type Pantry, type ResidentId, restorePantry, serveBreakfast, stock } from '../../colony/canteen.ts';
+import { upgradeOf } from '../../colony/upgrades.ts';
 import { type BuildPad, buildingYaw, padTopY } from '../../colony/placement.ts';
 import type { GameState } from '../../core/GameState.ts';
 import type { Interactable, InteractionHandler } from '../../interaction/InteractionSystem.ts';
@@ -186,7 +187,7 @@ export class CanteenSystem implements InteractionHandler {
     if (!state.setFlag(flags.firstBreakfast)) return;
     const residents = this.residents(), kept = this.pantry.meals;
     this.pantry.meals = Math.max(kept, residents.length);
-    const b = serveBreakfast(this.pantry, residents);
+    const b = serveBreakfast(this.pantry, residents, state.hasFlag(upgradeOf('building-canteen')) ? 2 : 1);
     this.pantry.meals = kept;
     const given = this.takeShare(b.share);
     this.host.sound('luna-mugs');
@@ -248,7 +249,7 @@ export class CanteenSystem implements InteractionHandler {
     if (this.canCall || this.meal !== 'none') return;
     const guests=state.hasFlag(terminals.tower.id)?staff(this.host.state.network,'moon'):0;
     this.reserveBreakfast();
-    const b = serveBreakfast(this.pantry, residents);
+    const b = serveBreakfast(this.pantry, residents, state.hasFlag(upgradeOf('building-canteen')) ? 2 : 1);
     if(guests){
       box.crewFed=Math.min(guests,this.pantry.meals);
       this.pantry.meals-=box.crewFed;

@@ -3,8 +3,9 @@ import type { PlayOptions } from '../../audio/AudioEngine.ts';
 import type { SoundCue } from '../../audio/sounds.ts';
 import { build, type BuildCheck, checkBuild } from '../../colony/buildCommands.ts';
 import { type BuildingDefinition, buildingDefinitions, type BuildingId } from '../../colony/buildingDefinitions.ts';
+import { upgradeOf, upgradeSide } from '../../colony/upgrades.ts';
 import { BuildSiteView } from '../../colony/BuildSiteView.ts';
-import { type BuildPad, findPad, padTopY, worldColliders } from '../../colony/placement.ts';
+import { type BuildPad, buildingYaw, findPad, padTopY, worldColliders } from '../../colony/placement.ts';
 import type { PlacedBuilding } from '../../colony/ColonyState.ts';
 import type { GameState } from '../../core/GameState.ts';
 import type { DustSystem } from '../../effects/DustSystem.ts';
@@ -16,7 +17,7 @@ import { pendingBuilding } from '../../progression/objectives.ts';
 import type { CameraRig } from '../../rendering/CameraRig.ts';
 import type { BuildCardModel, HUD } from '../../ui/HUD.ts';
 import { t } from '../../ui/strings.ts';
-import type { CapsuleCollider } from '../../world/collision.ts';
+import { type CapsuleCollider, capsuleCollider } from '../../world/collision.ts';
 import { worldData } from '../../world/worldData.ts';
 
 type Rotation = 0 | 1 | 2 | 3;
@@ -92,6 +93,7 @@ export class Construction implements InteractionHandler {
       if (!pad) continue;
       this.sites.place(placed, false);
       this.host.addSolid(worldColliders(buildingDefinitions[placed.definitionId], pad, placed.rotation, placed.id));
+      if (this.host.state.hasFlag(upgradeOf(placed.definitionId))) this.reinforce(placed.definitionId, false);
       out.push({ id: placed.definitionId, pad, rotation: placed.rotation });
     }
     return out;
@@ -139,6 +141,15 @@ export class Construction implements InteractionHandler {
       return;
     }
     this.raise(result.placed, pad);
+  }
+
+  reinforce(id: BuildingId, animate: boolean): void {
+    this.sites.reinforce(id, animate);
+    const placed = this.host.state.colony.all().find((b) => b.definitionId === id), pad = placed && findPad(placed.padId);
+    if (!placed || !pad || id === 'building-relay-tower') return;
+    const yaw = buildingYaw(pad, placed.rotation), side = upgradeSide(id), lx = side.x * 0.86, lz = -0.6, y = padTopY(pad);
+    const x = pad.x + lx * Math.cos(yaw) + lz * Math.sin(yaw), z = pad.z - lx * Math.sin(yaw) + lz * Math.cos(yaw);
+    this.host.addSolid([capsuleCollider(`${placed.id}-iron`, { x, y, z }, { x, y: y + 1.5, z }, 0.42)]);
   }
 
   /** Per frame, always: the buildings' idle animation. */

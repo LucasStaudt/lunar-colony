@@ -2,11 +2,12 @@ import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, Sprite } fr
 import { palette } from '../rendering/palette.ts';
 import { buildPadTexture, dashedRingTexture } from '../rendering/paintedTextures.ts';
 import { toon } from '../rendering/toon.ts';
-import { type BuildingDefinition, buildingDefinitions } from './buildingDefinitions.ts';
+import { type BuildingDefinition, buildingDefinitions, type BuildingId } from './buildingDefinitions.ts';
 import type { PlacedBuilding } from './ColonyState.ts';
 import { worldData } from '../world/worldData.ts';
 import { buildingYaw, findPad, PAD_SIZE, PAD_THICKNESS, padSlabCenterY, padTopY } from './placement.ts';
 import { createPrefab, type Prefab } from './prefabs.ts';
+import { createReinforcement } from './reinforcements.ts';
 
 const RISE_DURATION = 1.6;
 
@@ -26,6 +27,8 @@ export class BuildSiteView {
   readonly root = new Group();
   private readonly placed: Prefab[] = [];
   private readonly rising: Rising[] = [];
+  private readonly byKind = new Map<BuildingId, Prefab>();
+  private readonly bolting: { part: Group; t: number }[] = [];
   private ghost: { root: Group; padId: string; definitionId: string; rotation: number } | null = null;
   private readonly ghostValid = new MeshBasicMaterial({ color: palette.mustard, transparent: true, opacity: 0.45, depthWrite: false });
   private readonly ghostInvalid = new MeshBasicMaterial({ color: palette.inkSoft, transparent: true, opacity: 0.35, depthWrite: false });
@@ -110,6 +113,7 @@ export class BuildSiteView {
     prefab.root.name = building.id;
     this.root.add(prefab.root);
     this.placed.push(prefab);
+    this.byKind.set(building.definitionId, prefab);
     if (animate) {
       const targetY = prefab.root.position.y;
       prefab.root.position.y = targetY - def.height;
@@ -119,7 +123,26 @@ export class BuildSiteView {
     }
   }
 
+  /** Adds the iron piece of a reinforced building. */
+  reinforce(id: BuildingId, animate: boolean): void {
+    const prefab = this.byKind.get(id);
+    if (!prefab || prefab.root.getObjectByName('reinforcement')) return;
+    const part = createReinforcement(buildingDefinitions[id].prefab);
+    part.name = 'reinforcement';
+    prefab.root.add(part);
+    if (animate) this.bolting.push({ part, t: 0 });
+  }
+
   update(dt: number, elapsed: number): void {
+    for (let i = this.bolting.length - 1; i >= 0; i--) {
+      const b = this.bolting[i]!;
+      b.t = Math.min(1, b.t + dt / 0.55);
+      b.part.scale.setScalar(Math.max(0.01, 1 - (1 - b.t) ** 3 + 0.12 * Math.sin(b.t * Math.PI)));
+      if (b.t >= 1) {
+        b.part.scale.setScalar(1);
+        this.bolting.splice(i, 1);
+      }
+    }
     for (const p of this.placed) p.update(elapsed);
     if (this.ghost) {
       // Gentle pulse so the preview reads as "not built yet".

@@ -121,7 +121,7 @@ Ordem dos objetivos (`progression/objectives.ts` e `progression/archive.ts`); en
 - Plantios em 20 s; árvores recarregam o ar a até 6 m.
 - Mudas de Orla em **Glenn**, **Lovell** e **Mukai**.
 - Arcos: **Asa de Vidro** (leste) e **Espinhal** (oeste).
-- Polos: um pulso do scanner acorda o gelo do norte, que canta o assobio do pai de Iri; o órgão de Orla, no sul, responde sozinho; visita de Iri e o filtro (+60 s de ar). Quem chega perto do órgão ouve a melodia.
+- Polos: um pulso do scanner acorda o gelo do norte, que canta o assobio do pai de Iri; o órgão de Orla, no sul, responde sozinho; visita de Iri e o filtro (+30 s de ar). Quem chega perto do órgão ouve a melodia.
 - **Horizonte**. Antes disso, a antena do rover já levava o sinal de Collins ao Vale de Vidro e à Estrada de Basalto. A árvore cobre o resto da borda. A travessia entre bordas continua desativada.
 
 **Pós-jogo — Colônias**
@@ -130,8 +130,8 @@ Ordem dos objetivos (`progression/objectives.ts` e `progression/archive.ts`); en
 - O LUNA-1 usa as rotas dos Nári para transportar equipes e cargas. Em Collins o âmbar aquece a fundição e a água irriga as batatas. Entre colônias, água resfria Véspera e âmbar aquece Nívea.
 
 ### Expedições após o enraizamento
-- Vale de Vidro, a nordeste. Um geodo guarda bolhas de ar no gelo. O scanner sintoniza o geodo e o ar passa a escapar devagar em volta da agulha.
-- Estrada de Basalto, a sudoeste. Um arco natural conduz a vibração das passadas até Collins. Passar por baixo dele calibra o alerta noturno.
+- Vale de Vidro, a nordeste. Um impacto antigo quebrou o gelo enterrado e abriu um geodo com bolhas de ar. O scanner sintoniza o geodo e o ar passa a escapar devagar em volta da agulha.
+- Estrada de Basalto, a sudoeste. O teto de um túnel de lava desabou e deixou um arco de pé. Ele conduz a vibração das passadas até Collins. Passar por baixo dele calibra o alerta noturno.
 - Saltadores selvagens às vezes procuram sucata à noite. Um Saltador acolhido pode vigiar ou defender o depósito.
 
 ### As duas sondas de prospecção

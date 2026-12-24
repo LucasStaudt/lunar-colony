@@ -1,6 +1,7 @@
 import { mergeStaticMeshes } from '../rendering/mergeStatic.ts';
 import {
   BoxGeometry,
+  ConeGeometry,
   CylinderGeometry,
   Group,
   type Material,
@@ -59,6 +60,10 @@ export class ResourceNodeView {
   // Dense mineral nodules: cream-grey with a petrol cast, darker than the dust around them.
   private readonly crystalMaterial = toon(0xbfc4bb);
   private readonly moundMaterial = toon(palette.regolithShadow);
+
+  // Loose soil round the stake, the colour of the ground: a dark slab read as a hole.
+  private readonly spoilGeometry = new ConeGeometry(0.34, 0.13, 14);
+  private readonly spoilMaterial = toon(palette.regolithMid);
 
   // Sample stake: thin rod, blank tag, small teal lamp.
   private readonly stakeGeometry = new CylinderGeometry(0.02, 0.026, 0.9, 6);
@@ -181,7 +186,7 @@ export class ResourceNodeView {
 
   private stakeModel(): Group {
     const g = new Group();
-    this.mesh(this.moundGeometry, this.moundMaterial, g).scale.set(0.7, 0.5, 0.7);
+    this.mesh(this.spoilGeometry, this.spoilMaterial, g).position.y = 0.04;
     this.mesh(this.stakeGeometry, this.pipeMaterial, g).position.y = 0.42;
     this.mesh(this.tagGeometry, this.hullMaterial, g).position.set(0.1, 0.66, 0);
     this.mesh(this.stakeLampGeometry, this.stakeLamp, g).position.y = 0.9;
@@ -228,7 +233,7 @@ export class ResourceNodeView {
     return g;
   }
 
-  private mesh(geometry: BoxGeometry | CylinderGeometry | OctahedronGeometry, material: Material, parent: Group): Mesh {
+  private mesh(geometry: BoxGeometry | ConeGeometry | CylinderGeometry | OctahedronGeometry, material: Material, parent: Group): Mesh {
     const m = new Mesh(geometry, material);
     m.castShadow = true;
     m.receiveShadow = true;

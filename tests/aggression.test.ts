@@ -51,7 +51,7 @@ test('after enough hits it calms down and stays calm, even at night, until you w
 test('a hit costs air but is never lethal on its own: many hits only lead to the blackout', () => {
   const air = newSuitAir();
   const hitsToEmpty = Math.ceil(air.capacity / c.airLoss);
-  assert.ok(hitsToEmpty >= 10, 'a full tank survives many hits');
+  assert.ok(hitsToEmpty >= 7, 'a full tank survives many hits');
   for (let i = 0; i < hitsToEmpty - 1; i++) assert.ok(!tickAir(air, c.airLoss, false, false).includes('empty'));
   assert.ok(tickAir(air, c.airLoss, false, false).includes('empty'));
 });

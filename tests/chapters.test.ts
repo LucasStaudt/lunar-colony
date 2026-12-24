@@ -149,9 +149,9 @@ test('tracking requires a sustained signal and loses strength off target',()=>{
 test('the LUNA-1 recycler saves 20 percent of sprint air only',()=>{
   const air=newSuitAir(100);
   tickAir(air,10,false,true,true);
-  assert.equal(air.air,88);
+  assert.equal(air.air,84);
   tickAir(air,10,false,false,true);
-  assert.equal(air.air,78);
+  assert.equal(air.air,74);
 });
 
 

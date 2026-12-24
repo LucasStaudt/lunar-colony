@@ -6,16 +6,23 @@
  */
 export const suitAirConfig = {
   /** Seconds of walking a full tank lasts. */
-  capacity: 300,
+  capacity: 110,
   /** After Cado's tank upgrade (4 iron from the meteor showers). */
-  upgradedCapacity: 480,
-  /** Drain per second while running or sliding (walking = 1). */
-  runDrain: 1.5,
-  /** Refill per second in a safe place (full in ~6 s). */
-  refillRate: 50,
+  upgradedCapacity: 150,
+  /**
+   * Drain per second while running or sliding (walking = 1). Per metre it costs
+   * a little more than walking: hurry is a choice (23/12).
+   */
+  runDrain: 2,
+  /** Standing still: reading the radio or looking at the sky is not a race. */
+  restDrain: 0.35,
+  /** Refill per second in a safe place (full in ~3 s). */
+  refillRate: 34,
   /** Fractions that trigger the warnings. */
-  low: 0.3,
-  critical: 0.1,
+  low: 0.35,
+  critical: 0.14,
+  /** Air in the emergency bottle (reinforced workshop): one per refill. */
+  emergency: 26,
 } as const;
 
 export interface SuitAir {
@@ -52,7 +59,7 @@ export function airLevel(s: Readonly<SuitAir>): AirLevel {
 }
 
 /** One step. `safe` = inside a pressurised zone. Returns what just happened. */
-export function tickAir(s: SuitAir, dt: number, safe: boolean, running: boolean, recycler=false): AirEvent[] {
+export function tickAir(s: SuitAir, dt: number, safe: boolean, running: boolean, recycler=false, resting=false): AirEvent[] {
   const c = suitAirConfig;
   const events: AirEvent[] = [];
   if (safe) {
@@ -65,7 +72,7 @@ export function tickAir(s: SuitAir, dt: number, safe: boolean, running: boolean,
     return events;
   }
   if (s.air <= 0) return events;
-  s.air = Math.max(0, s.air - dt * (running ? c.runDrain*(recycler ? .8 : 1) : 1));
+  s.air = Math.max(0, s.air - dt * (running ? c.runDrain*(recycler ? .8 : 1) : resting ? c.restDrain : 1));
   const f = airFraction(s);
   if (f <= c.low && !s.warnedLow) {
     s.warnedLow = true;

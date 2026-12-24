@@ -330,6 +330,10 @@ export class MeteorShower implements InteractionHandler {
     this.host.sound('meteor-incoming', { at: impact });
   }
 
+  get onGround(): readonly { x: number; z: number }[] {
+    return this.state.fragments;
+  }
+
   nearestIron(x:number,z:number){
     let best:Fragment|null=null,distance=Infinity;
     for(const f of this.state.fragments){

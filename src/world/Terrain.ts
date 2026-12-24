@@ -9,9 +9,9 @@ import { worldData } from './worldData.ts';
 
 /** Tiles per side. Each tile is culled on its own when it is off screen. */
 export const TERRAIN_TILES = 12;
-const rootDust=new Color(0x508d76),prismDust=new Color(0x9376c1);
+const rootDust=new Color(0x508d76),prismDust=new Color(0x8d8596);
 const scorch=new Color(0x352a38),cinder=new Color(0x8a4038);
-const frost=new Color(0x80cde3),lava=new Color(0x744554);
+const frost=new Color(0x80cde3),lava=new Color(0x6d6a67);
 // All tiles share exactly the same edge lattice, including the four outer corners.
 export function tileSegments(_i:number,_j:number):number {
   return Math.round(worldData.terrainSegments/TERRAIN_TILES);

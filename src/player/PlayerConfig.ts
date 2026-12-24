@@ -7,14 +7,14 @@ export const playerConfig = {
   radius: 0.4,
   height: 1.8,
 
-  walkSpeed: 4.5,
-  runSpeed: 7.5,
+  walkSpeed: 5.5,
+  runSpeed: 10,
   /** m/s² towards target speed when there is input on the ground. */
-  groundAcceleration: 30,
+  groundAcceleration: 38,
   /** m/s² towards zero when there is no input on the ground (no ice-skating). */
-  groundDeceleration: 26,
+  groundDeceleration: 34,
   /** Moderate air control: can correct direction, cannot reverse instantly. */
-  airAcceleration: 7,
+  airAcceleration: 8,
 
   gravity: 1.62,
   /** Descent is a bit faster than ascent so landings feel less mushy. */
@@ -42,7 +42,7 @@ export const playerConfig = {
   slideFriction: 1.1, // m/s² of drag on a slope
   slideFlatFriction: 4.5, // m/s² once the ground levels out
   slideSteer: 4, // m/s² of sideways control
-  slideMaxSpeed: 13,
+  slideMaxSpeed: 15.5,
 
   /** On the base pad in front of the door, facing the wreck. */
   spawn: { x: 2.5, z: 7.5, facing: -2.58 },

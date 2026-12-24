@@ -674,11 +674,11 @@ export class HUD {
   }
 
   /** Suit air gauge: percent (null hides it), alarm level, refilling, and roughly how many minutes are left. */
-  setAir(percent: number | null, level: 'ok' | 'low' | 'critical', refilling: boolean, minutesLeft = 0): void {
+  setAir(percent: number | null, level: 'ok' | 'low' | 'critical', refilling: boolean, secondsLeft = 0): void {
     this.airMeter.classList.toggle('is-visible', percent !== null);
     if (percent === null) return;
     this.airFill.style.width = `${percent}%`;
-    this.airText.textContent = refilling ? t('airRefilling', { percent }) : t('airLeft', { percent, min: minutesLeft });
+    this.airText.textContent = refilling ? t('airRefilling', { percent }) : t('airLeft', { percent, time: `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}` });
     this.airMeter.classList.toggle('is-low', level === 'low');
     this.airMeter.classList.toggle('is-critical', level === 'critical');
     this.airMeter.classList.toggle('is-refilling', refilling);

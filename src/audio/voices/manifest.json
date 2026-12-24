@@ -556,5 +556,11 @@
   "medium": "helmet",
   "seconds": 1.9,
   "text": "Cadó — Você viu aquilo? Pedra não pula."
+ },
+ "sallyLineIronBase": {
+  "who": "cado",
+  "medium": "helmet",
+  "seconds": 5.62,
+  "text": "Sobrou ferro? Traz mais! Dá pra reforçar a base inteira: a torre, a oficina, a estufa e o refeitório."
  }
 }

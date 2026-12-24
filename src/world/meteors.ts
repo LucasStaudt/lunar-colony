@@ -249,3 +249,29 @@ export function restoreMeteors(raw: unknown): MeteorState {
   }
   return s;
 }
+
+type Point = [number, number, number];
+
+/**
+ * Path of a streak far away, for the eyes only. It always ends on the ground:
+ * the Moon has no air, so nothing may burst or go out in the middle of the sky
+ * (23/12). The ridges hide the last stretch when there are any.
+ */
+export function farStreak(
+  eye: { x: number; y: number; z: number },
+  view: { x: number; z: number },
+  count: number,
+  earth: { x: number; z: number },
+  heightAt: (x: number, z: number) => number,
+  random: () => number = Math.random,
+): { from: Point; to: Point } {
+  // The first falls dead ahead; the others spread over the view.
+  const side = count % 2 ? 1 : -1;
+  const a = Math.atan2(view.x, view.z) + (count === 0 ? 0.04 : side * (0.1 + random() * 0.5));
+  const d = 170 + random() * 70, fx = Math.sin(a), fz = Math.cos(a);
+  // They sweep sideways, always from the side of the broken Earth.
+  const from = Math.sign(earth.x * fz - earth.z * fx) || 1;
+  const sweep = d * (0.32 + random() * 0.2) * from;
+  const x = eye.x + fx * d, z = eye.z + fz * d;
+  return { from: [x + fz * sweep, eye.y + d * (0.58 + random() * 0.12), z - fx * sweep], to: [x, heightAt(x, z), z] };
+}

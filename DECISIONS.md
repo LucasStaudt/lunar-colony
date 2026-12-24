@@ -801,3 +801,26 @@ A segunda análise deu 7/10 e listou quatro faltas. As quatro foram feitas. A no
 - **Collins cheia mais leve:** a equipe usa uma versão leve do traje (9 mil triângulos em vez de 24 mil; a do jogador não mudou), as construções viram uma peça só, cada pad são dois desenhos em vez de seis e coisas pequenas longe do jogador não fazem sombra. Medido na mesma cena: refeitório 623 → 525 chamadas e 398 mil → 274 mil triângulos; colônia 828 → 693 e 549 mil → 344 mil. O FPS real precisa do F3 na máquina do autor.
 - **Falha achada no caminho:** as páginas Registros e Achados do diário não rolavam com o mouse preso pelo jogo. Agora W/S rolam.
 - **Traje mudou no arquivo original?** Rodar `tools/suit/make_low.py` de novo para refazer a versão leve.
+
+## Velocidade, estaca e destroços no céu (23/12/2026, noite)
+
+- **Velocidade:** andar 4,5 → 5,5 m/s e correr 7,5 → 10 m/s, no dev e no publicado (pedido do autor: "está muito lento mesmo"). Aceleração, freio e deslizar subiram junto; nas câmaras das cavernas, correr foi de 6,2 a 7,4. Quem acompanha o jogador usa os mesmos números. O rover (22 m/s) continua bem mais rápido.
+- **Estaca do regolito:** é a marca que o astronauta deixa onde já coletou. A base era uma laje escura de sete lados que parecia um buraco; agora é um montinho de terra da cor do chão.
+- **Nada estoura no céu:** os destroços distantes paravam a 11–14° de altura e apagavam com um clarão, contando com um morro na frente. Sem morro, pareciam explodir no ar, e a Lua não tem ar. Agora todos vão até o chão, e o clarão é o do impacto (`farStreak`, com teste).
+
+## Torres, ar e ferro (23/12/2026, noite)
+
+Três retornos do autor jogando de novo: as torres azuis e roxas estavam mal modeladas e não faziam sentido, o ar nunca saía de 80% e o ferro não servia para nada.
+
+- **Vale de Vidro, Estrada de Basalto e Yaping refeitos** (`world/brokenRock.ts`, `OuterRegions.ts`, `SignalLands.ts`). Eram prismas iguais com faixa luminosa, sem causa. Regra nova: a forma conta o que aconteceu ali.
+  - **Vale de Vidro:** um impacto antigo quebrou o gelo enterrado. As placas saem do chão inclinadas para longe do mesmo ponto; nele fica o geodo partido, com as bolhas de ar no gelo. Depois do Q, bolhas sobem.
+  - **Estrada de Basalto:** um túnel de lava que desabou. Os blocos dos lados são o teto; o arco é o pedaço que ficou. Ao passar, cai poeira dele.
+  - **Yaping:** cristais que cresceram do chão, todos inclinados para o cristal do meio, onde o jogador precisa ir. Acendem por dentro quando os três prismas funcionam.
+  - Saíram a peça que flutuava no céu, as faixas de luz e o chão roxo.
+- **Ar que pesa:** tanque de 300 → 110 s andando (com o tanque de ferro, 480 → 150 s). Correr gasta o dobro; parado, um terço, para a leitura não punir. Ida e volta a Chawla correndo gasta mais da metade. Filtro de Iri e reserva da câmara: +30 s cada.
+- **Refúgios** (`player/refuges.ts`): cilindros na ARCA-7 e na cápsula do Cadó, Chawla ligada, Leonov e o rover (agora também do lado de fora). O marcador azul aponta o mais perto e o mapa mostra todos como O₂. O medidor mostra minutos e segundos.
+- **Ferro reforça Collins** (`colony/upgrades.ts`, `app/BaseUpgrades.ts`), com E ao lado de cada prédio: torre (4, mostra o ferro no mapa), oficina (6, cilindro de emergência quando o ar acaba), estufa (8, +25 s de ar) e refeitório (8, o dobro de material no café). São umas duas ou três chuvas. Cada reforço aparece no prédio. Cadó explica depois do tanque.
+- **Ids salvos novos (não renomear):** `upgrade-relay-tower`, `upgrade-workshop`, `upgrade-greenhouse`, `upgrade-canteen`.
+- **Saltador:** o golpe tira 15 s em vez de 20, porque o tanque é menor.
+- **Atalho:** `?capitulo=ferro` começa com 26 ferros (20 por pilha) e os quatro prédios de pé.
+- **A conferir com pessoas novas:** o robô chega ao acampamento com 66% no pior momento. Quem joga pela primeira vez gasta cerca do dobro. Se muita gente desmaiar antes de achar Cadó, subir `capacity`.

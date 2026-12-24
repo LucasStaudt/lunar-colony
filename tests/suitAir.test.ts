@@ -38,7 +38,7 @@ test('blackout costs half of a stack, rounded down; restore is defensive', () =>
   assert.equal(restoreAir(null).air, c.capacity);
   assert.equal(restoreAir({ air: 'x' }).air, c.capacity);
   assert.equal(restoreAir({ air: -5 }).air, 1, 'never load into an instant blackout');
-  assert.equal(restoreAir({ air: 120 }).air, 120);
+  assert.equal(restoreAir({ air: 80 }).air, 80);
   const s = restoreAir({ air: 3 });
   refill(s);
   assert.equal(s.air, c.capacity);
@@ -51,6 +51,6 @@ test('a bigger tank (Sally, iron) lasts longer', async () => {
   refill(s);
   for (let t = 0; t < c.capacity + 10; t++) tickAir(s, 1, false, false);
   assert.ok(s.air > 0, 'still breathing after the old tank would be empty');
-  assert.equal(restoreAir({ air: 400 }, c.upgradedCapacity).air, 400);
-  assert.equal(restoreAir({ air: 400 }).air, c.capacity, 'never above the tank you have');
+  assert.equal(restoreAir({ air: 130 }, c.upgradedCapacity).air, 130);
+  assert.equal(restoreAir({ air: 130 }).air, c.capacity, 'never above the tank you have');
 });

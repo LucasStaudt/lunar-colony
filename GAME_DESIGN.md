@@ -315,7 +315,7 @@ A agricultura complementa exploração e colônia; não deve ser uma cópia lite
 
 ## 9. Sobrevivência e infraestrutura
 
-**Como está hoje (19/12/2026):** o traje tem ar fora da base (~5 min; ~8 min com o tanque de ferro do Cado; +60 s com o filtro de Iri) e se recarrega na base, nos jardins de Shepard, nas árvores de Orla e nos pontos de O₂ dos arcos. Não há fome ou sede do jogador; a comida é da colônia (despensa e café). Isso respeita a regra abaixo: o ar é uma distância de exploração, não uma barra a gerenciar o tempo todo.
+**Como está hoje (23/12/2026):** o traje tem ar fora da base (1 min 50 s andando; 2 min 30 s com o tanque de ferro do Cadó; +30 s com o filtro de Iri; +25 s com a estufa reforçada). Correr gasta o dobro e ficar parado, um terço. Recarrega na base, nos cilindros da ARCA-7 e da cápsula, em Chawla, em Leonov, perto do rover, nos jardins de Shepard, nas árvores de Orla e nos pontos de O₂ dos arcos. Não há fome ou sede do jogador; a comida é da colônia (despensa e café). Isso respeita a regra abaixo: o ar é uma distância de exploração, não uma barra a gerenciar o tempo todo.
 
 A sobrevivência é leve e focada no estado da colônia.
 

@@ -3,7 +3,7 @@ import type { GameState } from '../../core/GameState.ts';
 import {caveAnchor} from '../../progression/archive.ts';
 import { flags } from '../../progression/objectives.ts';
 import type { HUD } from '../../ui/HUD.ts';
-import { t } from '../../ui/strings.ts';
+import { type StringKey, t } from '../../ui/strings.ts';
 import { distanceLabel, placeWaypoint } from '../../ui/waypoint.ts';
 import { terrainHeight } from '../../world/terrainHeight.ts';
 
@@ -20,7 +20,7 @@ export interface GuidanceHost {
   /** Where the current objective happens (null = nowhere in particular). */
   objectiveTarget(x: number, z: number): { x: number; z: number } | null;
   /** Low on air and outside: where to go back to; otherwise null. */
-  airReturn(x: number, z: number): { x: number; z: number; place: 'base' | 'chawla' } | null;
+  airReturn(x: number, z: number): { x: number; z: number; nameKey: StringKey } | null;
   /** The opening, naming or a blackout: no markers, no tips. */
   locked(): boolean;
   /** Top of whatever stands at (x, z) (a building, a tower), or -Infinity. */
@@ -64,7 +64,7 @@ export class Guidance {
 
     const back = this.host.airReturn(p.x, p.z);
     if (back) {
-      const label = t('waypointAir', { place: t(back.place === 'base' ? 'placeBase' : 'placeChawla'), dist: distanceLabel(Math.hypot(back.x - p.x, back.z - p.z)) });
+      const label = t('waypointAir', { place: t(back.nameKey), dist: distanceLabel(Math.hypot(back.x - p.x, back.z - p.z)) });
       hud.setWaypoint('air', this.place(back.x, back.z, width, height), label);
     } else hud.setWaypoint('air', null);
 

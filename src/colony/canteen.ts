@@ -65,7 +65,7 @@ export interface Breakfast {
 }
 
 /** Dawn: everyone at home eats, in order, while there is food. */
-export function serveBreakfast(pantry: Pantry, residents: readonly ResidentId[]): Breakfast {
+export function serveBreakfast(pantry: Pantry, residents: readonly ResidentId[], helpings = 1): Breakfast {
   const fed: ResidentId[] = [];
   const hungry: ResidentId[] = [];
   const totals = new Map<ItemId, number>();
@@ -74,7 +74,7 @@ export function serveBreakfast(pantry: Pantry, residents: readonly ResidentId[])
     if (pantry.meals > 0) {
       pantry.meals--;
       fed.push(id);
-      for (const s of residentShare[id]) totals.set(s.itemId, (totals.get(s.itemId) ?? 0) + s.quantity);
+      for (const s of residentShare[id]) totals.set(s.itemId, (totals.get(s.itemId) ?? 0) + s.quantity * helpings);
     } else hungry.push(id);
   }
   pantry.hungry = hungry;

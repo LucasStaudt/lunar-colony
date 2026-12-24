@@ -1,9 +1,10 @@
-import { Group, Mesh, MeshBasicMaterial, CylinderGeometry, OctahedronGeometry, Vector3, type Material } from 'three';
+import { Group, Mesh, MeshBasicMaterial, OctahedronGeometry, Vector3, type Material } from 'three';
 import { mergeStaticMeshes } from '../rendering/mergeStatic.ts';
 import { toon } from '../rendering/toon.ts';
 import { garden } from '../progression/garden.ts';
 import { core } from '../progression/archive.ts';
 import { terrainHeight } from './terrainHeight.ts';
+import { Facets, type RockSkin } from './brokenRock.ts';
 import { capsuleCollider, type CapsuleCollider } from './collision.ts';
 import { vine } from './ShepardRoots.ts';
 import type { SoundCue } from '../audio/sounds.ts';
@@ -19,7 +20,8 @@ export class SignalLands {
   readonly root=new Group();
   readonly solids:CapsuleCollider[]=[];
   private foliage=new MeshBasicMaterial({color:0x88ffae});
-  private facets=new MeshBasicMaterial({color:0xdabaff});
+  private crystal=toon(0xffffff,{vertexColors:true,emissive:0x8a6fc4,emissiveIntensity:0});
+  private glow=0;
   private sites=[
     {at:garden,view:new Group(),cue:'rootBreath' as const,inside:false},
     {at:core,view:new Group(),cue:'prismChime' as const,inside:false},
@@ -82,48 +84,46 @@ export class SignalLands {
       }
     }
   }
+  /**
+   * Yaping (rebuilt 23/12): crystals that grew out of the ground in tufts, each
+   * one bent towards the middle of the bowl. That is where the Nari left their
+   * voice, and where the player has to go. They light up from inside once the
+   * three prisms carry the call; until then they are only smoky stone.
+   */
   private yaping(group:Group){
-    const violet=toon(0x8154c6),deep=toon(0x432f73);
-    const shaft=new CylinderGeometry(.72,1,1,5);
-    const tip=new CylinderGeometry(0,.72,1,5);
-    const vertices=tip.getAttribute('position');
-    for(let i=0;i<vertices.count;i++){
-      if(vertices.getY(i)>0)vertices.setX(i,.48);
-    }
-    tip.computeVertexNormals();
-    const band=new CylinderGeometry(.735,.76,.14,5);
-    for(const [a,size] of [[.2,6],[1.85,4.8],[2.7,8],[3.9,5],[5.45,7.4]] as const){
-      for(let i=-1;i<=1;i++){
-        const angle=a+i*.13;
-        const base=surface(core,12*Math.cos(angle),12*Math.sin(angle));
-        base.y-=.4;
-        const axis=new Vector3(-i*.39*Math.sin(a)+.14,1,i*.39*Math.cos(a)).normalize();
-        const h=size*(i===0?1:i<0?.57:.39),r=i===0?.96:.57;
-        // Low splinters share the footprint of the parent crystal.
-        for(let k=0;k<4;k++){
-          const a=k*1.57+angle;
-          const splinter=new Mesh(new OctahedronGeometry(1),k%2?violet:deep);
-          splinter.position.copy(base).add(new Vector3(.65*r*Math.cos(a),.58,.65*r*Math.sin(a)));
-          splinter.scale.set(.54*r,1.16+.38*Math.sin(a),.61*r);
-          splinter.rotation.set(.27*Math.sin(a),a,-.25*Math.cos(a));
-          group.add(splinter);
-        }
-        const part=(geo:CylinderGeometry,mat:Material,y:number,length:number)=>{
-          const mesh=new Mesh(geo,mat);
-          mesh.position.copy(base).addScaledVector(axis,y);
-          mesh.scale.set(r,length,r);
-          mesh.quaternion.setFromUnitVectors(new Vector3(0,1,0),axis);
-          group.add(mesh);
-        };
-        part(shaft,i===0?violet:deep,h*.4,h*.8);
-        part(tip,i===0?deep:violet,h*.95,h*.3);
-        part(band,this.facets,h*.795,1);
-        if(i===0)part(band,this.facets,h*.74,.45);
-        this.solids.push(capsuleCollider('yaping-'+this.solids.length,base,base.clone().addScaledVector(axis,h-r*.54),r*.83));
+    const f=new Facets(70);
+    const smoky:RockSkin={deep:0x463b57,fresh:0xb9accb,dust:0xa3a199};
+    const crust:RockSkin={deep:0x55524f,fresh:0x86827b,dust:0xa3a199};
+    for(const [a,size] of [[.2,5.6],[1.85,4.4],[2.7,7.4],[3.9,4.6],[5.45,6.6]] as const){
+      const grow=(da:number,r:number,h:number,girth:number,lean:number,away:number)=>{
+        const angle=a+da;
+        const base=surface(core,r*Math.cos(angle),r*Math.sin(angle));
+        const side=away+f.pick(-.07,.07);
+        const axis=new Vector3(-lean*Math.cos(angle)-side*Math.sin(angle),1,-lean*Math.sin(angle)+side*Math.cos(angle)).normalize();
+        f.crystal(base,axis,h,girth,smoky);
+        if(h>1.3)this.solids.push(capsuleCollider('yaping-'+this.solids.length,base,base.clone().addScaledVector(axis,h-girth*1.3),girth*.84));
+      };
+      grow(0,12.2,size,size*.135,.3,0);
+      grow(-.1,12.5,size*.66,size*.105,.42,-.24);
+      grow(.11,12,size*.5,size*.095,.5,.3);
+      grow(.03,13.4,size*.42,size*.1,.12,.1);
+      for(let i=0;i<9;i++){
+        const u=(i-4)/4;
+        grow(u*.21+f.pick(-.02,.02),11.6+f.pick(-.9,2.2),size*f.pick(.1,.24),size*f.pick(.035,.06),f.pick(.35,.9),u*.75+f.pick(-.2,.2));
+      }
+      // The ground they broke open on the way up.
+      for(let i=0;i<8;i++){
+        const angle=a+(i-3.5)*.062+f.pick(-.02,.02),s=f.pick(.28,.78);
+        const p=surface(core,(12.2+(i%2?1.7:-1.3)+f.pick(-.4,.4))*Math.cos(angle),(12.2+(i%2?1.7:-1.3)+f.pick(-.4,.4))*Math.sin(angle));
+        p.y+=s*.08;
+        f.block(p,s*1.4,s*.6,s,angle,crust,.55);
       }
     }
+    const mesh=new Mesh(f.build(),this.crystal);
+    mesh.castShadow=mesh.receiveShadow=true;
+    group.add(mesh);
   }
-  update(x:number,z:number,time:number,play:(cue:SoundCue)=>void){
+  update(x:number,z:number,time:number,play:(cue:SoundCue)=>void,awake:boolean){
     for(const site of this.sites){
       const d=Math.hypot(x-site.at.x,z-site.at.z);
       site.view.visible=d<128;
@@ -134,6 +134,7 @@ export class SignalLands {
       }
     }
     this.foliage.color.setRGB(.21,.8+.2*Math.sin(time*1.65),.36);
-    this.facets.color.setRGB(.72,.46+.14*Math.sin(time*2.6),1);
+    this.glow+=((awake?1:0)-this.glow)*.03;
+    this.crystal.emissiveIntensity=this.glow*(.34+.1*Math.sin(time*1.7));
   }
 }

@@ -2,10 +2,12 @@ import { Group, type Sprite, Vector3 } from 'three';
 import { EARTH_DIRECTION } from '../rendering/BrokenEarth.ts';
 import { palette } from '../rendering/palette.ts';
 import { createGlow } from '../utils/glowTexture.ts';
+import { farStreak } from '../world/meteors.ts';
+import { terrainHeight } from '../world/terrainHeight.ts';
 import { Fireball } from './Fireball.ts';
 
 const POOL = 6;
-const FALL_SECONDS = 2.1;
+const FALL_SECONDS = 2.6;
 const UP = new Vector3(0, 1, 0);
 
 interface Streak { readonly ball: Fireball; readonly flash: Sprite; age: number; readonly from: Vector3; readonly to: Vector3 }
@@ -45,16 +47,9 @@ export class FarRain {
     if (pace > 0 && this.next <= 0) {
       const s = this.streaks.find((k) => k.age === Infinity);
       if (s) {
-        // The first falls dead ahead; the others spread over the view.
-        const side = this.count % 2 ? 1 : -1;
-        const a = Math.atan2(view.x, view.z) + (this.count === 0 ? 0.04 : side * (0.1 + Math.random() * 0.5));
-        const d = 170 + Math.random() * 70, far = { x: Math.sin(a), z: Math.cos(a) };
-        // They sweep sideways, always from the side of the broken Earth.
-        const from = Math.sign(EARTH_DIRECTION.x * far.z - EARTH_DIRECTION.z * far.x) || 1;
-        const sweep = d * (0.32 + Math.random() * 0.2) * from;
-        // They go out behind the ridges, never in front of them: 11 to 14 degrees up.
-        s.to.set(eye.x + far.x * d, eye.y + d * (0.2 + Math.random() * 0.05), eye.z + far.z * d);
-        s.from.set(s.to.x + far.z * sweep, eye.y + d * (0.58 + Math.random() * 0.12), s.to.z - far.x * sweep);
+        const path = farStreak(eye, view, this.count, EARTH_DIRECTION, terrainHeight);
+        s.from.set(...path.from);
+        s.to.set(...path.to);
         s.age = 0;
         s.ball.approach.copy(s.from).sub(s.to).normalize();
         s.ball.quaternion.setFromUnitVectors(UP, s.ball.approach);
@@ -75,9 +70,10 @@ export class FarRain {
       s.ball.visible = false;
       const fade = 1 - (s.age - FALL_SECONDS) / 0.7;
       s.flash.visible = fade > 0;
+      // Light of the impact, low on the horizon: there is no air up there to burst in.
       s.flash.position.copy(s.to);
       s.flash.material.opacity = Math.max(0, fade);
-      s.flash.scale.setScalar(16 + (1 - fade) * 26);
+      s.flash.scale.setScalar(12 + (1 - fade) * 16);
       if (fade <= 0) s.age = Infinity;
     }
   }

@@ -348,6 +348,11 @@ export class Rescue {
       window.setTimeout(() => this.say('sallyLineTank'), 2400);
       return;
     }
+    // What the rest of the iron is for.
+    if (s.hasFlag(flags.suitTankUpgraded) && s.setFlag('said-sallyLineIronBase')) {
+      this.say('sallyLineIronBase');
+      return;
+    }
     // Once the pass is open: the tracks that leave the base lead somewhere.
     if (s.hasFlag(flags.passOpened) && !s.hasFlag(flags.roverFound)) {
       this.say('sallyLineRover');

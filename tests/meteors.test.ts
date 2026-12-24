@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { type MeteorEvent, meteorConfig, newMeteorState, planShower, removeFragment, restoreMeteors, type ShowerArea, skipMeteors, tickMeteors } from '../src/world/meteors.ts';
+import { farStreak, type MeteorEvent, meteorConfig, newMeteorState, planShower, removeFragment, restoreMeteors, type ShowerArea, skipMeteors, tickMeteors } from '../src/world/meteors.ts';
 
 const c = meteorConfig;
 const seeded = (seed: number) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -91,4 +91,13 @@ test('the first shower answers the radio line at once, in front of the player', 
 });
 test('later showers still leave time to prepare', () => {
   assert.ok(c.warning > c.firstWarning * 2);
+});
+
+test('distant streaks always reach the ground: nothing bursts in an airless sky', () => {
+  const random = seeded(9), ground = (x: number, z: number) => 3 * Math.sin(x * 0.02) + 2 * Math.cos(z * 0.03);
+  for (let i = 0; i < 60; i++) {
+    const p = farStreak({ x: 10, y: 4, z: -8 }, { x: Math.sin(i), z: Math.cos(i) }, i, { x: 0.6, z: -0.8 }, ground, random);
+    assert.equal(p.to[1], ground(p.to[0], p.to[2]));
+    assert.ok(p.from[1] > p.to[1] + 60);
+  }
 });

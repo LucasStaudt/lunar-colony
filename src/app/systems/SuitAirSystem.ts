@@ -1,4 +1,5 @@
-import { leonovTank } from '../../world/Leonov.ts';
+import { greenhouseAir, upgradeOf } from '../../colony/upgrades.ts';
+import { type Refuge, refuges } from '../../player/refuges.ts';
 import type { PlayOptions } from '../../audio/AudioEngine.ts';
 import type { SoundCue } from '../../audio/sounds.ts';
 import type { GameState } from '../../core/GameState.ts';
@@ -9,14 +10,14 @@ import {chambers} from '../../progression/chambers.ts';
 import { flags } from '../../progression/objectives.ts';
 import type { CameraRig } from '../../rendering/CameraRig.ts';
 import type { HUD } from '../../ui/HUD.ts';
-import { t } from '../../ui/strings.ts';
+import { type StringKey, t } from '../../ui/strings.ts';
 import { reserve, reserveBonus, tank } from '../../world/ArcaSpur.ts';
 import { habitatDoor } from '../../world/structureLayout.ts';
 import { worldData } from '../../world/worldData.ts';
 
 /** Pressurised places (refill the suit). */
 const BASE_RADIUS = 11;
-const CHAWLA_RADIUS = 7;
+const ROVER_RADIUS = 3.6;
 /** Raw materials a blackout can cost (story items are never lost). */
 const LOSABLE: readonly ItemId[] = ['item-scrap', 'item-regolith', 'item-alien-gel', 'item-potato'];
 /** Seconds between alarm beeps while critical. */
@@ -29,6 +30,8 @@ export interface SuitAirHost {
   readonly cameraRig: CameraRig;
   /** Inside a pressurised vehicle (the rover). */
   inVehicle(): boolean;
+  /** The rover, once it runs: its tanks feed the suit from the outside too. */
+  rover(): { x: number; z: number } | null;
   sound(cue: SoundCue, options?: PlayOptions): void;
 }
 
@@ -75,7 +78,8 @@ export class SuitAirSystem {
   private get tankCapacity(): number {
     const s = this.host.state;
     const base = s.hasFlag(flags.suitTankUpgraded) ? suitAirConfig.upgradedCapacity : suitAirConfig.capacity;
-    return base + (s.hasFlag(iri.id) ? 60 : 0) + (s.hasFlag(chambers[1].id) ? 60 : 0)
+    return base + (s.hasFlag(iri.id) ? 30 : 0) + (s.hasFlag(chambers[1].id) ? 30 : 0)
+      + (s.hasFlag(upgradeOf('building-greenhouse')) ? greenhouseAir : 0)
       + (s.hasFlag(reserve.id) ? reserveBonus : 0);
   }
 
@@ -84,7 +88,7 @@ export class SuitAirSystem {
   }
 
   /** Fixed step, when the player is free to move. */
-  fixedUpdate(dt: number, running: boolean): void {
+  fixedUpdate(dt: number, running: boolean, resting = false): void {
     if (!this.active || this.blackoutTimer > 0) return;
     const p = this.host.player.position;
     if(this.tankCapacity!==this.air.capacity)this.upgradeTank();
@@ -101,7 +105,8 @@ export class SuitAirSystem {
     this.wasSafe = safe;
     const sliding = this.host.player.sliding;
     if (!safe) this.lowest = Math.min(this.lowest, airFraction(this.air));
-    for (const event of tickAir(this.air, dt, safe, running || sliding, this.host.state.hasFlag(orbitSites.cargo.id))) this.onEvent(event);
+    for (const event of tickAir(this.air, dt, safe, running || sliding, this.host.state.hasFlag(orbitSites.cargo.id), resting && !sliding)) this.onEvent(event);
+    if (safe) this.bottleUsed = false;
     if (airLevel(this.air) === 'critical' && !safe) {
       this.alarmTimer -= dt;
       if (this.alarmTimer <= 0) {
@@ -126,19 +131,25 @@ export class SuitAirSystem {
   }
 
   private lowest = 1;
+  private bottleUsed = false;
 
   /** Low on air, outside: the HUD shows the way back. */
   get needsReturn(): boolean {
     return this.active && this.blackoutTimer <= 0 && !this.wasSafe && airLevel(this.air) !== 'ok';
   }
 
-  /** Nearest place that refills the suit (the base, or Chawla once it is powered). */
-  returnPoint(x: number, z: number): { x: number; z: number; place: 'base' | 'chawla' } {
-    const b = worldData.base;
-    const ch = worldData.chawla;
-    const toBase = Math.hypot(x - b.x, z - b.z);
-    if (this.host.state.hasFlag(flags.chawlaPowered) && Math.hypot(x - ch.x, z - ch.z) < toBase) return { x: ch.x, z: ch.z, place: 'chawla' };
-    return { x: b.x, z: b.z, place: 'base' };
+  /** Nearest place that refills the suit: the base, a refuge or the rover. */
+  returnPoint(x: number, z: number): { x: number; z: number; nameKey: StringKey } {
+    const places: { x: number; z: number; nameKey: StringKey }[] = [{ x: worldData.base.x, z: worldData.base.z, nameKey: 'placeBase' }];
+    for (const r of refuges) if (this.open(r)) places.push(r);
+    const rover = this.host.rover();
+    if (rover) places.push({ ...rover, nameKey: 'placeRover' });
+    const far = (p: { x: number; z: number }): number => Math.hypot(x - p.x, z - p.z);
+    return places.reduce((best, p) => (far(p) < far(best) ? p : best));
+  }
+
+  private open(r: Refuge): boolean {
+    return !r.needs || this.host.state.hasFlag(r.needs);
   }
 
   /** Per frame: blackout timer and the meter (DOM only on change). */
@@ -154,8 +165,8 @@ export class SuitAirSystem {
     const key = `${percent}|${level}|${this.wasSafe}`;
     if (key === this.shownKey) return;
     this.shownKey = key;
-    // Minutes of walking left (the drain is 1 per second walking).
-    this.host.hud.setAir(percent, level, this.wasSafe && percent < 100, Math.max(0, Math.ceil(this.air.air / 60)));
+    // Seconds of walking left (the drain is 1 per second walking).
+    this.host.hud.setAir(percent, level, this.wasSafe && percent < 100, Math.max(0, Math.ceil(this.air.air)));
   }
 
   private isSafe(x: number, z: number): boolean {
@@ -169,12 +180,12 @@ export class SuitAirSystem {
       if(this.host.state.hasFlag(p.id)&&Math.hypot(x-p.x,z-p.z)<5)return true;
     }
     if (this.host.inVehicle()) return true;
-    if (Math.hypot(x-leonovTank.x,z-leonovTank.z) <= 3) return true;
+    const rover = this.host.rover();
+    if (rover && Math.hypot(x - rover.x, z - rover.z) < ROVER_RADIUS) return true;
+    if (refuges.some((r) => this.open(r) && Math.hypot(x - r.x, z - r.z) < r.radius)) return true;
     if (this.host.state.hasFlag(garden.open) && [garden,...glyphs].some(p=>Math.hypot(x-p.x,z-p.z)<=6)) return true;
     const b = worldData.base;
-    if (Math.hypot(x - b.x, z - b.z) < BASE_RADIUS) return true;
-    const ch = worldData.chawla;
-    return this.host.state.hasFlag(flags.chawlaPowered) && Math.hypot(x - ch.x, z - ch.z) < CHAWLA_RADIUS;
+    return Math.hypot(x - b.x, z - b.z) < BASE_RADIUS;
   }
 
   private onEvent(event: AirEvent): void {
@@ -192,6 +203,13 @@ export class SuitAirSystem {
         this.lowest = 1;
         break;
       case 'empty':
+        if (this.host.state.hasFlag(upgradeOf('building-workshop')) && !this.bottleUsed) {
+          this.bottleUsed = true;
+          this.air.air = suitAirConfig.emergency;
+          this.host.sound('air-refill');
+          hud.showToast(t('toastBottle'), 'warning');
+          break;
+        }
         this.blackout();
         break;
     }

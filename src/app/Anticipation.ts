@@ -25,6 +25,8 @@ import { type FindDef, FindsView } from '../world/FindsView.ts';
 import { createRocks } from '../world/rockObstacles.ts';
 import { terrainHeight } from '../world/terrainHeight.ts';
 import { scope } from '../progression/scope.ts';
+import { upgradeOf } from '../colony/upgrades.ts';
+import { refuges } from '../player/refuges.ts';
 import { outerOpen } from '../progression/reach.ts';
 import { stops } from '../progression/wayside.ts';
 import { regionAt, regionFlag, regions } from '../world/regions.ts';
@@ -73,6 +75,8 @@ export interface AnticipationHost {
   objectiveTarget(): { x: number; z: number } | null;
   /** Cado on the map once rescued (null before). */
   survivorPosition(): { x: number; z: number } | null;
+  /** Iron lying around, for the reinforced relay tower. */
+  ironSpots(): readonly { x: number; z: number }[];
 }
 
 /**
@@ -204,7 +208,7 @@ export class Anticipation {
       this.host.addSolid(this.gardenView.solids());
     }
     this.finds.update(dt, elapsed);
-    this.lands.update(px,pz,elapsed,this.host.sound);
+    this.lands.update(px,pz,elapsed,this.host.sound,aligned(this.host.state));
     this.trail.update(state,this.host.player,this.host.driving(),elapsed,this.host.sound);
     const target = nextGlyph(state);
     this.finds.lightGlyphs(elapsed, target?.id, state);
@@ -399,6 +403,8 @@ export class Anticipation {
     const has = (f: string): boolean => state.hasFlag(f);
     const w = worldData.wreck;
     const places: MapPlace[] = [{ x: worldData.base.x, z: worldData.base.z, label: t('baseName'), kind: 'base' }];
+    if(has(upgradeOf('building-relay-tower')))for(const f of this.host.ironSpots())places.push({x:f.x,z:f.z,label:'Fe',kind:'find'});
+    if(has(flags.reachedBase))for(const r of refuges)if(!r.needs||has(r.needs))places.push({x:r.x,z:r.z,label:t('mapAir'),kind:'beacon'});
     if(has(flags.passOpened)&&!has(flags.roverRepaired))places.push({...worldData.rover,label:t('repairMap'),kind:'wreck'});
     if(has(tree.id))for(const g of gates)places.push({...g,label:t(g.key),kind:'beacon'});
     if(has(tree.id))for(const site of chambers){
@@ -507,6 +513,6 @@ import {orbitTarget,orbitSites} from '../progression/orbit.ts';
 
 import {landingTarget,lots} from '../progression/landing.ts';
 
-import {bearingPoint,archiveTarget,contact,watcher,nestMouth,tubes,probes,glassSites,basaltSites,trials,tree,gardens,core,receiver} from '../progression/archive.ts';
+import {aligned,bearingPoint,archiveTarget,contact,watcher,nestMouth,tubes,probes,glassSites,basaltSites,trials,tree,gardens,core,receiver} from '../progression/archive.ts';
 
 import {nearIce,ice,south} from '../progression/polar.ts';

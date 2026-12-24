@@ -21,7 +21,7 @@ export class ChamberRun {
   private readonly solid:ReturnType<typeof layout>;
   private readonly seals=new Set<number>();
   private readonly balance=new Balance();
-  private readonly tuning={...playerConfig,spawn:{x:0,z:0,facing:Math.PI},gravity:3.5,jumpSpeed:5.2,airAcceleration:16,runSpeed:6.2};
+  private readonly tuning={...playerConfig,spawn:{x:0,z:0,facing:Math.PI},gravity:3.5,jumpSpeed:5.2,airAcceleration:16,walkSpeed:4.8,runSpeed:7.4};
   private readonly player:PlayerController;
   private rig?:CameraRig;
   private readonly feet=new Footfalls();

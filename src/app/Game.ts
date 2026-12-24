@@ -105,6 +105,8 @@ export class Game {
   private readonly thief:ScrapThief;
   private readonly glimpse:Glimpse;
   private readonly pad:PadFlow;
+  private readonly upgrades:BaseUpgrades;
+  private readonly airPipes=new AirPipes();
   private readonly smallShadows:readonly NearShadows[];
   private readonly tanks:RocketTanks;
   private readonly crater: CraterStory;
@@ -206,6 +208,7 @@ export class Game {
       routes: (x,z) => this.objectives.routes(x,z),
       trackRoute: id => this.objectives.selectRoute(id),
       objectiveTarget: () => this.objectives.targetPoint(this.player.position.x, this.player.position.z),
+      ironSpots: () => this.meteors.onGround,
       survivorPosition: () => (this.state.hasFlag(flags.rescued) ? this.rescue.survivor.position : null),
     });
     this.scene.add(this.anticipation.finds.root,this.anticipation.gardenView.root);
@@ -361,7 +364,10 @@ export class Game {
       boundsRadius: () => reachAt(this.state, this.player.position.x, this.player.position.z),
     });
     this.creatures.addObstacles([this.rover.body]);
-    this.suit = new SuitAirSystem({ ...services, player: this.player, cameraRig: this.cameraRig, inVehicle: () => this.rover.driving });
+    this.suit = new SuitAirSystem({ ...services, player: this.player, cameraRig: this.cameraRig, inVehicle: () => this.rover.driving, rover: () => (this.state.hasFlag(flags.roverRepaired) ? this.rover.focus : null) });
+    this.scene.add(this.airPipes.root);
+    this.world.colliders.addSolid(this.airPipes.solids);
+    this.upgrades=new BaseUpgrades({...services,reinforce:(id,animate)=>this.construction.reinforce(id,animate)});
     this.guidance = new Guidance({
       state: this.state,
       hud: this.hud,
@@ -393,7 +399,7 @@ export class Game {
         journalOpen: () => this.anticipation.journalOpen,
         setFocusedResource: (id) => this.resources.setFocused(id),
       },
-      [this.resources, this.construction, this.dayNight, this.creatures, this.jobs, this.rescue, this.expedition, this.luna3, this.farming, this.canteen, this.meteors, this.rover, this.archive, this.landing, this.residents, this.orbit, this.anticipation, this.crater, this.thief, this.fields, this.regions],
+      [this.resources, this.construction, this.upgrades, this.dayNight, this.creatures, this.jobs, this.rescue, this.expedition, this.luna3, this.farming, this.canteen, this.meteors, this.rover, this.archive, this.landing, this.residents, this.orbit, this.anticipation, this.crater, this.thief, this.fields, this.regions],
     );
     this.hud.setInventory(this.state.inventory.getSlots());
 
@@ -554,7 +560,7 @@ export class Game {
     this.jobs.fixedUpdate(step);
     if(!locked&&!reading)this.jobs.night(step,this.dayNight.clock,player.position);
     if (!locked&&!reading) this.meteors.fixedUpdate(step);
-    if (!locked) this.suit.fixedUpdate(step, intent.run && Math.hypot(intent.moveX, intent.moveZ) > 0.1);
+    if (!locked) this.suit.fixedUpdate(step, intent.run && Math.hypot(intent.moveX, intent.moveZ) > 0.1, Math.hypot(player.velocity.x, player.velocity.z) < 0.4 && player.grounded);
     this.tool.afterStep(step);
     if (!driving) this.movement.afterStep(wasGrounded, Math.hypot(px - bx, pz - bz), intent.run);
   };
@@ -671,6 +677,7 @@ export class Game {
     this.world.spur.update(this.state.hasFlag('arca-reserve'));
     this.resources.update(frameDelta, elapsed);
     this.construction.animate(frameDelta, elapsed);
+    this.airPipes.update(f=>this.state.hasFlag(f));
     this.objectives.update(pp.x, pp.z);
     this.objectives.updateDirection(pp.x, pp.z, this.cameraRig.forwardX, this.cameraRig.forwardZ);
     this.world.dust.update(frameDelta);
@@ -802,6 +809,8 @@ import {ScrapThief} from './ScrapThief.ts';
 import {Glimpse} from './Glimpse.ts';
 import {NearShadows} from '../rendering/nearShadows.ts';
 import {PadFlow} from './PadFlow.ts';
+import {BaseUpgrades} from './BaseUpgrades.ts';
+import {AirPipes} from '../world/AirPipes.ts';
 import {RocketTanks} from './RocketTanks.ts';
 import {Residents} from './Residents.ts';
 
