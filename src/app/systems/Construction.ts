@@ -5,6 +5,7 @@ import { build, type BuildCheck, checkBuild } from '../../colony/buildCommands.t
 import { type BuildingDefinition, buildingDefinitions, type BuildingId } from '../../colony/buildingDefinitions.ts';
 import { upgradeOf, upgradeSide } from '../../colony/upgrades.ts';
 import { BuildSiteView } from '../../colony/BuildSiteView.ts';
+import { openPad } from '../../colony/openPad.ts';
 import { type BuildPad, buildingYaw, findPad, padTopY, worldColliders } from '../../colony/placement.ts';
 import type { PlacedBuilding } from '../../colony/ColonyState.ts';
 import type { GameState } from '../../core/GameState.ts';
@@ -67,11 +68,11 @@ export class Construction implements InteractionHandler {
     return worldData.buildPads.map((pad) => ({ id: pad.id, x: pad.x, y: padTopY(pad), z: pad.z, range: 3.4, promptKey: 'promptBuild' }));
   }
 
-  /** Pads are interactable while empty and something is waiting to be built. */
+  /** Only the slab that is waiting for the next building (colony/openPad.ts). */
   isAvailable(id: string): boolean | undefined {
     if (!findPad(id)) return undefined;
     const state = this.host.state;
-    return state.colony.onPad(id) === undefined && pendingBuilding(state) !== null;
+    return openPad(state)?.id === id;
   }
 
   use(id: string): boolean {
@@ -154,6 +155,8 @@ export class Construction implements InteractionHandler {
 
   /** Per frame, always: the buildings' idle animation. */
   animate(dt: number, elapsed: number): void {
+    const state = this.host.state, open = openPad(state)?.id;
+    this.sites.showPads((id) => id === open || state.colony.onPad(id) !== undefined, dt);
     this.sites.update(dt, elapsed);
   }
 

@@ -8,6 +8,7 @@ import type { InteractionHandler } from '../../interaction/InteractionSystem.ts'
 import type { ItemId } from '../../inventory/itemDefinitions.ts';
 import type { PlayerController } from '../../player/PlayerController.ts';
 import type { PlayerModel } from '../../player/PlayerModel.ts';
+import { feats } from '../../progression/achievements.ts';
 import { flags, ROVER_SCRAP } from '../../progression/objectives.ts';
 import type { CameraRig } from '../../rendering/CameraRig.ts';
 import { treadTexture } from '../../rendering/paintedTextures.ts';
@@ -93,6 +94,8 @@ export class RoverSystem implements InteractionHandler {
   private dustTimer = 0;
   private readonly tracks = new Footprints(900, treadTexture(), terrainHeight, 0.7, { width: 0.36, length: 0.6 });
   private trackDistance = 0;
+  /** Seconds of the jump under way. */
+  private airborne = 0;
   /** This step's hard obstacles (rebuilt from the live list: people and creatures come and go). */
   private readonly hard: CapsuleCollider[] = [];
   private ramSoundAt = -1;
@@ -220,6 +223,8 @@ export class RoverSystem implements InteractionHandler {
       }
     }
     const moved = Math.hypot(r.x - before.x, r.z - before.z);
+    this.airborne = driving && !r.grounded ? this.airborne + dt : 0;
+    if (this.airborne > 1.2) this.host.state.setFlag(feats.flight);
     this.model.spinWheels(moved * Math.sign(r.speed));
     // Tyre tracks: one print under each side's wheels, while they touch the ground.
     if (r.grounded) {

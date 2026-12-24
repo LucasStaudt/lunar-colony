@@ -1,3 +1,4 @@
+import { achievementFlag, achievements, earned, platinum, progress } from '../progression/achievements.ts';
 import type { CapsuleCollider } from '../world/collision.ts';
 import {gates} from '../progression/afterglow.ts';
 import {chambers} from '../progression/chambers.ts';
@@ -221,6 +222,7 @@ export class Anticipation {
       if (input.consumePress('page1')) this.journal.setTab('map');
       if (input.consumePress('page2')) this.journal.setTab('logs');
       if (input.consumePress('page3')) this.journal.setTab('finds');
+      if (input.consumePress('page4')) this.journal.setTab('feats');
       if (wasReading && input.pointerLocked && this.journal.currentTab === 'map') {
         if (up !== down) this.journal.moveRoute(up ? -1 : 1);
         if (confirm) {
@@ -236,6 +238,7 @@ export class Anticipation {
       input.consumePress('page1');
       input.consumePress('page2');
       input.consumePress('page3');
+      input.consumePress('page4');
     }
 
     const tutorial = state.hasFlag(flags.crewHome) && !state.hasFlag(flags.luna3Heard);
@@ -378,6 +381,7 @@ export class Anticipation {
       map: this.mapModel(px, pz, facing),
       logs: unlockedEntries(journalEntries, has, 'logs'),
       finds: unlockedEntries(journalEntries, has, 'finds'),
+      feats: { list: achievements.map((a) => ({ a, done: earned(state, a), ...progress(state, a) })), platinum: has(achievementFlag(platinum.id)) },
       unseen,
     });
     this.markTabSeen();
@@ -386,14 +390,14 @@ export class Anticipation {
   /** Pages on the tab being looked at count as seen (the highlight stays until reopened). */
   /** Controller: LB/RB turn the pages. */
   turnPage(step: -1 | 1): void {
-    const order = ['map', 'logs', 'finds'] as const;
+    const order = ['map', 'logs', 'finds', 'feats'] as const;
     this.journal.setTab(order[(order.indexOf(this.journal.currentTab) + step + order.length) % order.length]!);
     this.markTabSeen();
   }
 
   private markTabSeen(): void {
     const tab = this.journal.currentTab;
-    if (tab === 'map') return;
+    if (tab === 'map' || tab === 'feats') return;
     const { state } = this.host;
     for (const e of unlockedEntries(journalEntries, (f) => state.hasFlag(f), tab)) state.journalSeen.add(e.id);
   }

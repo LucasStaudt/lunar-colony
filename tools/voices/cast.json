@@ -203,7 +203,12 @@
    "cado",
    "tape"
   ],
-  "cadoShock": ["cado", "helmet", 2.1, 0.9],
+  "cadoShock": [
+   "cado",
+   "helmet",
+   2.1,
+   0.9
+  ],
   "cadoPoint": [
    "cado",
    "helmet",
@@ -263,10 +268,6 @@
    "radio"
   ],
   "tankAgain": [
-   "cado",
-   "helmet"
-  ],
-  "glimpseCado": [
    "cado",
    "helmet"
   ],
@@ -530,6 +531,26 @@
   "lossTwo": [
    "guardian",
    "nari"
+  ],
+  "fetchCado": [
+   "cado",
+   "helmet"
+  ],
+  "fetchGuga": [
+   "guga",
+   "helmet"
+  ],
+  "fetchLucia": [
+   "lucia",
+   "helmet"
+  ],
+  "fetchAnne": [
+   "anne",
+   "helmet"
+  ],
+  "airCado": [
+   "cado",
+   "radio"
   ]
  },
  "spoken": {

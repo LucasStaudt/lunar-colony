@@ -1,3 +1,4 @@
+import { feats, recordFeat } from '../progression/achievements.ts';
 import {contracts,recordJob} from '../progression/afterglow.ts';
 import { type Camera, type Scene, Vector3 } from 'three';
 import type { PlayOptions } from '../audio/AudioEngine.ts';
@@ -349,6 +350,7 @@ export class CreatureSystem {
       dust.burst(p.x, p.y + 0.3, p.z, 12, 1.2, 0.5);
       rings.spawn(p.x, p.y + 0.4, p.z, ax, 0, az, 1.2, 0.3, { color: palette.mustard });
       if (result === 'defeated') {
+        recordFeat(state, feats.defeat, 20);
         const completed=c.stats.speciesId==='saltador'&&recordJob(state,contracts[0]);
         const amount = dropAmount(c.stats, this.random);
         const given = this.host.giveItems(species[c.stats.speciesId].drop.itemId, amount);
@@ -396,6 +398,7 @@ export class CreatureSystem {
     c.stats.stunned = false;
     c.stats.hp = c.stats.maxHp;
     c.name = this.pickName();
+    recordFeat(this.host.state, feats.friend, 5);
     const p = c.position;
     this.host.dust.burst(p.x, p.y + 0.3, p.z, 20, 1.4, 0.6);
     this.host.rings.spawn(p.x, p.y + 0.2, p.z, 0, 1, 0, 1.8, 0.45, { color: palette.mustard });

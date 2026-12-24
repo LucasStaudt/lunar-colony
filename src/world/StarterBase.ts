@@ -1,4 +1,4 @@
-import { mergeOwnedStatic } from '../rendering/mergeStatic.ts';
+import { mergeOwnedStatic, mergeStaticMeshes } from '../rendering/mergeStatic.ts';
 import {
   BoxGeometry,
   CatmullRomCurve3,
@@ -22,6 +22,7 @@ import { flagTexture, habitatWallTexture, padTexture } from '../rendering/painte
 import { toon } from '../rendering/toon.ts';
 import { createGlow } from '../utils/glowTexture.ts';
 import { createBerm } from './BaseBerm.ts';
+import { mapModel } from './models/mapModel.ts';
 import { baseLayout } from './structureLayout.ts';
 import { basePadY, terrainHeight } from './terrainHeight.ts';
 import { worldData } from './worldData.ts';
@@ -38,6 +39,7 @@ export class StarterBase {
   private readonly flag: Mesh;
   /** Pad perimeter lamps: dim on emergency power until the panel is fixed. */
   private readonly padLamp = toon(palette.mustard, { emissive: palette.mustard, emissiveIntensity: 0.15 });
+  private readonly edge = new Group();
   private brokenPanel: { group: Group; pole: Mesh; board: Mesh } | null = null;
   private repairT = -1;
   private powered = false;
@@ -53,10 +55,8 @@ export class StarterBase {
     this.root.rotation.y = b.yaw;
 
     const cream = toon(palette.cream);
-    const creamShade = toon(palette.creamShade);
     const metal = toon(palette.metal);
     const ink = toon(palette.inkSoft);
-    const petrol = toon(palette.petrol);
     const orange = toon(palette.orange);
     const lamp = toon(palette.mustard, { emissive: palette.mustard, emissiveIntensity: 1.4 });
     const solar = toon(palette.petrol);
@@ -64,30 +64,30 @@ export class StarterBase {
     // Pad: compacted ground with what is left of the paint. Its edge dissolves into the dust.
     const pad = this.add(new Mesh(new CircleGeometry(worldData.base.padRadius, 48), toon(0xffffff, { map: padTexture(), transparent: true, depthWrite: false })), 0, 0.07, 0, false, true);
     pad.rotation.x = -Math.PI / 2;
+    // Edge lamps, set up when the panel stands again: dead ones were only litter on the ground.
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2;
       const r = worldData.base.padRadius - 0.25;
-      this.add(new Mesh(new BoxGeometry(0.22, 0.07, 0.22), this.padLamp), Math.sin(a) * r, 0.1, Math.cos(a) * r, false);
+      const post = new Mesh(new BoxGeometry(0.22, 0.07, 0.22), this.padLamp);
+      post.position.set(Math.sin(a) * r, 0.1, Math.cos(a) * r);
+      this.edge.add(post);
     }
+    mergeStaticMeshes(this.edge);
+    this.edge.visible = false;
+    this.edge.userData.noMerge = true;
+    this.root.add(this.edge);
 
     // Habitat: painted wall, dome, door frame, service ring.
     const h = baseLayout.habitat;
     const wall = this.add(new Mesh(new CylinderGeometry(h.radius, h.radius, h.wallHeight, 24, 1, true), toon(0xffffff, { map: habitatWallTexture() })), 0, h.wallHeight / 2 + 0.08, 0);
     wall.rotation.y = Math.PI; // puts the window-free strip at the door
-    this.add(new Mesh(new SphereGeometry(h.radius, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), cream), 0, h.wallHeight + 0.08, 0);
-    this.add(new Mesh(new TorusGeometry(h.radius + 0.03, 0.08, 6, 32), metal), 0, h.wallHeight + 0.1, 0).rotation.x = Math.PI / 2;
-    this.add(new Mesh(new TorusGeometry(h.radius + 0.05, 0.13, 6, 32), ink), 0, 0.25, 0).rotation.x = Math.PI / 2;
-    // Dome hatch + vent
-    this.add(new Mesh(new CylinderGeometry(0.55, 0.6, 0.18, 12), creamShade), 0, h.wallHeight + h.radius + 0.02, 0);
-    this.add(new Mesh(new BoxGeometry(0.5, 0.35, 0.5), metal), 1.2, h.wallHeight + 1.9, -0.6).rotation.z = -0.5;
+    // Dome with its patches, and the entry: sculpted in tools/blender.
+    this.root.add(mapModel('habitat'));
 
     this.root.add(createBerm());
 
-    // Door: frame, dark recess, warning stripes.
-    this.add(new Mesh(new BoxGeometry(1.4, 2.05, 0.45), creamShade), 0, 1.1, h.radius - 0.08);
-    this.add(new Mesh(new BoxGeometry(1.0, 1.7, 0.1), petrol), 0, 1.0, h.radius + 0.16, false);
-    this.add(new Mesh(new BoxGeometry(1.42, 0.12, 0.47), orange), 0, 2.08, h.radius - 0.08, false);
-    this.add(new Mesh(new BoxGeometry(0.16, 0.16, 0.06), lamp), 0.48, 1.25, h.radius + 0.2, false);
+    // Keypad by the door.
+    this.add(new Mesh(new BoxGeometry(0.16, 0.16, 0.06), lamp), 0.7, 1.25, h.radius + 0.17, false);
 
     // Solar array (one collapsed) with cables running to the habitat.
     const sp = baseLayout.solarPanel;
@@ -158,7 +158,7 @@ export class StarterBase {
     this.floodLight.position.set(0, 6, 0);
     this.root.add(this.floodLight);
     this.doorGlow = createGlow(palette.mustard, 1.0);
-    this.doorGlow.position.set(0.48, 1.25, h.radius + 0.28);
+    this.doorGlow.position.set(0.7, 1.25, h.radius + 0.25);
     this.root.add(this.doorGlow);
     // US-03: fewer draw calls (parts kept in fields stay separate).
     mergeOwnedStatic(this, this.root);
@@ -204,6 +204,7 @@ export class StarterBase {
       this.applyRepair(this.repairT);
     }
     if (this.repairT >= 1 && !this.powered) this.powered = true;
+    this.edge.visible = this.powered;
     // Lamps flicker on, then stay steady.
     const target = this.powered ? 1.5 + this.night * 1.2 : 0.15;
     const power = Math.max(0,this.repairT);

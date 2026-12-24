@@ -7,6 +7,7 @@ import { type ItemId, itemDefinitions } from '../../inventory/itemDefinitions.ts
 import type { PlayerController } from '../../player/PlayerController.ts';
 import { type AirEvent, airFraction, airLevel, blackoutLoss, newSuitAir, refill, restoreAir, setCapacity, type SuitAir, suitAirConfig, tickAir } from '../../player/suitAir.ts';
 import {chambers} from '../../progression/chambers.ts';
+import { feats } from '../../progression/achievements.ts';
 import { flags } from '../../progression/objectives.ts';
 import type { CameraRig } from '../../rendering/CameraRig.ts';
 import type { HUD } from '../../ui/HUD.ts';
@@ -32,6 +33,8 @@ export interface SuitAirHost {
   inVehicle(): boolean;
   /** The rover, once it runs: its tanks feed the suit from the outside too. */
   rover(): { x: number; z: number } | null;
+  /** Somebody from the base who can go out for the player (null while alone). */
+  fetcher(): { line: StringKey; bring(x: number, z: number, facing: number): void } | null;
   sound(cue: SoundCue, options?: PlayOptions): void;
 }
 
@@ -162,11 +165,25 @@ export class SuitAirSystem {
     }
     const percent = Math.ceil(airFraction(this.air) * 100);
     const level = airLevel(this.air);
+    this.alert(level);
     const key = `${percent}|${level}|${this.wasSafe}`;
     if (key === this.shownKey) return;
     this.shownKey = key;
     // Seconds of walking left (the drain is 1 per second walking).
     this.host.hud.setAir(percent, level, this.wasSafe && percent < 100, Math.max(0, Math.ceil(this.air.air)));
+  }
+
+  private shownAlert = '';
+  /** The big notice while the air runs low out there: what, how long, and how far the nearest bottle is. */
+  private alert(level: ReturnType<typeof airLevel>): void {
+    let text = '';
+    if (this.needsReturn) {
+      const p = this.host.player.position, to = this.returnPoint(p.x, p.z);
+      text = t(level === 'critical' ? 'airAlertCritical' : 'airAlertLow', { s: Math.ceil(this.air.air), place: t(to.nameKey), m: Math.round(Math.hypot(to.x - p.x, to.z - p.z)) });
+    }
+    if (text === this.shownAlert) return;
+    this.shownAlert = text;
+    this.host.hud.setAirAlert(text, level === 'critical');
   }
 
   private isSafe(x: number, z: number): boolean {
@@ -192,10 +209,12 @@ export class SuitAirSystem {
     const hud = this.host.hud;
     switch (event) {
       case 'low':
-        hud.showToast(t('toastAirLow'), 'warning');
+        // The banner on screen says how long and how far; a voice makes it heard.
+        this.host.sound('air-alarm');
+        if (this.host.fetcher() && !hud.cardBusy && !hud.radioBusy) hud.showFieldLine(t('airCado'), true);
         break;
       case 'critical':
-        hud.showToast(t('toastAirCritical'), 'warning');
+        this.host.sound('air-alarm');
         break;
       case 'refilled':
         // Silent when there was plenty left: a short walk is not news.
@@ -215,9 +234,16 @@ export class SuitAirSystem {
     }
   }
 
-  /** Out of air: fade out, wake up in the habitat with a full tank, minus half the raw materials. */
+  /**
+   * Out of air: fade out, wake up at the habitat door with a full tank, minus
+   * half the raw materials. Playtest 24/12 ("não parece que ninguém veio me
+   * salvar"): whoever went out for you is standing there and says so. Before
+   * Cadó there is nobody, so the suit walks home by itself.
+   */
   private blackout(): void {
     const { hud, state, player, cameraRig } = this.host;
+    const help = this.host.fetcher();
+    if (help) state.setFlag(feats.fetched);
     this.blackoutTimer =
       hud.sleep(
         () => {
@@ -236,13 +262,19 @@ export class SuitAirSystem {
           const ox = door.x - b.x;
           const oz = door.z - b.z;
           const len = Math.hypot(ox, oz) || 1;
-          player.teleport(door.x + (ox / len) * 1.6, door.z + (oz / len) * 1.6);
+          player.teleport(door.x + (ox / len) * 3.4, door.z + (oz / len) * 3.4);
           player.facing = Math.atan2(ox, oz);
           cameraRig.placeBehind(player.facing);
-          window.setTimeout(() => hud.showToast(lost.length ? t('toastBlackoutLost', { items: lost.join(', ') }) : t('toastBlackout'), 'warning'), 1400);
+          help?.bring(player.position.x + (ox / len) * 2.1 + (oz / len) * 1.5, player.position.z + (oz / len) * 2.1 - (ox / len) * 1.5, Math.atan2(-ox, -oz));
+          window.setTimeout(() => {
+            if (help) hud.showFieldLine(t(help.line), true);
+            else hud.showTransmission(t('mySuit'), t('suitWalkedBack'), 5200, 'instant');
+          }, 2500);
+          if (lost.length) window.setTimeout(() => hud.showToast(t('toastBlackoutLost', { items: lost.join(', ') }), 'warning'), 7600);
         },
         t('blackoutLine'),
         'blackout',
+        t(help ? 'blackoutFetched' : 'blackoutSuit'),
       ) / 1000;
   }
 }

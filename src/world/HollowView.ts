@@ -6,6 +6,8 @@ import { hollow, type Site } from '../progression/hollow.ts';
 import type { GameState } from '../core/GameState.ts';
 
 const glow=(color:number)=>new MeshBasicMaterial({color});
+/** Unlit, with the shading painted on the model: glowing things keep their shape. */
+const paint=(color:number)=>new MeshBasicMaterial({color,vertexColors:true});
 const stone=(color:number)=>new MeshStandardMaterial({color,flatShading:true,roughness:.83});
 const rock=new DodecahedronGeometry(1), gem=new OctahedronGeometry(1);
 const ball=new SphereGeometry(1,14,10), block=new BoxGeometry(1,1,1);
@@ -42,7 +44,7 @@ export class HollowView {
   }
   private readonly guardian=group(this.scene,0,0,-11);
   private readonly nodes:Mesh[]=[];
-  private readonly sap=glow(0xffbc5e);
+  private readonly sap=paint(0xffbc5e);
   private readonly drillMap;
   dispose(){this.drillMap.dispose();}
   private readonly legs:Mesh[]=[];
@@ -61,10 +63,17 @@ export class HollowView {
     sun.position.set(-6,11,-3);
     scene.add(sun,new HemisphereLight(0xe8f6ff,0x835993,1.85),this.player.root);
     const rng=createRandom(284);
-    const teal=glow(0x57ffde), amber=glow(0xffb852), pink=glow(0xff739e);
-    const basalt=stone(0x223457), lilac=stone(0x61488c), jade=stone(0x218b9d), ink=stone(0x10182f);
-    const floor=stone(0x304467);
-    add(set,new CylinderGeometry(18,18,.65,64),floor,0,-.33,0,1);
+    const teal=glow(0x57ffde), amber=glow(0xffb852);
+    // Rock, roots and everything that glows were sculpted in Blender (tools/blender, `chamber`).
+    const hide=mapMaterial(), lit=paint(0xffffff), tints=[paint(0x57ffde),paint(0xff7ba6)] as const;
+    const piece=(parent:Group,id:MapModelId,material:Material,x=0,y=0,z=0,yaw=0,size=1)=>{
+      const m=new Mesh(mapGeometry(id),material);
+      m.position.set(x,y,z);m.rotation.y=yaw;m.scale.setScalar(size);
+      parent.add(m);
+      return m;
+    };
+    piece(set,'root-chamber',hide);piece(set,'root-bark',hide);
+    piece(set,'root-lights',lit);piece(set,'root-veins',this.veins);
     const shade=glow(0x111f38);
     add(this.shadow,ball,shade,0,.008,0,.51,.018,.36);
     for(const site of [hollow.gabriel,hollow.henrique]){
@@ -72,104 +81,43 @@ export class HollowView {
       add(set,ball,shade,site.x+1.45,.01,site.z,.91,.02,.68);
     }
     add(this.pulse,hoop,teal,0,0,0,1).rotation.x=Math.PI/2;
-    // A low relief of mineral paths across the floor.
-    const blue=stone(0x354d74),navy=stone(0x2b3d60);
-    for(let j=0;j<85;j++){
-      const a=j*2.39996,r=3+11*(j%23)/22;
-      add(set,rock,j%3?blue:navy,r*Math.sin(a),-.027,r*Math.cos(a),.8+j%5*.19,.055,.46+j%4*.21).rotation.y=a;
-    }
-    for(const p of [hollow.west,hollow.east,hollow.shoal]){
-      for(let j=0;j<15;j++){
-        const a=j*2.39996,r=1.6+.9*(j%5)/5;
-        add(set,gem,p===hollow.shoal?teal:amber,p.x+r*Math.sin(a),.04,p.z+r*Math.cos(a),.04,.055,.105).rotation.y=a;
-      }
-    }
-    // Hexagonal organ pipes surround the chamber. The south lip stays below the camera.
-    for(let i=0;i<88;i++){
-      const a=i*Math.PI/44,r=16.9+1.7*rng();
-      const x=r*Math.sin(a),z=r*Math.cos(a),h=(z>8?1.6:6.6)*(.6+rng());
-      add(set,pillar,i%4?basalt:lilac,x,h/2-.55,z,1.45,h,1.45);
-      if(i%3===0) add(set,gem,i%2?pink:teal,x*.91,h*.57,z*.91,.25,h*.48,.27).rotation.z=Math.sin(a)*.28;
-    }
-    for(let i=0;i<135;i++){
-      const a=rng()*6.283,r=Math.sqrt(rng())*15,s=.035+rng()*.13;
-      add(set,rock,i%3?basalt:lilac,Math.sin(a)*r,.012,Math.cos(a)*r,s,s*.38,s*1.4);
-    }
-    // Mineral seams and bioluminescent mushrooms.
-    for(let i=0;i<28;i++){
-      const a=i*2.4,r=13.7+rng()*1.4,x=Math.sin(a)*r,z=Math.cos(a)*r;
-      for(let j=0;j<4;j++){
-        const h=.2+rng()*.68,dx=x+rng()-.5,dz=z+rng()-.5;
-        add(set,pillar,lilac,dx,h/2,dz,.065,h,.065);
-        add(set,ball,i%2?pink:teal,dx,h,dz,h*.37,h*.18,h*.37);
-      }
+    // Mushrooms in the damp at the foot of the wall.
+    for(let i=0;i<30;i++){
+      const a=i*2.4,r=13.6+rng()*1.3,x=Math.sin(a)*r,z=Math.cos(a)*r;
+      if(Math.hypot(x-hollow.west.x,z-hollow.west.z)<2.2||Math.hypot(x,z-12)<3.4)continue;
+      piece(set,'root-shroom',tints[i%2]!,x,-.03,z,a*3,.75+rng()*.75);
     }
     for(const [i,p] of [hollow.henrique,hollow.gabriel].entries()){
       const model=this.crew[i]!;
       scene.add(model.root);
-      add(set,block,basalt,p.x+1.45,.65,p.z,1,1.3,1);
-      for(let n=0;n<3;n++)add(set,block,i?this.veins:teal,p.x+1.45,.45+n*.25,p.z+.51,.7,.105,.05);
+      piece(set,'root-pump',hide,p.x+1.45,0,p.z);
+      for(let n=0;n<3;n++)add(set,block,i?this.veins:teal,p.x+1.45,.52+n*.2,p.z+.47,.62,.085,.03);
     }
-    for(const sample of this.samples){
-      for(let i=-1;i<=1;i++){
-        const x=i*.49;
-        add(sample,gem,amber,x,.72,0,.38,i?1.05:1.65,.38).rotation.z=-i*.42;
-        add(sample,rock,lilac,x,.17,0,.52,.42,.6);
-      }
-    }
-    const lift=group(set,0,0,12);
-    add(lift,pillar,ink,0,.035,0,2,.12,2);
-    add(lift,hoop,amber,0,.12,0,1.6).rotation.x=Math.PI/2;
-    for(const side of [-1,1]){
-      add(lift,pillar,jade,side*1.5,1.15,0,.18,2.3,.18);
-      add(lift,ball,teal,side*1.5,2.36,0,.16);
-    }
+    this.samples.forEach((sample,i)=>{
+      piece(sample,'root-amber',hide,0,0,0,i*2);piece(sample,'root-amber-light',lit,0,0,0,i*2);
+    });
     // A broken aqueduct links Gabriel's pump to the living archive.
     for(let i=0;i<19;i++){
       const t=i/18;
       add(set,rock,this.veins,8-8*t,.035,-7-4*t+Math.sin(t*6)*.45,.24,.045,.12);
     }
-    for(let i=0;i<3;i++)add(set,hoop,this.veins,0,.05+i*.03,-11,1.4+i*.54).rotation.x=Math.PI/2;
+    for(const r of [1.24,1.8,2.33])add(set,hoop,this.veins,0,.02,-11,r).rotation.x=Math.PI/2;
     // The failed survey route is distinct from the living lift.
     const rig=group(set,-10,.14,9);
     rig.rotation.y=1.06;rig.rotation.z=-.2;
     this.drillMap=ruinedDrill(rig);
     const cable=stone(0xe26432);
-    for(let j=0;j<14;j++){
-      const x=-10+rng()*3,z=9+rng()*2;
-      add(set,rock,basalt,x,.14,z,.57+rng(),.52+rng(),.76);
-    }
     vine(set,cable,.065,[-10,1.2,9],[-8,.12,8],[-6,.09,6.3],[-3,.1,6.4],[-2.55,.6,7]);
-    // The same teal roots seen in the flower connect the lift, the filter and the archive.
-    const bark=stone(0x185360);
-    for(let i=0;i<11;i++){
-      const a=(i-5)*.34,dx=Math.sin(a),dz=-Math.cos(a);
-      const bend=Math.sin(i*4.35)*1.14;
-      const nodes=[[16*dx,8+rng()*3,16*dz],[14*dx+bend,3.1,14*dz],[13*dx,.18,13*dz],
-        [10*dx-bend,.01,11*dz],[8*dx,-.1,8*dz],[6*dx+bend,-.78,6*dz]];
-      const width=.23+rng()*.18;
-      vine(set,bark,width,...nodes);
-      vine(set,this.veins,.038,...nodes.map(([x,y,z])=>[x!*.98,y!+width,z!*.98]));
-      vine(set,bark,.105,[10*dx-bend,.07,11*dz],[9*dx-bend+dz,.14,10*dz-dx],[8*dx+dz*2,-.26,9*dz-dx*2]);
-    }
-    for(const side of [-1,1]){
-      vine(set,bark,.31,[side*1.6,0,12],[side*4,.02,11],[side*10,.1,8],[side*14,1,3],[side*15,6,0]);
-      vine(set,teal,.052,[side*1.6,.29,12],[side*4,.3,11],[side*10,.39,8],[side*14,1.27,3],[side*15,6,0]);
-    }
     const bed=hollow.shoal;
     for(let j=0;j<9;j++){
       const a=j*2.4,r=j===0?0:1.4;
       const x=bed.x+Math.sin(a)*r,z=bed.z+Math.cos(a)*r;
       const h=.67+rng()*.73;
-      vine(set,jade,.11,[x,.03,z],[x+.26,.38,z],[x,h,z]);
-      add(set,rock,bark,x,.08,z,.56,.26,.5);
-      const node=add(set,ball,this.sap,x,h,z,.23,.37,.23);
+      piece(set,'root-pod',hide,x,h,z,a,1.25);
+      const node=piece(set,'root-pod-light',this.sap,x,h,z);
       this.nodes.push(node);
       node.userData.noMerge=true;
-      add(set,hoop,teal,x,h-.17,z,.32).rotation.x=Math.PI/2;
     }
-    vine(set,bark,.18,[-6,.1,-9],[-2,.06,-7],[2,.08,-5],[5,.15,-6],[9.45,.53,-7]);
-    vine(set,this.veins,.041,[-6,.28,-9],[-2,.24,-7],[2,.26,-5],[5,.33,-6],[9.45,.71,-7]);
     // Suspended in the roots above Gabriel’s filter until power returns.
     const brass=stone(0xba6e37),glass=glow(0x72ffe7);
     add(this.lens,hoop,brass,0,0,0,.48);
@@ -204,7 +152,7 @@ export class HollowView {
     this.samples[0]!.visible=!s.hasFlag(hollow.west.flag);
     this.samples[1]!.visible=!s.hasFlag(hollow.east.flag);
     this.sap.color.setHex(s.hasFlag(hollow.shoal.flag)?0x63ffcf:0xffbd67);
-    this.nodes.forEach((m,i)=>m.scale.y=.37+.06*Math.sin(time*2+i));
+    this.nodes.forEach((m,i)=>m.scale.setScalar(1.25+.08*Math.sin(time*2+i)));
     const filtered=s.hasFlag(hollow.gabriel.flag);
     const u=Math.max(0,Math.min(1,(time-this.foundAt)/1.24));
     this.lens.visible=!filtered||u<1;
@@ -246,6 +194,8 @@ export class HollowView {
 }
 
 
+import { mapGeometry, mapMaterial } from './models/mapModel.ts';
+import type { MapModelId } from './models/mapModels.ts';
 import {ruinedDrill,vine} from './ShepardRoots.ts';
 
 import {keeperBody} from '../creatures/Fauna.ts';

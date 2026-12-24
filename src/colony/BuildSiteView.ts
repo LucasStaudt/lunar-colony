@@ -26,6 +26,7 @@ interface Rising {
 export class BuildSiteView {
   readonly root = new Group();
   private readonly placed: Prefab[] = [];
+  private readonly slabs: { id: string; slab: Mesh; y: number; t: number }[] = [];
   private readonly rising: Rising[] = [];
   private readonly byKind = new Map<BuildingId, Prefab>();
   private readonly bolting: { part: Group; t: number }[] = [];
@@ -48,6 +49,8 @@ export class BuildSiteView {
       slab.rotation.y = pad.yaw;
       slab.receiveShadow = true;
       slab.name = pad.id;
+      slab.visible = false;
+      this.slabs.push({ id: pad.id, slab, y: slab.position.y, t: 0 });
       const face = new Mesh(new PlaneGeometry(PAD_SIZE, PAD_SIZE), top);
       face.rotation.x = -Math.PI / 2;
       face.position.y = PAD_THICKNESS / 2 + 0.004;
@@ -55,6 +58,16 @@ export class BuildSiteView {
       slab.add(face);
       this.root.add(slab);
     });
+  }
+
+  /** A slab nobody needs yet is not there; when its building comes up it settles into the dust. */
+  showPads(wanted: (id: string) => boolean, dt: number): void {
+    for (const s of this.slabs) {
+      const on = wanted(s.id);
+      s.slab.visible = on;
+      s.t = on ? Math.min(1, s.t + dt / 0.9) : 0;
+      s.slab.position.y = s.y - 0.14 * (1 - s.t) ** 2;
+    }
   }
 
   /** Shows (or updates) the translucent preview on a pad. Cheap to call every frame. */

@@ -1,12 +1,15 @@
-import { DodecahedronGeometry, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, type MeshToonMaterial, OctahedronGeometry, SphereGeometry } from 'three';
+import { Group, Mesh, MeshBasicMaterial, type MeshToonMaterial, OctahedronGeometry, SphereGeometry } from 'three';
 import { mergeStaticMeshes } from '../rendering/mergeStatic.ts';
 import { palette } from '../rendering/palette.ts';
 import { toon } from '../rendering/toon.ts';
-import type { CreatureModel } from './SaltadorModel.ts';
+import { mapGeometry, mapMaterial } from '../world/models/mapModel.ts';
+import type { MapModelId } from '../world/models/mapModels.ts';
+import { type CreatureModel, rareHide } from './SaltadorModel.ts';
 
 /**
- * A lunar geode. Two basalt hemispheres slide shut over a luminous fault.
- * The craters and mineral teeth belong to the shell, not the face.
+ * Pedrisco: a living geode shaped like a small armadillo. Basalt bands above,
+ * a stone bowl below, a ring of crystals between them; frightened, the two
+ * halves shut and it rolls. Sculpted in Blender (tools/blender, `pedrisco`).
  */
 export class PedriscoModel implements CreatureModel {
   readonly root = new Group();
@@ -30,56 +33,51 @@ export class PedriscoModel implements CreatureModel {
   private readonly eyes = new Group();
 
   constructor(rare = false) {
-    const shell = toon(rare ? palette.ink : palette.basalt);
-    const dark = toon(palette.sky);
+    const hide = rare ? rareHide() : mapMaterial();
     const glowColor = rare ? palette.amber : palette.moonGlass;
     this.glow = toon(glowColor, { emissive: glowColor, emissiveIntensity: 0.8 }).clone();
+    const solid = (id: MapModelId, parent: Group): Mesh => {
+      const m = new Mesh(mapGeometry(id), hide);
+      m.castShadow = true;
+      parent.add(m);
+      return m;
+    };
     this.root.add(this.inner);
     this.inner.scale.setScalar(1.58);
     this.inner.add(this.ball);
     this.ball.position.y = this.radius + 0.06;
 
-    const core = new Mesh(new IcosahedronGeometry(0.255, 1), dark);
-    core.scale.set(1.135, 0.97, 1.04);
-    core.castShadow = true;
-    this.ball.add(core);
-    for (const side of [1, -1]) {
+    // The geode: a dark heart with a ring of crystals that shows through the open seam.
+    const core = new Mesh(new SphereGeometry(0.215, 14, 10), toon(palette.sky));
+    core.scale.set(1.06, 0.9, 1);
+    this.ball.add(core, new Mesh(mapGeometry('pedrisco-geode'), this.glow));
+    for (const id of ['pedrisco-shell', 'pedrisco-base'] as const) {
       const half = new Group();
       this.ball.add(half);
       this.lidsOfShell.push(half);
-      faunaPart(half,side===1?'crust':'base',this.glow,rare);
-      if (side === 1 && rare) {
-        for (const x of [-0.08, 0, 0.08]) {
-          const shard = new Mesh(new OctahedronGeometry(0.045), this.glow);
-          shard.position.set(x, 0.258, 0.04);
-          shard.scale.y = x === 0 ? 2.15 : 1.41;
-          shard.rotation.z = -x * 5;
-          half.add(shard);
-        }
-      }
+      solid(id, half);
     }
     this.ball.add(this.face);
     this.face.add(this.eyes);
-    this.face.position.z = 0.245;
+    this.face.position.set(0, 0.005, 0.265);
+    solid('pedrisco-face', this.face);
+    // Big round eyes with a dark pupil: this one is afraid of you, not after you.
+    const pupil = toon(palette.ink);
     for (const side of [-1, 1]) {
-      const socket = new Mesh(new SphereGeometry(0.072, 12, 8), dark);
-      socket.position.set(side * 0.088, 0, 0.001);
-      socket.scale.set(1.1, 1.07, 0.56);
-      this.face.add(socket);
-      const eye = new Mesh(new SphereGeometry(0.052, 12, 8), this.glow);
-      eye.position.set(side * 0.088, 0, 0.032);
-      eye.scale.set(1.24,.34,.38);eye.rotation.z=side*.29;
-      this.eyes.add(eye);
+      const eye = new Mesh(new SphereGeometry(0.043, 12, 9), this.glow);
+      eye.position.set(side * 0.078, 0.028, 0.052);
+      eye.scale.set(0.95, 1.1, 0.6);
+      const dot = new Mesh(new SphereGeometry(0.018, 8, 6), pupil);
+      dot.position.set(side * 0.072, 0.026, 0.074);
+      dot.scale.set(0.8, 1.25, 0.5);
+      this.eyes.add(eye, dot);
     }
 
-    // Four stubby legs (they tuck in when it curls up).
-    for (const [x, z] of [[-0.14, 0.1], [0.14, 0.1], [-0.14, -0.1], [0.14, -0.1]] as const) {
+    // Six stubby legs (they tuck in when it curls up).
+    for (const [x, z] of [[-0.17, 0.13], [0.17, 0.13], [-0.19, 0], [0.19, 0], [-0.17, -0.13], [0.17, -0.13]] as const) {
       const leg = new Group();
       leg.position.set(x, 0.07, z);
-      const foot = new Mesh(new DodecahedronGeometry(0.06, 0), shell);
-      foot.scale.set(.69,1.15,1.44);
-      foot.castShadow = true;
-      leg.add(foot);
+      solid('pedrisco-leg', leg);
       this.inner.add(leg);
       this.legs.push(leg);
     }
@@ -161,5 +159,3 @@ export class PedriscoModel implements CreatureModel {
     this.eyes.visible = this.blink <= 0;
   }
 }
-
-import {faunaPart} from '../creatures/Fauna.ts';

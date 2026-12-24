@@ -1,9 +1,9 @@
-import { BoxGeometry, CapsuleGeometry, CylinderGeometry, Group, IcosahedronGeometry, Mesh, type Object3D, Quaternion, TorusGeometry, Vector3 } from 'three';
-import { mergeStaticMeshes } from '../rendering/mergeStatic.ts';
+import { BoxGeometry, CylinderGeometry, Group, Mesh, type Object3D, Quaternion, Vector3 } from 'three';
 import { crateTexture } from '../rendering/paintedTextures.ts';
 import { palette } from '../rendering/palette.ts';
 import { toon } from '../rendering/toon.ts';
 import { dampFactor } from '../utils/math.ts';
+import { mapGeometry, mapMaterial, mapModel } from './models/mapModel.ts';
 import type { Prop } from './LooseProps.ts';
 
 const UP = new Vector3(0, 1, 0);
@@ -26,7 +26,6 @@ export class LoosePropsView {
     this.root.name = 'loose-props';
     const crate = toon(0xffffff, { map: crateTexture('A7') });
     const drum = toon(palette.petrol);
-    const rock = toon(palette.rock);
     props.forEach((prop, i) => {
       const isDrum = prop.id.includes('drum');
       const isSlab = prop.id.includes('slab');
@@ -34,11 +33,9 @@ export class LoosePropsView {
       let mesh: Object3D;
       if (prop.gas > 0) mesh = tank(prop.radius);
       else if (isSlab) {
-        // A heavy chunk of rock: flattened, faceted.
-        const g = new IcosahedronGeometry(prop.radius * 1.05, 0);
-        g.scale(1.25, 0.75, 1.0);
-        g.computeVertexNormals();
-        mesh = new Mesh(g, rock);
+        // A heavy chunk of rock: flattened.
+        mesh = new Mesh(mapGeometry('rock-1'), mapMaterial());
+        mesh.scale.set(prop.radius * 1.3, prop.radius * 0.8, prop.radius * 1.05);
       } else mesh = isDrum ? new Mesh(new CylinderGeometry(prop.radius * 0.85, prop.radius * 0.85, s, 12), drum) : new Mesh(new BoxGeometry(s, s, s), crate);
       mesh.traverse((o) => { o.castShadow = o.receiveShadow = true; });
       mesh.rotation.y = i * 1.7;
@@ -86,18 +83,9 @@ export class LoosePropsView {
   }
 }
 
-/** An ARCA-7 pressure bottle: cream body, orange bands and valve, tail at local -Y. Two colours, two draws. */
-function tank(r: number): Group {
-  const g = new Group();
-  const add = (mesh: Mesh, y: number): Mesh => {
-    mesh.position.y = y;
-    g.add(mesh);
-    return mesh;
-  };
-  add(new Mesh(new CapsuleGeometry(r * 0.72, r * 1.5, 5, 12), toon(palette.cream)), 0);
-  for (const y of [-0.62, 0.62]) add(new Mesh(new TorusGeometry(r * 0.73, r * 0.09, 5, 14), toon(palette.orange)), y * r).rotation.x = Math.PI / 2;
-  add(new Mesh(new CylinderGeometry(r * 0.24, r * 0.3, r * 0.36, 8), toon(palette.orange)), -r * 1.52);
-  add(new Mesh(new TorusGeometry(r * 0.27, r * 0.07, 5, 10), toon(palette.orange)), -r * 1.72).rotation.x = Math.PI / 2;
-  mergeStaticMeshes(g);
-  return g;
+/** An ARCA-7 pressure bottle, valve at local -Y (sculpted for radius 1). */
+function tank(r: number): Mesh {
+  const mesh = mapModel('gas-tank');
+  mesh.scale.setScalar(r);
+  return mesh;
 }

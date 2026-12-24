@@ -72,6 +72,7 @@ export class HUD {
   private readonly farm: HTMLDivElement;
   private readonly farmText: HTMLSpanElement;
   private readonly sleepVeil: HTMLDivElement;
+  private readonly achievement: HTMLDivElement;
   private readonly savedTag: HTMLDivElement;
   private readonly startNotice: HTMLParagraphElement;
   private readonly objectiveTitle: HTMLHeadingElement;
@@ -100,6 +101,9 @@ export class HUD {
   private readonly airMeter: HTMLDivElement;
   private readonly airFill: HTMLDivElement;
   private readonly airText: HTMLSpanElement;
+  private readonly airAlert: HTMLElement;
+  private readonly airAlertTitle: HTMLElement;
+  private readonly airAlertText: HTMLElement;
   private readonly waypoints: Record<'objective' | 'air', { root: HTMLDivElement; label: HTMLSpanElement; arrow: HTMLSpanElement; shown: boolean }>;
   private readonly journalNote: HTMLDivElement;
   private readonly report: HTMLDetailsElement;
@@ -160,6 +164,8 @@ export class HUD {
     start.addEventListener('click', onStart);
 
     // "Saved" tag (bottom-right corner, fades).
+    this.achievement = this.el('div', 'hud-achievement', this.root);
+    this.achievement.setAttribute('role', 'status');
     this.savedTag = this.el('div', 'hud-saved', this.root);
     this.savedTag.textContent = `✓ ${t('savedTag')}`;
 
@@ -242,6 +248,10 @@ export class HUD {
     const bar = this.el('div', 'hud-air-bar', this.airMeter);
     this.airFill = this.el('div', 'hud-air-fill', bar);
     this.airText = this.el('span', 'hud-air-text', this.airMeter);
+    this.airAlert = this.el('div', 'hud-air-alert', this.root);
+    this.airAlert.setAttribute('role', 'alert');
+    this.airAlertTitle = this.el('strong', '', this.airAlert);
+    this.airAlertText = this.el('span', '', this.airAlert);
 
     this.tool = this.el('div', 'hud-tool', this.root);
 
@@ -581,13 +591,16 @@ export class HUD {
    * Fades to black, calls `atDark` while the screen is black, fades back.
    * Returns the total duration (ms).
    */
-  sleep(atDark: () => void, line: string, cue: HudCue = 'sleep'): number {
+  sleep(atDark: () => void, line: string, cue: HudCue = 'sleep', then = ''): number {
     this.onCue(cue);
     this.sleepVeil.textContent = line;
     this.sleepVeil.classList.add('is-on');
     window.setTimeout(atDark, 1300);
-    window.setTimeout(() => this.sleepVeil.classList.remove('is-on'), 2600);
-    return 3800;
+    // A second line in the dark, for what happens while nobody is looking.
+    if (then) window.setTimeout(() => (this.sleepVeil.textContent = then), 1900);
+    const more = then ? 1900 : 0;
+    window.setTimeout(() => this.sleepVeil.classList.remove('is-on'), 2600 + more);
+    return 3800 + more;
   }
 
   /** Hides every HUD element while the opening plays. */
@@ -598,6 +611,15 @@ export class HUD {
   /** A note on the start card (e.g. the old save could not be read). */
   setStartNotice(text: string): void {
     this.startNotice.textContent = text;
+  }
+
+  /** An achievement: a stamped ticket that slides in at the bottom right. */
+  showAchievement(title: string, detail: string, count: string): void {
+    this.achievement.replaceChildren();
+    this.el('small', '', this.achievement).textContent = `${t('achUnlocked')} · ${count}`;
+    this.el('strong', '', this.achievement).textContent = title;
+    this.el('span', '', this.achievement).textContent = detail;
+    this.restartAnimation(this.achievement, 'is-visible');
   }
 
   /** Small "Saved" confirmation after progress is written. */
@@ -682,6 +704,16 @@ export class HUD {
     this.airMeter.classList.toggle('is-low', level === 'low');
     this.airMeter.classList.toggle('is-critical', level === 'critical');
     this.airMeter.classList.toggle('is-refilling', refilling);
+  }
+
+  /** Running out of air, in the middle of the screen: two lines split at the bar. Empty hides it. */
+  setAirAlert(text: string, critical: boolean): void {
+    this.airAlert.classList.toggle('is-visible', text !== '');
+    this.airAlert.classList.toggle('is-critical', critical);
+    if (!text) return;
+    const [title, detail] = text.split(' | ');
+    this.airAlertTitle.textContent = title ?? '';
+    this.airAlertText.textContent = detail ?? '';
   }
 
   /** Small taped strip. Warnings are "danger": they jump the queue. */

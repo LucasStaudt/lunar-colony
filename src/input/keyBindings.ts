@@ -28,6 +28,7 @@ export const keyBindings = {
   page1: ['Digit1'],
   page2: ['Digit2'],
   page3: ['Digit3'],
+  page4: ['Digit4'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type InputAction = keyof typeof keyBindings;

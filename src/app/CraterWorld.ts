@@ -18,7 +18,7 @@ import { LooseProps } from '../world/LooseProps.ts';
 import { LoosePropsView } from '../world/LoosePropsView.ts';
 import { podColliders, podLayout } from '../world/podLayout.ts';
 import { createRocks, rockColliders } from '../world/rockObstacles.ts';
-import { createRocksMesh } from '../world/Rocks.ts';
+import { RockField } from '../world/Rocks.ts';
 import { RockPusher } from '../world/RockPusher.ts';
 import { StarterBase } from '../world/StarterBase.ts';
 import { Storytelling } from '../world/Storytelling.ts';
@@ -85,8 +85,8 @@ export class CraterWorld {
     const columns = [this.mesa, ...shelves, leonov];
     this.props = new LooseProps([...loosePropDefs(), podLayout().slab], terrainHeight, statics, columns, worldData.boundsRadius);
     this.colliders = new ColliderSet(statics, this.props.colliders(), [mesaCameraCollider(this.mesa), ...this.spur.camera], columns);
-    const rocksMesh = createRocksMesh(rocks);
-    this.rockPusher = new RockPusher(rocks, rocksMesh, this.colliders, terrainHeight);
+    const field = new RockField(rocks);
+    this.rockPusher = new RockPusher(rocks, field, this.colliders, terrainHeight);
 
     // What you see
     this.base = new StarterBase();
@@ -97,7 +97,7 @@ export class CraterWorld {
     this.dust = new DustSystem(700, terrainHeight);
     const bootPrint = bootPrintTexture();
     this.footprints = new Footprints(300, bootPrint, terrainHeight);
-    scene.add(createTerrainMesh(), rocksMesh, this.base.root, this.wreck.root, this.site.root, this.propsView.root);
+    scene.add(createTerrainMesh(), field.root, this.base.root, this.wreck.root, this.site.root, this.propsView.root);
     scene.add(this.dust.points, this.footprints.mesh, new Storytelling(bootPrint, treadTexture()).root);
   }
 }

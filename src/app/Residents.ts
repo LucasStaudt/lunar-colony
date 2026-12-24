@@ -14,7 +14,7 @@ import {bar,cyan,navy,rust,shell,steel,windowLight} from '../rendering/OrbitMode
 import {mergeStaticMeshes} from '../rendering/mergeStatic.ts';
 import {dayCycleConfig} from '../world/dayCycle.ts';
 import {CrewStations} from '../world/CrewStations.ts';
-import {t} from '../ui/strings.ts';
+import {type StringKey,t} from '../ui/strings.ts';
 
 type Member={survivor:Survivor;model:PlayerModel};
 import {collectBonus} from '../progression/afterglow.ts';
@@ -87,6 +87,27 @@ export class Residents {
       }
     }
     mergeStaticMeshes(this.trays);
+  }
+  /** Who went out for the player when the air ended: out of `fetcher`, back to work in a while. */
+  private attending:{i:number;left:number;x:number;z:number}|null=null;
+  private lastFetch=-1;
+  /**
+   * The next resident free to go and fetch somebody, taking turns; null while
+   * the player is alone on the Moon. `bring` puts them face to face.
+   */
+  fetcher():{line:StringKey;bring(x:number,z:number,facing:number):void}|null{
+    const lines=['fetchCado','fetchGuga','fetchLucia','fetchAnne'] as const;
+    for(let k=1;k<=this.members.length;k++){
+      const i=(this.lastFetch+k)%this.members.length,{survivor}=this.members[i]!;
+      if(!this.host.state.hasFlag(i?homeFlags[i]!:flags.survivorHome)||survivor.mode!=='idle'&&survivor.mode!=='walking')continue;
+      return {line:lines[i]!,bring:(x,z,facing)=>{
+        this.lastFetch=i;
+        const {x:bx,z:bz}=survivor.position;
+        survivor.place(x,z,'idle',facing);
+        this.attending={i,left:7,x:bx,z:bz};
+      }};
+    }
+    return null;
   }
   interactables():Interactable[]{
     const regular:Interactable[]=[store,this.chat].map(p=>({...p,y:terrainHeight(p.x,p.z)+.6,range:2.55,promptKey:p===store?'crewCollect':'crewListen'}));
@@ -206,6 +227,20 @@ export class Residents {
         for(const c of this.stations.solids(i))this.host.addMoving(c);
       }
       if(!props.visible || m.survivor.mode!=='idle') this.visits.delete(m);
+      if(this.attending?.i===i){
+        this.attending.left-=dt;
+        const p=m.survivor.position;
+        m.model.taskPose(null,time);
+        m.model.root.visible=true;
+        m.model.root.rotation.y=Math.atan2(x-p.x,z-p.z);
+        m.model.greetVisitor(7-this.attending.left,false);
+        if(this.attending.left<=0){
+          m.survivor.walkTo(this.attending.x,this.attending.z);
+          this.destinations.delete(m);
+          this.attending=null;
+        }
+        return;
+      }
       const seat=this.table?.[i];
       if(seat&&s.hasFlag(homeFlags[i]!)&&(m.survivor.mode==='idle'||m.survivor.mode==='walking')){
         m.model.taskPose(null,time);

@@ -137,7 +137,7 @@ export function habitatWallTexture(): CanvasTexture {
   for (const [px, py] of [[764, 76], [812, 76], [764, 104], [812, 104]] as const) ctx.fillRect(px - 2, py - 2, 3, 3);
 
   stencil(ctx, 'HAB-01', 120, h * 0.6, 26, css.ink, 0.8);
-  stencil(ctx, 'LC · 7', 230, h * 0.6, 18, css.orange);
+  stencil(ctx, 'MH · 7', 230, h * 0.6, 18, css.orange);
   stencil(ctx, 'O2 ▲ 40', 640, h * 0.62, 16, css.petrol, 0.75);
   scorch(ctx, 930, h * 0.3, 60, 25);
   dustLine(ctx, w, h, 95);
@@ -269,7 +269,7 @@ export function crateTexture(label: string): CanvasTexture {
   return tex();
 }
 
-/** Colony flag: an original emblem (crescent + "LC"), no real-world insignia. */
+/** Colony flag: an original emblem (crescent + "MH"), no real-world insignia. */
 export function flagTexture(): CanvasTexture {
   const w = 256;
   const h = 160;
@@ -286,7 +286,7 @@ export function flagTexture(): CanvasTexture {
   ctx.beginPath();
   ctx.arc(108, 56, 36, 0, Math.PI * 2);
   ctx.fill();
-  stencil(ctx, 'LC', 150, 70, 54, css.ink, 0.85);
+  stencil(ctx, 'MH', 150, 70, 54, css.ink, 0.85);
   grime(ctx, w, h, 5, 14);
   return tex();
 }

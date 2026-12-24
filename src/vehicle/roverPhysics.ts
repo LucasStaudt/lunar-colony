@@ -1,9 +1,9 @@
 import { type CapsuleCollider, type ColumnCollider, resolveSphere } from '../world/collision.ts';
 
 /**
- * The Base Collins rover (rules only, no rendering). Arcade driving tuned
- * for lunar gravity: it hugs climbs, and over a crest or off a ridge it
- * floats for a while before landing. Pure: tested in tests/rover.test.ts.
+ * The Base Collins rover (rules only, no rendering). Arcade driving: it
+ * hugs climbs and ripples, and off a real ridge it flies for about a second.
+ * Pure: tested in tests/rover.test.ts.
  */
 export const roverConfig = {
   /** m/s² of throttle, and of braking when pushing against the motion. */
@@ -16,8 +16,24 @@ export const roverConfig = {
   drag: 1.15,
   /** Steering (rad/s) at full speed; less when slow, none when stopped. */
   turnRate: 2.05,
-  /** Lunar gravity (m/s²), same as everything else on the Moon. */
-  gravity: 1.62,
+  /**
+   * What pulls the rover down (m/s²). Not the Moon's 1.62: at 22 m/s every ripple
+   * became a flight of up to six seconds with the wheels off the ground (playtest 24/12).
+   * Its downward thrusters are the excuse; the astronaut keeps lunar gravity.
+   */
+  gravity: 9,
+  /** Fastest it can be thrown up by a crest (m/s). */
+  launch: 2.4,
+  /** The same two on other worlds, where the pull is at least this. */
+  farGravity: 4,
+  farLaunch: 3.2,
+  /** Climbing speed the suspension swallows before a crest can throw it (m/s). */
+  absorb: 1.2,
+  /** The suspension keeps the wheels down over drops smaller than this (m). */
+  stick: 0.5,
+  /** Share of the steering, and of the throttle, that still works in the air. */
+  airSteer: 0.8,
+  airThrottle: 0.35,
   /** Body as a sphere for collisions (m). */
   radius: 1.5,
   /** A hit slows it to this fraction. */
@@ -76,23 +92,24 @@ export function stepRover(r: RoverState, dt: number, input: RoverInput, world: R
   r.landed = 0;
   r.bumped = false;
 
-  // Engine and brakes only work with wheels on the ground.
-  if (r.grounded) {
+  // Full grip with the wheels down; in the air the thrusters still turn it, with less push.
+  const wheels = r.grounded;
+  {
     const previousSpeed=r.speed;
     const t = Math.max(-1, Math.min(1, input.throttle));
     if (t !== 0 && Math.sign(t) !== Math.sign(r.speed) && Math.abs(r.speed) > 0.2) {
-      r.speed += Math.sign(t) * c.brake * dt;
+      r.speed += Math.sign(t) * c.brake * dt * (wheels ? 1 : c.airThrottle);
     } else {
-      r.speed += t*c.accel*dt*(input.boost&&t>0?1.5:1);
+      r.speed += t*c.accel*dt*(input.boost&&t>0?1.5:1)*(wheels?1:c.airThrottle);
     }
-    if (t === 0) r.speed *= Math.max(0, 1 - c.drag * dt);
+    if (t === 0 && wheels) r.speed *= Math.max(0, 1 - c.drag * dt);
     if (Math.abs(r.speed) < 0.05 && t === 0) r.speed = 0;
     r.speed = Math.max(-c.maxReverse, Math.min(input.boost?top*1.5:Math.max(top,previousSpeed-9*dt),r.speed));
     // Steering scales with speed and flips in reverse, like a real car.
     const grip = Math.min(1, Math.abs(r.speed) / 4) * Math.sign(r.speed);
     // +steer = right. Yaw grows towards +X, which is the driver's LEFT
     // (forward +Z, up +Y), so right turns lower the yaw.
-    r.yaw -= Math.max(-1, Math.min(1, input.steer)) * c.turnRate * grip * dt;
+    r.yaw -= Math.max(-1, Math.min(1, input.steer)) * c.turnRate * grip * (wheels ? 1 : c.airSteer) * dt;
   }
 
   const prevGround = world.heightAt(r.x, r.z);
@@ -135,21 +152,27 @@ export function stepRover(r: RoverState, dt: number, input: RoverInput, world: R
     r.bumped = true;
   }
 
-  if(input.hop&&r.grounded&&r.y<=prevGround+.001)r.vy=1.85;
+  // Véspera and Nívea were laid out around longer jumps (the embers): they keep more of them.
+  const away = world.gravity !== undefined, launch = away ? c.farLaunch : c.launch, absorb = away ? 0 : c.absorb;
+  const pull = away ? Math.max(world.gravity!, c.farGravity) : c.gravity;
+  // The hop keeps its old height whatever pulls it down, so it is just quicker.
+  const hopping = !!input.hop && wheels && r.y <= prevGround + 0.001;
+  if (hopping) r.vy = 1.85 * Math.sqrt(pull / (world.gravity ?? 1.62));
   // Vertical: ballistic in the air, glued to the ground while it climbs.
   const ground = world.heightAt(r.x, r.z);
-  r.vy -= (world.gravity ?? c.gravity) * dt;
+  const slope = (ground - prevGround) / dt;
+  r.vy -= pull * dt;
   r.y += r.vy * dt;
-  if (r.y <= ground) {
-    // A real fall (not just following a gentle slope down) counts as a landing.
-    if (r.vy < -1) r.landed = -r.vy;
+  const drop = r.y - ground;
+  if (drop <= 0 || (wheels && !hopping && drop < c.stick && r.vy < launch * 0.6)) {
+    // A real fall (not just following a slope down) counts as a landing.
+    if (!wheels && r.vy < -1) r.landed = -r.vy;
     r.y = ground;
     // Climbing gives upward speed; over a crest it carries the rover off the ground.
-    r.vy = Math.min(3.2, Math.max(0, (ground - prevGround) / dt));
+    r.vy = Math.min(launch, Math.max(0, slope - absorb));
     r.grounded = true;
   } else {
-    // Hovering a hair above a downslope still counts as on the wheels (engine works).
-    r.grounded = r.y - ground < 0.15;
+    r.grounded = false;
   }
 }
 

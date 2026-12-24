@@ -551,16 +551,40 @@
   "seconds": 1.52,
   "text": "Cadó — De novo! Pela ciência."
  },
- "glimpseCado": {
-  "who": "cado",
-  "medium": "helmet",
-  "seconds": 1.9,
-  "text": "Cadó — Você viu aquilo? Pedra não pula."
- },
  "sallyLineIronBase": {
   "who": "cado",
   "medium": "helmet",
   "seconds": 5.62,
   "text": "Sobrou ferro? Traz mais! Dá pra reforçar a base inteira: a torre, a oficina, a estufa e o refeitório."
+ },
+ "fetchCado": {
+  "who": "cado",
+  "medium": "helmet",
+  "seconds": 3.41,
+  "text": "Cadó — Você não respondeu, aí eu fui te buscar. Não me assusta assim!"
+ },
+ "fetchGuga": {
+  "who": "guga",
+  "medium": "helmet",
+  "seconds": 3.55,
+  "text": "Guga — Chamei três vezes e nada. Segui o rastro das suas botas."
+ },
+ "fetchLucia": {
+  "who": "lucia",
+  "medium": "helmet",
+  "seconds": 3.29,
+  "text": "Lucia — Seu rádio ficou mudo. Fui te buscar mancando mesmo."
+ },
+ "fetchAnne": {
+  "who": "anne",
+  "medium": "helmet",
+  "seconds": 3.82,
+  "text": "Anne — Você não respondeu e eu saí correndo. Olha o ar antes de ir longe!"
+ },
+ "airCado": {
+  "who": "cado",
+  "medium": "radio",
+  "seconds": 2.41,
+  "text": "Cadó — Seu ar tá acabando! Segue o marcador azul."
  }
 }

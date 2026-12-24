@@ -16,6 +16,8 @@ import type { GameServices } from './services.ts';
 const trail=[[-13,-23],[-11,-25],[-11.6,-28],[-9,-30],[-6.8,-32.3],[-6,-35]] as const;
 const cup={id:'arca-cup',x:-5.48,z:-35};
 const stolen='arca-thief-home';
+/** Hit by the Pulsador: this animal is out of the story for good. */
+const beaten='arca-thief-beaten';
 
 function buildCache(){
   const cache=new Group(), mug=new Group(), bolt=new Group();
@@ -103,7 +105,7 @@ export class ScrapThief {
     return [{...cup,y:terrainHeight(cup.x,cup.z)+.35,range:2.4,promptKey:'cupPrompt'}];
   }
   isAvailable(id:string){
-    if(id===cup.id)return !this.host.state.hasFlag(cup.id) && !this.host.state.hasFlag(flags.AnneHome);
+    if(id===cup.id)return !this.host.state.hasFlag(cup.id);
   }
   use(id:string){
     if(!this.isAvailable(id))return false;
@@ -114,14 +116,29 @@ export class ScrapThief {
     this.props.mug.visible=false;
     return true;
   }
+  /** The push cone reached it: it lets go of the part and bursts into dust and gel, like any other. */
+  onPush(origin:{x:number;y:number;z:number},aimX:number,aimZ:number,range:number,cos:number):boolean{
+    const body=this.animal?.root;
+    if(!body?.visible||this.host.state.hasFlag(beaten))return false;
+    const dx=body.position.x-origin.x,dz=body.position.z-origin.z,d=Math.hypot(dx,dz);
+    if(d>range+.5||d>.6&&(dx*aimX+dz*aimZ)/d<cos)return false;
+    this.host.state.setFlag(beaten);
+    const {x,y,z}=body.position;
+    this.host.dust.burst(x,y+.3,z,34,2.4,.6);
+    this.host.sound('push-hit',{at:body.position});
+    const n=this.host.giveItems('item-alien-gel',2);
+    if(n>0)this.host.hud.showToast(t('toastCollected',{amount:n,item:t('itemGelName')}));
+    body.visible=this.props.bolt.visible=false;
+    return true;
+  }
   update(dt:number,time:number,x:number,z:number){
     const {state}=this.host;
     const {cache,mug,bolt}=this.props;
     const close=Math.hypot(x-cup.x,z-cup.z)<46;
     cache.visible=close;
-    mug.visible=!state.hasFlag(cup.id) && !state.hasFlag(flags.AnneHome);
+    mug.visible=!state.hasFlag(cup.id);
     // Anne's mug is an early clue. Finding it never skips the later chase.
-    if(!state.hasFlag(flags.saltadorSeen)){
+    if(!state.hasFlag(flags.saltadorSeen)||state.hasFlag(beaten)){
       this.props.light.visible=bolt.visible=false;
       if(this.animal)this.animal.root.visible=false;
       return;

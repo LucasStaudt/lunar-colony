@@ -1,3 +1,4 @@
+import {Achievements} from './Achievements.ts';
 import {JetWash} from '../rendering/JetWash.ts';
 import {requestAt} from '../colony/requests.ts';
 import {advanceNetwork} from '../colony/freight.ts';
@@ -103,7 +104,7 @@ export class Game {
   private readonly fields:FieldEvents;
   private readonly regions:Regions;
   private readonly thief:ScrapThief;
-  private readonly glimpse:Glimpse;
+  private readonly achievements:Achievements;
   private readonly pad:PadFlow;
   private readonly upgrades:BaseUpgrades;
   private readonly airPipes=new AirPipes();
@@ -214,7 +215,6 @@ export class Game {
     this.scene.add(this.anticipation.finds.root,this.anticipation.gardenView.root);
     this.tool = new PulsadorActions({
       onPulse:kind=>{
-        if(kind==='push')this.glimpse.startle();
         const session=this.persistence.observation;
         if(!session)return;
         if(kind==='jump')session.pulseJump();
@@ -232,17 +232,18 @@ export class Game {
           const slide = this.frontier.onPush(origin, ax, az, range, cos, this.state.hasFlag(flags.pulsadorUpgraded), this.elapsed);
           const creatures = this.creatures.onPush(origin, ax, az, range, cos);
           const defended=this.jobs.watch.push(origin,ax,az,range,cos);
-          return slide || creatures > 0 || defended;
+          const caught=this.thief.onPush(origin,ax,az,range,cos);
+          return slide || creatures > 0 || defended || caught;
         },
       },
     });
     this.thief=new ScrapThief(services);
+    this.achievements=new Achievements(services);
     this.smallShadows=[new NearShadows(this.world.propsView.root,30),new NearShadows(this.resources.root,30)];
     this.pad=new PadFlow({input:this.input,hud:this.hud,container,opening:()=>this.intro.locked,
       reading:()=>this.anticipation.journalOpen&&!this.archive.active&&!this.hollow.active&&!this.landing.active&&!this.orbit.active,
       page:step=>this.anticipation.turnPage(step),silent:()=>this.audio.waiting,rumble:()=>this.options.rumble});
     this.cameraRig.onTrauma=amount=>this.pad.shake(amount);
-    this.glimpse=new Glimpse({...services,player:this.player,look:()=>({x:this.cameraRig.forwardX,z:this.cameraRig.forwardZ})});
     this.tanks=new RocketTanks({...services,player:this.player,props:this.world.props,cado:()=>this.rescue.survivor.position});
     this.fields=new FieldEvents(services,this.world.colliders);
     this.regions=new Regions(services);
@@ -364,7 +365,7 @@ export class Game {
       boundsRadius: () => reachAt(this.state, this.player.position.x, this.player.position.z),
     });
     this.creatures.addObstacles([this.rover.body]);
-    this.suit = new SuitAirSystem({ ...services, player: this.player, cameraRig: this.cameraRig, inVehicle: () => this.rover.driving, rover: () => (this.state.hasFlag(flags.roverRepaired) ? this.rover.focus : null) });
+    this.suit = new SuitAirSystem({ ...services, player: this.player, cameraRig: this.cameraRig, inVehicle: () => this.rover.driving, rover: () => (this.state.hasFlag(flags.roverRepaired) ? this.rover.focus : null), fetcher: () => this.residents.fetcher() });
     this.scene.add(this.airPipes.root);
     this.world.colliders.addSolid(this.airPipes.solids);
     this.upgrades=new BaseUpgrades({...services,reinforce:(id,animate)=>this.construction.reinforce(id,animate)});
@@ -669,7 +670,7 @@ export class Game {
       this.persistence.observation?.update(realDelta,this.state,pp.x,pp.z,this.dayNight.isNight);
     }
     this.thief.update(roaming?frameDelta:0,elapsed,pp.x,pp.z);
-    if(roaming)this.glimpse.update(frameDelta,elapsed);
+    if(roaming)this.achievements.update(realDelta);
     this.fields.update(roaming?frameDelta:0,elapsed,pp.x,pp.z,this.dayNight.isNight);
     this.regions.update(roaming?frameDelta:0,pp.x,pp.z,this.dayNight.daylight);
     if(this.input.consumePress('roverMission')&&this.input.pointerLocked&&!this.intro.locked&&!this.anticipation.journalOpen&&!this.dayNight.sleeping)this.objectives.toggleRover();
@@ -806,7 +807,6 @@ import {Landing} from './Landing.ts';
 import {FieldEvents} from './FieldEvents.ts';
 import {Regions} from './Regions.ts';
 import {ScrapThief} from './ScrapThief.ts';
-import {Glimpse} from './Glimpse.ts';
 import {NearShadows} from '../rendering/nearShadows.ts';
 import {PadFlow} from './PadFlow.ts';
 import {BaseUpgrades} from './BaseUpgrades.ts';

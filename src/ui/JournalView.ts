@@ -1,6 +1,9 @@
 import type { JournalEntry, JournalTab } from '../progression/journal.ts';
 import { drawFieldMap, type FieldMapModel } from './fieldMap.ts';
-import { t } from './strings.ts';
+import { type Achievement, type AchievementGroup, achievementGroups, platinum } from '../progression/achievements.ts';
+import { type StringKey, t } from './strings.ts';
+
+const groupNames: Readonly<Record<AchievementGroup, StringKey>> = { story: 'achGroupStory', explore: 'achGroupExplore', base: 'achGroupBase', creatures: 'achGroupCreatures', feats: 'achGroupFeats' };
 
 export interface JournalModel {
   readonly routes: {pin:string; choices:readonly {
@@ -10,12 +13,13 @@ export interface JournalModel {
   readonly logs: readonly JournalEntry[];
   readonly finds: readonly JournalEntry[];
   readonly unseen: ReadonlySet<string>;
+  readonly feats: { readonly list: readonly { readonly a: Achievement; readonly done: boolean; readonly have: number; readonly need: number }[]; readonly platinum: boolean };
 }
 
-const TABS: readonly JournalTab[] = ['map', 'logs', 'finds'];
+const TABS: readonly JournalTab[] = ['map', 'logs', 'finds', 'feats'];
 
 /**
- * The field journal overlay (J). Three pages: hand-drawn map, logs, finds.
+ * The field journal overlay (J). Four pages: hand-drawn map, logs, finds, achievements.
  * Pure view: Game builds the model from GameState and decides when it opens.
  */
 export class JournalView {
@@ -34,7 +38,7 @@ export class JournalView {
     const head = this.el('div', 'hud-journal-head', this.root);
     this.title = this.el('h2', 'hud-journal-title', head);
     const tabs = this.el('div', 'hud-journal-tabs', head);
-    const labels = { map: t('journalTabMap'), logs: t('journalTabLogs'), finds: t('journalTabFinds') };
+    const labels = { map: t('journalTabMap'), logs: t('journalTabLogs'), finds: t('journalTabFinds'), feats: t('journalTabFeats') };
     TABS.forEach((tab, i) => {
       const button = this.el('button', 'hud-journal-tab', tabs);
       button.type = 'button';
@@ -118,6 +122,32 @@ export class JournalView {
     current?.scrollIntoView({block:'nearest'});
   }
 
+  /** The achievements: what is left to do, with how far along each one is. */
+  private renderFeats(m: JournalModel): void {
+    const { list, platinum: all } = m.feats, done = list.filter((f) => f.done).length;
+    const bar = (parent: HTMLElement, have: number, need: number): void => {
+      this.el('i', '', this.el('div', 'hud-feat-bar', parent)).style.width = `${Math.round((100 * have) / need)}%`;
+    };
+    const top = this.el('div', `hud-feat is-platinum${all ? ' is-done' : ''}`, this.body);
+    this.el('h3', '', top).textContent = t(platinum.titleKey);
+    this.el('p', '', top).textContent = `${t(platinum.detailKey)} ${t('achCount', { have: done, need: list.length })}`;
+    bar(top, done, list.length);
+    for (const group of achievementGroups) {
+      const part = list.filter((f) => f.a.group === group);
+      this.el('h4', 'hud-feat-group', this.body).textContent = `${t(groupNames[group])} · ${part.filter((f) => f.done).length}/${part.length}`;
+      const grid = this.el('div', 'hud-feat-grid', this.body);
+      for (const f of part) {
+        const covered = f.a.secret && !f.done, card = this.el('div', `hud-feat${f.done ? ' is-done' : ''}`, grid);
+        this.el('h3', '', card).textContent = t(covered ? 'achHidden' : f.a.titleKey);
+        this.el('p', '', card).textContent = t(covered ? 'achHiddenGoal' : f.a.detailKey);
+        if (!f.done && !covered && f.need > 1) {
+          bar(card, f.have, f.need);
+          this.el('small', '', card).textContent = `${f.have}/${f.need}`;
+        }
+      }
+    }
+  }
+
   private render(): void {
     this.title.textContent = t('journalTitle'); // the crew name can change after construction
     const m = this.model;
@@ -131,6 +161,10 @@ export class JournalView {
     this.hint.textContent = t(this.tab === 'map' ? 'routeKeys' : 'journalHint');
     if (this.tab === 'map') {
       this.renderRoutes(m);
+      return;
+    }
+    if (this.tab === 'feats') {
+      this.renderFeats(m);
       return;
     }
     const entries = this.tab === 'logs' ? m.logs : m.finds;

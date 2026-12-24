@@ -1,7 +1,13 @@
-import { type InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three';
+import { Matrix4, Quaternion, Vector3 } from 'three';
 import type { ColliderSet } from './ColliderSet.ts';
 import { type CapsuleCollider, sphereCollider } from './collision.ts';
 import type { RockInstance } from './rockObstacles.ts';
+
+/** The drawn rocks, by the same index as the list (Rocks.RockField). */
+export interface RockMeshes {
+  getMatrixAt(i: number, out: Matrix4): void;
+  setMatrixAt(i: number, m: Matrix4): void;
+}
 
 /** Rocks up to this radius are pebbles to the rover: it shoves them aside. */
 export const PUSHABLE_ROCK_RADIUS = 0.85;
@@ -17,7 +23,7 @@ const COLLIDER_SCALE = 0.88;
  */
 export class RockPusher {
   private readonly rocks: RockInstance[];
-  private readonly mesh: InstancedMesh;
+  private readonly mesh: RockMeshes;
   private readonly colliders: ColliderSet;
   private readonly heightAt: (x: number, z: number) => number;
   /** Collider → rock index, for the pushable ones only. */
@@ -30,7 +36,7 @@ export class RockPusher {
   private readonly roll = new Quaternion();
   private readonly axis = new Vector3();
 
-  constructor(rocks: RockInstance[], mesh: InstancedMesh, colliders: ColliderSet, heightAt: (x: number, z: number) => number) {
+  constructor(rocks: RockInstance[], mesh: RockMeshes, colliders: ColliderSet, heightAt: (x: number, z: number) => number) {
     this.rocks = rocks;
     this.mesh = mesh;
     this.colliders = colliders;
@@ -90,7 +96,6 @@ export class RockPusher {
     }
     this.p.set(rock.x, rock.y, rock.z);
     this.mesh.setMatrixAt(i, this.m.compose(this.p, this.q, this.s));
-    this.mesh.instanceMatrix.needsUpdate = true;
     const next = sphereCollider(rock.id, rock, rock.radius * COLLIDER_SCALE);
     this.colliders.swap(old, next);
     this.byCollider.delete(old);

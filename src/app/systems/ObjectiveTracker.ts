@@ -1,3 +1,4 @@
+import { openPad } from '../../colony/openPad.ts';
 import type { GameState } from '../../core/GameState.ts';
 import { type ItemId, itemDefinitions } from '../../inventory/itemDefinitions.ts';
 import { currentObjective, flags, glyphAim, type ObjectiveTarget, type ObjectiveView } from '../../progression/objectives.ts';
@@ -275,7 +276,7 @@ export class ObjectiveTracker {
       case 'canteen':
         return locate.canteen();
       case 'free-pad':
-        return this.nearestFreePad(px, pz);
+        return openPad(this.host.state) ?? null;
       case 'resources': {
         // Nearest untouched node of something still missing from the checklist.
         if(o.id==='rover-repair')return locate.resource(new Set(['item-scrap']),px,pz);
@@ -283,20 +284,6 @@ export class ObjectiveTracker {
         return locate.resource(missing, px, pz);
       }
     }
-  }
-
-  private nearestFreePad(px: number, pz: number): Point | null {
-    let best: Point | null = null;
-    let bestD = Infinity;
-    for (const pad of worldData.buildPads) {
-      if (this.host.state.colony.onPad(pad.id)) continue;
-      const d = Math.hypot(pad.x - px, pad.z - pz);
-      if (d < bestD) {
-        bestD = d;
-        best = { x: pad.x, z: pad.z };
-      }
-    }
-    return best;
   }
 }
 

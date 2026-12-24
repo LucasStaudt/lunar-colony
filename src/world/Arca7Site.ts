@@ -5,9 +5,7 @@ import {
   CanvasTexture,
   DoubleSide,
   type BufferGeometry,
-  Color,
   CylinderGeometry,
-  Float32BufferAttribute,
   Group,
   type Material,
   Mesh,
@@ -23,8 +21,9 @@ import { palette } from '../rendering/palette.ts';
 import { toon } from '../rendering/toon.ts';
 import { PulsadorModel } from '../tools/PulsadorModel.ts';
 import { createGlow } from '../utils/glowTexture.ts';
-import { clamp, hash2 } from '../utils/math.ts';
+import { clamp } from '../utils/math.ts';
 import type { CargoLayout, MesaLayout } from './arca7Layout.ts';
+import { mapModel } from './models/mapModel.ts';
 import { terrainHeight } from './terrainHeight.ts';
 import { worldData } from './worldData.ts';
 
@@ -204,13 +203,8 @@ export class Arca7Site {
   // ------------------------------------------------------------ the mesa
 
   private buildMesa(m: MesaLayout): { recorder: { x: number; y: number; z: number }; glow: Sprite; pennant: Mesh } {
-    const bottom = m.baseY - 1.2;
-    const height = m.top - bottom;
-    const geometry = facetedColumn(m.radius, height, m.x, m.z);
-    const rock = new Mesh(geometry, toon(0xffffff, { vertexColors: true }));
-    rock.position.set(m.x, bottom + height / 2, m.z);
-    rock.castShadow = true;
-    rock.receiveShadow = true;
+    const rock = mapModel('mesa');
+    rock.position.set(m.x, terrainHeight(m.x, m.z), m.z);
     this.root.add(rock);
 
     // Cado's spot: recorder on a little cairn, facing the plateau, plus a pennant
@@ -300,44 +294,4 @@ function restingAngle(l: CargoLayout, hingeY: number, hingeZ: number, doorH: num
     if (tipY <= ground + 0.06) return a;
   }
   return Math.PI / 2 + 0.7;
-}
-
-/**
- * Broken ridge with a flat landing. The rim follows the collision
- * radius so what you see is what you bump into; strata are vertex colours.
- * Non-indexed geometry gives every face its own normal (faceted look).
- */
-function facetedColumn(radius: number, height: number, seedX: number, seedZ: number): BufferGeometry {
-  const radial = 11;
-  const rings = 5;
-  const geometry = new CylinderGeometry(radius * 0.97, radius * 1.04, height, radial, rings, false).toNonIndexed();
-  const pos = geometry.getAttribute('position');
-  const colors: number[] = [];
-  // Linear-space shades of the palette rock / regolith (no new colours).
-  const top = new Color(palette.regolithLight);
-  const mid = new Color(palette.rock);
-  const dark = new Color(palette.rock).multiplyScalar(0.82);
-  const half = height / 2;
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const y = pos.getY(i);
-    const z = pos.getZ(i);
-    const r = Math.hypot(x, z);
-    const isTop = y > half - 0.001;
-    if (r > 0.01) {
-      const a=Math.atan2(z,x);
-      const seam=Math.sin(a*3+seedZ)+.6*Math.cos(a*5+seedX);
-      const depth=(half-y)/height;
-      const jitter=1+.062*seam+depth*(.18+.12*Math.cos(a));
-      pos.setX(i,x*jitter);
-      pos.setZ(i,z*jitter);
-      if(!isTop && depth<.99)pos.setY(i,y+.31*seam);
-    }
-    const band=hash2(Math.round(x+seedX),Math.round(z+seedZ))<.42;
-    const c = isTop ? top : band ? dark : mid;
-    colors.push(c.r, c.g, c.b);
-  }
-  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
-  geometry.computeVertexNormals();
-  return geometry;
 }

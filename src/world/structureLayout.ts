@@ -126,7 +126,7 @@ export const wreckLayout = {
     { id: 'hull-rear', x: 1.8, z: -10.5, yawOffset: 0.5, pitch: -0.06, roll: -0.6, length: 9, radius: 2.2, burial: 0.35 },
   ] satisfies WreckSectionDef[],
   noseLength: 3.4,
-  debris: { seed: 99, count: 22, startZ: -15, endZ: -34, spread: 4 },
+  debris: { seed: 99, count: 12, startZ: -15, endZ: -34, spread: 4 },
 } as const;
 
 export interface ResolvedSection {

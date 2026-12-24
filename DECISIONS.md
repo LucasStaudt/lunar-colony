@@ -796,7 +796,7 @@ Um robô jogou do acordar até o acampamento de Guga e Lucia, na velocidade publ
 A segunda análise deu 7/10 e listou quatro faltas. As quatro foram feitas. A nota que vale é a de quem jogar.
 
 - **Brincar com o Pulsador antes de precisar dele:** cinco garrafas de oxigênio pressurizadas caíram do porão da ARCA-7 entre a nave e a cápsula. Um tiro quebra a válvula e a garrafa voa por 2 a 3 s, quica e acende outra se bater nela. Há quatro caixas juntas no caminho para derrubar. Quem fica na frente é jogado para longe, sem perder ar. Não tem objetivo, marcador, cartão nem prêmio. Cadó comenta pelo rádio uma vez.
-- **Algo vivo antes de Komarov:** uma "pedra" abre os olhos, encara o jogador, foge em três saltos e se enterra. Acontece três vezes (indo para a cápsula, levando Cadó para a base e perto do passo) e só quando o jogador está olhando para ela. Ninguém dá nome ao bicho; o cartão dos Saltadores continua depois de Komarov. Na segunda vez Cadó diz "Você viu aquilo? Pedra não pula."
+- *(Removido em 24/12, ver o fim do arquivo.)* **Algo vivo antes de Komarov:** uma "pedra" abre os olhos, encara o jogador, foge em três saltos e se enterra. Acontece três vezes (indo para a cápsula, levando Cadó para a base e perto do passo) e só quando o jogador está olhando para ela. Ninguém dá nome ao bicho; o cartão dos Saltadores continua depois de Komarov. Na segunda vez Cadó diz "Você viu aquilo? Pedra não pula."
 - **Controle:** Xbox e PlayStation pelo navegador, com menus, diário, vibração (Opções) e os botões certos nos textos. O controle vira as mesmas teclas do teclado, então cavernas, arenas e planetas funcionam sem código próprio. Remapear teclas ficou para depois.
 - **Collins cheia mais leve:** a equipe usa uma versão leve do traje (9 mil triângulos em vez de 24 mil; a do jogador não mudou), as construções viram uma peça só, cada pad são dois desenhos em vez de seis e coisas pequenas longe do jogador não fazem sombra. Medido na mesma cena: refeitório 623 → 525 chamadas e 398 mil → 274 mil triângulos; colônia 828 → 693 e 549 mil → 344 mil. O FPS real precisa do F3 na máquina do autor.
 - **Falha achada no caminho:** as páginas Registros e Achados do diário não rolavam com o mouse preso pelo jogo. Agora W/S rolam.
@@ -824,3 +824,33 @@ Três retornos do autor jogando de novo: as torres azuis e roxas estavam mal mod
 - **Saltador:** o golpe tira 15 s em vez de 20, porque o tanque é menor.
 - **Atalho:** `?capitulo=ferro` começa com 26 ferros (20 por pilha) e os quatro prédios de pé.
 - **A conferir com pessoas novas:** o robô chega ao acampamento com 66% no pior momento. Quem joga pela primeira vez gasta cerca do dobro. Se muita gente desmaiar antes de achar Cadó, subir `capacity`.
+
+## Peças do mapa no Blender (24/12/2026)
+
+- **O que mudou:** rochas soltas (5 formas em vez de 1), rochedos e mesa da ARCA-7, afloramento da caverna, deslizamento do Komarov, Estação Chawla e as partes rasgadas da ARCA-7. Eram esferas, cilindros e caixas do Three.js empilhados.
+- **Como:** um script esculpe no Blender a partir das medidas de colisão do jogo e exporta para `src/world/models/mapModels.ts`. O `.blend` fica no projeto para edição à mão. Passo a passo no `README.md`.
+- **Colisões iguais.** Nenhuma medida, posição, id salvo ou missão mudou. As pedras têm um miolo do tamanho da colisão, para o jogador não pisar no vazio.
+- **Peso:** uma malha por peça, sem textura.
+- **A conferir:** quadros por segundo num computador comum (F3 em `?capitulo=colonia`).
+
+### Segunda leva: Collins, cápsula e cilindros (24/12/2026)
+
+- **Collins:** lanchonete, oficina, estufa, torre de rádio e habitat foram remodelados. A função de cada um aparece na forma: toldo e balcão, porta de correr e guindaste, redomas ligadas por cano, prato com nervuras, cúpula remendada.
+- **Cápsula do Cadó:** a escotilha abre de verdade para um interior com banco e cinto. Escudo queimado, bocais e um pé de pouso amassado contam o pouso.
+- **Cilindro de oxigênio:** um modelo só em todo o mapa, com a faixa azul-clara acesa quando há ar. Aprendeu um, reconhece todos. O cilindro que voa com o Pulsador é outro modelo, sem faixa.
+- **Destroços da ARCA-7:** eram cubos e placas lisas; agora são chapas torcidas e pedaços de estrutura. Nenhum cai mais em cima de um refúgio.
+- **Bandeira e parede do habitat:** a sigla era "LC", do nome antigo; agora é "MH", de Moonhold.
+- **O que brilha ou se mexe continua no código** (`colony/prefabs.ts`, `EscapePodView.ts`, `StarterBase.ts`): janelas, luzes, ventilador, vidro e porta.
+- **Peso com a base inteira:** 678 chamadas de desenho (eram 704) e 489 mil triângulos (eram 426 mil antes desta leva).
+
+## Bichos, começo mais limpo, rover, resgate, raízes e conquistas (24/12/2026, retorno de quem jogou)
+
+- **Saiu o bicho que aparecia antes de Komarov** (`app/Glimpse.ts`). Fugia sempre e não dava para acertar: em vez de curiosidade, dava raiva. O primeiro bicho agora é o do acampamento, que reage ao Pulsador. As flags `glimpse-*` de saves antigos ficam sem uso.
+- **O ladrão da ARCA-7 pode ser derrotado** com um empurrão (`arca-thief-beaten`) e deixa gel. **Regra:** todo bicho que o jogador alcança reage ao Pulsador.
+- **Saltador e Pedrisco refeitos no Blender.** O Saltador é meio sapo, meio lebre, sob placas de rocha: parado, parece pedra. Os olhos são redondos quando calmo e estreitam com raiva. O Pedrisco é um tatu-geodo, de olho grande com pupila, porque ele tem medo e não persegue. As feras grandes (Devorador e as duas da borda) não mudaram.
+- **Meteorito no chão:** pedra de ferro partida ao meio, com a brasa na fenda e lascas em volta.
+- **Base no começo:** só a cúpula, os painéis, a antena e a bandeira. As plataformas aparecem uma de cada vez, com o prédio que vai nelas (`colony/openPad.ts`), na ordem em que a equipe trabalha ao lado. As oito luzes de chão só surgem quando a energia volta. Saiu a caixa solta e o entulho da ARCA-7 caiu de 22 para 12 peças.
+- **Rover:** gravidade própria (9 m/s²) e suspensão que gruda em ondulações. Em 16 minutos simulados, o tempo no ar caiu de 41% para 8%, e o maior voo de 6,4 s para 1,7 s. No ar, a direção funciona a 80%. O astronauta continua em 1,62. Em Véspera e Nívea os saltos são maiores, porque os mapas foram feitos para eles.
+- **Ar acabando:** aviso grande com os segundos e a distância do refúgio, e Cadó avisa no rádio. Ao desmaiar, quem foi buscar aparece ao lado e fala (Cadó, Guga, Lucia e Anne se revezam). Antes do Cadó não há ninguém: o traje volta sozinho.
+- **Dentro das raízes** (`world/HollowView.ts`): paredes, chão, raízes, vagens, cristais, cogumelos e bombas refeitos no Blender. O que brilha usa sombra pintada, para não virar mancha lisa.
+- **Conquistas** (`progression/achievements.ts`): 32 e a platina, na página 4 do diário (J), com o quanto falta. Saem do que já está salvo, então saves antigos recebem as que já mereceram. Nenhuma se perde no caminho; por isso a caneca da Anne agora pode ser achada a qualquer momento. **Os ids `ach-*` e `feat-*` não mudam nunca.** Para a Steam: ouvir o evento `moonhold:achievement`, que traz o id.

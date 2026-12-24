@@ -31,7 +31,7 @@ test('brakes, reverses slower, and only steers while moving', () => {
   assert.ok(r.speed < 0 && r.speed >= -c.maxReverse);
 });
 
-test('a crest launches it and it floats down in lunar gravity', () => {
+test('a crest launches it, for about a second', () => {
   // A ramp up to x... along z: height rises for 10 m, then drops off a ledge.
   const ramp: RoverWorld = { heightAt: (_x, z) => (z < 10 ? Math.max(0, z) * 0.3 : 0), obstacles: [], boundsRadius: 1000 };
   const r = newRover(0, -5, 0, ramp);
@@ -42,7 +42,7 @@ test('a crest launches it and it floats down in lunar gravity', () => {
     if (!r.grounded) air += 1 / 60;
     landed = Math.max(landed, r.landed);
   }
-  assert.ok(air > 0.8, `airtime ${air.toFixed(2)} s`);
+  assert.ok(air > 0.4 && air < 1.6, `airtime ${air.toFixed(2)} s`);
   assert.ok(landed > 1, 'reports the landing');
 });
 
@@ -76,4 +76,18 @@ test('a person standing in the way stops it (moving colliders count)', () => {
   const r = newRover(0, 0, 0, world);
   drive(r, 5, 1, 0, world);
   assert.ok(r.z < 10, 'did not drive through');
+});
+
+test('it still turns in the air, and ripples do not lift the wheels', () => {
+  const cliff: RoverWorld = { heightAt: (_x, z) => (z < 40 ? 6 : 0), obstacles: [], boundsRadius: 1000 };
+  const r = newRover(0, 0, 0, cliff);
+  while (r.grounded) stepRover(r, 1 / 60, { throttle: 1, steer: 0 }, cliff);
+  const yaw = r.yaw;
+  for (let i = 0; i < 20; i++) stepRover(r, 1 / 60, { throttle: 1, steer: 1 }, cliff);
+  assert.ok(yaw - r.yaw > 0.4, `turned ${(yaw - r.yaw).toFixed(2)} rad in a third of a second`);
+  const ripples: RoverWorld = { heightAt: (_x, z) => 0.18 * Math.sin(z * 0.6), obstacles: [], boundsRadius: 1000 };
+  const q = newRover(0, 0, 0, ripples);
+  let up = 0;
+  for (let i = 0; i < 600; i++) { stepRover(q, 1 / 60, { throttle: 1, steer: 0 }, ripples); if (!q.grounded) up++; }
+  assert.ok(up / 600 < 0.25, `${up} of 600 steps in the air`);
 });

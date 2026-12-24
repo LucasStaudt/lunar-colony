@@ -6,11 +6,11 @@ import type { StringKey } from '../ui/strings.ts';
  * beyond which pages were already seen.
  */
 
-export type JournalTab = 'map' | 'logs' | 'finds';
+export type JournalTab = 'map' | 'logs' | 'finds' | 'feats';
 
 export interface JournalEntry {
   readonly id: string;
-  readonly tab: Exclude<JournalTab, 'map'>;
+  readonly tab: Exclude<JournalTab, 'map' | 'feats'>;
   readonly flag: string;
   readonly titleKey: StringKey;
   readonly bodyKey: StringKey;

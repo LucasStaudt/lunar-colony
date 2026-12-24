@@ -4,6 +4,7 @@ import { palette } from '../rendering/palette.ts';
 import { toon } from '../rendering/toon.ts';
 import { createGlow } from '../utils/glowTexture.ts';
 import { type CapsuleCollider, type ColumnCollider, capsuleCollider, sphereCollider } from './collision.ts';
+import { mapModel } from './models/mapModel.ts';
 import { terrainHeight } from './terrainHeight.ts';
 import { worldData } from './worldData.ts';
 
@@ -90,22 +91,11 @@ export class ChawlaStation {
     this.root.name = 'chawla-station';
     this.root.position.set(l.x, l.y, l.z);
     this.root.rotation.y = l.facing;
-    const hull = toon(palette.cream);
-    const band = toon(palette.mustard);
     const metal = toon(palette.metal);
     this.windows = toon(palette.inkSoft, { emissive: palette.mustard, emissiveIntensity: 0 });
 
-    // Module: a short cylinder on a ring footing, mustard band, flat roof rim.
-    const body = new Mesh(new CylinderGeometry(l.radius, l.radius * 1.04, l.height, 28), hull);
-    body.position.y = l.height / 2;
-    body.castShadow = body.receiveShadow = true;
-    this.root.add(body);
-    const stripe = new Mesh(new CylinderGeometry(l.radius * 1.01, l.radius * 1.01, 0.35, 28, 1, true), band);
-    stripe.position.y = l.height * 0.62;
-    this.root.add(stripe);
-    const rim = new Mesh(new CylinderGeometry(l.radius * 1.03, l.radius * 1.03, 0.18, 28), metal);
-    rim.position.y = l.height;
-    this.root.add(rim);
+    // Module, doorway, power gear and the fallen lattice mast (tools/blender).
+    this.root.add(mapModel('chawla'));
     // Portholes all round (dark until the power comes back).
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
@@ -117,29 +107,10 @@ export class ChawlaStation {
       holder.add(w);
       this.root.add(holder);
     }
-    // Door: frame + sliding panel on the side facing the base (+Z local).
-    const frame = new Mesh(new BoxGeometry(1.6, 2.3, 0.3), metal);
-    frame.position.set(0, 1.15, l.radius - 0.05);
-    this.root.add(frame);
+    // Door: slides into the housing beside it.
     this.door = new Mesh(new BoxGeometry(1.2, 2.0, 0.2), toon(palette.orange));
     this.door.position.set(0, 1.05, l.radius + 0.08);
     this.root.add(this.door);
-    // Keypad next to the door.
-    const pad = new Mesh(new BoxGeometry(0.3, 0.4, 0.12), metal);
-    pad.position.set(1.05, 1.2, l.radius + 0.05);
-    this.root.add(pad);
-
-    // Toppled antenna lying across the ground beside the module.
-    const mast = new Mesh(new CylinderGeometry(0.09, 0.13, 7, 8), metal);
-    mast.rotation.z = Math.PI / 2;
-    mast.rotation.y = 0.6;
-    mast.position.set(-l.radius - 3, 0.2, -1.5);
-    this.root.add(mast);
-    const dish = new Mesh(new CylinderGeometry(0.9, 0.2, 0.3, 16), hull);
-    dish.rotation.z = 1.2;
-    dish.position.set(-l.radius - 6, 0.5, -3.2);
-    this.root.add(dish);
-
     // Beacon stub on the roof: the "signal" Guga followed, still blinking.
     const stub = new Mesh(new CylinderGeometry(0.06, 0.08, 1.2, 6), metal);
     stub.position.set(1.4, l.height + 0.6, -1);

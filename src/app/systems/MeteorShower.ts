@@ -1,6 +1,6 @@
 import { glyphs } from '../../progression/objectives.ts';
 import { leonov } from '../../world/Leonov.ts';
-import { DoubleSide, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, PlaneGeometry, type Scene, type Sprite, TetrahedronGeometry, Vector3 } from 'three';
+import { DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, type Scene, type Sprite, Vector3 } from 'three';
 import type { PlayOptions } from '../../audio/AudioEngine.ts';
 import type { SoundCue } from '../../audio/sounds.ts';
 import type { GameState } from '../../core/GameState.ts';
@@ -12,17 +12,18 @@ import type { InteractionHandler } from '../../interaction/InteractionSystem.ts'
 import type { ItemId } from '../../inventory/itemDefinitions.ts';
 import {seam} from '../FieldEvents.ts';
 import type { PlayerController } from '../../player/PlayerController.ts';
+import { feats } from '../../progression/achievements.ts';
 import { flags } from '../../progression/objectives.ts';
 import { FarRain } from '../../effects/FarRain.ts';
 import { Fireball } from '../../effects/Fireball.ts';
 import { dashedRingTexture } from '../../rendering/paintedTextures.ts';
 import { palette } from '../../rendering/palette.ts';
-import { toon } from '../../rendering/toon.ts';
 import type { DiscoveryModel, HUD } from '../../ui/HUD.ts';
 import { type StringKey, t } from '../../ui/strings.ts';
 import { createGlow } from '../../utils/glowTexture.ts';
 import { type CapsuleCollider, overlapsAny } from '../../world/collision.ts';
 import { type Fragment, type Impact, type MeteorEvent, meteorConfig, type MeteorState, newMeteorState, removeFragment, restoreMeteors, type ShowerArea, skipMeteors, tickMeteors, warningTime } from '../../world/meteors.ts';
+import { mapGeometry, mapModel } from '../../world/models/mapModel.ts';
 import { terrainHeight } from '../../world/terrainHeight.ts';
 import { worldData } from '../../world/worldData.ts';
 
@@ -116,47 +117,25 @@ export class MeteorShower implements InteractionHandler {
       this.falling.push({ marker, streak, impact: null });
     }
 
-    // Playtest 13/12 ("os destroços são muito feios"): a piece of the Earth
-    // still hot from the fall. A glowing core showing through cracked dark
-    // shards, a bright lump of iron sticking out, embers drifting up and a
-    // heat glow. Sits in the bottom of its crater.
-    const shardMaterial = toon(palette.ink);
-    const crustMaterial = toon(palette.inkSoft);
-    const ironMaterial = toon(palette.metal);
-    const shardGeometry = new TetrahedronGeometry(0.26, 0);
-    const coreGeometry = new IcosahedronGeometry(0.24, 0);
-    const ironGeometry = new IcosahedronGeometry(0.155, 0);
+    // A meteorite split by the fall: a black crust with thumb-print pits, the
+    // broken faces of bare iron and the ember still alive in the crack
+    // (sculpted in tools/blender, `meteor`). Sits in the bottom of its crater.
     for (let i = 0; i < meteorConfig.fragmentsMax; i++) {
       const root = new Group();
       const core = new MeshBasicMaterial({ color: palette.orange });
-      const heart = new Mesh(coreGeometry, core);
-      heart.position.y = 0.24;
-      root.add(heart);
-      // Dark shards around the core, leaving glowing gaps between them.
-      for (let k = 0; k < 6; k++) {
-        const a = (k / 6) * Math.PI * 2 + i;
-        const shard = new Mesh(shardGeometry, k % 2 ? shardMaterial : crustMaterial);
-        shard.position.set(Math.cos(a) * 0.2, 0.18 + (k % 3) * 0.08, Math.sin(a) * 0.2);
-        shard.rotation.set(a * 1.3, a, a * 0.7);
-        shard.scale.set(1.1, 0.8 + (k % 2) * 0.5, 1);
-        shard.castShadow = true;
-        root.add(shard);
-      }
-      const iron = new Mesh(ironGeometry, ironMaterial);
-      iron.position.set(0.24, 0.32, -0.08);
-      iron.rotation.set(0.4, i, 0.6);
-      iron.castShadow = true;
-      root.add(iron);
-      const glow = createGlow(palette.orange, 1.8);
+      const stone = mapModel('meteor'), ember = new Mesh(mapGeometry('meteor-ember'), core);
+      root.add(stone, ember);
+      root.rotation.y = i * 2.4;
+      const glow = createGlow(palette.orange, 1.5);
       glow.position.y = 0.35;
       root.add(glow);
       const embers: Sprite[] = [];
       for (let k = 0; k < 4; k++) {
-        const ember = createGlow(palette.mustard, 0.16);
-        root.add(ember);
-        embers.push(ember);
+        const spark = createGlow(palette.mustard, 0.16);
+        root.add(spark);
+        embers.push(spark);
       }
-      root.scale.setScalar(1.4);
+      root.scale.setScalar(1.15 + (i % 4) * 0.13);
       root.visible = false;
       host.scene.add(root);
       this.fragments.push({ root, glow, core, embers, point: { id: `meteor-fragment-${i}`, x: 0, y: -1000, z: 0, range: 2.2, promptKey: 'promptFragment' }, fragment: null });
@@ -369,6 +348,7 @@ export class MeteorShower implements InteractionHandler {
     // Too close: the blast throws you (never through the ground, never a blackout).
     if (d < meteorConfig.pushRadius) {
       const k = 1 - d / meteorConfig.pushRadius;
+      this.host.state.setFlag(feats.meteor);
       const dx = d > 0.01 ? (p.x - impact.x) / d : 1;
       const dz = d > 0.01 ? (p.z - impact.z) / d : 0;
       player.shove(dx * (3 + 6 * k), 2 + 3 * k, dz * (3 + 6 * k));

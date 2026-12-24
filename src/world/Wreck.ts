@@ -1,6 +1,6 @@
 import { mergeOwnedStatic } from '../rendering/mergeStatic.ts';
 import {
-  BoxGeometry, CatmullRomCurve3, TubeGeometry, Vector3,
+  BoxGeometry, Vector3,
   ConeGeometry,
   CylinderGeometry,
   type BufferGeometry,
@@ -17,8 +17,13 @@ import { toon } from '../rendering/toon.ts';
 import { createGlow } from '../utils/glowTexture.ts';
 import { createRandom } from '../utils/math.ts';
 import { type ResolvedSection, wreckLayout } from './structureLayout.ts';
+import { refuges } from '../player/refuges.ts';
+import { mapModel } from './models/mapModel.ts';
+import type { MapModelId } from './models/mapModels.ts';
 import { terrainHeight } from './terrainHeight.ts';
 import { worldData } from './worldData.ts';
+
+const UP = new Vector3(0, 1, 0);
 
 /**
  * Crashed evacuation transport: two broken hull sections, engines, a debris
@@ -30,7 +35,6 @@ export class Wreck {
   private readonly beaconHalo: Sprite;
 
   private readonly hull = toon(palette.cream);
-  private readonly stripe = toon(palette.orange);
   private readonly burnt = toon(palette.ink);
   private readonly metal = toon(palette.metal);
   private readonly window = toon(palette.petrolDark);
@@ -86,34 +90,9 @@ export class Wreck {
 
     // Torn, scorched edge where the hull broke.
     const breakZ = isFront ? -half : half;
-    const torn = this.attach(group, new Mesh(new TorusGeometry(s.radius - 0.05, 0.35, 5, 16), this.burnt));
+    const torn = this.attach(group, mapModel('tear'));
     torn.position.z = breakZ;
-    const inner = new CylinderGeometry(s.radius - 0.1, s.radius - 0.1, 0.3, 16);
-    inner.rotateX(Math.PI / 2);
-    const cap = this.attach(group, new Mesh(inner, this.burnt), false);
-    cap.position.z = breakZ + (isFront ? 0.6 : -0.6);
-
-    // Uneven hull ribs and snapped coolant lines in the gap.
-    const dir = isFront ? -1 : 1;
-    const rng = createRandom(isFront ? 371 : 372);
-    for (let i = 0; i < 16; i++) {
-      const a = i * Math.PI / 8;
-      const len = .46 + rng() * .94;
-      const plate = this.attach(group, new Mesh(new BoxGeometry(.25 + rng()*.36,.12,len),
-        i % 5 === 0 ? this.stripe : i % 3 ? this.metal : this.hull));
-      plate.position.set(Math.cos(a)*s.radius, Math.sin(a)*s.radius, breakZ + dir*(len*.5-.24));
-      plate.rotation.order = 'ZXY';
-      plate.rotation.set((rng()-.45)*.7, .12, a + Math.PI/2);
-    }
-    for (const side of [-1,1]) {
-      const line = new CatmullRomCurve3([
-        new Vector3(side*.5, s.radius-.18, breakZ),
-        new Vector3(side*.68, s.radius-.83, breakZ+dir*.45),
-        new Vector3(side*.92, .36+side*.25, breakZ+dir*.21),
-        new Vector3(side*1.26, .58+side*.22, breakZ-dir*.51),
-      ]);
-      this.attach(group, new Mesh(new TubeGeometry(line,10,.065,5), side>0 ? this.stripe : this.metal));
-    }
+    if (isFront) torn.rotation.y = Math.PI;
 
     if (isFront) {
       const nose = new ConeGeometry(s.radius, wreckLayout.noseLength, 16);
@@ -138,7 +117,7 @@ export class Wreck {
       const back = new CylinderGeometry(s.radius, s.radius, 0.2, 16);
       back.rotateX(Math.PI / 2);
       this.attach(group, new Mesh(back, this.metal)).position.z = -half;
-      const fin = this.attach(group, new Mesh(new BoxGeometry(0.15, 2.2, 2.4), this.hull));
+      const fin = this.attach(group, mapModel('fin'));
       fin.position.set(0, s.radius + 0.9, -half + 1.4);
       fin.rotation.z = 0.35;
     }
@@ -150,8 +129,7 @@ export class Wreck {
     const random = createRandom(d.seed);
     const dirX = Math.sin(w.heading);
     const dirZ = Math.cos(w.heading);
-    const plate = new BoxGeometry(1, 0.08, 1);
-    const chunk = new BoxGeometry(1, 1, 1);
+    const plateOf = (roll: number): MapModelId => roll < 0.25 ? 'scrap-2' : roll < 0.6 ? 'scrap-3' : 'scrap-1';
 
     for (let i = 0; i < d.count; i++) {
       const along = d.startZ + (d.endZ - d.startZ) * random();
@@ -159,15 +137,18 @@ export class Wreck {
       const x = w.x + dirX * along + dirZ * side;
       const z = w.z + dirZ * along - dirX * side;
       const isPlate = random() < 0.7;
-      const mat = random() < 0.25 ? this.stripe : random() < 0.5 ? this.burnt : this.hull;
-      const mesh = new Mesh(isPlate ? plate : chunk, mat);
-      const size = 0.4 + random() * 1.1;
-      if (isPlate) mesh.scale.set(size, 1, size * (0.5 + random()));
-      else mesh.scale.setScalar(size * 0.45);
-      mesh.position.set(x, terrainHeight(x, z) + (isPlate ? 0.05 : size * 0.12), z);
-      mesh.rotation.set((random() - 0.5) * 0.4, random() * Math.PI, (random() - 0.5) * 0.4);
-      mesh.castShadow = !isPlate;
-      mesh.receiveShadow = true;
+      const kind = isPlate ? plateOf(random()) : 'scrap-4';
+      const size = 0.6 + random() * 0.9;
+      const yaw = random() * Math.PI * 2;
+      // Nothing lies across a refuge: the player walks up to those bottles.
+      if (refuges.some((q) => q.pipe && Math.hypot(q.x - x, q.z - z) < 1.6)) continue;
+      const mesh = mapModel(kind);
+      mesh.scale.setScalar(size);
+      const y = terrainHeight(x, z);
+      mesh.position.set(x, y - 0.03, z);
+      // Lies on the slope it fell on.
+      mesh.quaternion.setFromUnitVectors(UP, new Vector3(y - terrainHeight(x + 1, z), 1, y - terrainHeight(x, z + 1)).normalize());
+      mesh.rotateY(yaw);
       this.root.add(mesh);
     }
   }

@@ -64,6 +64,18 @@ npm test         # testes unitários da lógica pura (node:test, sem dependênci
 
 No `npm run dev`, `?rapido` dobra a velocidade da corrida (só para conferir lugares longe).
 
+### Modelos do Blender
+
+As peças grandes do mapa ficam em `tools/blender/moonhold_mapa.blend`, uma coleção por peça.
+
+1. Abra o arquivo no Blender (feito na 5.3), mexa na peça e salve. Para ver as cores: modo Solid, menu de sombreamento, Color → Attribute.
+2. Exporte para o jogo, na raiz do projeto: `blender --background --python tools/blender/build.py -- --so-exportar`
+3. Confira com `npm test` e `npm run dev`.
+
+- **Sem o `--so-exportar`, o script remodela tudo do zero e apaga o que foi feito à mão.**
+- As colisões ficam no código. Mudou muito o tamanho de uma peça, mude a colisão junto (`tests/mapModels.test.ts` avisa nos casos principais).
+- Mudou o terreno ou uma colisão? Rode antes `node --experimental-strip-types tools/blender/medidas.mjs`.
+
 ### Controles
 
 Clique na tela para capturar o mouse.

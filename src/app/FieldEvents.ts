@@ -1,5 +1,6 @@
+import {mapModel} from '../world/models/mapModel.ts';
 import {propCollider} from '../world/propColliders.ts';
-import {DodecahedronGeometry, Group, OctahedronGeometry, SphereGeometry, TorusGeometry} from 'three';
+import {Group, OctahedronGeometry, SphereGeometry, TorusGeometry} from 'three';
 import {flags} from '../progression/objectives.ts';
 import {SaltadorModel} from '../creatures/SaltadorModel.ts';
 import type {Interactable} from '../interaction/InteractionSystem.ts';
@@ -79,37 +80,20 @@ function moonflower(){
 function pocket(host:GameServices){
   const group=ground(vein.x,-25);
   const {x,y,z}=group.position;
-  const stone=toon(0x908780),dark=toon(0x645e60);
-  const rock=new DodecahedronGeometry(1);
-  function slab(dx:number,dy:number,dz:number,w:number,h:number,d:number,tilt:number){
-    const mesh=piece(group,rock,tilt>0?stone:dark,dx,dy,dz);
-    mesh.scale.set(w,h,d);
-    mesh.rotation.set(.07,tilt*.65,tilt);
-  }
+  // Sculpted outcrop with a passage through it (tools/blender); the capsules are its walls.
+  group.add(mapModel('pocket'));
   for(const side of [-1,1]){
-    for(let i=0;i<3;i++)slab(side*(2.65+i*.12),1,2-i*2,1.74,3.95-i*.21,2.23,side*(.2-i*.15));
-    for(let i=0;i<4;i++)slab(side*(3.5+i*.48),.1,1.8-i*1.35,1.8,2.7-i*.44,1.87,side*.37);
     const sx=x+side*2.85;
     for(const h of [.36,2.47])host.addSolid([capsuleCollider('pocket-wall',{x:sx,y:y+h,z:z-2},{x:sx,y:y+h,z:z+2},1.43)]);
-  }
-  slab(0,1,-3,3.4,3.8,1.56,-.12);
-  slab(0,4.1,0,4.35,1.44,4.5,.08);
-  // Fractured overhang and scattered breccia keep the opening uneven.
-  slab(-1.6,3.52,2.22,1.69,1.12,1.34,-.35);
-  slab(1.91,2.89,2.19,1.14,1.61,1.76,.39);
-  slab(-2.7,3.68,-.82,2.48,1.72,2.62,-.47);
-  for(let i=0;i<14;i++){
-    const side=i%2?1:-1;
-    const r=.14+.41*(.5+.5*Math.sin(i*2.45));
-    slab(side*(1.62+i*.18),-.44,3.85+.74*Math.sin(i),r,r*1.36,r*1.42,.43*side);
   }
   // Outer shoulders of the outcrop, lower and wider than the passage walls.
   for(const side of [-1,1])host.addSolid([capsuleCollider('pocket-shoulder',{x:x+side*4,y:y+.3,z:z+1.5},{x:x+side*5,y,z:z-2},1.5),
     capsuleCollider('pocket-rubble',{x:x+side*2.5,y:y-.25,z:z+3.9},{x:x+side*4,y:y-.25,z:z+3.7},.85)]);
   for(const h of [.3,2.5])host.addSolid([capsuleCollider('pocket-back',{x:x-2,y:y+h,z:z-3},{x:x+2,y:y+h,z:z-3},1.25)]);
   for(const dz of [-2,0,2])host.addSolid([capsuleCollider('pocket-ceiling',{x:x-2,y:y+4.23,z:z+dz},{x:x+2,y:y+4.23,z:z+dz},1.2)]);
-  mergeStaticMeshes(group);
-  const plug=piece(group,rock,stone,0,1.31,2.18);
+  const plug=mapModel('rock-1');
+  plug.position.set(0,1.31,2.18);
+  group.add(plug);
   plug.scale.set(2.91,3.12,1.65);
   plug.rotation.z=-.36;
   host.addSolid([capsuleCollider('pocket-plug',{x,y,z:z+2.18},{x,y:y+2.7,z:z+2.18},1.61)]);

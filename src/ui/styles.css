@@ -829,6 +829,48 @@ body {
 .hud-air.is-refilling .hud-air-fill {
   background: var(--petrol);
 }
+.hud-air-alert {
+  position: absolute;
+  top: 17%;
+  left: 50%;
+  z-index: 6;
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 26px 10px;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  border-bottom: 8px solid var(--mustard);
+  box-shadow: var(--paper-shadow);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.hud-air-alert strong {
+  font-size: 30px;
+  line-height: 1.1;
+}
+.hud-air-alert span {
+  font-size: 17px;
+  font-weight: 600;
+}
+.hud.is-playing .hud-air-alert.is-visible {
+  opacity: 1;
+}
+.hud-air-alert.is-critical {
+  border-bottom-color: var(--ink);
+  color: var(--cream);
+  background: var(--orange);
+  animation: hud-air-pulse 0.7s ease-in-out infinite;
+}
+@keyframes hud-air-pulse {
+  50% {
+    scale: 1.05;
+  }
+}
 @keyframes hud-air-alarm {
   50% {
     background: var(--orange);
@@ -999,7 +1041,7 @@ body {
 }
 .hud-journal-title {
   margin: 0;
-  font-size: 30px;
+  font-size: 25px;
   font-weight: 700;
   text-transform: uppercase;
 }
@@ -1009,6 +1051,7 @@ body {
 }
 .hud-journal-tab {
   position: relative;
+  white-space: nowrap;
   font: inherit;
   font-size: 15px;
   font-weight: 700;
@@ -1199,6 +1242,104 @@ body {
   border-color: var(--signal-red);
   color: var(--cream);
 }
+.hud-achievement {
+  position: absolute;
+  right: 16px;
+  bottom: 56px;
+  display: flex;
+  flex-direction: column;
+  min-width: 250px;
+  max-width: 340px;
+  padding: 8px 16px 10px 22px;
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  border-left: 10px solid var(--mustard);
+  box-shadow: var(--paper-shadow);
+  opacity: 0;
+  pointer-events: none;
+}
+.hud-achievement small {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--petrol);
+}
+.hud-achievement strong {
+  font-size: 22px;
+  line-height: 1.15;
+  text-transform: uppercase;
+}
+.hud-achievement span {
+  font-size: 16px;
+}
+.hud-achievement.is-visible {
+  animation: hud-achievement 5.4s ease-out both;
+}
+@keyframes hud-achievement {
+  0% { opacity: 0; transform: translateX(40px); }
+  6% { opacity: 1; transform: none; }
+  92% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ---- Journal: achievements ---- */
+.hud-feat-group {
+  margin: 14px 0 6px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--petrol);
+}
+.hud-feat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 8px;
+}
+.hud-feat {
+  position: relative;
+  padding: 7px 12px 9px;
+  border: 1.5px solid var(--ink);
+  background: rgba(255, 250, 235, 0.35);
+}
+.hud-feat h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.hud-feat p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.25;
+}
+.hud-feat small {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.hud-feat.is-done {
+  border-left: 7px solid var(--mustard);
+  background: rgba(255, 250, 235, 0.9);
+}
+.hud-feat.is-done h3::after {
+  content: ' ✓';
+  color: var(--petrol);
+}
+.hud-feat-bar {
+  height: 6px;
+  margin-top: 6px;
+  border: 1.5px solid var(--ink);
+}
+.hud-feat-bar i {
+  display: block;
+  height: 100%;
+  background: var(--petrol);
+}
+
 .hud-saved {
   position: absolute;
   right: 16px;

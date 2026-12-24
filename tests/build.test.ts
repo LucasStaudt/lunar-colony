@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { build, type BuildRequest, checkBuild } from '../src/colony/buildCommands.ts';
+import { openPad } from '../src/colony/openPad.ts';
 import { GameState } from '../src/core/GameState.ts';
 import { currentObjective, flags } from '../src/progression/objectives.ts';
 
@@ -78,4 +79,20 @@ test('objective chain follows the first session', () => {
   assert.equal(state.setFlag(flags.signalReceived), true);
   assert.equal(state.setFlag(flags.signalReceived), false); // one-shot
   assert.equal(currentObjective(state).id, 'obj-investigate-signal');
+});
+
+test('one empty slab at a time: none before the wreck, then the next building\'s own', () => {
+  const s = new GameState();
+  assert.equal(openPad(s), undefined);
+  s.setFlag(flags.reachedWreck);
+  assert.equal(openPad(s)?.id, 'pad-relay-01');
+  s.colony.add({ id: 'a', definitionId: 'building-relay-tower', padId: 'pad-relay-01', rotation: 0 });
+  assert.equal(openPad(s), undefined);
+  s.setFlag(flags.workshopUnlocked);
+  assert.equal(openPad(s)?.id, 'pad-relay-02');
+  // An old save that used that slab for the tower still gets a free one.
+  const old = new GameState();
+  old.colony.add({ id: 'a', definitionId: 'building-relay-tower', padId: 'pad-relay-02', rotation: 0 });
+  old.setFlag(flags.workshopUnlocked);
+  assert.equal(openPad(old)?.id, 'pad-relay-01');
 });

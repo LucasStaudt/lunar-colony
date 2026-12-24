@@ -1,10 +1,11 @@
 import type { Strike, Support } from '../progression/komarov.ts';
-import { CatmullRomCurve3, DodecahedronGeometry, Group, Mesh, MeshBasicMaterial, TubeGeometry, Vector3 } from 'three';
-import { palette } from '../rendering/palette.ts';
-import { toon } from '../rendering/toon.ts';
+import { CatmullRomCurve3, Group, Mesh, MeshBasicMaterial, TubeGeometry, Vector3 } from 'three';
 import { type MovingSphereCollider, moveSphereCollider, movingSphereCollider } from './collision.ts';
+import { mapGeometry, mapMaterial } from './models/mapModel.ts';
 import { terrainHeight } from './terrainHeight.ts';
 import { worldData } from './worldData.ts';
+
+const shapes = ['rock-2', 'rock-4', 'rock-1', 'rock-5'] as const;
 
 interface Boulder {
   readonly mesh: Mesh;
@@ -55,12 +56,12 @@ export class Rockslide {
       { side: 8.3, ahead: -0.2, radius: 1.2 },
       { side: -1.6, ahead: -1.4, radius: 0.9 },
     ];
-    const material = toon(palette.rock);
     parts.forEach((part, i) => {
       const x = cx + sx * part.side + p.dirX * part.ahead;
       const z = cz + sz * part.side + p.dirZ * part.ahead;
       const y = terrainHeight(x, z) + part.radius * 0.55;
-      const mesh = new Mesh(new DodecahedronGeometry(part.radius, 0), material);
+      const mesh = new Mesh(mapGeometry(shapes[i % shapes.length]!), mapMaterial());
+      mesh.scale.setScalar(part.radius);
       mesh.position.set(x, y, z);
       mesh.rotation.set(i * 1.3, i * 2.1, i * 0.7);
       mesh.castShadow = true;

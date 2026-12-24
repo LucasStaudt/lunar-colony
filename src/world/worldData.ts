@@ -252,8 +252,6 @@ export const worldData = {
     { id: 'prop-crate-02', along: -12.3, side: -7.4, radius: 0.42 },
     { id: 'prop-crate-03', along: -6.2, side: -7.8, radius: 0.55 },
     { id: 'prop-drum-04', along: -13.5, side: -5.2, radius: 0.38 },
-    // Clear of the fallen solar panel and of Cado's path to his spot.
-    { id: 'prop-crate-05', worldX: 14.5, worldZ: 8, radius: 0.45 },
     // Thrown out of the ARCA-7 hold on the way down: pressure bottles still full,
     // two of them side by side, and a spill of crates on the way to the capsule.
     { id: 'prop-tank-01', worldX: -8.6, worldZ: -31.4, radius: 0.42, gas: 2.6 },

@@ -80,7 +80,7 @@ Energia geral: **contemplativa**, com picos curtos de alegria física (pulos, po
 
 ## 8. Padrões de assets
 
-- Protótipo: só primitivas Three.js + texturas geradas em código (`CanvasTexture`). Nenhum asset externo sem licença registrada em `ASSETS.md`.
+- Protótipo: primitivas Three.js + texturas geradas em código (`CanvasTexture`). **Peças grandes do mapa são modeladas no Blender** (rochedos, mesa, afloramento, Chawla, destroços, prédios de Collins, cápsula, cilindros): cada uma é uma malha só, com cor pintada por face e sombra de canto já na cor, sem textura. O que acende ou se mexe fica no código, por cima da peça. Como editar: seção "Modelos do Blender" do `README.md`. Nenhum asset externo sem licença registrada em `ASSETS.md`.
 - Materiais: `MeshToonMaterial` com o mapa de 3 faixas compartilhado (`rendering/toon.ts`). `MeshStandardMaterial` só para exceções justificadas.
 - Reutilizar materiais e geometrias; texturas de canvas ≤ 1024 px.
 - Contorno e gradação vêm do pós-processamento (`rendering/StylizePass.ts`), não de cada objeto.

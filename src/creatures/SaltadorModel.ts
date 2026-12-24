@@ -1,18 +1,19 @@
 import { mergeStaticMeshes } from '../rendering/mergeStatic.ts';
-import { Color, DodecahedronGeometry, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, type MeshToonMaterial, OctahedronGeometry, SphereGeometry } from 'three';
+import { Color, Group, Mesh, MeshBasicMaterial, type MeshToonMaterial, OctahedronGeometry, SphereGeometry } from 'three';
 import { palette } from '../rendering/palette.ts';
 import { toon } from '../rendering/toon.ts';
+import { mapGeometry, mapMaterial } from '../world/models/mapModel.ts';
+import type { MapModelId } from '../world/models/mapModels.ts';
 
 /**
- * Saltador ("hopper"): the first lunar creature (GAME_DESIGN §13), a living
- * chunk of moonstone. At rest it is a faceted grey rock like the ones around
- * it (which is why the first one surprises you); when it moves you see the
- * glowing crystals on its back, two narrow glowing slits in a dark crack of a
- * face, and chunky stone feet. A hooked shell covers the jaw.
+ * Saltador ("hopper"): the first lunar creature (GAME_DESIGN §13). A hunched
+ * animal, half frog and half hare, under four overlapping plates of real moon
+ * rock: at rest the plates are all you see, which is why the first one
+ * surprises you. Moving, it shows folded legs, crystal ears and two eyes.
  *
- * Built from low-poly primitives (flat facets, like the scenery rocks),
- * origin at the feet, facing +Z, ~0.8 m tall with the crystals.
- * Purely visual: `pose()` takes where it is in a hop; the brain lives elsewhere.
+ * Bodies are sculpted in Blender (tools/blender/build.py, `saltador`), origin
+ * at the feet, facing +Z, ~0.9 m tall with the crystals. Purely visual:
+ * `pose()` takes where it is in a hop; the brain lives elsewhere.
  */
 
 /** What every creature body offers to Creature (the brain lives there). */
@@ -32,6 +33,9 @@ export interface CreatureModel {
 /** Pale moon-glass glow for the common ones (eyes and crystals). */
 const GLOW = palette.moonGlass;
 
+/** The rare ones: the same animal in dark volcanic rock. */
+export const rareHide = (): MeshToonMaterial => toon(0x8a6f9e, { vertexColors: true });
+
 export class SaltadorModel implements CreatureModel {
   readonly root = new Group();
   private readonly body = new Group();
@@ -43,6 +47,7 @@ export class SaltadorModel implements CreatureModel {
   /** The crystal cluster on the back (wobbles like the old antenna). */
   private readonly crystals = new Group();
   private readonly lids: Mesh[] = [];
+  private readonly eyes: Mesh[] = [];
   private readonly glow: MeshToonMaterial;
   /** Dizzy stars that circle the head while stunned. */
   private readonly stars = new Group();
@@ -52,78 +57,64 @@ export class SaltadorModel implements CreatureModel {
   private blink = 0;
 
   constructor(rare = false) {
-    const stone = toon(rare ? palette.inkSoft : palette.regolithMid);
-    const stoneDark = toon(rare ? palette.ink : palette.regolithShadow);
-    const crack = toon(palette.ink);
+    const hide = rare ? rareHide() : mapMaterial();
     const glowColor = rare ? palette.mustard : GLOW;
     // Own copy (the toon cache is shared): each one pulses and dims on its own.
     this.glow = toon(glowColor, { emissive: glowColor, emissiveIntensity: 1.3 }).clone();
     this.calmColor = new Color(glowColor);
+    const solid = (id: MapModelId, parent: Group): Mesh => {
+      const m = new Mesh(mapGeometry(id), hide);
+      m.castShadow = true;
+      parent.add(m);
+      return m;
+    };
 
     this.root.add(this.body);
     this.body.position.y = 0.38;
+    solid('saltador-body', this.body);
 
-    faunaPart(this.body,'hare',undefined,rare);
-    // Face: a dark crack across the front with two narrow glowing slits.
-    this.face.position.set(0, 0.04, 0.30);
+    // Two eyes under the brow plate. Round when calm; they narrow when it is angry.
+    this.face.position.set(0, 0.045, 0.385);
     this.body.add(this.face);
-    const recess = new Mesh(new SphereGeometry(0.2, 12, 8), crack);
-    recess.scale.set(1.26, 0.68, 0.47);
-    this.face.add(recess);
+    const lidMaterial = toon(rare ? palette.ink : palette.regolithShadow);
     for (const side of [-1, 1]) {
-      const eye = new Mesh(new SphereGeometry(0.058, 12, 8), this.glow);
-      eye.scale.set(1.52,.32,.32);
-      eye.rotation.z = side * .36;
-      eye.position.set(side * 0.1, 0.01, 0.083);
+      const eye = new Mesh(new SphereGeometry(0.052, 12, 8), this.glow);
+      eye.scale.set(1.05, 0.86, 0.5);
+      eye.position.set(side * 0.092, 0, 0);
+      eye.userData.noMerge = true; // it narrows with anger
       this.face.add(eye);
-      // Eyelid: a stone shell over the eye, shown while blinking or stunned.
-      const lid = new Mesh(new SphereGeometry(0.064, 12, 8), stone);
+      this.eyes.push(eye);
+      const lid = new Mesh(new SphereGeometry(0.058, 10, 7), lidMaterial);
       lid.position.copy(eye.position);
-      lid.scale.set(1.51,.49,.5);lid.rotation.z=eye.rotation.z;
+      lid.scale.set(1.1, 0.9, 0.62);
       lid.visible = false;
+      lid.userData.noMerge = true;
       this.face.add(lid);
       this.lids.push(lid);
     }
 
-    // Crystals growing out of the back: what glows at night and gives it away.
+    // The crystals: two long ones like ears and a short crest. What glows at night and gives it away.
     this.crystals.position.set(0, 0.2, -0.12);
     this.body.add(this.crystals);
-    faunaPart(this.crystals,'ears',this.glow,rare);
-    if (rare) {
-      for (const side of [-1, 1]) {
-        const spur = new Mesh(new OctahedronGeometry(0.06), this.glow);
-        spur.scale.y = 1.8;
-        spur.position.set(side * 0.23, 0.132, -0.04);
-        spur.rotation.z = -side;
-        this.crystals.add(spur);
-      }
-    }
+    const crest = new Mesh(mapGeometry('saltador-crystals'), this.glow);
+    crest.castShadow = true;
+    this.crystals.add(crest);
 
-    // Little pebble arms.
     const arm = (side: number): Mesh => {
-      const m = new Mesh(new IcosahedronGeometry(0.075, 0), stoneDark);
-      m.position.set(side * 0.33, -0.1, 0.12);
-      m.castShadow = true;
-      this.body.add(m);
+      const m = solid('saltador-arm', this.body);
+      m.position.set(side * 0.2, -0.1, 0.24);
+      m.scale.x = side;
       return m;
     };
     this.armL = arm(-1);
     this.armR = arm(1);
 
-    // Chunky stone feet (the "saltador" part): flat slabs that push off.
-    for (const [foot, side] of [[this.footL, -1], [this.footR, 1]] as const) {
-      foot.position.set(side * 0.232, 0.112, 0.02);
-      foot.scale.set(1.23, 1.15, 1.22);
-      const band = new Mesh(new DodecahedronGeometry(0.124), toon(rare ? palette.mustard : palette.petrol));
-      band.position.set(0, 0.005, 0.035);
-      band.scale.set(1, 0.54, 1.48);
-      foot.add(band);
-      this.root.add(foot);
-      const block = new Mesh(new DodecahedronGeometry(0.13, 0), stoneDark);
-      block.scale.set(0.95, 0.7, 1.45);
-      block.position.set(0, -0.02, 0.06);
-      block.castShadow = true;
-      foot.add(block);
+    // Folded hind legs, turning at the hip (the "saltador" part).
+    for (const [leg, side] of [[this.footL, -1], [this.footR, 1]] as const) {
+      leg.position.set(side * 0.235, 0.345, -0.1);
+      leg.scale.x = side;
+      this.root.add(leg);
+      solid('saltador-leg', leg);
     }
 
     const starMaterial = new MeshBasicMaterial({ color: palette.mustard });
@@ -168,6 +159,11 @@ export class SaltadorModel implements CreatureModel {
     this.glow.emissive.copy(this.calmColor).lerp(this.rageColor, k);
     this.glow.color.copy(this.glow.emissive);
     if (level >= 1) this.glow.emissiveIntensity = 1.8 + Math.sin(elapsed * 30) * 0.5;
+    // Angry eyes: narrow and slanted towards the snout.
+    this.eyes.forEach((eye, i) => {
+      eye.scale.set(1.05 + 0.3 * k, 0.86 - 0.42 * k, 0.5);
+      eye.rotation.z = (i ? 1 : -1) * 0.42 * k;
+    });
   }
 
   /**
@@ -194,10 +190,14 @@ export class SaltadorModel implements CreatureModel {
     }
     this.body.scale.set(1 + squash * 0.5, 1 - squash, 1 + squash * 0.5);
     this.body.position.y = 0.38 * (1 - squash * 0.6);
-    // Feet swing back while airborne.
-    for (const foot of [this.footL, this.footR]) foot.rotation.x = -feet * 0.8;
-    this.armL.position.y = -0.1 + arms * 0.12;
-    this.armR.position.y = -0.1 + arms * 0.12;
+    // Legs fold in the crouch, stretch out behind in the air.
+    for (const leg of [this.footL, this.footR]) {
+      leg.rotation.x = feet * 0.95;
+      leg.scale.y = 1 + feet * 0.28 - Math.max(0, squash) * 0.5;
+      leg.position.y = 0.345 * (1 - Math.max(0, squash) * 0.5);
+    }
+    this.armL.rotation.x = -arms * 0.7;
+    this.armR.rotation.x = -arms * 0.7;
     // Crystals lag behind the body: a small springy wobble, and a slow pulse of light.
     this.crystals.rotation.x = -squash * 1.2 + Math.sin(elapsed * 3.1) * 0.04;
     this.crystals.rotation.z = Math.sin(elapsed * 2.3) * 0.05;
@@ -213,5 +213,3 @@ export class SaltadorModel implements CreatureModel {
     for (const lid of this.lids) lid.visible = this.blink > 0;
   }
 }
-
-import {faunaPart} from '../creatures/Fauna.ts';
