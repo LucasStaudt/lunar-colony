@@ -418,6 +418,7 @@ export class Game {
       ...{ rover: this.rover, expedition: this.expedition, luna3: this.luna3, objectives: this.objectives },
     });
     this.saves = this.persistence.auto;
+    this.saves.opening = () => this.intro.locked;
     if (!this.persistence.load()) this.intro.start();
     this.landing.sync();
     this.orbit.restore();

@@ -21,6 +21,7 @@ import {FieldRover} from '../app/FieldRover.ts';
 import type {SoundCue} from '../audio/sounds.ts';
 import {terrainHeight} from './terrainHeight.ts';
 import {buildGreatGate,type Portal} from './Portals.ts';
+import {horizon,scatter} from './planetKit.ts';
 import {HarvestBloom} from './HarvestBloom.ts';
 import {capsuleCollider,type CapsuleCollider,type ColumnCollider} from './collision.ts';
 
@@ -161,9 +162,9 @@ export class Outpost {
     this.ice=world.id==='nivea';
     const ice=this.ice, scene=this.scene;
     scene.background=new Color(world.sky);
-    const sun=new DirectionalLight(0xffe0b0,2.1);
+    const sun=new DirectionalLight(ice?0xeaf4ff:0xffe0b0,ice?1.85:2.1);
     sun.position.set(12,16,6);
-    scene.add(sun,new HemisphereLight(0xfff6ed,0xad97bc,1.68),this.suit.root,this.beacon,this.guide);
+    scene.add(sun,ice?new HemisphereLight(0xdcefff,0x7fa3c9,1.55):new HemisphereLight(0xfff0e2,0xb58a94,1.62),this.suit.root,this.beacon,this.guide);
     this.skies.add(polarSky(ice,world.sky), nebulaDome(432, ice ? 1.6 : -.84, ice ? .76 : .54));
     scene.add(this.skies);
     if(ice){
@@ -176,19 +177,12 @@ export class Outpost {
       scene.add(this.vesper.root);
       this.solids.push(...this.vesper.solids);
     }
-    const set=new Group(),light=lit(world.glow),rock=enamel(world.rock),navy=enamel(0x1b344a);
+    const set=new Group(),light=lit(world.glow),navy=enamel(0x1b344a);
     const ivory=enamel(0xffebc7),orange=enamel(0xe16328);
     const random=createRandom(ice?432:731);
-    const spire=new CylinderGeometry(ice?.04:.69,1,1,ice?5:8);
-    for(let i=0;i<95;i++){
-      // Both worlds are wide: the horizon stands far beyond the last ledge.
-      const far=2.6;
-      const a=i*2.4,r=288+random()*46,h=(5+random()*(ice?19:12))*far;
-      const m=piece(set,spire,rock,r*Math.sin(a),h*.44+11,r*Math.cos(a));
-      m.scale.set((5+random()*5)*far,h,6*far);
-      m.rotation.z=ice?.35*Math.cos(a):0;
-      if(ice)piece(set,new OctahedronGeometry(1.2),light,m.position.x,h*.88+11,m.position.z);
-    }
+    // Both worlds are wide: the ranges stand far beyond the last ledge.
+    if(ice)horizon(scene,['ice-range-1','ice-range-2','ice-range-3'],0xa9c4e6,[52,84],[40,118]);
+    else horizon(scene,['mesa-range-1','mesa-range-2','mesa-range-3'],0xb59db4,[46,82],[34,74]);
     const coords=ice?[[19,-14],[-25,1],[6,-33]]:[[-15,-10],[22,-7],[0,-32]];
     coords.forEach(([u,v],i)=>{
       const x=u!,z=v!,ground=this.heightAt(x,z),height=ice?0:3.7+i*1.6;
@@ -208,7 +202,7 @@ export class Outpost {
         core.scale.set(.34,1.75,.34);
       } else {
         const radius=3.7;
-        piece(set,new CylinderGeometry(radius,radius,height+3,20),rock,x,y-(height+3)/2,z);
+        scatter(scene,'dust-column',[{x,y:y-height,z,yaw:i*2,s:radius,sy:height}]);
         this.columns.push({id,x,z,radius,top:y});
         piece(set,new TorusGeometry(3.42,.08,6,40),marker,x,y+.06,z).rotation.x=Math.PI/2;
         core.scale.y=1.56;
@@ -247,11 +241,11 @@ export class Outpost {
       piece(this.dial,new TorusGeometry(.56,.09,6,20),orange,0,0,0).rotation.x=Math.PI/2;
       for(let i=0;i<3;i++)bar(this.dial,orange,0,0,0,1.1,.11,.1).rotation.y=i*Math.PI/3;
     }
-    for(let i=0;i<120;i++){
+    const grit=Array.from({length:70},()=>{
       const x=random()*88-44,z=random()*88-44;
-      const pebble=piece(set,new OctahedronGeometry(.27),rock,x,this.heightAt(x,z),z);
-      pebble.scale.set(1.5,.6,1);
-    }
+      return {x,y:this.heightAt(x,z),z,yaw:random()*6.28,s:.16+random()*.3};
+    }).filter(p=>Math.hypot(p.x,p.z-4)>5);
+    scatter(scene,ice?'ice-crag-1':'dust-rock-1',grit);
     const stem=enamel(ice?0x27546a:0x275249),leaf=enamel(ice?0x63bcd0:0x65ae79);
     const ringY=this.heightAt(0,4);
     this.beacon.position.set(0,ringY,4);

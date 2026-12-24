@@ -7,6 +7,8 @@ const strings = {
     pausedTitle: 'Pausado',
     pausedBody: 'O mundo espera por você. Objetivo atual: {objective}.',
     clickToResume: 'Retomar',
+    otherLanguage: 'English',
+    feedbackAsk: 'Conte o que achou nos comentários, logo abaixo do jogo.',
     optionsOpen: 'Opções',
     optionsBack: 'Voltar',
     optionsSound: 'Som',
@@ -1190,6 +1192,8 @@ const strings = {
     pausedTitle: 'Paused',
     pausedBody: 'The world waits for you. Current objective: {objective}.',
     clickToResume: 'Resume',
+    otherLanguage: 'Português',
+    feedbackAsk: 'Tell me what you think in the comments, right below the game.',
     optionsOpen: 'Options',
     optionsBack: 'Back',
     optionsSound: 'Sound',
@@ -1426,12 +1430,12 @@ const strings = {
     heartPromise: "You lost your home too. Let’s build another together. Stay with Iri. I’ll handle him.",
     heartSight: "That lens from Shepard is from Orla. I tuned it to see cracks. Press Q when he strikes. I’ll pull the Heart free.",
     orlaGear: "Lance and Lens of Orla",
-    orlaManual: "Q reveals a fracture. Dodge the attack. When the ring opens, aim with the mouse and click. The Lance mounts on your Pulsator in arenas.",
+    orlaManual: "Q reveals a fracture. Dodge the attack. When the ring opens, aim with the mouse and click. The Lance mounts on your Pulsador in arenas.",
     orbitField: "The dust kept killing our instruments. We’d said our goodbyes. The Collins coil cleared a path, but without beacons I can’t see where to land.",
     missOrla: "Missed. Adjust your aim and click again!",
     lockOrla: "On target · Click to fire!",
     shieldOrla: "Dodge! The fracture opens after impact.",
-    heartPlan: "My grandparents cut tunnels with the Lance of Orla without hurting the roots. Here, it fits your Pulser. Aim at a crack and it’ll pierce his shell.",
+    heartPlan: "My grandparents cut tunnels with the Lance of Orla without hurting the roots. Here, it fits your Pulsador. Aim at a crack and it’ll pierce his shell.",
     heartKeeper: "Keeper of Shepard",
     heartPlayer: "{name}",
     nariLast: "Those three pulses… Iri tapped that rhythm on the hull the whole way here. She wanted the first thing you heard on the Moon to be a song.",
@@ -1535,7 +1539,7 @@ const strings = {
     keeperTitle: "First contact",
     keeperBody: "Keeper — My lens… you can hear me! Softly. He feels the roots quiver. A ship is in orbit. Listen tonight.",
     belowDone: "The silent ark",
-    belowReward: "Both chose to stay. Gabriel tends the filter and Henrique tracks tremors. The Keeper tuned the Pulser to the root. Recharge time is now 0.35 s.",
+    belowReward: "Both chose to stay. Gabriel tends the filter and Henrique tracks tremors. The Keeper tuned the Pulsador to the root. Recharge time is now 0.35 s.",
     traceTitle: "Beneath Collins",
     traceDetail: "The fourth note came from below. Use Q within 10 m of central Collins.",
     traceBody: "Guga puts his ear to the ground. “It’s coming from Shepard.” Three groups of rings on the scanner. Two, one, three.",
@@ -1569,7 +1573,7 @@ const strings = {
     briefBody: "Six months to refit the ships. They called it research. Anne and I were going to find out who answered Houston. Then the panel died.",
     briefTitle: "Mission file · Gagarin",
     introWitness: "HOUSTON  ›  …if you can hear us, protect the cre—",
-    introCall: "HOUSTON  ›  {name}, do you copy? We lost you on descent.",
+    introCall: "HOUSTON  ›  Luna three, respond. Is anyone there?",
     introSkip: 'Space — skip',
     observationNotice: 'Unsaved test. Milestones stay in this tab. Press F8 to download the local report.',
     chapterNotice: 'Chapter mode (test shortcut): nothing here is saved and your own save is untouched.',
@@ -1860,8 +1864,8 @@ const strings = {
     toastGuard: "{name} will drive intruders away at Collins.",
     raidSafe: "The Hopper fled. Supplies safe!",
     watchRadio: "Collins · Night watch",
-    raidPile: "Hopper approaching the dig pile in {n} s. Use your Pulsator!",
-    raidDepot: "Hopper approaching the depot in {n} s. Use your Pulsator!",
+    raidPile: "Hopper approaching the dig pile in {n} s. Use your Pulsador!",
+    raidDepot: "Hopper approaching the depot in {n} s. Use your Pulsador!",
     raidGuard: "{name} protected the scrap!",
     raidLoss: "The Hopper took scrap ×{n}. Use E on a friendly Hopper to assign Guard.",
     glassValley: "Glass Valley",
@@ -2004,7 +2008,7 @@ const strings = {
     controlsPulsador: 'Click — Pulsador',
 
     transmissionHeader: "Cadó · Emergency channel",
-    transmissionBody: "Anne? I heard those three taps too. I’m trapped! I unlocked the Pulser at ARCA-7.",
+    transmissionBody: "Anne? I heard those three taps too. I’m trapped! I unlocked the Pulsador at ARCA-7.",
     // ---- M6: scanner, journal, report, slide
     controlsScan: 'Q — signal scanner',
     controlsJournal: 'J — field journal',
@@ -2373,7 +2377,36 @@ const strings = {
 export type Locale = keyof typeof strings;
 export type StringKey = keyof (typeof strings)['pt-BR'];
 
-export let currentLocale: Locale = 'pt-BR';
+const LOCALE_KEY = 'moonhold.locale';
+
+/** The language chosen on the start card, or else the browser's: Portuguese stays Portuguese, any other gets English. */
+export function pickLocale(saved: string | null, browser: string | undefined): Locale {
+  if (saved === 'pt-BR' || saved === 'en') return saved;
+  return !browser || browser.toLowerCase().startsWith('pt') ? 'pt-BR' : 'en';
+}
+
+function initialLocale(): Locale {
+  if (typeof window === 'undefined') return 'pt-BR'; // tests
+  let saved: string | null = null;
+  try {
+    saved = window.localStorage.getItem(LOCALE_KEY);
+  } catch {
+    // Storage off: the browser's language decides.
+  }
+  return pickLocale(saved, window.navigator.language);
+}
+
+export let currentLocale: Locale = initialLocale();
+
+/** Remembers the language for the next load. False when the browser stores nothing. */
+export function saveLocale(locale: Locale): boolean {
+  try {
+    window.localStorage.setItem(LOCALE_KEY, locale);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export function setLocale(locale: Locale): void {
   currentLocale = locale;

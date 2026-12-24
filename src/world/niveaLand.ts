@@ -60,6 +60,10 @@ function shape(x: number, z: number): number {
   const p = Math.hypot(x - peak.x, z - peak.z) / peak.radius;
   if (p < 1) {
     const rise = (1 - p) ** 1.55 * peak.height;
+    // Ribs of rock run down from the top, with gullies between them.
+    const turn = Math.atan2(z - peak.z, x - peak.x);
+    const rib = Math.abs(Math.sin(turn * 3.5 + 1.3 * fbm(x * 0.03, z * 0.03, 2) + p * 1.4)) - 0.5;
+    h += rib * 13 * smoothstep(0.12, 0.34, p) * (1 - smoothstep(0.62, 1, p));
     const ledge = 0.7 * Math.sin(p * 21 + Math.atan2(z - peak.z, x - peak.x) * 1.0);
     h = h * smoothstep(0.35, 1, p) + rise + ledge * smoothstep(0.2, 0.4, p) * (1 - smoothstep(0.75, 1, p));
     h += (peak.height - 3 - h) * (1 - smoothstep(0.03, 0.1, p));
@@ -122,6 +126,23 @@ export const spires: readonly Spire[] = (() => {
       out.push({ x, z, radius, height, tilt: (random() - 0.5) * 0.2 });
     }
   }
+  return out;
+})();
+
+export interface Crag { readonly x: number; readonly z: number; readonly size: number; readonly yaw: number }
+/** Slabs of ice pushed up along the canyon, round the lake and on the flanks of the peak. Fixed seed. */
+export const crags: readonly Crag[] = (() => {
+  const random = createRandom(7331), out: Crag[] = [];
+  const add = (x: number, z: number, size: number): void => {
+    if (Math.hypot(x, z) < 34 || Math.hypot(x, z) > nivea.radius - 6) return;
+    if (vents.some((v) => Math.hypot(v.x - x, v.z - z) < 8) || niveaSites.some((s) => Math.hypot(s.x - x, s.z - z) < 11)) return;
+    if (Math.hypot(x - ship.x, z - ship.z) < 11 || spires.some((s) => Math.hypot(s.x - x, s.z - z) < s.radius + size + 1.5) || out.some((o) => Math.hypot(o.x - x, o.z - z) < o.size + size + 2)) return;
+    out.push({ x, z, size, yaw: random() * 6.28 });
+  };
+  for (let x = -190; x <= 190; x += 13) for (const side of [-1, 1]) if (random() < 0.62) add(x + random() * 6, canyonZ(x) + side * (canyon.half + 5 + random() * 4), 1 + random() * 1.7);
+  for (let i = 0; i < 20; i++) { const a = i * 0.314 + random() * 0.2; add(lake.x + Math.sin(a) * (lake.radius + 6 + random() * 9), lake.z + Math.cos(a) * (lake.radius + 6 + random() * 9), 1.2 + random() * 1.8); }
+  for (let i = 0; i < 34; i++) { const a = i * 2.4, r = 20 + i * 1.45; add(peak.x + Math.sin(a) * r, peak.z + Math.cos(a) * r, 1.3 + random() * 2.4); }
+  for (let i = 0; i < 46; i++) { const a = random() * 6.28, d = 60 + random() * 175; const x = Math.sin(a) * d, z = Math.cos(a) * d; if (lakeDistance(x, z) > lake.radius + 5 && Math.abs(z - canyonZ(x)) > canyon.half + 5) add(x, z, 0.8 + random() * 1.5); }
   return out;
 })();
 

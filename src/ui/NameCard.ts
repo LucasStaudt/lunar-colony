@@ -1,4 +1,5 @@
 import { PLAYER_NAME_MAX, sanitizePlayerName } from '../progression/playerName.ts';
+import { languageButton } from './languageButton.ts';
 import { t } from './strings.ts';
 
 /**
@@ -32,7 +33,7 @@ export class NameCard {
     button.className = 'name-card-confirm';
     button.textContent = t('nameConfirm');
     form.append(this.input, button);
-    panel.append(form, this.text('p', 'name-card-hint', t('nameHint')));
+    panel.append(form, this.text('p', 'name-card-hint', t('nameHint')), languageButton());
     this.root.append(panel);
     parent.append(this.root);
 

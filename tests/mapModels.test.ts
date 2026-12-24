@@ -29,7 +29,7 @@ test('every Blender piece unpacks, faces outwards and stays light', () => {
     if (id !== 'tear' && id !== 'root-chamber' && !id.startsWith('scrap-')) assert.ok(volume > 0, `${id} is inside out`);
     total += p.count / 3;
   }
-  assert.ok(total < 120_000, `${total} triangles`);
+  assert.ok(total < 160_000, `${total} triangles`);
 });
 
 test('loose rocks fill the sphere the player bumps into', () => {

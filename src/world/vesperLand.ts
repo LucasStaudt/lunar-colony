@@ -125,6 +125,25 @@ export const boulders: readonly Boulder[] = (() => {
   return out;
 })();
 
+/** Tall stones the wind left standing under a harder cap, in loose families. */
+export const hoodoos: readonly (Boulder & { readonly kind: 0 | 1; readonly yaw: number })[] = (() => {
+  const random = createRandom(4477), out: (Boulder & { kind: 0 | 1; yaw: number })[] = [];
+  const families = [[52, 118], [-70, 40], [30, -62], [140, -20], [-96, -96], [190, -8], [-60, 150], [150, 104], [58, -210], [-190, 20]] as const;
+  for (const [fx, fz] of families) for (let i = 0; i < 4; i++) {
+    const a = random() * 6.28, d = 3 + random() * 12, x = fx + Math.sin(a) * d, z = fz + Math.cos(a) * d, radius = 0.75 + random() * 0.6;
+    if (Math.hypot(x, z) < 48 || Math.abs(x - embersX(z)) < 17 || (Math.abs(x - tunnelX(clamp(z, -186, -84))) < 17 && z < -44)) continue;
+    if (mesas.some((m) => { const e = Math.hypot((x - m.x) / m.rx, (z - m.z) / m.rz); return e < 1.35; })) continue;
+    if (vesperSites.some((s) => Math.hypot(s.x - x, s.z - z) < 28) || boulders.some((b) => Math.hypot(b.x - x, b.z - z) < b.radius + 5) || out.some((o) => Math.hypot(o.x - x, o.z - z) < 6.5)) continue;
+    out.push({ x, z, radius, kind: random() < 0.55 ? 0 : 1, yaw: random() * 6.28 });
+  }
+  return out;
+})();
+/** Vents along the ember river, clear of the bridges. */
+export const fumaroles: readonly { readonly x: number; readonly z: number; readonly size: number }[] = Array.from({ length: 15 }, (_, i) => {
+  const z = -214 + i * 30.5, side = i % 2 ? 1 : -1;
+  return { x: embersX(z) + side * (embers.half + 7.5 + 2.5 * Math.abs(Math.sin(i * 3.3))), z, size: 0.75 + 0.5 * Math.abs(Math.sin(i * 1.9)) };
+}).filter((f) => bridges.every((b) => Math.abs(f.z - b) > 14) && boulders.every((b) => Math.hypot(b.x - f.x, b.z - f.z) > b.radius + 3.5));
+
 export function vesperPlace(x: number, z: number, y: number): 'vesperTunnel' | 'vesperEmbers' | VesperSite['key'] | undefined {
   if (inTunnel(x, z, y)) return Math.abs(z + 135) < 15 ? 'vesperForge' : 'vesperTunnel';
   if (Math.hypot((x + 138) / 68, (z - 98) / 62) < 1.1) return 'vesperWind';

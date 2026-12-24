@@ -1,8 +1,10 @@
 import '../ui/styles.css';
+import { currentLocale } from '../ui/strings.ts';
 import { Game } from './Game.ts';
 
 const container = document.querySelector<HTMLElement>('#app');
 if (!container) throw new Error('Missing #app container');
+document.documentElement.lang = currentLocale;
 
 /**
  * Painted textures draw text into canvases, so the UI font must be loaded

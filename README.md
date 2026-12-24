@@ -58,6 +58,7 @@ Requisitos: Node.js 20.19+ ou 22.12+ (testado com Node 22) e npm.
 npm install      # instala dependências
 npm run dev      # servidor de desenvolvimento → http://localhost:5173
 npm run build    # checagem de tipos (tsc) + build de produção em dist/
+npm run build:itch  # pacote do itch.io em dist-itch/ (passo a passo em ITCH.md)
 npm run preview  # serve o build de produção → http://localhost:4173
 npm test         # testes unitários da lógica pura (node:test, sem dependências extras)
 ```

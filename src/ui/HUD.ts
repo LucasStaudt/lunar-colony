@@ -4,6 +4,8 @@ import { createLogo } from './logo.ts';
 import { OptionsPanel } from './OptionsPanel.ts';
 import type { GameSettings } from '../settings/settings.ts';
 import { type ItemId, itemDefinitions, itemIds } from '../inventory/itemDefinitions.ts';
+import { onItch } from './edition.ts';
+import { languageButton } from './languageButton.ts';
 import { keyLabel, type StringKey, t } from './strings.ts';
 import { JetMeter } from './JetMeter.ts';
 import type { WaypointPlacement } from './waypoint.ts';
@@ -161,6 +163,8 @@ export class HUD {
     this.newGameButton.type = 'button';
     this.newGameButton.textContent = t('newGame');
     this.newGameButton.style.display = 'none';
+    actions.append(languageButton());
+    if (onItch) this.el('p', 'hud-feedback', page).textContent = t('feedbackAsk');
     start.addEventListener('click', onStart);
 
     // "Saved" tag (bottom-right corner, fades).

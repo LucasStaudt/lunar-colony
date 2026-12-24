@@ -26,6 +26,8 @@ export class AutoSave {
   private failedShown = false;
   /** Chapter shortcuts and "Novo jogo" must never write. */
   disabled = false;
+  /** Naming and the opening are not progress: a save there would skip the opening next time. */
+  opening: () => boolean = () => false;
 
   private readonly host: AutoSaveHost;
 
@@ -45,7 +47,7 @@ export class AutoSave {
   }
 
   readonly saveNow = (): void => {
-    if (this.disabled) return;
+    if (this.disabled || this.opening()) return;
     const ok = this.saves.save(this.host.snapshot());
     if (!ok && !this.failedShown) {
       this.failedShown = true;
@@ -54,6 +56,7 @@ export class AutoSave {
   };
 
   update(realDelta: number): void {
+    if (this.opening()) return;
     this.timer += realDelta;
     if (this.timer < 1) return;
     const signature = this.host.progressSignature();

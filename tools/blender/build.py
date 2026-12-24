@@ -1396,6 +1396,228 @@ def small_gates():
     k.finish(None, crease=0, wear=.12, dusty=.5, reach=.7, tint=lambda c, n, col, i: runic(c, n, col, i) if i == RUNE else mix(col, rgb(0x3A1630), max(0, .5 - (c - V((0, 1.95, 0))).length * .1) if i != RUNE else 0)); g.finish(None, crease=0, wear=0, dusty=0, reach=.1, tint=lit)
 
 
+# ------------------------------------------------------------------ outros mundos
+
+ICE, ICE_HI, ICE_LO, SNOW, DRIFT = 0x5FA9D2, 0xBDE8F5, 0x24639C, 0xF1FBFF, 0xB9DCE8
+RUST, WINE, SAND, PALE, CHAR = 0xB9502F, 0x7C2F2E, 0xE09A5C, 0xF3C68E, 0x47262E
+
+
+def icy(c, n, col, i):
+    """Gelo: fundo escuro, quina clara, neve no que olha para cima."""
+    if i not in (ICE, ICE_HI, ICE_LO): return mix(col, rgb(0x9CCBE2), max(0, .15 - n.y) * .8) if i == SNOW else col
+    col = mix(col, rgb(ICE_LO), max(0, .45 - c.y * .5) * .7 + .25 * max(0, noise.noise(c * 2.3)))
+    return mix(mix(col, rgb(ICE_HI), max(0, n.x * -.4 + n.y * .5 + n.z * .35) * .6), rgb(SNOW), max(0, min(1, (n.y - .62) * 5)))
+
+
+def strata(scale=1., seed=0.):
+    """Arenito: as mesmas faixas em toda rocha de Véspera."""
+    def f(c, n, col, i):
+        if i not in (RUST, WINE, SAND): return col
+        b = noise.cell(V((3, math.floor(c.y * scale + .5 * noise.noise(c * .5 * scale)), seed))) * .5 + .5
+        k = mix(rgb(WINE), rgb(RUST), .4 + b * .75); k = mix(k, rgb(SAND), max(0, b - .6) * .8)
+        return mix(k * (1 + .12 * noise.noise(c * 2.1 * min(1, scale * .4))), rgb(SAND), max(0, min(1, (n.y - .6) * 3.2)) * .55)
+    return f
+
+
+def heightmap(k, fn, size, cells, target, color, drop=.12):
+    """Montanha: malha de alturas simplificada, sem fundo."""
+    bm = bmesh.new(); g = [[None] * (cells + 1) for _ in range(cells + 1)]
+    for i in range(cells + 1):
+        for j in range(cells + 1): x, z = (i / cells - .5) * 2 * size, (j / cells - .5) * 2 * size; g[i][j] = bm.verts.new((x, max(-drop, fn(x, z)), z))
+    for i in range(cells):
+        for j in range(cells):
+            q = (g[i][j], g[i][j + 1], g[i + 1][j + 1], g[i + 1][j])
+            if max(v.co.y for v in q) > -drop * .9: bm.faces.new(q)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    ob = bpy.data.objects.new('t', bpy.data.meshes.new('t')); bm.to_mesh(ob.data); bm.free(); bpy.context.scene.collection.objects.link(ob)
+    apply(ob, 'DECIMATE', decimate_type='COLLAPSE', ratio=min(1., target / (2 * len(ob.data.polygons))), use_collapse_triangulate=True)
+    bm = bmesh.new(); bm.from_mesh(ob.data); bpy.data.objects.remove(ob); k.add(bm, color)
+
+
+def ice_world():
+    rng = random.Random(311)
+    # Colunas de gelo: raio e altura 1, topo plano (dá para pousar).
+    for v in range(3):
+        k = Kit(f'ice-spire-{v + 1}'); sides = (6, 7, 5)[v]; tw = v * .7
+        def warp(a, r, y, v=v): return (r * (1 + .07 * math.sin(a * 2 + v * 2) * (1.1 - y)), y)
+        k.lathe([(1.0, -.35), (.95, .02), (.88, .5), (.8, .9), (.72, 1.0), (.001, 1.0)], sides, ICE, place((0, 0, 0), (0, tw, 0)), warp)
+        n = 7 + v
+        for i in range(n):  # feixe de prismas encostado: uns quase da altura do topo, outros só na base
+            a = i / n * math.tau + rng.uniform(-.2, .2); L = (.93, .4, .7, .26, .84, .5, .33, .62, .3)[(i + v) % 9]; r = rng.uniform(.3, .44); d = .72 + .22 * (1 - L); crystal(k, (math.sin(a) * d, -.12, math.cos(a) * d), (math.sin(a) * .1, 1, math.cos(a) * .1), L + .12, r, (ICE, ICE_HI, ICE_LO)[i % 3], 5 + i % 2, i)
+        for i in range(5): a = i * 2.4 + v; crystal(k, (math.sin(a) * 1.15, -.04, math.cos(a) * 1.15), (math.sin(a) * .5, 1, math.cos(a) * .5), .16 + .05 * (i % 3), .16, ICE_HI, 5, i)
+        k.finish(None, crease=0, wear=.08, dusty=0, reach=.6, tint=icy)
+    # Gêiser: terraços de água que congelou escorrendo, garganta funda e água acesa.
+    k = Kit('geyser'); g = Kit('geyser-light')
+    def rim(a, r, y): return (r * (1 + .07 * math.sin(a * 5 + r * 3) + .05 * math.sin(a * 9 - r * 2)), y + .02 * math.sin(a * 7 + r * 5))
+    prof = [(3.35, -.5), (3.2, -.02), (2.95, .05), (2.9, .0), (2.55, .02), (2.5, .13), (2.34, .16), (2.28, .1), (2.0, .11), (1.94, .24), (1.78, .27), (1.7, .2), (1.5, .22), (1.42, .33), (1.26, .33), (1.14, .16), (.95, -.35), (.55, -1.4)]
+    k.lathe(prof, 30, ICE_HI, None, rim)
+    for i in range(9):
+        a = i / 9 * math.tau + rng.uniform(-.2, .2); r = rng.uniform(2.75, 3.15); L = rng.uniform(.45, 1.15); crystal(k, (math.sin(a) * r, -.15, math.cos(a) * r), (math.sin(a) * .55, 1, math.cos(a) * .55), L, L * .2, ICE if i % 2 else ICE_LO, 5, i)
+    def sinter(c, n, col, i):
+        if i != ICE_HI: return icy(c, n, col, i)
+        r = math.hypot(c.x, c.z)
+        if r < 1.15: return mix(rgb(0x0E3F6E), rgb(ICE), max(0, (c.y + .6) * .8))
+        return mix(mix(rgb(0x8FD8E8), rgb(SNOW), max(0, n.y - .5) * 1.6), rgb(0xE7C48F), .55 * max(0, .7 - n.y) + .16 * max(0, noise.noise(c * 2.2)))
+    k.finish(None, crease=.35, wear=.05, dusty=0, reach=.5, tint=sinter)
+    g.lathe([(1.2, .12), (.9, .14), (.001, .15)], 18, GLOW)
+    for r, y in ((2.68, .045), (2.12, .145), (1.6, .245)): g.lathe([(r + .16, y - .02), (r + .08, y), (r - .1, y), (r - .17, y - .02)], 26, GLOW, None, rim)
+    g.finish(None, crease=0, wear=0, dusty=0, reach=.1, tint=lambda c, n, col, i: rgb(i) * (1.7 if math.hypot(c.x, c.z) < 1.3 else .95))
+    # Serras de gelo no horizonte: base de raio 1, altura 1.
+    for v in range(3):
+        k = Kit(f'ice-range-{v + 1}'); peaks = [((-.35, .1), .62, .72), ((.12, -.05), .8, 1.0), ((.55, .12), .5, .58), ((-.72, -.1), .4, .42)]
+        peaks = [((x + .12 * math.sin(v * 3 + j), z), r, h * (1 - .16 * ((j + v) % 3))) for j, ((x, z), r, h) in enumerate(peaks)]
+        def fn(x, z, v=v, peaks=peaks):
+            h = -1.
+            for (px, pz), r, t in peaks:
+                d = math.hypot(x - px, (z - pz) * 1.25) / r; a = math.atan2(z - pz, x - px); ridge = abs(math.sin(a * 2.5 + v + px * 5 + 1.2 * noise.noise(V((x * 2, z * 2, v)))))
+                h = max(h, t * (1 - d * (1.02 + .35 * ridge)) ** 1. if d < 1.3 else -1.)
+            return h + .09 * noise.noise(V((x * 5, z * 5, v * 3))) + .04 * noise.noise(V((x * 11, z * 11, v)))
+        heightmap(k, fn, 1.3, 44, 620, ICE)
+        k.finish(None, crease=0, wear=.1, dusty=0, reach=.5, tint=lambda c, n, col, i: mix(mix(mix(rgb(ICE_LO), rgb(ICE), .35 + .6 * c.y), rgb(ICE_HI), max(0, -n.x) * .45), rgb(SNOW), max(0, min(1, (n.y - .5 + .5 * (c.y - .45)) * 4))))
+    # Afloramento: placas de gelo empurradas para fora do chão (raio 1).
+    for v in range(2):
+        k = Kit(f'ice-crag-{v + 1}')
+        for i in range(11):  # tudo tomba para o mesmo lado, como placa empurrada
+            a = i * 2.4 + v; r = .2 * i ** .72; h = (1.75 - .12 * i) * rng.uniform(.75, 1.15); crystal(k, (math.sin(a) * r, -.25, math.cos(a) * r * .8), (.38 + .1 * math.sin(i * 2) + .2 * math.sin(a), 1, .16 * math.cos(a) - .12), max(.45, h), rng.uniform(.2, .34) * (1.15 - .04 * i), (ICE, ICE_LO, ICE_HI)[i % 3], 4 + i % 3, i * 1.3)
+        k.lathe([(1.35, -.25), (1.1, -.02), (.75, .1), (.3, .12)], 12, DRIFT, None, lambda a, r, y, v=v: (r * (1 + .22 * math.sin(a * 2 + v) + .12 * math.sin(a * 5)), y))
+        k.finish(None, crease=0, wear=.1, dusty=0, reach=.6, tint=icy)
+    # Câmara sob o lago: flores de gelo acesas e pingentes do teto.
+    k = Kit('ice-bloom'); g = Kit('ice-bloom-light')
+    for i in range(9): a = i * 2.4; t = .12 * i ** .7; L = 1.9 - .15 * i; crystal(g if i % 3 != 1 else k, (math.sin(a) * t, 0, math.cos(a) * t), (math.sin(a) * (.08 + .1 * i), 1, math.cos(a) * (.08 + .1 * i)), L, L * .13, GLOW if i % 3 != 1 else ICE_LO, 6, i)
+    k.lathe([(.85, -.15), (.7, .06), (.4, .16), (.1, .18)], 9, DRIFT, None, lambda a, r, y: (r * (1 + .15 * math.sin(a * 3)), y))
+    k.finish(None, crease=0, wear=.1, dusty=0, reach=.4, tint=icy); g.finish(None, crease=0, wear=0, dusty=0, reach=.1, tint=lit)
+    k = Kit('ice-fall')
+    for i in range(11): a = i * 2.4; r = .2 * i ** .6; L = 2.3 - .16 * i + rng.uniform(-.2, .2); k.lathe([(.001, -L), (.07, -L * .7), (.15, -L * .25), (.26, .1)], 5, ICE if i % 2 else ICE_HI, place((math.sin(a) * r, 0, math.cos(a) * r), (0, a, 0)))
+    k.finish(None, crease=0, wear=.08, dusty=0, reach=.4, tint=lambda c, n, col, i: mix(mix(col, rgb(SNOW), max(0, 1 + c.y) * .4), rgb(ICE_LO), max(0, -c.y - 1) * .25))
+    # Nave-semente: casca aberta de lado, nervuras de madeira viva e sementes acesas. Eixo Z, popa em +Z.
+    HUSK, HUSK_IN, RIB = 0x5A4668, 0x2B1D33, 0xB67D52; k = Kit('seed-ship'); g = Kit('seed-ship-light'); prof = [(-17, .5), (-15.6, 2.0), (-13, 3.2), (-9, 4.3), (-4, 4.9), (1, 5.0), (6, 4.6), (10, 3.8), (13, 2.9), (15.2, 2.2), (16.6, 1.9)]
+    for scale, color in ((1., HUSK), (.93, HUSK_IN)):
+        p = bmesh.new(); seg = 26; rows = []
+        for z, r in prof: rows.append([p.verts.new((math.sin(a) * r * scale * (1 + .035 * math.cos(a * 8)), math.cos(a) * r * scale * .93, z)) for a in (i / seg * math.tau for i in range(seg))])
+        for lo, hi in zip(rows, rows[1:]):
+            for i in range(seg): p.faces.new((lo[i], hi[i], hi[(i + 1) % seg], lo[(i + 1) % seg]))
+        gone = []
+        for f in p.faces:  # rasgo do impacto: um lado inteiro e um furo no alto
+            c = f.calc_center_median(); a = math.atan2(c.x, c.y); e = .55 * noise.noise(V((c.x * .5, c.y * .5, c.z * .45)))
+            if (abs(c.z + 1.5) / 8.2) ** 2 + ((a - 1.35) / .95) ** 2 < 1 + e or (abs(c.z - 7) / 2.6) ** 2 + ((a + .7) / .42) ** 2 < 1 + e: gone.append(f)
+        bmesh.ops.delete(p, geom=gone, context='FACES'); p.normal_update()
+        out = sum(f.normal.dot(V((f.calc_center_median().x, f.calc_center_median().y, 0))) for f in p.faces) > 0
+        if out != (color == HUSK): bmesh.ops.reverse_faces(p, faces=p.faces)
+        k.add(p, color)
+    for i in range(8):  # nervuras de proa a popa
+        a = i / 8 * math.tau; root(k, [V((math.sin(a) * r * 1.03, math.cos(a) * r * .96, z)) for z, r in prof[1::2]], .34, .3, RIB, 6, 3, ridge=.08, phase=i, tip=False)
+    for z, r in ((-10.6, 3.95), (-5, 4.85), (.8, 5.05), (6.4, 4.55), (11.4, 3.4)): k.ring((0, 0, 0), 1, .045, RIB, (math.pi / 2, 0, 0), 26, 5); fs = k.bm.verts[:]; n = 26 * 5; [setattr(v, 'co', V((v.co.x * r * 1.05, v.co.y * r * .98, z + v.co.z * 7))) for v in fs[-n:]]
+    for i in range(6):  # pétalas da popa, abertas pelo impacto
+        a = i / 6 * math.tau + .3; d = V((math.sin(a), math.cos(a), 0)); L = 9 + 2.5 * math.sin(i * 2.6); pts = [d * 1.6 + V((0, 0, 15.5)), d * 3.3 + V((0, 0, 18.5)), d * 4.9 + V((0, 0, 15.5 + L * .7)), d * (4.2 + .8 * (i % 2)) + V((0, 0, 15.5 + L))]
+        line = root(k, pts, .42, .06, RIB, 6, 4, phase=i); s = d.cross(V((0, 0, 1))); p = bmesh.new(); left, right = [], []
+        for t, q in enumerate(line): w = 1.35 * math.sin(min(1, t / (len(line) - 1) * 1.15) * math.pi) ** .7 if t < len(line) - 1 else .02; left.append(p.verts.new(q - s * w + d * .3 * w)); right.append(p.verts.new(q + s * w + d * .3 * w))
+        mid = [p.verts.new(q) for q in line]
+        for t in range(len(line) - 1): p.faces.new((left[t], left[t + 1], mid[t + 1], mid[t])); p.faces.new((mid[t], mid[t + 1], right[t + 1], right[t]))
+        q = p.copy(); bmesh.ops.reverse_faces(q, faces=q.faces); k.add(p, MOSS); k.add(q, BARK)
+    for i in range(16):  # sementes no berço
+        a = 1.35 + .8 * math.sin(i * 2.1); z = -8.5 + i * .92; r = 3.1 + .3 * math.sin(i * 3.3); at = V((math.sin(a) * r * .8, math.cos(a) * r * .8 - .6, z)); crystal(g, at, (math.sin(a), math.cos(a), .2 * math.sin(i)), 1.15 + .4 * (i % 3), .3, GLOW, 6, i)
+        root(k, [V((-1.8, -1.6, z * .9)), at * .6 + V((-.5, -.4, 0)), at], .16, .07, RIB, 5, 3, phase=i)
+    root(k, [V((-1.6, -1.6, -13)), V((-1.9, -1.9, -4)), V((-1.7, -1.5, 5)), V((-.6, -.6, 13))], .55, .4, RIB, 7, 4)
+    for x, y, z, r in ((-1.5, -3.6, -12, 2.4), (2.6, -3.4, -9, 2.2), (-3.9, -2.4, -7, 1.9), (3.2, -3.9, -3.5, 1.6), (-3.8, -3.2, -1, 1.5)): lump(k, [((x, y, z), (r, r * .75, r * 1.25))], ICE_HI, .42, 130, int(r * 100), .14, 10, .22, 1., freq=.8)
+    k.finish(None, crease=0, wear=.1, dusty=0, reach=3., tint=lambda c, n, col, i: mix(icy(c * .4, n, col, i) if i == ICE_HI else barky(c, n, col, i), rgb(SNOW), max(0, min(1, (V((n.x, n.y * .88 + n.z * .48, 0)).y - .62) * 3)) * (.75 if i in (HUSK, RIB) else 0)))
+    g.finish(None, crease=0, wear=0, dusty=0, reach=.1, tint=lit)
+    # Espelho do pico: moldura em pétalas de pedra, virada para +Z.
+    k = Kit('mirror-frame')
+    for i in range(12): a0 = i / 12 * math.tau; sector(k, a0 + .02, a0 + math.tau / 12 - .02, 2.92, 3.32, -.2, .22, RUNE, .05, 2, cy=0)
+    for i in range(6):
+        a = i / 6 * math.tau; root(k, [polar(a, 3.2, 0), polar(a + .07, 3.9, 0, .15), polar(a + .2, 4.55, 0, .5)], .3, .04, 0xB67D52, 6, 3, phase=i); root(k, [polar(a, 3.1, 0, -.1), polar(a, 1.7, 0, -.75), V((0, 0, -.95))], .15, .2, 0xB67D52, 5, 3, phase=i, tip=False)
+    k.lathe([(.5, -.2), (.62, 0), (.5, .22), (.001, .28)], 9, RUNE, place((0, 0, -.95), (-math.pi / 2, 0, 0))); k.finish(None, crease=0, wear=.1, dusty=0, reach=.6, tint=runic)
+    k = Kit('mirror-post'); k.lathe([(.95, -.6), (.85, .3), (.55, .55), (.42, 2.6), (.36, 4.7), (.55, 4.9), (.5, 5.3), (.2, 5.45)], 7, RUNE, None, lambda a, r, y: (r * (1 + .05 * math.sin(a * 3 + y)), y)); root(k, [V((1.5, -.2, .4)), V((.75, .35, .4)), V((.2, 1.5, .52)), V((-.42, 2.7, .1)), V((-.1, 3.9, -.42)), V((.35, 4.8, -.1))], .16, .05, BARK, 6, 4)
+    k.lathe([(1.7, -.2), (1.3, .05), (.8, .2), (.3, .22)], 11, DRIFT, None, lambda a, r, y: (r * (1 + .15 * math.sin(a * 3)), y)); k.finish(None, crease=0, wear=.1, dusty=0, reach=.7, tint=lambda c, n, col, i: col if i == DRIFT else barky(c, n, col, i))
+    # Pedestal das descobertas, nos dois mundos.
+    k = Kit('relic-foot'); g = Kit('relic-foot-light'); k.lathe([(1.35, -.4), (1.25, .12), (1.02, .2), (.98, .3)], 8, RUNE); k.lathe([(.82, .26), (.62, .5), (.6, .66), (.86, .84), (.9, .96), (.7, 1.0), (.55, .9), (.001, .88)], 8, RUNE, place((0, 0, 0), (0, .39, 0)))
+    for i in range(4): a = i / 4 * math.tau + .4; root(k, [(math.sin(a) * 1.9, -.12, math.cos(a) * 1.9), (math.sin(a + .2) * 1.3, .24, math.cos(a + .2) * 1.3), (math.sin(a + .5) * .72, .62, math.cos(a + .5) * .72), (math.sin(a + .9) * .92, 1.0, math.cos(a + .9) * .92)], .13, .04, BARK, 5, 3, phase=i)
+    for i in range(8): a = (i + .5) / 8 * math.tau; g.box((math.sin(a) * 1.135, .14, math.cos(a) * 1.135), (.3, .04, .05), GLOW, (-.45, a, 0), 0)
+    g.lathe([(.66, .9), (.5, .92), (.5, .905)], 16, GLOW); k.finish(None, crease=0, wear=.12, dusty=0, reach=.6, tint=barky); g.finish(None, crease=0, wear=0, dusty=0, reach=.1, tint=lambda c, n, col, i: rgb(i) * 1.6)
+
+
+def dust_world():
+    rng = random.Random(421)
+    # Rochas cavadas pelo vento, em camadas (cabem na esfera de colisão de raio 1, centro a 0,3).
+    for v in range(3):
+        k = Kit(f'dust-rock-{v + 1}'); prof = []; y = -.62
+        while y < 1.0:  # camadas de espessura desigual, umas mais duras que as outras
+            r = math.sqrt(max(.02, 1 - ((y - .22) / .93) ** 2)); hard = rng.uniform(-.07, .06); t = rng.uniform(.1, .27); prof += [(max(.08, r + hard - .04), y), (max(.08, r + hard + .02), y + t * .45), (max(.06, r + hard - .05), y + t * .9)]; y += t
+        prof.append((.001, max(p[1] for p in prof) + .06))
+        def warp(a, r, y, v=v): q = V((math.sin(a) * 1.2, y * .9, math.cos(a) * 1.2 + v * 5)); return (r * (1 + .42 * noise.noise(q) + .13 * math.sin(a * 2 + v * 2) + .08 * noise.noise(q * 3)), y + .17 * noise.noise(q * 1.3) * (1 if y > -.4 else 0) + .12 * r * math.sin(a + v))
+        k.lathe(prof, 13, RUST, None, warp)
+        for i in range(4): a = rng.uniform(0, math.tau); s = rng.uniform(.1, .22); k.box((math.sin(a) * 1.35, -.02, math.cos(a) * 1.35), (s * 1.5, s, s * 1.2), RUST, (rng.uniform(-.4, .4), a, .3), s * .2)
+        k.finish(None, crease=0, wear=.1, dusty=0, reach=.7, tint=lambda c, n, col, i, f=strata(5., v): f(c, n, col, i) if i == RUST else mix(col, rgb(PALE), .3))
+    # Chaminés de fada: coluna fina com o chapéu de rocha dura que a protegeu.
+    for v in range(2):
+        k = Kit(f'hoodoo-{v + 1}'); H = (7.4, 5.2)[v]; prof = [(2.1, -.8), (1.75, .1), (1.35, .8)]
+        y = 1.1
+        while y < H - 1.3: t = rng.uniform(.3, 1.05); w = 1.16 - .4 * y / H + rng.uniform(-.1, .12); prof += [(w - .05, y), (w + .05, y + t * .5), (w - .08, y + t * .94)]; y += t
+        prof += [(.7, H - 1.1), (1.45, H - .86), (1.72, H - .5), (1.5, H - .12), (.8, H + .14), (.001, H + .17)]
+        k.lathe(prof, 12, RUST, None, lambda a, r, y, v=v, H=H: (r * (1 + .34 * noise.noise(V((math.sin(a) * 1.1, y * .42, math.cos(a) * 1.1 + v * 4))) + .07 * math.sin(a * 3 + y)) + .3 * math.sin(a + 1 + v) * (y / H) ** 2, y + .14 * math.sin(a * 2 + y) * min(1, r)))
+        for i in range(5): a = i * 1.35 + v; s = rng.uniform(.25, .55); k.box((math.sin(a) * 2.5, .08, math.cos(a) * 2.5), (s * 1.4, s, s), RUST, (.3, a, .2), s * .15)
+        k.finish(None, crease=0, wear=.1, dusty=0, reach=1.5, tint=lambda c, n, col, i, f=strata(1.7, 7 + v): f(c, n, col, i) if i == RUST else mix(col, rgb(PALE), .3))
+    # Fumarola: cone de crosta queimada com a garganta acesa.
+    k = Kit('fumarole'); g = Kit('fumarole-light')
+    def crust(a, r, y): return (r * (1 + .1 * math.sin(a * 3 + y * 2) + .12 * noise.noise(V((math.sin(a) * 1.6, y * 1.5, math.cos(a) * 1.6)))), y + (.16 * math.sin(a * 2 + .7) if .9 < y < 2.5 and r < 1 else 0))
+    k.lathe([(3.1, -.6), (2.7, -.02), (2.2, .14), (1.75, .4), (1.62, .62), (1.25, .86), (1.16, 1.12), (.86, 1.42), (.8, 1.72), (.62, 1.78), (.5, 1.5), (.4, .7)], 18, CHAR, None, crust); g.lathe([(.56, 1.38), (.3, 1.32), (.001, 1.3)], 12, GLOW)
+    for i in range(7):  # fendas acesas descendo o cone
+        a = i / 7 * math.tau + .3; pts = [V((math.sin(a + j * .07 * (-1) ** i) * r, y, math.cos(a + j * .07 * (-1) ** i) * r)) for j, (r, y) in enumerate(((.9, 1.5), (1.24, 1.04), (1.68, .62), (2.1, .26)))]; root(g, pts[:3 + i % 2], .075, .02, GLOW, 5, 2, 0)
+    for i in range(6): a = i * 1.1 + .5; s = rng.uniform(.18, .36); k.box((math.sin(a) * 2.5, .1, math.cos(a) * 2.5), (s, s * .8, s * 1.2), CHAR, (.4, a, .2), s * .2)
+    k.finish(None, crease=0, wear=.15, dusty=0, reach=.8, tint=lambda c, n, col, i: mix(mix(col, rgb(0xB5542E), max(0, .5 - abs(c.y - 1.5)) * .9), rgb(SAND), max(0, min(1, (math.hypot(c.x, c.z) - 2.1) * 1.1)))); g.finish(None, crease=0, wear=0, dusty=0, reach=.1, tint=lambda c, n, col, i: rgb(i) * 1.6)
+    # Mesas do horizonte: base de raio 1, altura 1.
+    for v in range(3):
+        k = Kit(f'mesa-range-{v + 1}'); plates = [((-.3, .05), .5, .66), ((.25, -.05), .56, 1.0), ((.72, .1), .3, .5), ((-.8, -.05), .26, .36)][:4 - v % 2]
+        def fn(x, z, v=v, plates=plates):
+            h = -.2
+            for j, ((px, pz), r, t) in enumerate(plates):
+                a = math.atan2(z - pz, x - px); d = math.hypot(x - px, (z - pz) * 1.2) / r + .12 * math.sin(a * 5 + v + j) + .09 * noise.noise(V((x * 6, z * 6, v))); t *= 1 - .22 * ((v + j) % 3)
+                k1 = max(0, min(1, (1 - d) / .1)); k2 = max(0, min(1, (1.42 - d) / .42)); h = max(h, t * (.66 * k1 + .34 * k2 * k2) if d < 1.42 else -.2); e = max(0, min(1, (.62 - d) / .1)); h = max(h, t * (1 + .24 * e) if d < .62 else h)
+            return h + .012 * noise.noise(V((x * 9, z * 9, 0)))
+        heightmap(k, fn, 1.35, 50, 760, RUST)
+        k.finish(None, crease=0, wear=.08, dusty=0, reach=.4, tint=strata(11., 3 + v))
+    # Boca do túnel: arco de rocha; o vão tem 6,6 de meia largura e 8,6 de altura.
+    k = Kit('tunnel-mouth'); parts = []
+    for i in range(15): t = i / 14 * math.pi; s = 1.9 + .55 * math.sin(i * 2.7); parts.append(((math.cos(t) * 8.35, math.sin(t) ** .7 * 10.0 - .2, .5 * math.sin(i * 1.9)), (s, s * .95, 2.7)))
+    for s in (-1, 1): parts += [((s * 9.6, .4, 1.9), (2.6, 2.0, 2.3)), ((s * 9.8, .3, -1.8), (2.5, 1.9, 2.4)), ((s * 8.8, 3.2, .3), (2.0, 2.6, 2.5)), ((s * 11.4, -.2, .3), (2.3, 1.3, 2.9))]
+    lump(k, parts, RUST, .42, 1500, 431, .28, 70, .5, 2.2, freq=.45, holes=[((0, .2, z), (6.75, 8.75, 3.2)) for z in (-4, -2, 0, 2, 4)])
+    k.finish(None, crease=0, wear=.1, dusty=0, reach=2.4, tint=strata(1.15, 2))
+    # Forja: cadinho em garras e pilar do salão (raio e altura 1).
+    k = Kit('crucible'); g = Kit('crucible-light'); IRON = 0x4A4052; k.lathe([(1.5, -.2), (1.45, .15), (1.0, .3), (1.05, .45), (1.75, .8), (2.12, 1.25), (2.2, 1.55), (2.0, 1.66), (1.82, 1.5), (1.7, 1.38), (.001, 1.36)], 16, IRON); g.lathe([(1.76, 1.42), (1.2, 1.46), (.001, 1.47)], 16, GLOW)
+    for i in range(5):
+        a = i / 5 * math.tau; o = V((math.sin(a), 0, math.cos(a))); root(k, [o * 2.9 + V((0, -.2, 0)), o * 2.75 + V((0, .5, 0)), o * 2.45 + V((0, 1.3, 0)), o * 2.3 + V((0, 2.1, 0)), o * 1.75 + V((0, 2.45, 0))], .3, .05, RUNE, 6, 4, phase=i); b = a + math.tau / 10; g.box((math.sin(b) * 1.95, 1.02, math.cos(b) * 1.95), (.5, .07, .07), GLOW, (-.65, b, 0), 0)
+    k.finish(None, crease=0, wear=.15, dusty=0, reach=1., tint=runic); g.finish(None, crease=0, wear=0, dusty=0, reach=.1, tint=lambda c, n, col, i: rgb(i) * 1.6)
+    k = Kit('forge-pillar'); k.lathe([(1.5, -.05), (1.3, .03), (1.0, .1)] + [(.86 + .07 * math.sin(i * 2.4), .14 + i * .08) for i in range(9)] + [(.95, .86), (1.3, .95), (1.7, 1.05)], 10, RUST, None, lambda a, r, y: (r * (1 + .14 * noise.noise(V((math.sin(a) * 1.3, y * 5, math.cos(a) * 1.3)))), y)); k.finish(None, crease=0, wear=.1, dusty=0, reach=.5, tint=strata(9., 5))
+    # Coluna larga de topo plano onde brota o âmbar (raio e altura 1).
+    k = Kit('dust-column'); prof = [(1.5, -.4), (1.28, .0), (1.12, .06)]
+    for i in range(6): prof += [(1.0 + (.07 if i % 2 else -.03), .1 + i * .13), (.99 + (.07 if i % 2 else -.03), .21 + i * .13)]
+    k.lathe(prof + [(1.02, .9), (1.04, .97), (.97, 1.0), (.001, 1.0)], 18, RUST, None, lambda a, r, y: (r * (1 + (.09 * noise.noise(V((math.sin(a) * 1.7, y * 2.4, math.cos(a) * 1.7))) if y < .92 else 0)), y)); k.finish(None, crease=0, wear=.1, dusty=0, reach=.6, tint=strata(8., 6))
+    # Crânio do colosso, focinho em +Z.
+    BONE2, OLD = 0xF3E2C2, 0xCFAE84; k = Kit('colossus-skull')
+    lump(k, [((0, .7, -.4), (3.7, 2.9, 4.0)), ((0, 1.9, -1.8), (2.5, 1.7, 2.6)), ((0, -.4, 3.6), (2.5, 1.6, 3.6)), ((0, -.5, 6.6), (1.9, 1.15, 1.9)), ((-2.7, -.3, .8), (1.5, 1.2, 2.2)), ((2.7, -.3, .8), (1.5, 1.2, 2.2)), ((-1.9, 1.9, 2.0), (1.3, .75, 1.3)), ((1.9, 1.9, 2.0), (1.3, .75, 1.3))], BONE2, .27, 1700, 441, .1, 26, .22, 1.3, freq=.7,
+         holes=[((s * 2.75, .95, 2.75), (1.25, 1.05, 1.35)) for s in (-1, 1)] + [((s * .75, .25, 7.9), (.42, .5, .9)) for s in (-1, 1)] + [((s * 3.6, .1, -1.6), (.8, .9, 1.2)) for s in (-1, 1)] + [((.5, 3.6, -.8), (.32, .9, 1.7)), ((0, -2.6, 3), (1.5, 1.3, 4.4))])
+    for s in (-1, 1):
+        root(k, [(s * 2.3, 2.3, -2.0), (s * 3.9, 3.7, -3.4), (s * 5.3, 4.2, -5.6), (s * 5.5, 5.6, -7.6)], .85, .06, OLD, 8, 5, ridge=.1, phase=s); root(k, [(s * 1.4, 2.9, -2.6), (s * 1.9, 4.3, -3.9), (s * 1.8, 5.2, -5.5)], .5, .05, OLD, 7, 4, ridge=.1)
+        for i in range(8): z = 1.6 + i * .78; x = s * (2.15 - max(0, i - 3) * .23); L = 1.0 + .55 * math.sin(i * 1.9) ** 2 + (.7 if i == 6 else 0); k.lathe([(.001, -L), (.12, -L * .55), (.24, 0), (.2, .3)], 6, OLD, place((x, -1.35, z), (0, 0, s * .12)))
+        root(k, [(s * 3.0, -1.9, -.8), (s * 2.9, -2.8, 1.8), (s * 2.2, -3.0, 5.0), (s * .7, -2.7, 7.4)], .62, .42, OLD, 7, 4, ridge=.05, tip=False)
+    k.finish(None, crease=0, wear=.12, dusty=0, reach=2., tint=lambda c, n, col, i: mix(mix(col, rgb(0x8E5B3E), max(0, -.9 - c.y) * .28 + .3 * max(0, noise.noise(c * .8))), rgb(0x4B2A2C), max(0, 1 - (c - V((math.copysign(2.75, c.x), .95, 2.75))).length / 1.5) * .9))
+    # Flor de vento: roda de seis pétalas (plano XY) e o tronco de 11 m.
+    k = Kit('wind-wheel'); RIB = 0xB67D52
+    for i in range(6):
+        m = Matrix.Rotation(i / 6 * math.tau, 4, 'Z'); p = bmesh.new(); L, W = 7, 5; g_ = []
+        for a in range(L + 1):
+            t = a / L; w = 1.25 * math.sin(math.pi * min(1, .12 + t * .92)) ** .6 * (1 if a < L else .05); g_.append([p.verts.new((w * (b / W * 2 - 1) + .55 * t * t, .8 + 5.2 * t, .32 * (b / W * 2 - 1) + .12 * math.sin(b / W * math.pi) - .25 * t)) for b in range(W + 1)])
+        for a in range(L):
+            for b in range(W): p.faces.new((g_[a][b], g_[a][b + 1], g_[a + 1][b + 1], g_[a + 1][b]))
+        q = p.copy(); bmesh.ops.reverse_faces(q, faces=q.faces); col = MOSS if i % 2 else 0xF0A35C; k.add(p, col, m); k.add(q, col, m)
+        root(k, [m @ V(t) for t in ((0, .3, .05), (.05, 2.4, .1), (.25, 4.4, -.04), (.55, 6.1, -.2))], .15, .03, RIB, 6, 3)
+        for t, x in ((1.7, .95), (2.9, 1.0), (4.0, .8)): root(k, [m @ V((.05, t, .08)), m @ V((x, t + .75, .32))], .06, .02, RIB, 4, 2, 0); root(k, [m @ V((.05, t, .08)), m @ V((-x * .85, t + .75, -.25))], .06, .02, RIB, 4, 2, 0)
+    k.lathe([(.55, -.5), (.85, -.2), (.9, .2), (.6, .55), (.25, .75), (.001, .8)], 10, RUNE, place((0, 0, .05), (math.pi / 2, 0, 0))); k.finish(None, crease=.5, wear=.1, dusty=0, reach=1., tint=lambda c, n, col, i: runic(c, n, col, i) if i == RUNE else mix(col, rgb(PALE), max(0, noise.noise(c * 1.4)) * .3))
+    k = Kit('wind-mast'); k.lathe([(1.5, -.8), (1.2, .1), (.8, .5), (.55, 1.6), (.42, 5), (.36, 9), (.45, 10.2), (.7, 10.6), (.6, 11.0), (.3, 11.1)], 8, RUNE, None, lambda a, r, y: (r * (1 + .06 * math.sin(a * 3 + y * .8)), y))
+    for s in (0, 1, 2): pts = [V((math.sin(s * 2.1) * 2.6, -.3, math.cos(s * 2.1) * 2.6))] + [V((math.sin(s * 2.1 + j * .85) * (1.0 - .06 * j), .4 + j * 1.35, math.cos(s * 2.1 + j * .85) * (1.0 - .06 * j))) for j in range(8)]; root(k, [q if j == 0 else V((q.x * .75, q.y, q.z * .75)) for j, q in enumerate(pts)], .26, .05, BARK if s else RIB, 6, 3, phase=s)
+    k.finish(None, crease=0, wear=.12, dusty=0, reach=1., tint=barky)
+
+
 # ------------------------------------------------------------------ exportação
 
 def export():
@@ -1426,7 +1648,7 @@ else:
     crag(); mesa(); pocket(); chawla(); tear(); fin()
     canteen(); workshop(); greenhouse(); relay_tower(); habitat(); pod(); pod_door(); air_tank(); gas_tank()
     for i in range(1, 5): scrap(i)
-    saltador(); pedrisco(); meteor(); chamber(); duel(); great_gate(); small_gates()
+    saltador(); pedrisco(); meteor(); chamber(); duel(); great_gate(); small_gates(); ice_world(); dust_world()
     mat = bpy.data.materials.new('Pintura'); mat.use_nodes = True; nt = mat.node_tree
     at = nt.nodes.new('ShaderNodeVertexColor'); at.layer_name = 'Cor'
     shader = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None)

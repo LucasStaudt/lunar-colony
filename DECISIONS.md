@@ -896,3 +896,21 @@ Três retornos do autor jogando de novo: as torres azuis e roxas estavam mal mod
 - **Som que some do nada (retorno de quem jogou):** duas causas possíveis, as duas tratadas.
   - O navegador pausa ou perde o áudio (fone desconectado, chamada, computador que dormiu). `audio/SoundPulse.ts` confere a cada quadro, acorda o som ou monta de novo.
   - A tecla **M** desliga o som, a escolha fica salva, e nos planetas e nas lutas isso não aparecia. Agora o aviso sai em qualquer tela (`ui/SoundNote.ts`) e um lembrete pequeno fica no canto enquanto estiver sem som.
+
+## Véspera e Nívea remodeladas (24/12/2026)
+
+- **Motivo (autor):** os outros planetas tinham ficado para trás na modelagem (gêiseres, montanhas). Eram cones, cilindros e dodecaedros; a Lua já tinha peças do Blender.
+- **O mapa não mudou.** Descobertas, colisões, alturas de pouso, rio, túnel e cânion continuam no lugar. Exceção: o pico do espelho ganhou cristas e vales (os testes garantem que ainda dá para subir a pé).
+- **Nívea:** gêiseres com terraços e jato de água de verdade, colunas de gelo em feixe, placas de gelo em volta do cânion, do lago e do pico, serra no horizonte, nave-semente aberta com as sementes dentro, espelho, câmara com cristais e pingentes. A luz do sol ficou fria: a creme deixava a neve com cor de areia.
+- **Véspera:** rochas cavadas pelo vento, chaminés de fada, fumarolas com fumaça ao longo do rio, lava com placas, boca do túnel, forja, crânio do colosso, flor de vento, colunas de âmbar e mesas no horizonte.
+- **Chão dos dois** (`planetSkin` em `world/planetKit.ts`): camadas das paredes, rachaduras, ondas de areia e grãos são calculados por pixel. Antes a cor era por vértice, a cada 1,7 m, e os paredões mostravam os triângulos.
+- **Cópias em lote** (`scatter`): um desenho por modelo e região.
+- O limite de triângulos das peças do mapa subiu para 160 mil.
+
+## itch.io antes da Steam, e jogo em inglês (24/12/2026)
+
+- **Decisão (autor):** publicar de graça no itch.io primeiro. A taxa da Steam só é paga se a resposta de desconhecidos for boa. Textos, opções e critérios em `ITCH.md`.
+- **Pacote próprio:** `npm run build:itch` usa caminhos relativos e gera `dist-itch/`. O build do GitHub Pages não mudou. Só no pacote do itch.io a pausa pede comentários (`ui/edition.ts`).
+- **Idioma:** o texto em inglês já existia, mas não dava para escolher. Navegador em português abre em português; qualquer outro abre em inglês. O botão fica na tela do nome e no cartão inicial (`ui/languageButton.ts`). As vozes continuam só em português; em inglês os personagens murmuram.
+- **Pulsador** é o nome nos dois idiomas (o inglês misturava Pulser e Pulsator).
+- **Erro corrigido:** sair ou recarregar a página na tela do nome, ou durante a abertura, gravava um save, e o jogo seguinte começava sem nome e sem abertura. Agora nada é salvo até a abertura acabar.

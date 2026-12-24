@@ -161,7 +161,9 @@ export class InputManager {
     // Typing in a text field (crew name) is not playing.
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     // F3 is "find again" in some browsers: the game uses it for the FPS panel.
-    if (e.code === 'Space' || e.code === 'Tab' || e.code === 'F3') e.preventDefault();
+    // Arrows would scroll the page around the game when it is embedded in one.
+    const scrolls = this.mouseLocked && e.code.startsWith('Arrow');
+    if (e.code === 'Space' || e.code === 'Tab' || e.code === 'F3' || scrolls) e.preventDefault();
     if (!e.repeat) {
       for (const action of Object.keys(keyBindings) as InputAction[]) {
         if ((keyBindings[action] as readonly string[]).includes(e.code)) this.queued.add(action);
